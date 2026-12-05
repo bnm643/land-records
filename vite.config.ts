@@ -1,0 +1,70 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
+
+/** Serve private/watchlist.json at /watchlist.local.json in `npm run dev` only — never copied to dist/. */
+function devWatchlistPlugin(): Plugin {
+  return {
+    name: 'dev-watchlist',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/watchlist.local.json') {
+          next()
+          return
+        }
+        const file = path.resolve(server.config.root, 'private/watchlist.json')
+        if (!fs.existsSync(file)) {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        fs.createReadStream(file).pipe(res)
+      })
+    },
+  }
+}
+
+/** The public site is dist/ only. Basin-34 investigative extracts stay in the repo and are not shipped. */
+function omitPrivateExtracts(): Plugin {
+  const drop = [
+    'data/landsat',
+    'data/wd34-pods.geojson',
+    'data/wd34-wells.geojson',
+    'data/wd34-pou.geojson',
+    'data/wd34-admin-reaches.geojson',
+    'data/wd34-accounting.json',
+    'data/nhd-canals-pipelines.geojson',
+    'data/nhd-mainstem.geojson',
+    'data/nhd-sinks.geojson',
+    'data/nwi-riparian.geojson',
+    'data/gages.geojson',
+    'data/flow-extent-indicators.geojson',
+    'data/basin-boundary.geojson',
+    'data/manifest.json',
+  ]
+  return {
+    name: 'omit-private-extracts',
+    apply: 'build',
+    closeBundle() {
+      const dist = path.resolve(process.cwd(), 'dist')
+      for (const rel of drop) {
+        fs.rmSync(path.join(dist, rel), { recursive: true, force: true })
+      }
+    },
+  }
+}
+
+export default defineConfig({
+  plugins: [
+    tailwindcss(),
+    devWatchlistPlugin(),
+    omitPrivateExtracts(),
+  ],
+  build: {
+    sourcemap: false,
+  },
+})

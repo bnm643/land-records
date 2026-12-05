@@ -1,0 +1,21 @@
+{
+  "readAt": "2026-12-03",
+  "warning": "Send each coin only on its listed network.",
+  "addresses": [
+    {
+      "label": "EVM",
+      "note": "USDC or ETH on Base, Ethereum, Arbitrum, or Optimism (EVM chains only)",
+      "address": "0xf59621FC406D266e18f314Ae18eF0a33b8401004",
+      "network": "eip155:8453"
+    },
+    {
+      "label": "Solana",
+      "note": "SOL or USDC on Solana",
+      "address": "5dm2GZecYuE3wmyPdiqxhNyw9ihnEmukuX7Y94BnHNYS"
+    },
+    {
+      "label": "Bitcoin",
+      "address": "bc1q9u49zzy5kjn28hdjjgncucyv4p9vaz9dkz2sg3"
+    }
+  ]
+}

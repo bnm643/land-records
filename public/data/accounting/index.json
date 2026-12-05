@@ -1,0 +1,1083 @@
+{
+  "fetched": "2026-12-02",
+  "note": "Published files and measured history for the five districts IDWR lists on its accounting program. Not a determination of who may divert.",
+  "districts": [
+    {
+      "id": "01",
+      "name": "Upper Snake River",
+      "page": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/wd01/",
+      "files": [
+        {
+          "title": "2024-snake-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/snkwra/2024-snake-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-snake-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/snksto/2024-snake-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        }
+      ],
+      "workbook": null,
+      "history": {
+        "year": 2027,
+        "path": "/data/accounting/hist-01.json",
+        "sites": 159,
+        "readings": 471,
+        "note": "Measured history from IDWR WaterServices. Not an allocation and not a determination of who may divert.",
+        "source": "https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History"
+      }
+    },
+    {
+      "id": "11",
+      "name": "Bear River",
+      "page": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/wd11/",
+      "files": [
+        {
+          "title": "2026-bear-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/barwra/2026-bear-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2025-bear-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/barwra/2025-bear-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-bear-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/barwra/2024-bear-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        }
+      ],
+      "workbook": null,
+      "history": {
+        "year": 2026,
+        "path": "/data/accounting/hist-11.json",
+        "sites": 107,
+        "readings": 19179,
+        "note": "Measured history from IDWR WaterServices. Not an allocation and not a determination of who may divert.",
+        "source": "https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History"
+      }
+    },
+    {
+      "id": "34",
+      "name": "Big Lost River",
+      "page": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/wd34/",
+      "files": [
+        {
+          "title": "Big-lost-2026-storage-result.xlsx",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/blsto/Big-lost-2026-storage-result.xlsx",
+          "kind": "pdf",
+          "status": 404,
+          "magic": "error",
+          "available": false
+        },
+        {
+          "title": "2026-big-lost-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/blwra/2026-big-lost-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "Big-lost-2025-storage-result.xlsx",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/blsto/Big-lost-2025-storage-result.xlsx",
+          "kind": "xlsx",
+          "status": 206,
+          "magic": "xlsx",
+          "available": true
+        },
+        {
+          "title": "2025-big-lost-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/blwra/2025-big-lost-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        }
+      ],
+      "workbook": {
+        "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/blsto/Big-lost-2025-storage-result.xlsx",
+        "season": {
+          "start": "2025-05-01",
+          "end": "2025-09-28",
+          "days": 151
+        },
+        "latest": {
+          "date": "2025-09-28",
+          "decreeDate": "1885-10-02",
+          "percentFilled": 0.23,
+          "inflowCfs": 164.8,
+          "mackayReleaseCfs": 164.8,
+          "storageCfs": 0.0,
+          "decreeDelivery": {
+            "sharp": 2.4,
+            "twoBToLeslie": 18.4,
+            "leslieToMoore": 6.5,
+            "belowMoore": 0.0
+          },
+          "storageDelivery": {
+            "sharp": 0.1,
+            "twoBToLeslie": 1.3,
+            "leslieToMoore": 0.8,
+            "belowMoore": 0.0
+          },
+          "totals": {
+            "decree": 27.3,
+            "storage": 2.2
+          },
+          "losses": {
+            "decree": 136.5,
+            "storage": 0.0
+          },
+          "deliveryFactor": {
+            "decree": 0.1667,
+            "storage": 1.0
+          },
+          "conveyance": {
+            "leslie": 0.28,
+            "moore": 0.92,
+            "arco": 1.0
+          },
+          "rotationFactor": {
+            "leslie": 0.72,
+            "moore": 0.0576,
+            "arco": 0.0
+          },
+          "df": {
+            "reach": 0.463,
+            "canal": 0.0,
+            "river": 0.0
+          }
+        },
+        "recent": [
+          {
+            "date": "2025-09-15",
+            "decreeDate": "1888-06-01",
+            "percentFilled": 0.52,
+            "inflowCfs": 120.8,
+            "mackayReleaseCfs": 119.1,
+            "storageCfs": 41.9,
+            "decreeDelivery": {
+              "sharp": 0.0,
+              "twoBToLeslie": 27.1,
+              "leslieToMoore": 27.6,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 2.0,
+              "twoBToLeslie": 14.2,
+              "leslieToMoore": 9.8,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 54.7,
+              "storage": 26.0
+            },
+            "losses": {
+              "decree": 63.6,
+              "storage": 17.3
+            },
+            "deliveryFactor": {
+              "decree": 0.4624,
+              "storage": 0.6005
+            },
+            "conveyance": {
+              "leslie": 0.0,
+              "moore": 0.67,
+              "arco": -0.041
+            },
+            "rotationFactor": {
+              "leslie": 1.0,
+              "moore": 0.33,
+              "arco": 0.3435
+            },
+            "df": {
+              "reach": 1.068,
+              "canal": 0.975,
+              "river": 1.041
+            }
+          },
+          {
+            "date": "2025-09-16",
+            "decreeDate": "1896-09-28",
+            "percentFilled": 0.63,
+            "inflowCfs": 166.5,
+            "mackayReleaseCfs": 156.9,
+            "storageCfs": 9.1,
+            "decreeDelivery": {
+              "sharp": 0.0,
+              "twoBToLeslie": 30.5,
+              "leslieToMoore": 9.8,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 2.0,
+              "twoBToLeslie": 10.9,
+              "leslieToMoore": 3.5,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 40.3,
+              "storage": 16.4
+            },
+            "losses": {
+              "decree": 109.2,
+              "storage": 0.9
+            },
+            "deliveryFactor": {
+              "decree": 0.2696,
+              "storage": 0.948
+            },
+            "conveyance": {
+              "leslie": 0.21,
+              "moore": 0.84,
+              "arco": -0.371
+            },
+            "rotationFactor": {
+              "leslie": 0.79,
+              "moore": 0.1264,
+              "arco": 0.1733
+            },
+            "df": {
+              "reach": 1.074,
+              "canal": 1.277,
+              "river": 1.371
+            }
+          },
+          {
+            "date": "2025-09-17",
+            "decreeDate": "1902-01-15",
+            "percentFilled": 0.31,
+            "inflowCfs": 166.4,
+            "mackayReleaseCfs": 156.8,
+            "storageCfs": 9.2,
+            "decreeDelivery": {
+              "sharp": 0.0,
+              "twoBToLeslie": 31.5,
+              "leslieToMoore": 10.2,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 2.0,
+              "twoBToLeslie": 9.8,
+              "leslieToMoore": 6.2,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 41.7,
+              "storage": 18.0
+            },
+            "losses": {
+              "decree": 107.9,
+              "storage": 0.9
+            },
+            "deliveryFactor": {
+              "decree": 0.2787,
+              "storage": 0.9524
+            },
+            "conveyance": {
+              "leslie": 0.13,
+              "moore": 0.83,
+              "arco": 0.573
+            },
+            "rotationFactor": {
+              "leslie": 0.87,
+              "moore": 0.1479,
+              "arco": 0.0632
+            },
+            "df": {
+              "reach": 1.065,
+              "canal": 1.159,
+              "river": 0.427
+            }
+          },
+          {
+            "date": "2025-09-18",
+            "decreeDate": "2018-01-01",
+            "percentFilled": 1.0,
+            "inflowCfs": 170.5,
+            "mackayReleaseCfs": 121.0,
+            "storageCfs": 0.49,
+            "decreeDelivery": {
+              "sharp": 0.0,
+              "twoBToLeslie": 23.5,
+              "leslieToMoore": 5.4,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 2.0,
+              "twoBToLeslie": 3.5,
+              "leslieToMoore": 2.0,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 28.9,
+              "storage": 7.5
+            },
+            "losses": {
+              "decree": 92.1,
+              "storage": 42.4
+            },
+            "deliveryFactor": {
+              "decree": 0.2388,
+              "storage": 0.1503
+            },
+            "conveyance": {
+              "leslie": 0.31,
+              "moore": 0.91,
+              "arco": 0.366
+            },
+            "rotationFactor": {
+              "leslie": 0.69,
+              "moore": 0.0621,
+              "arco": 0.0394
+            },
+            "df": {
+              "reach": 1.072,
+              "canal": 0.591,
+              "river": 0.634
+            }
+          },
+          {
+            "date": "2025-09-19",
+            "decreeDate": "2018-01-01",
+            "percentFilled": 1.0,
+            "inflowCfs": 183.0,
+            "mackayReleaseCfs": 89.5,
+            "storageCfs": 93.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 22.2,
+              "leslieToMoore": 5.4,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 3.5,
+              "leslieToMoore": 4.5,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 30.0,
+              "storage": 8.1
+            },
+            "losses": {
+              "decree": 46.0,
+              "storage": 95.3
+            },
+            "deliveryFactor": {
+              "decree": 0.3947,
+              "storage": 0.0783
+            },
+            "conveyance": {
+              "leslie": 0.25,
+              "moore": 0.87,
+              "arco": 0.794
+            },
+            "rotationFactor": {
+              "leslie": 0.75,
+              "moore": 0.0975,
+              "arco": 0.0201
+            },
+            "df": {
+              "reach": 1.056,
+              "canal": 0.0,
+              "river": 0.206
+            }
+          },
+          {
+            "date": "2025-09-20",
+            "decreeDate": "2018-01-01",
+            "percentFilled": 1.0,
+            "inflowCfs": 170.0,
+            "mackayReleaseCfs": 83.5,
+            "storageCfs": 86.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 22.2,
+              "leslieToMoore": 5.4,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 3.5,
+              "leslieToMoore": 5.6,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 30.0,
+              "storage": 9.2
+            },
+            "losses": {
+              "decree": 53.6,
+              "storage": 77.8
+            },
+            "deliveryFactor": {
+              "decree": 0.3589,
+              "storage": 0.1057
+            },
+            "conveyance": {
+              "leslie": 0.27,
+              "moore": 0.86,
+              "arco": 0.885
+            },
+            "rotationFactor": {
+              "leslie": 1.082,
+              "moore": 0.0,
+              "arco": 0.329
+            },
+            "df": {
+              "reach": 0.378,
+              "canal": 0.0,
+              "river": 0.115
+            }
+          },
+          {
+            "date": "2025-09-21",
+            "decreeDate": "1896-09-28",
+            "percentFilled": 0.29,
+            "inflowCfs": 168.9,
+            "mackayReleaseCfs": 159.3,
+            "storageCfs": 9.2,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 21.2,
+              "leslieToMoore": 5.4,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 4.5,
+              "leslieToMoore": 5.4,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 29.0,
+              "storage": 10.0
+            },
+            "losses": {
+              "decree": 138.2,
+              "storage": 0.5
+            },
+            "deliveryFactor": {
+              "decree": 0.1734,
+              "storage": 0.9524
+            },
+            "conveyance": {
+              "leslie": 0.27,
+              "moore": 0.92,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.73,
+              "moore": 0.0584,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 1.102,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-22",
+            "decreeDate": "1885-10-02",
+            "percentFilled": 0.75,
+            "inflowCfs": 174.8,
+            "mackayReleaseCfs": 174.8,
+            "storageCfs": 0.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 19.7,
+              "leslieToMoore": 6.5,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 6.0,
+              "leslieToMoore": 3.2,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 28.6,
+              "storage": 9.3
+            },
+            "losses": {
+              "decree": 142.4,
+              "storage": 0.4
+            },
+            "deliveryFactor": {
+              "decree": 0.1673,
+              "storage": 0.9588
+            },
+            "conveyance": {
+              "leslie": 0.27,
+              "moore": 0.9,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.73,
+              "moore": 0.073,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.799,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-23",
+            "decreeDate": "1894-06-01",
+            "percentFilled": 0.12,
+            "inflowCfs": 170.9,
+            "mackayReleaseCfs": 167.7,
+            "storageCfs": 2.8,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 20.8,
+              "leslieToMoore": 7.3,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 4.9,
+              "leslieToMoore": 6.7,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 30.5,
+              "storage": 11.7
+            },
+            "losses": {
+              "decree": 130.1,
+              "storage": 0.5
+            },
+            "deliveryFactor": {
+              "decree": 0.1899,
+              "storage": 0.959
+            },
+            "conveyance": {
+              "leslie": 0.23,
+              "moore": 0.86,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.77,
+              "moore": 0.1078,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.767,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-24",
+            "decreeDate": "1894-06-01",
+            "percentFilled": 0.5,
+            "inflowCfs": 170.9,
+            "mackayReleaseCfs": 167.7,
+            "storageCfs": 2.8,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 20.8,
+              "leslieToMoore": 7.3,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 4.9,
+              "leslieToMoore": 6.7,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 30.5,
+              "storage": 11.7
+            },
+            "losses": {
+              "decree": 130.1,
+              "storage": 0.5
+            },
+            "deliveryFactor": {
+              "decree": 0.1899,
+              "storage": 0.959
+            },
+            "conveyance": {
+              "leslie": 0.24,
+              "moore": 0.86,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.76,
+              "moore": 0.1064,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.714,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-25",
+            "decreeDate": "1894-06-01",
+            "percentFilled": 0.43,
+            "inflowCfs": 170.0,
+            "mackayReleaseCfs": 166.8,
+            "storageCfs": 2.7,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 20.8,
+              "leslieToMoore": 7.3,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 4.9,
+              "leslieToMoore": 6.5,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 30.5,
+              "storage": 11.5
+            },
+            "losses": {
+              "decree": 129.3,
+              "storage": 0.6
+            },
+            "deliveryFactor": {
+              "decree": 0.1909,
+              "storage": 0.9504
+            },
+            "conveyance": {
+              "leslie": 0.24,
+              "moore": 0.86,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.76,
+              "moore": 0.1064,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.714,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-26",
+            "decreeDate": "1885-10-02",
+            "percentFilled": 0.75,
+            "inflowCfs": 167.2,
+            "mackayReleaseCfs": 167.2,
+            "storageCfs": 0.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 18.4,
+              "leslieToMoore": 6.5,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 1.3,
+              "leslieToMoore": 3.4,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 27.3,
+              "storage": 4.8
+            },
+            "losses": {
+              "decree": 136.2,
+              "storage": 0.0
+            },
+            "deliveryFactor": {
+              "decree": 0.167,
+              "storage": 1.0
+            },
+            "conveyance": {
+              "leslie": 0.28,
+              "moore": 0.9,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.72,
+              "moore": 0.072,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.612,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-27",
+            "decreeDate": "1885-10-02",
+            "percentFilled": 0.52,
+            "inflowCfs": 164.0,
+            "mackayReleaseCfs": 164.0,
+            "storageCfs": 0.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 18.4,
+              "leslieToMoore": 6.5,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 1.3,
+              "leslieToMoore": 2.2,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 27.3,
+              "storage": 3.6
+            },
+            "losses": {
+              "decree": 134.2,
+              "storage": 0.0
+            },
+            "deliveryFactor": {
+              "decree": 0.169,
+              "storage": 1.0
+            },
+            "conveyance": {
+              "leslie": 0.25,
+              "moore": 0.0,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.75,
+              "moore": 0.75,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.458,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          },
+          {
+            "date": "2025-09-28",
+            "decreeDate": "1885-10-02",
+            "percentFilled": 0.23,
+            "inflowCfs": 164.8,
+            "mackayReleaseCfs": 164.8,
+            "storageCfs": 0.0,
+            "decreeDelivery": {
+              "sharp": 2.4,
+              "twoBToLeslie": 18.4,
+              "leslieToMoore": 6.5,
+              "belowMoore": 0.0
+            },
+            "storageDelivery": {
+              "sharp": 0.1,
+              "twoBToLeslie": 1.3,
+              "leslieToMoore": 0.8,
+              "belowMoore": 0.0
+            },
+            "totals": {
+              "decree": 27.3,
+              "storage": 2.2
+            },
+            "losses": {
+              "decree": 136.5,
+              "storage": 0.0
+            },
+            "deliveryFactor": {
+              "decree": 0.1667,
+              "storage": 1.0
+            },
+            "conveyance": {
+              "leslie": 0.28,
+              "moore": 0.92,
+              "arco": 1.0
+            },
+            "rotationFactor": {
+              "leslie": 0.72,
+              "moore": 0.0576,
+              "arco": 0.0
+            },
+            "df": {
+              "reach": 0.463,
+              "canal": 0.0,
+              "river": 0.0
+            }
+          }
+        ],
+        "canals": [
+          {
+            "canal": "Sharp",
+            "wraUsedAf": 151.3,
+            "sbwAllocationIn": 4806.0,
+            "sbwRemainingIn": 4278.0,
+            "sbwUsedAf": 20.9458
+          },
+          {
+            "canal": "Swauger",
+            "wraUsedAf": 153.3,
+            "sbwAllocationIn": 12314.0,
+            "sbwRemainingIn": 3031.0,
+            "sbwUsedAf": 368.2566
+          },
+          {
+            "canal": "Darlington",
+            "wraUsedAf": 1475.1,
+            "sbwAllocationIn": 45090.0,
+            "sbwRemainingIn": 5185.0,
+            "sbwUsedAf": 1583.0313
+          },
+          {
+            "canal": "Burnett",
+            "wraUsedAf": 1366.7,
+            "sbwAllocationIn": 111259.0,
+            "sbwRemainingIn": 72235.0,
+            "sbwUsedAf": 1548.0821
+          },
+          {
+            "canal": "Beck",
+            "wraUsedAf": 173.4,
+            "sbwAllocationIn": 26636.0,
+            "sbwRemainingIn": 17419.0,
+            "sbwUsedAf": 365.6384
+          },
+          {
+            "canal": "Pherson",
+            "wraUsedAf": 8.6,
+            "sbwAllocationIn": 0.0,
+            "sbwRemainingIn": 819.0,
+            "sbwUsedAf": -32.4897
+          },
+          {
+            "canal": "Crawford Pump",
+            "wraUsedAf": 89.5,
+            "sbwAllocationIn": 1992.0,
+            "sbwRemainingIn": 1992.0,
+            "sbwUsedAf": 0.0
+          },
+          {
+            "canal": "Dennis Moss Pump",
+            "wraUsedAf": 117.2,
+            "sbwAllocationIn": 3528.0,
+            "sbwRemainingIn": 2668.0,
+            "sbwUsedAf": 34.1162
+          },
+          {
+            "canal": "Robert Moss",
+            "wraUsedAf": 10.5,
+            "sbwAllocationIn": 2554.0,
+            "sbwRemainingIn": -2980.0,
+            "sbwUsedAf": 219.5338
+          },
+          {
+            "canal": "Mike Webb",
+            "wraUsedAf": 65.3,
+            "sbwAllocationIn": 0.0,
+            "sbwRemainingIn": 0.0,
+            "sbwUsedAf": 0.0
+          },
+          {
+            "canal": "Moore",
+            "wraUsedAf": 3674.3,
+            "sbwAllocationIn": 71746.0,
+            "sbwRemainingIn": 11731.0,
+            "sbwUsedAf": 2380.7951
+          },
+          {
+            "canal": "Westside",
+            "wraUsedAf": null,
+            "sbwAllocationIn": 75993.0,
+            "sbwRemainingIn": 7583.0,
+            "sbwUsedAf": 2713.8247
+          },
+          {
+            "canal": "Eastside",
+            "wraUsedAf": 1143.6,
+            "sbwAllocationIn": 44360.0,
+            "sbwRemainingIn": 26528.0,
+            "sbwUsedAf": 707.3954
+          },
+          {
+            "canal": "Island",
+            "wraUsedAf": null,
+            "sbwAllocationIn": 35620.0,
+            "sbwRemainingIn": 21741.0,
+            "sbwUsedAf": 550.5799
+          },
+          {
+            "canal": "Arco",
+            "wraUsedAf": 264.1,
+            "sbwAllocationIn": 52311.0,
+            "sbwRemainingIn": 29019.0,
+            "sbwUsedAf": 923.9936
+          },
+          {
+            "canal": "Munsey",
+            "wraUsedAf": 1712.4,
+            "sbwAllocationIn": 33836.0,
+            "sbwRemainingIn": -36468.0,
+            "sbwUsedAf": 2788.9597
+          }
+        ],
+        "note": "Values copied from the published storage workbook. This is not a determination of who may divert."
+      },
+      "history": {
+        "year": 2024,
+        "path": "/data/accounting/hist-34.json",
+        "sites": 106,
+        "readings": 18165,
+        "note": "Measured history from IDWR WaterServices. Not an allocation and not a determination of who may divert.",
+        "source": "https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History"
+      }
+    },
+    {
+      "id": "63",
+      "name": "Boise River",
+      "page": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/wd63/",
+      "files": [
+        {
+          "title": "2026-boise-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boisto/2026-boise-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2026-boise-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boiwra/2026-boise-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2025-boise-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boisto/2025-boise-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2025-boise-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boiwra/2025-boise-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-boise-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boisto/2024-boise-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-boise-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/boiwra/2024-boise-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        }
+      ],
+      "workbook": null,
+      "history": {
+        "year": 2026,
+        "path": "/data/accounting/hist-63.json",
+        "sites": 112,
+        "readings": 36150,
+        "note": "Measured history from IDWR WaterServices. Not an allocation and not a determination of who may divert.",
+        "source": "https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History"
+      }
+    },
+    {
+      "id": "65",
+      "name": "Payette River and Tributaries",
+      "page": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/wd65/",
+      "files": [
+        {
+          "title": "2026-payette-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/paysto/2026-payette-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2026-payette-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/2026/06/2026-payette-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2025-payette-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/paysto/2025-payette-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2025-payette-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/2026/06/2025-payette-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-payette-storage-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/paysto/2024-payette-storage-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        },
+        {
+          "title": "2024-payette-wr-accounting-report.pdf",
+          "url": "https://idwr.idaho.gov/wp-content/uploads/sites/2/water-rights-accounting/paywra/2024-payette-wr-accounting-report.pdf",
+          "kind": "pdf",
+          "status": 206,
+          "magic": "pdf",
+          "available": true
+        }
+      ],
+      "workbook": null,
+      "history": {
+        "year": 2027,
+        "path": "/data/accounting/hist-65.json",
+        "sites": 72,
+        "readings": 719,
+        "note": "Measured history from IDWR WaterServices. Not an allocation and not a determination of who may divert.",
+        "source": "https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History"
+      }
+    }
+  ]
+}
