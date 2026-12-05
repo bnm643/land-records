@@ -1194,6 +1194,9 @@ body.public-viewer search {
 }
 body.public-viewer search input,
 body.public-viewer #basin,
+body.public-viewer #activity-days,
+body.public-viewer #activity-type,
+body.public-viewer #activity-basin,
 body.public-viewer #gage-site,
 body.public-viewer #acct-district,
 body.public-viewer #year-min,
@@ -1222,12 +1225,19 @@ body.public-viewer .search-hit {
   color: var(--text);
   cursor: pointer;
 }
-body.public-viewer #search-results {
+body.public-viewer #search-results,
+body.public-viewer #activity-list {
   max-height: 8.5rem;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 4px;
   margin-bottom: 0.35rem;
+}
+body.public-viewer #activity-panel {
+  margin: 0.35rem 0 0.5rem;
+}
+body.public-viewer #activity-list:empty {
+  display: none;
 }
 body.public-viewer .legend-row {
   display: flex;
@@ -1281,6 +1291,10 @@ body.public-viewer #details-content {
 body.public-viewer #details-content .copy {
   display: flex;
   margin: 0.45rem 0 0.2rem;
+}
+body.public-viewer #details-content a {
+  display: block;
+  margin: 0.35rem 0;
 }
 body.public-viewer #details-content a,
 body.public-viewer #acct-body a,

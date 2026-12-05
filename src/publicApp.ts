@@ -5,6 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
 import type { FilterSpecification, Map as MlMap } from 'maplibre-gl'
 import { fetchDailyYear, fetchInstantaneousCfs } from './usgs'
+import { basinFeedPath, eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, rightFeedPath, type ActivityEvent } from './events'
 import { PLACES } from './places'
 import { officialRecordUrl } from './recordLink'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
@@ -107,6 +108,8 @@ let hoveredPou: string | null = null
 let selectedPou: string | null = null
 let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
+let activityEvents: ActivityEvent[] = []
+let activityExample = false
 let suppressHash = false
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
@@ -250,6 +253,27 @@ function renderShell(reg: Registry) {
           <label for="basin">Basin</label>
           <select id="basin"><option value="">All Idaho</option></select>
           <p class="fine">Basin number is the statewide filter. District codes are shown as published.</p>
+          <div id="activity-panel" hidden>
+            <h2>Recent activity</h2>
+            <p id="activity-example" class="fine" hidden>Example notices, not agency records.</p>
+            <label for="activity-days">Window</label>
+            <select id="activity-days">
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="365">365 days</option>
+            </select>
+            <label for="activity-type">Type</label>
+            <select id="activity-type"><option value="">All types</option></select>
+            <label for="activity-basin">Activity basin</label>
+            <select id="activity-basin"><option value="">All basins</option></select>
+            <div id="activity-list"></div>
+            <p id="activity-none" class="fine" hidden>No notices in this window.</p>
+            <span class="copy">
+              <button type="button" id="watch-basin" class="header-btn">Watch this basin</button>
+              <span class="tip" role="status"></span>
+            </span>
+            <p id="watch-basin-url" class="fine"></p>
+          </div>
           <h2>Layers</h2>
           <div id="layer-toggles"></div>
           <details>
@@ -363,6 +387,7 @@ function renderLegend() {
       host.append(row)
     }
   }
+  appendActivityLegend()
 }
 
 function renderAbout() {
@@ -522,6 +547,8 @@ function openDetails(layer: RegistryLayer, props: Record<string, unknown>) {
     link.textContent = 'Official record'
     host.append(link)
   }
+  const watchId = props.wr == null || props.wr === '' ? '' : String(props.wr)
+  if (watchId) appendWatch(host, 'Watch this right', rightFeedPath(watchId))
   const copyWrap = document.createElement('span')
   copyWrap.className = 'copy'
   const copyBtn = document.createElement('button')
@@ -650,6 +677,15 @@ function buildMap() {
     })
   })
   map.on('click', (event) => {
+    if (map.getLayer('events-points')) {
+      const notices = map.queryRenderedFeatures(event.point, { layers: ['events-points'] })
+      const noticeId = notices[0]?.properties?.id
+      const notice = noticeId ? activityEvents.find(item => item.id === String(noticeId)) : undefined
+      if (notice) {
+        openActivity(notice)
+        return
+      }
+    }
     const ids = [...paintOf.keys()]
     const hits = map.queryRenderedFeatures(event.point, { layers: ids })
     const point = hits.find(item => {
@@ -911,7 +947,6 @@ function renderAccounting(districts: AcctDistrict[]) {
   })
   host.append(select, out)
 }
-
 async function loadAccounting() {
   try {
     const res = await fetch('/data/accounting/index.json')
@@ -1031,6 +1066,192 @@ async function loadSupport() {
   }
 }
 
+function appendWatch(host: HTMLElement, label: string, path: string) {
+  const wrap = document.createElement('span')
+  wrap.className = 'copy'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'header-btn'
+  button.textContent = label
+  const tip = document.createElement('span')
+  tip.className = 'tip'
+  tip.setAttribute('role', 'status')
+  const url = new URL(path, location.origin).href
+  button.addEventListener('click', () => { void copyText(button, url) })
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = url
+  wrap.append(button, tip)
+  host.append(wrap, note)
+}
+
+function appendActivityLegend() {
+  const panel = document.getElementById('activity-panel')
+  if (!panel || panel.hidden) return
+  const row = document.createElement('div')
+  row.className = 'legend-row'
+  const mark = document.createElement('span')
+  mark.className = 'legend-swatch circle'
+  mark.style.setProperty('--swatch', '#c2410c')
+  mark.style.setProperty('--swatch-stroke', '#ffffff')
+  row.append(mark, document.createTextNode('Recent activity'))
+  $('legend').append(row)
+}
+
+function visibleActivity(): ActivityEvent[] {
+  const days = Number((document.getElementById('activity-days') as HTMLSelectElement | null)?.value) || 90
+  const type = (document.getElementById('activity-type') as HTMLSelectElement | null)?.value || ''
+  const basin = (document.getElementById('activity-basin') as HTMLSelectElement | null)?.value || ''
+  return filterEvents(activityEvents, {
+    days,
+    type: type || undefined,
+    basin: basin || undefined,
+    today: new Date().toISOString().slice(0, 10),
+  })
+}
+
+function syncActivityLayer() {
+  if (!map?.isStyleLoaded()) return
+  const features = visibleActivity()
+    .filter(event => event.lat != null && event.lon != null)
+    .map(event => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [event.lon as number, event.lat as number] },
+      properties: { id: event.id },
+    }))
+  const data = { type: 'FeatureCollection' as const, features }
+  const source = map.getSource('events') as maplibregl.GeoJSONSource | undefined
+  if (source) {
+    source.setData(data)
+    return
+  }
+  map.addSource('events', { type: 'geojson', data })
+  map.addLayer({
+    id: 'events-points',
+    type: 'circle',
+    source: 'events',
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3, 12, 5],
+      'circle-color': '#c2410c',
+      'circle-opacity': 0.95,
+      'circle-stroke-width': 1.25,
+      'circle-stroke-color': '#ffffff',
+    },
+  })
+}
+
+function renderActivity() {
+  const panel = document.getElementById('activity-panel')
+  if (!panel || panel.hidden) return
+  const rows = visibleActivity()
+  const host = $('activity-list')
+  host.replaceChildren()
+  for (const event of rows) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'search-hit'
+    button.textContent = `${event.filed} · ${eventTypeLabel(event.type)} · ${event.record_id}`
+    button.addEventListener('click', () => openActivity(event))
+    host.append(button)
+  }
+  $('activity-none').hidden = rows.length > 0
+  const basin = ($('activity-basin') as HTMLSelectElement).value
+  const path = basinFeedPath(basin)
+  const watch = $('watch-basin') as HTMLButtonElement
+  watch.textContent = basin ? 'Watch this basin' : 'Watch Idaho'
+  $('watch-basin-url').textContent = new URL(path, location.origin).href
+  watch.onclick = () => { void copyText(watch, new URL(path, location.origin).href) }
+  syncActivityLayer()
+  renderLegend()
+}
+
+function openActivity(event: ActivityEvent) {
+  if (selectedPou) setPouFlag(selectedPou, 'selected', false)
+  selectedPou = null
+  selection = null
+  $('details-heading').textContent = 'Recent activity'
+  const host = $('details-content')
+  host.replaceChildren()
+  const fields: Array<[string, string]> = [
+    ['Type', eventTypeLabel(event.type)],
+    ['Record', event.record_id],
+    ['Basin', event.basin],
+    ['Filed', event.filed],
+    ['Status', event.status],
+    ['Summary', event.summary],
+  ]
+  for (const [label, value] of fields) {
+    const row = document.createElement('p')
+    const strong = document.createElement('strong')
+    strong.textContent = `${label}: `
+    row.append(strong, document.createTextNode(value))
+    host.append(row)
+  }
+  if (event.example) {
+    const note = document.createElement('p')
+    note.className = 'fine'
+    note.textContent = 'Example notice, not an agency record.'
+    host.append(note)
+  }
+  const source = document.createElement('a')
+  source.href = event.source_url
+  source.target = '_blank'
+  source.rel = 'noopener noreferrer'
+  source.textContent = 'Source notice'
+  host.append(source)
+  if (event.record_kind === 'right') {
+    const pods = registry.layers.find(layer => layer.id === 'id-pods')
+    const href = pods ? officialRecordUrl(pods.officialRecord, { wr: event.record_id }) : null
+    if (href) {
+      const official = document.createElement('a')
+      official.href = href
+      official.target = '_blank'
+      official.rel = 'noopener noreferrer'
+      official.textContent = 'Official record'
+      host.append(official)
+    }
+  }
+  appendWatch(host, 'Watch this right', rightFeedPath(event.record_id))
+  $('details').classList.add('open')
+  writeHash()
+  if (event.lat != null && event.lon != null) {
+    map.flyTo({ center: [event.lon, event.lat], zoom: Math.max(map.getZoom(), 12) })
+  }
+}
+
+async function loadActivity() {
+  try {
+    const indexRes = await fetch('/data/events/index.json')
+    if (!indexRes.ok) return
+    const index = await indexRes.json() as { count?: number; example?: boolean; log?: string }
+    if (!index.count) return
+    const logRes = await fetch(index.log || '/data/events/all.jsonl')
+    if (!logRes.ok) return
+    activityEvents = parseEventLog(await logRes.text())
+    if (!activityEvents.length) return
+    activityExample = Boolean(index.example)
+    const types = $('activity-type') as HTMLSelectElement
+    for (const type of EVENT_TYPES) {
+      const option = document.createElement('option')
+      option.value = type
+      option.textContent = eventTypeLabel(type)
+      types.append(option)
+    }
+    const basins = $('activity-basin') as HTMLSelectElement
+    for (const basin of [...new Set(activityEvents.map(event => event.basin))].sort()) {
+      const option = document.createElement('option')
+      option.value = basin
+      option.textContent = `Basin ${basin}`
+      basins.append(option)
+    }
+    $('activity-example').hidden = !activityExample
+    $('activity-panel').hidden = false
+    renderActivity()
+  } catch {
+    /* no catalog means the section stays hidden */
+  }
+}
+
 function wire() {
   $('about-btn').addEventListener('click', () => ($('about-dialog') as HTMLDialogElement).showModal())
   $('copy-view').addEventListener('click', () => {
@@ -1069,6 +1290,9 @@ function wire() {
     timer = window.setTimeout(() => { void runSearch(value) }, 200)
   })
   $('gage-go').addEventListener('click', () => { void showGage() })
+  for (const id of ['activity-days', 'activity-type', 'activity-basin']) {
+    $(id).addEventListener('change', renderActivity)
+  }
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closeDetails()
   })
@@ -1089,6 +1313,7 @@ async function main() {
   await loadBasins()
   await mapReady
   await applyShare(parseShare(location.hash))
+  await loadActivity()
   await loadAccounting()
 }
 

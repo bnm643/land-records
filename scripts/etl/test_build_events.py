@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from build_events import EventError, build, dedupe, validate_event
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / "fixtures" / "events" / "example.jsonl"
+
+
+def event(**over):
+    base = {
+        "id": "ex-1",
+        "type": "legal_notice",
+        "record_id": "99-1",
+        "record_kind": "right",
+        "basin": "99",
+        "filed": "2026-11-01",
+        "status": "published",
+        "summary": "EXAMPLE notice",
+        "source_url": "https://example.invalid/n",
+        "first_seen": "2026-11-02",
+    }
+    base.update(over)
+    return base
+
+
+class BuildEvents(unittest.TestCase):
+    def test_fixture_is_labeled_example(self):
+        rows = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertGreaterEqual(len(rows), 20)
+        self.assertLessEqual(len(rows), 24)
+        self.assertTrue(all("EXAMPLE" in row["summary"] and row["example"] is True for row in rows))
+
+    def test_fixture_builds_basin_files_and_feeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = build(FIXTURE, root / "events", root / "feeds", "https://land-records.pages.dev")
+            self.assertEqual(catalog["count"], 20)
+            self.assertTrue(catalog["example"])
+            self.assertEqual({item["basin"] for item in catalog["basins"]}, {"98", "99"})
+            self.assertTrue((root / "feeds" / "idaho.xml").read_text(encoding="utf-8").startswith("<?xml"))
+            basin = (root / "feeds" / "basin" / "99.xml").read_text(encoding="utf-8")
+            self.assertIn("EXAMPLE: Fictional transfer of right 99-1001.", basin)
+            self.assertIn("https://example.invalid/notices/ex-001", basin)
+            right = (root / "feeds" / "right" / "99-1001.xml").read_text(encoding="utf-8")
+            self.assertIn("urn:land-records:event:ex-001", right)
+            index = json.loads((root / "events" / "b99.json").read_text(encoding="utf-8"))
+            self.assertGreater(index["count"], 0)
+            self.assertEqual(index["feed"], "/feeds/basin/99.xml")
+
+    def test_dedupe_keeps_the_newer_first_seen(self):
+        older = event(id="ex-9", summary="EXAMPLE first", first_seen="2026-01-01")
+        newer = event(id="ex-9", summary="EXAMPLE second", first_seen="2026-02-01")
+        kept = dedupe([validate_event(older, "a"), validate_event(newer, "b")])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["summary"], "EXAMPLE second")
+
+    def test_rejects_a_bad_type_and_a_half_coordinate(self):
+        with self.assertRaises(EventError):
+            validate_event(event(type="shutoff"), "row")
+        with self.assertRaises(EventError):
+            validate_event(event(lat=42.7), "row")
+
+    def test_build_writes_nothing_when_a_row_is_invalid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad = root / "bad.jsonl"
+            bad.write_text(json.dumps(event(type="nope")) + "\n", encoding="utf-8")
+            with self.assertRaises(EventError):
+                build(bad, root / "events", root / "feeds", "https://land-records.pages.dev")
+            self.assertFalse((root / "events" / "index.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

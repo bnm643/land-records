@@ -50,4 +50,8 @@ __pycache__/
 # Places of use exceed the Cloudflare Pages 25 MiB file limit and the
 # comfortable git size. Build with scripts/etl/build_tiles.sh and upload
 # the archive to R2. See scripts/deploy/CLOUDFLARE.md.
-public/data/tiles/*.pmtiles
+public/data/tiles/id-pou.pmtiles
+
+# Activity logs and feeds. Produced by scripts/etl/build_events.py.
+public/data/events/
+public/feeds/

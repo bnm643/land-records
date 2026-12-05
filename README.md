@@ -56,3 +56,14 @@ A shared link looks like:
 `https://land-records.pages.dev/#lat=43.61500&lng=-116.20200&z=11.00&base=satellite&layers=id-basins,id-pods&basin=63&sel=id-pods:63-10752`
 
 The hash is read with `URLSearchParams` after the `#` is removed. Static hosting does not need a rewrite rule.
+
+## Activity feeds
+
+Notices are JSON Lines described in `docs/events-contract.md`. The build checks them and writes a log per basin plus Atom feeds. Recent activity stays hidden when there is no log. Email alerts are not part of this version.
+
+```bash
+python3 scripts/etl/build_events.py --input path/to/events.jsonl
+python3 -m unittest discover -s scripts/etl -p 'test_build_events.py'
+```
+
+`fixtures/events/example.jsonl` is a labeled EXAMPLE file for tests and local preview. Do not publish it as an agency record. Run the event build before `npm run build` when a log should be in the site.

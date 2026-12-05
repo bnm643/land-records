@@ -10,6 +10,10 @@ bash scripts/etl/build_tiles.sh               # tippecanoe, then public/data/lay
 
 `id-pou.pmtiles` is larger than the Pages per-file limit and is gitignored. `VITE_TILE_BASE` prefixes every tile path, so the deploy uploads all three archives to R2. See `scripts/deploy/CLOUDFLARE.md`.
 
+`build_tiles.sh` runs `dedupe_pou.py` before the places-of-use tiles so identical field shapes become one feature.
+
+Activity notices are a separate step. `build_events.py` reads JSON Lines that match `docs/events-contract.md` and writes `public/data/events/` plus `public/feeds/`. Those directories are gitignored.
+
 # ETL / Data Processing for Basin 34 Water Transparency (Phase 0)
 
 This folder contains scripts and instructions to produce the versioned, basin-filtered GeoJSON files committed to `public/data/`.

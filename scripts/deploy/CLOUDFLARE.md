@@ -43,3 +43,5 @@ npx wrangler pages deploy dist --project-name land-records
 `VITE_TILE_BASE` is a public origin, not a secret. Search JSON and the basin outline stay in `dist/` and deploy with Pages.
 
 USGS values are fetched by the browser from `api.waterdata.usgs.gov`. That host already sends `access-control-allow-origin: *`. No Worker is required.
+
+Activity logs are static files. Build them before `npm run build` when there is a collector log. See `docs/events-contract.md`. `functions/feeds/right/[id].js` answers `/feeds/right/<id>.xml` when that static file is not in `dist/`. `wrangler pages deploy dist`, run from the repo root, includes `functions/`. Email alerts are not part of this version.
