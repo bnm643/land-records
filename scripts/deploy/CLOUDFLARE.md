@@ -63,4 +63,18 @@ Activity logs are static files. Build them before `npm run build` when there is 
 npx wrangler pages secret put OPENET_API_KEY --project-name land-records
 ```
 
-The OpenET raster API is free with a registered key and a quota. This project does not ship a key. The function asks for Ensemble monthly evapotranspiration for the latest complete calendar year and converts millimeters to inches and acre-feet. A field click sends the place-of-use ring when it is small enough; otherwise the function samples the point. When `OPENET_API_KEY` is unset, the function returns `available: false` and the report omits the line. No R2 upload is required for the PLSS grid or for OpenET. The grid is queried from the BLM CadNSDI map service in the browser.
+The OpenET raster API is free with a registered key and a quota. This project does not ship a key. A place of use shows **Show water use (OpenET)** and calls the function only after that press. The function asks for Ensemble monthly evapotranspiration for the latest complete calendar year and converts millimeters to inches and acre-feet. The request sends the place-of-use ring when it is small enough; otherwise the function samples the point. When `OPENET_API_KEY` is unset, the function returns `available: false` and the panel keeps the button. No R2 upload is required for the PLSS grid or for OpenET. The grid is queried from the BLM CadNSDI map service in the browser.
+
+Cache and the daily budget use a KV namespace bound as `OPENET_KV` in `wrangler.jsonc`, the same pattern as `CONTACT_KV`. Create it before deploy and paste the returned id over `REPLACE_WITH_OPENET_KV_NAMESPACE_ID`:
+
+```bash
+npx wrangler kv namespace create OPENET_KV
+```
+
+Successful answers are stored under `et:<place id>:<year>` for about 365 days. A global counter allows `OPENET_DAILY_LIMIT` upstream calls per UTC day (default 50). Each IP allows 10 per UTC day. Set the limit as a Pages variable when 50 is not the right budget:
+
+```bash
+npx wrangler pages secret put OPENET_DAILY_LIMIT --project-name land-records
+```
+
+`OPENET_DAILY_LIMIT` is a number, not a key. When the budget is spent, the function returns `available: false` and `reason: busy`. If `OPENET_KV` is not bound, lookups still run, without a cache and without the counters. The function never logs or returns `OPENET_API_KEY`.

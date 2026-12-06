@@ -10,6 +10,13 @@
     {
       "binding": "CONTACT_KV",
       "id": "fda5840757234118a3e1233dcd73e42a"
+    },
+    {
+      // Create the namespace, then paste its id here:
+      // npx wrangler kv namespace create OPENET_KV
+      // Lookups still run if this binding is absent. They are not cached and not counted.
+      "binding": "OPENET_KV",
+      "id": "b7bb663c2c264c9684e591888a885f4a"
     }
   ]
 }

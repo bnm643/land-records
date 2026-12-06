@@ -106,19 +106,112 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   }
 }
 
+export const SPOT_QUERY_PX = 4
+export const SPOT_POINT_PX = 8
+export const SPOT_ROW_CAP = 25
+export const SPOT_LOOKUP_STATUS = 'Looking up features at this point…'
+
+/** Pixel box around the projected click. Points use a wider box than polygons. */
+export function spotHitBox(
+  x: number,
+  y: number,
+  point: boolean,
+): [[number, number], [number, number]] {
+  const pad = point ? SPOT_POINT_PX : SPOT_QUERY_PX
+  return [
+    [x - pad, y - pad],
+    [x + pad, y + pad],
+  ]
+}
+
+function rightId(props: Record<string, unknown>): string {
+  return text(props.wr || props.wrs || props.sid)
+}
+
 export function spotRows(features: SpotFeature[]): SpotRow[] {
   const seen = new Set<string>()
   const rows: SpotRow[] = []
   for (const feature of features) {
     const group = spotGroup(feature)
     const { label, detail } = rowLabel(group, feature.properties, feature.title)
-    const key = `${group}|${feature.layerId}|${label}|${detail}`
+    const right = rightId(feature.properties)
+    const key = right
+      ? `${group}|${feature.layerId}|${right}`
+      : `${group}|${feature.layerId}|${label}|${detail}`
     if (seen.has(key)) continue
     seen.add(key)
     rows.push({ group, heading: HEADING[group], label, detail })
   }
   const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
+}
+
+export interface SpotSlice {
+  heading: string
+  visible: SpotRow[]
+  extra: SpotRow[]
+  total: number
+}
+
+/** Keep the first rows of each group. The rest sit behind a Show all control. */
+export function capSpotGroups(rows: SpotRow[], limit = SPOT_ROW_CAP): SpotSlice[] {
+  const slices: SpotSlice[] = []
+  for (const row of rows) {
+    const last = slices[slices.length - 1]
+    if (!last || last.heading !== row.heading) {
+      slices.push({ heading: row.heading, visible: [], extra: [], total: 0 })
+    }
+    const slice = slices[slices.length - 1]
+    slice.total += 1
+    if (slice.visible.length < limit) slice.visible.push(row)
+    else slice.extra.push(row)
+  }
+  return slices
+}
+
+function spotLine(row: SpotRow): HTMLParagraphElement {
+  const line = document.createElement('p')
+  const label = document.createElement('strong')
+  label.textContent = row.label
+  line.append(label)
+  if (row.detail) line.append(document.createTextNode(` — ${row.detail}`))
+  return line
+}
+
+/** Replace the lookup status with the grouped rows. The loading sentence does not stay. */
+export function fillSpotReport(host: HTMLElement, status: HTMLElement, rows: SpotRow[]): void {
+  status.textContent = ''
+  status.hidden = true
+  if (!rows.length) {
+    status.hidden = false
+    status.textContent = 'No published features at this point.'
+    return
+  }
+  for (const slice of capSpotGroups(rows)) {
+    const title = document.createElement('h3')
+    title.className = 'spot-group'
+    title.textContent = slice.heading
+    host.append(title)
+    for (const row of slice.visible) host.append(spotLine(row))
+    if (slice.extra.length) {
+      const details = document.createElement('details')
+      const summary = document.createElement('summary')
+      summary.textContent = `Show all ${slice.total}`
+      details.append(summary)
+      for (const row of slice.extra) details.append(spotLine(row))
+      host.append(details)
+    }
+  }
+}
+
+/** A share link is queried at the spot, so the camera has to sit on that point first. */
+export function spotCamera(
+  spot: string | undefined,
+  zoom: number | undefined,
+): { lng: number; lat: number; zoom: number | undefined } | null {
+  const parsed = parseSpot(spot)
+  if (!parsed) return null
+  return { lng: parsed.lng, lat: parsed.lat, zoom }
 }
 
 export function formatSpot(lat: number, lng: number): string {

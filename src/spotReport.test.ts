@@ -1,5 +1,8 @@
+/**
+ * @vitest-environment happy-dom
+ */
 import { describe, expect, it } from 'vitest'
-import { featuresAt, formatSpot, parseSpot, spotGroup, spotRows, type SpotFeature } from './spotReport'
+import { capSpotGroups, featuresAt, fillSpotReport, formatSpot, parseSpot, spotCamera, spotGroup, spotHitBox, spotRows, SPOT_LOOKUP_STATUS, SPOT_POINT_PX, SPOT_QUERY_PX, type SpotFeature, type SpotRow } from './spotReport'
 
 const box = {
   type: 'Polygon' as const,
@@ -59,5 +62,74 @@ describe('spot report', () => {
       label: 'T3N R37E Sec 14, Boise Meridian',
       detail: 'BLM CadNSDI',
     }])
+  })
+
+  it('queries a small box at the click and a wider box for points', () => {
+    expect(spotHitBox(100, 80, false)).toEqual([
+      [100 - SPOT_QUERY_PX, 80 - SPOT_QUERY_PX],
+      [100 + SPOT_QUERY_PX, 80 + SPOT_QUERY_PX],
+    ])
+    expect(SPOT_QUERY_PX).toBe(4)
+    expect(spotHitBox(100, 80, true)).toEqual([
+      [100 - SPOT_POINT_PX, 80 - SPOT_POINT_PX],
+      [100 + SPOT_POINT_PX, 80 + SPOT_POINT_PX],
+    ])
+    expect(SPOT_POINT_PX).toBe(8)
+  })
+
+  it('collapses repeated copies of the same water right', () => {
+    const right = (wr: string): SpotFeature => ({
+      layerId: 'id-pou',
+      title: 'Places of use',
+      sourceLayer: 'pou',
+      properties: { wr, src: 'SNAKE RIVER' },
+    })
+    const rows = spotRows([right('1-10093'), right('1-10093'), right('1-10156')])
+    expect(rows.map(row => row.label)).toEqual(['1-10093', '1-10156'])
+  })
+
+  it('keeps the first 25 rows in a group and names the rest', () => {
+    const rows: SpotRow[] = Array.from({ length: 26 }, (_, index) => ({
+      group: 'water',
+      heading: 'Water',
+      label: `right-${String(index).padStart(2, '0')}`,
+      detail: '',
+    }))
+    const [slice] = capSpotGroups(rows)
+    expect(slice.visible).toHaveLength(25)
+    expect(slice.extra).toHaveLength(1)
+    expect(slice.total).toBe(26)
+  })
+
+  it('centers a share link on the spot before the query', () => {
+    expect(spotCamera('43.83790,-113.36111', 12)).toEqual({
+      lng: -113.36111,
+      lat: 43.8379,
+      zoom: 12,
+    })
+    expect(spotCamera(undefined, 12)).toBeNull()
+  })
+})
+
+describe('spot report status', () => {
+  it('clears the lookup line and offers the rest of a long group', () => {
+    const host = document.createElement('div')
+    const status = document.createElement('p')
+    status.textContent = SPOT_LOOKUP_STATUS
+    host.append(status)
+    const rows: SpotRow[] = Array.from({ length: 26 }, (_, index) => ({
+      group: 'water',
+      heading: 'Water',
+      label: `right-${String(index).padStart(2, '0')}`,
+      detail: '',
+    }))
+    fillSpotReport(host, status, rows)
+    expect(host.textContent).not.toContain(SPOT_LOOKUP_STATUS)
+    expect(status.hidden).toBe(true)
+    expect(status.textContent).toBe('')
+    const shown = [...host.querySelectorAll('p strong')].filter(node => !node.closest('details'))
+    expect(shown).toHaveLength(25)
+    expect(host.querySelector('details')?.querySelectorAll('strong')).toHaveLength(1)
+    expect(host.querySelector('summary')?.textContent).toBe('Show all 26')
   })
 })

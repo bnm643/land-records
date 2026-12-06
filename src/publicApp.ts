@@ -42,16 +42,18 @@ import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
 import { parseWaterRight } from './wrLinks'
 import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
-import { spotRows, featuresAt, formatSpot, parseSpot, type SpotFeature } from './spotReport'
+import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import {
   PLSS_GLYPHS,
-  plssLevel,
+  plssLevelsToLoad,
   plssPointLabel,
   plssPointUrl,
   plssQueryUrl,
   plssToGeoJSON,
 } from './plss'
-import { formatEt, outerRing, positiveAcres, type OpenEtResult } from './openet'
+import { mountPlssControls, readPlssToggles, syncPlssHints } from './plssControls'
+import { OPENET_BUTTON, openEtMessage, outerRing, positiveAcres, type OpenEtResult } from './openet'
+import { createWaterUseButton } from './openetPanel'
 import {
   esriToGeoJSON,
   femaIdentifyUrl,
@@ -656,6 +658,24 @@ function renderToggles() {
       if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
       const block = document.createElement('div')
       block.className = 'layer-block'
+      if (layer.sourceLayer === 'plss') {
+        const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+        mountPlssControls(block, {
+          title: `${layer.title}${count}`,
+          checked: layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id)),
+          onParent: (checked) => {
+            for (const [paintId, owner] of paintOf) {
+              if (owner.id !== layer.id || !map?.getLayer(paintId)) continue
+              map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
+            }
+            writeHash()
+            void refreshViewportLayers()
+          },
+          onPart: () => { void refreshViewportLayers() },
+        })
+        if (block.childNodes.length) body.append(block)
+        continue
+      }
       if (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service') {
         const row = document.createElement('label')
         row.className = 'layer-item'
@@ -688,12 +708,6 @@ function renderToggles() {
             extra.append(item)
           }
           block.append(extra)
-        }
-        if (layer.sourceLayer === 'plss') {
-          const hint = document.createElement('p')
-          hint.className = 'fine'
-          hint.textContent = 'Township lines from zoom 9. Section lines and numbers from zoom 12.'
-          block.append(hint)
         }
       }
       const nest = document.getElementById(nestId(layer.id))
@@ -736,7 +750,7 @@ function renderAbout() {
   host.append(lead)
   const openet = document.createElement('p')
   openet.className = 'fine'
-  openet.textContent = 'OpenET Ensemble annual evapotranspiration is shown on a field or a What\'s here report when the site has an OpenET key. It is the sum of monthly mean ET for the latest complete calendar year, in inches and acre-feet. OpenET is not a water-right volume. When the key is unset, that line is omitted.'
+  openet.textContent = 'OpenET Ensemble annual evapotranspiration is available from Show water use on a place of use when the site has an OpenET key. It is the sum of monthly mean ET for the latest complete calendar year, in inches and acre-feet. OpenET is not a water-right volume. When the key is unset, that line is omitted.'
   host.append(openet)
   const filterNote = document.createElement('p')
   filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
@@ -1163,23 +1177,31 @@ async function refreshViewportLayers() {
     const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
     if (!source) continue
     if (layer.service.dataset === 'plss') {
-      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
       const west = bounds.getWest()
       const south = bounds.getSouth()
       const east = bounds.getEast()
       const north = bounds.getNorth()
       const span = Math.max(Math.abs(east - west), Math.abs(north - south))
-      const level = input?.checked ? plssLevel(map.getZoom(), span) : null
-      if (!level) {
+      const zoom = map.getZoom()
+      syncPlssHints(document, zoom, span)
+      const toggles = readPlssToggles(document)
+      const levels = toggles.parent ? plssLevelsToLoad(zoom, span, toggles) : []
+      if (!levels.length) {
         source.setData(emptyCollection())
         continue
       }
       const token = (viewportToken.get(layer.id) || 0) + 1
       viewportToken.set(layer.id, token)
       try {
-        const res = await fetch(plssQueryUrl(level, west, south, east, north), { signal: AbortSignal.timeout(12000) })
-        if (!res.ok || viewportToken.get(layer.id) !== token) continue
-        source.setData(plssToGeoJSON(await res.json(), level) as unknown as GeoJSON.FeatureCollection)
+        const parts = await Promise.all(levels.map(async level => {
+          const res = await fetch(plssQueryUrl(level, west, south, east, north), { signal: AbortSignal.timeout(12000) })
+          if (!res.ok) return null
+          return plssToGeoJSON(await res.json(), level)
+        }))
+        if (viewportToken.get(layer.id) !== token) continue
+        if (parts.every(part => part == null)) continue
+        const features = parts.flatMap(part => part?.features ?? [])
+        source.setData({ type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection)
       } catch {
         /* keep the last view */
       }
@@ -1206,9 +1228,21 @@ async function refreshViewportLayers() {
   }
 }
 
-function renderedSpotFeatures(): SpotFeature[] {
+function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
   if (!map) return []
-  const hits = map.queryRenderedFeatures()
+  const pixel = map.project([lng, lat])
+  const pointIds: string[] = []
+  const areaIds: string[] = []
+  for (const [paintId, layer] of paintOf) {
+    if (!map.getLayer(paintId)) continue
+    if (map.getLayoutProperty(paintId, 'visibility') === 'none') continue
+    if (isPointLayer(layer.id)) pointIds.push(paintId)
+    else areaIds.push(paintId)
+  }
+  const hits = [
+    ...(areaIds.length ? map.queryRenderedFeatures(spotHitBox(pixel.x, pixel.y, false), { layers: areaIds }) : []),
+    ...(pointIds.length ? map.queryRenderedFeatures(spotHitBox(pixel.x, pixel.y, true), { layers: pointIds }) : []),
+  ]
   const out: SpotFeature[] = []
   for (const hit of hits) {
     const layer = paintOf.get(hit.layer.id)
@@ -1226,22 +1260,32 @@ function renderedSpotFeatures(): SpotFeature[] {
 let stage2Cache: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } }> } | null = null
 let etToken = 0
 
-function fieldRingAt(lng: number, lat: number): number[][] | null {
-  if (!map) return null
-  const point = map.project([lng, lat])
-  const pou = waterLayer('pou')
-  const pouIds = pou ? visiblePaintIds([pou.id]) : []
-  if (!pouIds.length) return null
-  const hits = map.queryRenderedFeatures([point.x, point.y], { layers: pouIds })
-  const hit = smallestPou(hits)
-  return outerRing(hit?.geometry)
+function placeEtId(layerId: string, props: Record<string, unknown>, featureId: unknown): string | null {
+  const id = pouId(props) || (featureId != null && featureId !== '' ? String(featureId) : '')
+  return id ? `${layerId}:${id}` : null
+}
+
+function appendWaterUse(host: HTMLElement, token: number, input: {
+  lng: number
+  lat: number
+  ring?: number[][] | null
+  acres?: number | null
+  placeId?: string | null
+}) {
+  const button = createWaterUseButton(() => { void showEvapotranspiration(host, button, token, input) })
+  host.append(button)
 }
 
 async function showEvapotranspiration(
   host: HTMLElement,
+  button: HTMLButtonElement,
   token: number,
-  input: { lng: number; lat: number; ring?: number[][] | null; acres?: number | null },
+  input: { lng: number; lat: number; ring?: number[][] | null; acres?: number | null; placeId?: string | null },
 ) {
+  const restore = () => {
+    button.disabled = false
+    button.textContent = OPENET_BUTTON
+  }
   try {
     const res = await fetch('/api/openet', {
       method: 'POST',
@@ -1251,28 +1295,28 @@ async function showEvapotranspiration(
         lat: input.lat,
         ...(input.ring && input.ring.length ? { ring: input.ring } : {}),
         ...(input.acres != null ? { acres: input.acres } : {}),
+        ...(input.placeId ? { placeId: input.placeId } : {}),
       }),
       signal: AbortSignal.timeout(20000),
     })
     if (token !== etToken || !host.isConnected) return
-    if (res.status === 404) return
-    const data = await res.json() as OpenEtResult
-    if (!data.available) {
-      if (data.reason === 'unconfigured' || data.reason === 'rejected') return
-      const miss = document.createElement('p')
-      miss.className = 'fine'
-      miss.textContent = 'Evapotranspiration could not be loaded from OpenET.'
-      host.append(miss)
+    if (res.status === 404) {
+      restore()
       return
     }
-    const line = formatEt(data)
-    if (!line) return
+    const data = await res.json() as OpenEtResult
+    const line = openEtMessage(data)
+    if (!line) {
+      restore()
+      return
+    }
+    button.remove()
     const paragraph = document.createElement('p')
-    paragraph.dataset.field = 'et'
+    paragraph.dataset.field = data.reason === 'busy' ? 'et-busy' : 'et'
     paragraph.textContent = line
     host.append(paragraph)
   } catch {
-    /* The report stays complete without evapotranspiration. */
+    if (button.isConnected) restore()
   }
 }
 
@@ -1301,10 +1345,11 @@ async function openSpotReport(lat: number, lng: number) {
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
-  status.textContent = 'Looking up features at this point…'
+  status.textContent = SPOT_LOOKUP_STATUS
   host.append(status)
   $('details').classList.add('open')
   const collected: SpotFeature[] = []
+  try {
   if (stage2Fixture()) {
     const file = await loadStage2File()
     for (const feature of featuresAt(file?.features || [], lng, lat)) {
@@ -1318,7 +1363,7 @@ async function openSpotReport(lat: number, lng: number) {
       })
     }
   } else {
-    collected.push(...renderedSpotFeatures())
+    collected.push(...renderedSpotFeatures(lng, lat))
     const pad = 0.02
     const [flood, soil, stream, survey] = await Promise.allSettled([
       fetch(femaIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
@@ -1370,23 +1415,12 @@ async function openSpotReport(lat: number, lng: number) {
       }
     }
   }
-  const rows = spotRows(collected)
-  status.textContent = rows.length ? `${rows.length} features at this point.` : 'No published features at this point.'
-  let group = ''
-  for (const row of rows) {
-    if (row.heading !== group) {
-      group = row.heading
-      const title = document.createElement('h3')
-      title.className = 'spot-group'
-      title.textContent = group
-      host.append(title)
+    fillSpotReport(host, status, spotRows(collected))
+  } catch {
+    if (status.isConnected && status.textContent === SPOT_LOOKUP_STATUS) {
+      status.textContent = ''
+      status.hidden = true
     }
-    const line = document.createElement('p')
-    const label = document.createElement('strong')
-    label.textContent = row.label
-    line.append(label)
-    if (row.detail) line.append(document.createTextNode(` — ${row.detail}`))
-    host.append(line)
   }
   appendWatch(host, {
     kind: 'spot',
@@ -1396,8 +1430,6 @@ async function openSpotReport(lat: number, lng: number) {
     lat,
     lng,
   }, '')
-  const fieldAcres = collected.map(feature => positiveAcres(feature.properties.ac ?? feature.properties.a)).find(value => value != null) ?? null
-  void showEvapotranspiration(host, etToken, { lng, lat, acres: fieldAcres, ring: fieldRingAt(lng, lat) })
   writeHash()
 }
 
@@ -2360,11 +2392,12 @@ function openDetails(
   appendAlsoHere(host, layer, props, focus)
   const etAnchor = focusAnchor(props, focus)
   if (isPouLayer(layer.id) && etAnchor) {
-    void showEvapotranspiration(host, etToken, {
+    appendWaterUse(host, etToken, {
       lng: etAnchor.lon,
       lat: etAnchor.lat,
       ring: outerRing(focus.geometry),
       acres: positiveAcres(props.ac ?? props.a),
+      placeId: placeEtId(layer.id, props, focus.id),
     })
   }
   const href = officialRecordUrl(layer.officialRecord, props)
@@ -2848,6 +2881,17 @@ async function restoreSelection(sel: string) {
   if (hit) openDetails(layer, { ...hit })
 }
 
+function waitForMapIdle(): Promise<void> {
+  if (!map) return Promise.resolve()
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, 8000)
+    map.once('idle', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
+}
+
 async function applyShare(state: ShareState) {
   suppressHash = true
   try {
@@ -2879,12 +2923,21 @@ async function applyShare(state: ShareState) {
     }
     if (state.lat != null && state.lng != null) {
       map.jumpTo({ center: [state.lng, state.lat], zoom: state.z ?? 6 })
-    } else {
+    } else if (!state.spot) {
       fitBasin(basinNumber())
     }
     if (state.spot) {
-      const parsed = parseSpot(state.spot)
-      if (parsed) await openSpotReport(parsed.lat, parsed.lng)
+      const camera = spotCamera(state.spot, state.z ?? map.getZoom())
+      if (camera) {
+        const center = map.getCenter()
+        const zoom = camera.zoom ?? map.getZoom()
+        const same = Math.abs(center.lat - camera.lat) < 1e-5
+          && Math.abs(center.lng - camera.lng) < 1e-5
+          && Math.abs(map.getZoom() - zoom) < 0.01
+        if (!same) map.jumpTo({ center: [camera.lng, camera.lat], zoom })
+        if (!same || !map.areTilesLoaded() || map.isMoving()) await waitForMapIdle()
+        await openSpotReport(camera.lat, camera.lng)
+      }
     } else if (state.sel) await restoreSelection(state.sel)
   } finally {
     suppressHash = false

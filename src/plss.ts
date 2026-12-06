@@ -44,6 +44,35 @@ export function plssLevel(zoom: number, spanDeg: number): PlssLevel | null {
   return null
 }
 
+/** Township and section can both be on. Each loads only when the view can show it. */
+export function plssLevelsToLoad(
+  zoom: number,
+  spanDeg: number,
+  parts: { township: boolean; section: boolean },
+): PlssLevel[] {
+  if (!Number.isFinite(zoom) || !Number.isFinite(spanDeg) || spanDeg < 0) return []
+  const levels: PlssLevel[] = []
+  if (parts.township && zoom >= PLSS_TOWNSHIP_MIN_ZOOM && spanDeg <= PLSS_TOWNSHIP_MAX_SPAN) levels.push('township')
+  if (parts.section && zoom >= PLSS_SECTION_MIN_ZOOM && spanDeg <= PLSS_SECTION_MAX_SPAN) levels.push('section')
+  return levels
+}
+
+/** Checked parts stay toggleable. This hint replaces a disabled checkbox. */
+export function plssPartHint(
+  part: PlssLevel,
+  zoom: number,
+  spanDeg: number,
+  checked: boolean,
+  parentOn: boolean,
+): string {
+  if (!parentOn || !checked) return ''
+  const loaded = plssLevelsToLoad(zoom, spanDeg, {
+    township: part === 'township',
+    section: part === 'section',
+  })
+  return loaded.includes(part) ? '' : 'zoom in to see'
+}
+
 function text(value: unknown): string {
   if (value == null) return ''
   return String(value).trim()

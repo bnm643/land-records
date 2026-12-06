@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   plssClickLabel,
   plssLevel,
+  plssLevelsToLoad,
+  plssPartHint,
   plssMapLabel,
   plssPointLabel,
   plssPointUrl,
@@ -55,6 +57,11 @@ describe('PLSS labels', () => {
     expect(plssLevel(10, 4)).toBeNull()
     expect(plssLevel(12, 0.4)).toBe('section')
     expect(plssLevel(13, 2)).toBe('township')
+    expect(plssLevelsToLoad(10, 0.4, { township: true, section: true })).toEqual(['township'])
+    expect(plssLevelsToLoad(13, 0.4, { township: true, section: true })).toEqual(['township', 'section'])
+    expect(plssLevelsToLoad(13, 0.4, { township: false, section: true })).toEqual(['section'])
+    expect(plssPartHint('section', 10, 0.4, true, true)).toBe('zoom in to see')
+    expect(plssPartHint('section', 13, 0.4, true, true)).toBe('')
   })
 
   it('queries the township and section layers and drops a truncated page', () => {

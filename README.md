@@ -46,7 +46,7 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Public land | PAD-US |
 | Grazing allotments | Bureau of Land Management |
 | PLSS township, range, and section | Bureau of Land Management, CadNSDI / National PLSS. Public domain |
-| Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. Monthly mean ET for the latest complete calendar year, shown in inches and acre-feet. Omitted when the key is unset |
+| Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. A place of use asks for it with Show water use. Monthly mean ET for the latest complete calendar year, in inches and acre-feet. Results are cached in `OPENET_KV` by place id and year. Omitted when the key is unset |
 | Published accounting | The state water agency, where a workbook is published |
 | Streamflow | U.S. Geological Survey |
 

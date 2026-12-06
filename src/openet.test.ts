@@ -5,10 +5,19 @@ import {
   formatEt,
   mmToInches,
   monthlyMillimeters,
+  OPENET_BUSY,
+  OPENET_CACHE_TTL_SECONDS,
+  OPENET_DAILY_LIMIT_DEFAULT,
+  openEtCacheKey,
+  openEtDailyLimit,
+  openEtMessage,
   parseOpenEtRequest,
   planOpenEt,
   recentEtYear,
+  reserveOpenEtCall,
+  resolveOpenEt,
   ringAcres,
+  type KvLike,
 } from './openet'
 
 const square = [
@@ -79,6 +88,74 @@ describe('OpenET annual evapotranspiration', () => {
     expect(result.acreFeet).toBeCloseTo(80 * 10 / 12)
     expect(formatEt(result)).toBe('2025 evapotranspiration (2 months): 10.0 inches, 66.7 acre-feet. Field mean from OpenET Ensemble.')
     expect(formatEt({ available: false, reason: 'unconfigured' })).toBe('')
+  })
+
+  it('caches a place for a year, stops at the daily budget, and still works without KV', async () => {
+    expect(openEtDailyLimit(undefined)).toBe(OPENET_DAILY_LIMIT_DEFAULT)
+    expect(openEtDailyLimit('12')).toBe(12)
+    expect(openEtCacheKey('id-pou:1-10093', 2025)).toBe('et:id-pou:1-10093:2025')
+    expect(openEtCacheKey('has space', 2025)).toBeNull()
+    expect(OPENET_CACHE_TTL_SECONDS).toBe(60 * 60 * 24 * 365)
+    const store = new Map<string, string>()
+    const kv: KvLike = {
+      async get(key) { return store.get(key) ?? null },
+      async put(key, value) { store.set(key, value) },
+    }
+    const saved = {
+      available: true,
+      year: 2025,
+      inches: 12,
+      acreFeet: 4,
+      months: 12,
+      method: 'field' as const,
+      source: 'OpenET Ensemble',
+    }
+    store.set('et:id-pou:99:2025', JSON.stringify(saved))
+    let calls = 0
+    const cached = await resolveOpenEt({
+      request: { lng: -112, lat: 43, placeId: 'id-pou:99' },
+      key: 'secret-key',
+      kv,
+      dailyLimit: 50,
+      day: '2026-12-06',
+      ipHash: 'ip-a',
+      now: new Date('2026-12-06T00:00:00Z'),
+      fetchImpl: async () => { calls += 1; return new Response('{}', { status: 500 }) },
+    })
+    expect(calls).toBe(0)
+    expect(cached.inches).toBe(12)
+    expect(JSON.stringify([...store.values()])).not.toContain('secret-key')
+    store.set('et:budget:2026-12-06', '50')
+    const busy = await resolveOpenEt({
+      request: { lng: -112, lat: 43, placeId: 'id-pou:new' },
+      key: 'secret-key',
+      kv,
+      dailyLimit: 50,
+      day: '2026-12-06',
+      ipHash: 'ip-b',
+      now: new Date('2026-12-06T00:00:00Z'),
+      fetchImpl: async () => { calls += 1; return new Response('{}', { status: 200 }) },
+    })
+    expect(busy).toEqual({ available: false, reason: 'busy' })
+    expect(calls).toBe(0)
+    expect(openEtMessage(busy)).toBe(OPENET_BUSY)
+    for (let i = 0; i < 10; i += 1) {
+      expect(await reserveOpenEtCall(kv, '2026-12-07', 'same-ip', 50)).toBe('ok')
+    }
+    expect(await reserveOpenEtCall(kv, '2026-12-07', 'same-ip', 50)).toBe('busy')
+    const live = await resolveOpenEt({
+      request: { lng: -112, lat: 43 },
+      key: 'secret-key',
+      kv: null,
+      dailyLimit: 50,
+      day: '2026-12-06',
+      ipHash: 'ip-c',
+      now: new Date('2026-12-06T00:00:00Z'),
+      fetchImpl: async () => new Response(JSON.stringify([{ time: '2025-01-01', et: 25.4 }]), { status: 200 }),
+    })
+    expect(live.available).toBe(true)
+    expect(live.inches).toBeCloseTo(1)
+    expect(JSON.stringify(live)).not.toContain('secret-key')
   })
 
   it('rejects a coordinate that is not a point', () => {

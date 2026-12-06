@@ -1463,6 +1463,9 @@ body.public-viewer .layer-group-body {
 body.public-viewer .layer-block {
   margin: 0.15rem 0 0.35rem;
 }
+body.public-viewer .layer-item.layer-sub {
+  margin-inline-start: 1.4rem;
+}
 body.public-viewer .swatch-row {
   display: flex;
   flex-wrap: wrap;

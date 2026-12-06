@@ -5704,19 +5704,7 @@
       "bytes": null,
       "defaultOn": false,
       "ready": true,
-      "legend": [
-        {
-          "label": "Township",
-          "color": "#44403c",
-          "shape": "outline",
-          "stroke": "#f8fafc"
-        },
-        {
-          "label": "Section",
-          "color": "#44403c",
-          "shape": "outline"
-        }
-      ],
+      "legend": [],
       "styles": [
         {
           "type": "fill",

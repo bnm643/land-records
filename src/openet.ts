@@ -16,11 +16,13 @@ export interface OpenEtRequest {
   lat: number
   ring?: number[][] | null
   acres?: number | null
+  /** Place-of-use id used only as a cache key. Never the API key. */
+  placeId?: string | null
 }
 
 export interface OpenEtResult {
   available: boolean
-  reason?: 'unconfigured' | 'upstream' | 'empty' | 'rejected'
+  reason?: 'unconfigured' | 'upstream' | 'empty' | 'rejected' | 'busy'
   year?: number
   inches?: number
   acreFeet?: number | null
@@ -93,7 +95,8 @@ export function parseOpenEtRequest(body: unknown): OpenEtRequest | null {
   if (acres != null && (!Number.isFinite(acres) || acres < 0 || acres > 1_000_000)) return null
   const ring = record.ring == null ? null : cleanRing(record.ring)
   if (record.ring != null && !ring) return null
-  return { lng, lat, ring, acres }
+  const placeId = typeof record.placeId === 'string' ? record.placeId : null
+  return { lng, lat, ring, acres, placeId }
 }
 
 export function outerRing(geometry: { type?: string; coordinates?: unknown } | null | undefined): number[][] | null {
@@ -236,6 +239,137 @@ export function completeOpenEt(payload: unknown, plan: OpenEtPlan): OpenEtResult
     months: months.length,
     method: plan.method,
     source: OPENET_SOURCE,
+  }
+}
+
+export const OPENET_BUTTON = 'Show water use (OpenET)'
+export const OPENET_BUSY = 'Water use lookups are busy today, try tomorrow.'
+export const OPENET_DAILY_LIMIT_DEFAULT = 50
+export const OPENET_IP_DAILY_LIMIT = 10
+/** Annual ET for a past calendar year does not change. */
+export const OPENET_CACHE_TTL_SECONDS = 60 * 60 * 24 * 365
+const COUNTER_TTL_SECONDS = 60 * 60 * 26
+
+export interface KvLike {
+  get(key: string): Promise<string | null>
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>
+}
+
+export function openEtDailyLimit(raw: string | undefined): number {
+  if (raw == null || raw.trim() === '') return OPENET_DAILY_LIMIT_DEFAULT
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 1) return OPENET_DAILY_LIMIT_DEFAULT
+  return Math.min(Math.floor(n), 100_000)
+}
+
+/** Cache key is the place id and year. An unsafe id is not cached. */
+export function openEtCacheKey(placeId: string | null | undefined, year: number): string | null {
+  if (!placeId) return null
+  const id = placeId.trim()
+  if (!/^[A-Za-z0-9:._-]{1,96}$/.test(id)) return null
+  if (!Number.isInteger(year) || year < 1980 || year > 2100) return null
+  return `et:${id}:${year}`
+}
+
+export function openEtMessage(result: OpenEtResult): string {
+  if (result.available) return formatEt(result)
+  if (result.reason === 'busy') return OPENET_BUSY
+  if (result.reason === 'upstream' || result.reason === 'empty') return 'Evapotranspiration could not be loaded from OpenET.'
+  return ''
+}
+
+function counterValue(raw: string | null): number {
+  const n = Number(raw || '0')
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+}
+
+/** Counts one upstream call against the global day budget and the per-IP day budget. */
+export async function reserveOpenEtCall(
+  kv: KvLike,
+  day: string,
+  ipHash: string,
+  dailyLimit: number,
+): Promise<'ok' | 'busy'> {
+  const globalKey = `et:budget:${day}`
+  const ipKey = `et:ip:${ipHash}:${day}`
+  const [globalRaw, ipRaw] = await Promise.all([kv.get(globalKey), kv.get(ipKey)])
+  if (counterValue(globalRaw) >= dailyLimit) return 'busy'
+  if (counterValue(ipRaw) >= OPENET_IP_DAILY_LIMIT) return 'busy'
+  await kv.put(globalKey, String(counterValue(globalRaw) + 1), { expirationTtl: COUNTER_TTL_SECONDS })
+  await kv.put(ipKey, String(counterValue(ipRaw) + 1), { expirationTtl: COUNTER_TTL_SECONDS })
+  return 'ok'
+}
+
+function cachedResult(raw: string | null): OpenEtResult | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as OpenEtResult
+    if (!parsed || parsed.available !== true || parsed.year == null || parsed.inches == null) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Cache hit and over-budget returns do not call OpenET.
+ * With no KV binding the call still runs, uncached and uncounted.
+ */
+export async function resolveOpenEt(options: {
+  request: OpenEtRequest
+  key: string | undefined
+  kv?: KvLike | null
+  dailyLimit: number
+  day: string
+  ipHash: string
+  now?: Date
+  fetchImpl?: typeof fetch
+}): Promise<OpenEtResult> {
+  const planned = planOpenEt(options.request, options.key, options.now ?? new Date())
+  if (planned.kind === 'result') return planned.result
+  const cacheKey = openEtCacheKey(options.request.placeId, planned.plan.year)
+  const kv = options.kv || null
+  if (kv && cacheKey) {
+    try {
+      const hit = cachedResult(await kv.get(cacheKey))
+      if (hit) return hit
+    } catch {
+      /* A cache read failure still allows the upstream call. */
+    }
+  }
+  if (kv) {
+    try {
+      if (await reserveOpenEtCall(kv, options.day, options.ipHash, options.dailyLimit) === 'busy') {
+        return { available: false, reason: 'busy' }
+      }
+    } catch {
+      /* A counter failure still allows the upstream call. */
+    }
+  }
+  const fetchImpl = options.fetchImpl ?? fetch
+  try {
+    const upstream = await fetchImpl(planned.plan.url, {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        authorization: options.key || '',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(planned.plan.body),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!upstream.ok) return { available: false, reason: 'upstream' }
+    const result = completeOpenEt(await upstream.json(), planned.plan)
+    if (kv && cacheKey && result.available) {
+      try {
+        await kv.put(cacheKey, JSON.stringify(result), { expirationTtl: OPENET_CACHE_TTL_SECONDS })
+      } catch {
+        /* The answer still returns when the cache write fails. */
+      }
+    }
+    return result
+  } catch {
+    return { available: false, reason: 'upstream' }
   }
 }
 
