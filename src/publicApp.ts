@@ -1178,7 +1178,8 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
     hoveredLand = parcelLayer ? landRef(parcelLayer, parcelHit.properties as Record<string, unknown>, parcelHit.id) : null
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
-    if (parcelLayer) showLandPopup(map.unproject([point.x, point.y]), parcelLayer, parcelHit.properties as Record<string, unknown>)
+    // Hover only highlights, the same as public land and places of use. Click opens details.
+    landPopup?.remove()
     map.getCanvas().style.cursor = 'pointer'
     return
   }
@@ -1702,8 +1703,14 @@ function buildMap() {
         })
       } else if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
         // Land archives already encode gid as the feature id and omit the gid property,
-        // so promoting a missing gid would wipe the id and break hover.
-        const promoteId = isPouLayer(layer.id) ? { pou: 'gid' } : null
+        // so promoting a missing gid would wipe the id and break hover. Parcel tiles
+        // keep gid as a property (and tippecanoe may not have used it as the feature
+        // id when the values were strings), so promote it here.
+        const promoteId = isPouLayer(layer.id)
+          ? { pou: 'gid' }
+          : layer.sourceLayer === 'parcels'
+            ? 'gid'
+            : undefined
         map.addSource(`src-${layer.id}`, {
           type: 'vector',
           url: tileUrl(layer.tilePath),

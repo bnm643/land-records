@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+interface LayerStyle {
+  type: string
+  paint?: Record<string, unknown>
+  minzoom?: number
+  maxzoom?: number
+  filter?: unknown
+}
+
+interface RegistryLayer {
+  id: string
+  sourceLayer?: string | null
+  styles?: LayerStyle[]
+}
+
+const KIND_ALIASES: Record<string, string> = {
+  areas: 'basins',
+  districts: 'basins',
+  publicland: 'public-land',
+}
+
+const PAINTED = new Set([
+  'pou', 'pods', 'wells', 'parcels', 'public-land', 'grazing', 'easements', 'basins',
+])
+
+function layerKind(layer: RegistryLayer): string | null {
+  const source = layer.sourceLayer || ''
+  if (source) {
+    const mapped = KIND_ALIASES[source] || source
+    if (PAINTED.has(mapped)) return mapped
+  }
+  const suffix = layer.id.includes('-') ? layer.id.split('-').slice(1).join('-') : layer.id
+  const mapped = KIND_ALIASES[suffix] || suffix
+  return PAINTED.has(mapped) ? mapped : null
+}
+
+const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: RegistryLayer[] }
+
+describe('shared kind paint', () => {
+  const byKind = new Map<string, RegistryLayer[]>()
+  for (const layer of registry.layers) {
+    const kind = layerKind(layer)
+    if (!kind) continue
+    const list = byKind.get(kind) || []
+    list.push(layer)
+    byKind.set(kind, list)
+  }
+
+  it('groups every painted layer into a known kind', () => {
+    expect([...byKind.keys()].sort()).toEqual([...PAINTED].sort())
+    const painted = registry.layers.filter(layer => layerKind(layer))
+    expect(painted.map(layer => layer.id).sort()).toEqual([
+      'co-districts', 'co-easements', 'co-grazing', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
+      'id-basins', 'id-easements', 'id-grazing', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
+      'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
+      'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
+    ])
+  })
+
+  it('gives every state the same paint for layers of the same kind', () => {
+    for (const [kind, layers] of byKind) {
+      const [first, ...rest] = layers
+      for (const layer of rest) {
+        expect(layer.styles, `${layer.id} should match ${first.id} (${kind})`).toEqual(first.styles)
+      }
+    }
+  })
+
+  it('fills places of use and parcels, and highlights them on hover', () => {
+    const pou = byKind.get('pou')?.[0]
+    const parcels = byKind.get('parcels')?.[0]
+    if (!pou || !parcels) throw new Error('pou or parcels missing')
+    const pouFill = pou.styles?.find(style => style.type === 'fill')?.paint
+    const parcelFill = parcels.styles?.find(style => style.type === 'fill')?.paint
+    const encoded = JSON.stringify({ pouFill, parcelFill })
+    expect(pouFill?.['fill-color']).toBe('#3fae5a')
+    expect(parcelFill?.['fill-color']).toBe('#d6c49a')
+    expect(encoded).toContain('["feature-state","hover"]')
+    expect(encoded).toContain('0.55')
+    expect(encoded).toContain('0.18')
+  })
+})

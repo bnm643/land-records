@@ -15,6 +15,8 @@ import json
 import os
 import subprocess
 
+from layer_styles import apply_kind_styles
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 REGISTRY = os.path.join(ROOT, "public", "data", "layers.json")
 TILES = os.path.join(ROOT, "public", "data", "tiles")
@@ -38,7 +40,7 @@ def line_count(path: str) -> int:
         return sum(1 for line in handle if line.strip())
 
 
-def committed() -> dict:
+def committed_layers() -> dict:
     raw = subprocess.check_output(["git", "show", "HEAD:public/data/layers.json"], cwd=ROOT)
     return {layer["id"]: layer for layer in json.loads(raw)["layers"]}
 
@@ -49,12 +51,19 @@ def main() -> None:
     args = parser.parse_args()
     with open(REGISTRY, encoding="utf-8") as handle:
         registry = json.load(handle)
-    head = committed()
+    head = committed_layers()
     for index, layer in enumerate(registry["layers"]):
         layer_id = layer["id"]
         prefix = layer_id.split("-", 1)[0]
         if prefix in ("id", "co") and layer_id in head:
-            registry["layers"][index] = head[layer_id]
+            # Restore counts and dates only. Shared kind styles stay as just written.
+            committed = head[layer_id]
+            for key in ("count", "bytes", "fetched", "downloaded"):
+                layer[key] = committed.get(key)
+            if "ready" in committed:
+                layer["ready"] = committed["ready"]
+            else:
+                layer.pop("ready", None)
             continue
         if prefix not in ("ut", "mt") or not layer.get("tilePath"):
             continue
@@ -69,6 +78,7 @@ def main() -> None:
             layer["count"] = line_count(os.path.join(WORK, rows))
         if layer_id in ROWS:
             layer["fetched"] = args.fetched
+    apply_kind_styles(registry)
     with open(REGISTRY, "w", encoding="utf-8") as handle:
         json.dump(registry, handle, indent=2, ensure_ascii=False)
         handle.write("\n")

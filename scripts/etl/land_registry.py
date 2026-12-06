@@ -1,13 +1,15 @@
 """Layer-registry rows for the national land layers.
 
-Styles live here so write_layer_registry.py keeps them when the Idaho tiles
-are rebuilt. Counts, bytes, and dates come from public/data/land-meta.json.
+Counts, bytes, and dates come from public/data/land-meta.json.
+Paint comes from layer_styles so every state shares one definition per kind.
 """
 
 from __future__ import annotations
 
 import json
 import os
+
+from layer_styles import LEGENDS, styles_for
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 META = os.path.join(ROOT, "public", "data", "land-meta.json")
@@ -18,106 +20,21 @@ DISCOVERY = (
     "Verify it with the agency linked on the record."
 )
 
-MANAGERS = [
-    ("BLM", "BLM", "#c4a35a"),
-    ("USFS", "Forest Service", "#2f6f4e"),
-    ("FWS", "Fish and Wildlife", "#3d8b9a"),
-    ("NPS", "Park Service", "#6b5b95"),
-    ("BOR", "Reclamation", "#3d6f8d"),
-    ("DOD", "Defense", "#8d5a4a"),
-    ("FED", "Other federal", "#5c6b7a"),
-    ("STATE", "State", "#3d6cb5"),
-    ("TRIBAL", "Tribal", "#a15c38"),
-    ("LOCAL", "Local", "#7a7468"),
-    ("OTHER", "Other", "#9a8b78"),
-]
-
-
-# Same hover/selected lift as places of use: bright fill, solid 2.25px outline.
-POU_HOVER_FILL = 0.55
-POU_HOVER_LINE_WIDTH = 2.25
-POU_HOVER_LINE_OPACITY = 1
-
-_HOVER_STATE = [
-    "any",
-    ["boolean", ["feature-state", "hover"], False],
-    ["boolean", ["feature-state", "selected"], False],
-]
-
-
-def _hover_opacity(rest: float) -> list:
-    return ["case", _HOVER_STATE, POU_HOVER_FILL, rest]
-
-
-def _line_width() -> list:
-    return ["case", _HOVER_STATE, POU_HOVER_LINE_WIDTH, 0.7]
-
-
-def _line_opacity(rest: float = 0.8) -> list:
-    return ["case", _HOVER_STATE, POU_HOVER_LINE_OPACITY, rest]
-
-
-def _color_match() -> list:
-    expr: list = ["match", ["get", "mgr"]]
-    for code, _label, color in MANAGERS:
-        expr.extend([code, color])
-    expr.append(MANAGERS[-1][2])
-    return expr
-
-
-def _polygon_styles(color, opacity: float, dashed: bool = False) -> list:
-    line_paint = {
-        "line-color": color,
-        "line-width": _line_width(),
-        "line-opacity": _line_opacity(),
-    }
-    if dashed:
-        line_paint["line-dasharray"] = [2, 1.2]
-    return [
-        {
-            "type": "fill",
-            "minzoom": 4,
-            "paint": {"fill-color": color, "fill-opacity": _hover_opacity(opacity)},
-        },
-        {
-            "type": "line",
-            "minzoom": 4,
-            "paint": line_paint,
-        },
-    ]
-
-
 def _templates() -> dict:
-    manager_color = _color_match()
     return {
         "easements": {
-            "legend": [{
-                "label": "Conservation easement",
-                "color": "#0f766e",
-                "shape": "square",
-                "stroke": "#0f766e",
-                "opacity": 0.16,
-            }],
-            "styles": _polygon_styles("#0f766e", 0.16),
+            "legend": LEGENDS["easements"],
+            "styles": styles_for("easements"),
             "namesNote": "Holder is the NCED easement-holder field, as published.",
         },
         "publicland": {
-            "legend": [
-                {"label": label, "color": color, "shape": "square", "stroke": color, "opacity": 0.14}
-                for _code, label, color in MANAGERS
-            ],
-            "styles": _polygon_styles(manager_color, 0.14),
+            "legend": LEGENDS["public-land"],
+            "styles": styles_for("public-land"),
             "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
         },
         "grazing": {
-            "legend": [{
-                "label": "Grazing allotment",
-                "color": "#d97706",
-                "shape": "square",
-                "stroke": "#d97706",
-                "opacity": 0.12,
-            }],
-            "styles": _polygon_styles("#d97706", 0.12, dashed=True),
+            "legend": LEGENDS["grazing"],
+            "styles": styles_for("grazing"),
             "namesNote": "Allotment name and number are the BLM fields, as published.",
         },
     }

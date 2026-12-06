@@ -12,6 +12,8 @@ import copy
 import json
 import os
 
+from layer_styles import LEGENDS, styles_for
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LAYERS = os.path.join(ROOT, "public", "data", "layers.json")
 
@@ -35,43 +37,6 @@ MT_NOTE = (
     "Montana DNRC publishes water-right owner names and the Montana Cadastral publishes parcel owner names. "
     "Those names are shown as published. Phone numbers, emails, mailing addresses, and permit contact persons are not copied."
 )
-
-POD_STYLES = [
-    {
-        "type": "circle",
-        "minzoom": 4,
-        "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 1.6, 8, 2.6, 12, 5],
-            "circle-color": [
-                "case",
-                [">=", ["index-of", "UNDER", ["upcase", ["to-string", ["coalesce", ["get", "dv"], ["get", "src"], ""]]]], 0],
-                "#b5651d",
-                [">=", ["index-of", "GROUND", ["upcase", ["to-string", ["coalesce", ["get", "dv"], ["get", "src"], ""]]]], 0],
-                "#b5651d",
-                [">=", ["index-of", "WELL", ["upcase", ["to-string", ["coalesce", ["get", "dv"], ["get", "src"], ""]]]], 0],
-                "#b5651d",
-                "#1e88e5",
-            ],
-            "circle-opacity": 0.95,
-            "circle-stroke-color": "#ffffff",
-            "circle-stroke-width": 0.6,
-        },
-    }
-]
-
-PARCEL_STYLES = [
-    {
-        "type": "fill",
-        "minzoom": 13,
-        "paint": {"fill-color": "#f8fafc", "fill-opacity": 0.06},
-    },
-    {
-        "type": "line",
-        "minzoom": 12,
-        "paint": {"line-color": "#f8fafc", "line-width": 1.2, "line-opacity": 0.9},
-    },
-]
-
 
 def group_for(layer: dict) -> str:
     source = layer.get("sourceLayer") or ""
@@ -118,8 +83,8 @@ def _parcel(state: str, name: str, source_url: str, attribution: str, disclaimer
         "bytes": None,
         "defaultOn": True,
         "placeLink": "none",
-        "legend": [{"label": "Parcel", "color": "#f8fafc", "shape": "outline"}],
-        "styles": PARCEL_STYLES,
+        "legend": LEGENDS["parcels"],
+        "styles": styles_for("parcels"),
     }
 
 
@@ -155,7 +120,7 @@ def extend_registry(registry: dict) -> dict:
             namesNote="Owner is the Division OWNER field, as published. Phone numbers are not copied.",
             tilePath="/data/tiles/ut-pods.pmtiles",
             count=None, bytes=None, fetched=None, placeLink="right",
-            styles=POD_STYLES,
+            styles=styles_for("pods"),
         ))
         add(_clone(
             pou, "ut-pou",
@@ -189,7 +154,7 @@ def extend_registry(registry: dict) -> dict:
             namesNote="Owner is the DNRC OWNERS field, as published. Phone numbers are not copied.",
             tilePath="/data/tiles/mt-pods.pmtiles",
             count=None, bytes=None, fetched=None, placeLink="right",
-            styles=POD_STYLES,
+            styles=styles_for("pods"),
         ))
         add(_clone(
             pou, "mt-pou",
