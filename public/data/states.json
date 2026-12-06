@@ -1,0 +1,46 @@
+{
+  "labels": {
+    "wr": "Water right",
+    "wrs": "Water right",
+    "n": "Rights on this place",
+    "id": "Well",
+    "o": "Owner",
+    "y": "Priority date",
+    "src": "Source",
+    "st": "Status",
+    "cfs": "Diversion rate (cfs)",
+    "af": "Annual volume (acre-feet)",
+    "dv": "Diversion type",
+    "u": "Use",
+    "use": "Use",
+    "d": "District code",
+    "b": "Basin",
+    "ac": "Acres",
+    "dep": "Depth (ft)",
+    "swl": "Static water level at construction (ft)",
+    "gpm": "Production",
+    "cty": "County"
+  },
+  "states": [
+    {
+      "id": "ID",
+      "name": "Idaho",
+      "agency": "Idaho Department of Water Resources",
+      "source": "IDWR",
+      "bounds": [[-117.24, 41.99], [-111.04, 49.0]],
+      "areaLabel": "Basin",
+      "areasPath": "/data/basins.json",
+      "ready": true
+    },
+    {
+      "id": "CO",
+      "name": "Colorado",
+      "agency": "Colorado Division of Water Resources",
+      "source": "CDSS",
+      "bounds": [[-109.06, 36.99], [-102.04, 41.0]],
+      "areaLabel": "Division",
+      "areasPath": null,
+      "ready": false
+    }
+  ]
+}

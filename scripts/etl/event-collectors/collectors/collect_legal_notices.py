@@ -59,7 +59,7 @@ def parse_legal_notices(html: str, first_seen: str) -> list[dict]:
                 summary += f" Owner: {owner}."
             if len(summary) > 280:
                 summary = summary[:277].rstrip() + "..."
-            out.append({
+            row = {
                 "id": f"idwr-legal-{basin}-{sequence}{suffix}",
                 "type": "legal_notice",
                 "record_id": rec_id,
@@ -70,7 +70,10 @@ def parse_legal_notices(html: str, first_seen: str) -> list[dict]:
                 "summary": summary,
                 "source_url": source_url,
                 "first_seen": first_seen,
-            })
+            }
+            if protest:
+                row["protest"] = protest
+            out.append(row)
         except Exception:
             continue
     return out

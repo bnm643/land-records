@@ -71,7 +71,7 @@ def parse_applications(html: str, first_seen: str) -> list[dict]:
             summary = (f"{app_type} application for {use} ({source}) owned by {owner}.").strip()
             if len(summary) > 280:
                 summary = summary[:277].rstrip() + "..."
-            out.append({
+            row = {
                 "id": f"idwr-application-{basin}-{seq}{suffix_stripped}",
                 "type": "new_application",
                 "record_id": rec_id,
@@ -82,7 +82,11 @@ def parse_applications(html: str, first_seen: str) -> list[dict]:
                 "summary": summary,
                 "source_url": href,
                 "first_seen": first_seen,
-            })
+            }
+            protest_day = _parse_date(protest)
+            if protest_day:
+                row["protest"] = protest_day
+            out.append(row)
         except Exception:
             continue
     return out

@@ -22,7 +22,7 @@
   "layers": [
     {
       "id": "id-basins",
-      "title": "Idaho administrative basins",
+      "title": "Administrative basins",
       "state": "ID",
       "kind": "geojson",
       "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Administrative/AdministrativeBasins/FeatureServer/0",
@@ -65,7 +65,7 @@
     },
     {
       "id": "id-pou",
-      "title": "Idaho places of use",
+      "title": "Places of use",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/allocation/WaterRightPous/FeatureServer/0",
@@ -410,7 +410,7 @@
     },
     {
       "id": "id-pods",
-      "title": "Idaho points of diversion",
+      "title": "Points of diversion",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Allocation/WaterRightPods/FeatureServer/0",
@@ -425,7 +425,7 @@
       "dataPath": null,
       "sourceLayer": "pods",
       "count": 274042,
-      "bytes": 25643095,
+      "bytes": 25645514,
       "defaultOn": true,
       "legend": [
         {
@@ -511,7 +511,7 @@
     },
     {
       "id": "id-wells",
-      "title": "Idaho wells",
+      "title": "Wells",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Groundwater/Wells/FeatureServer/0",
@@ -526,7 +526,7 @@
       "dataPath": null,
       "sourceLayer": "wells",
       "count": 209760,
-      "bytes": 24350049,
+      "bytes": 24344622,
       "defaultOn": false,
       "legend": [
         {
@@ -565,7 +565,7 @@
     },
     {
       "id": "id-public-land",
-      "title": "Idaho public land",
+      "title": "Public land",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
@@ -582,7 +582,7 @@
       "dataPath": null,
       "sourceLayer": "publicland",
       "count": 1655,
-      "bytes": 17494239,
+      "bytes": 17494248,
       "defaultOn": false,
       "legend": [
         {
@@ -789,7 +789,7 @@
     },
     {
       "id": "id-grazing",
-      "title": "Idaho grazing allotments",
+      "title": "Grazing allotments",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
@@ -806,7 +806,7 @@
       "dataPath": null,
       "sourceLayer": "grazing",
       "count": 2067,
-      "bytes": 8973056,
+      "bytes": 8973066,
       "defaultOn": false,
       "legend": [
         {
@@ -889,7 +889,7 @@
     },
     {
       "id": "id-easements",
-      "title": "Idaho conservation easements",
+      "title": "Conservation easements",
       "state": "ID",
       "kind": "vector",
       "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
@@ -906,7 +906,7 @@
       "dataPath": null,
       "sourceLayer": "easements",
       "count": 8124,
-      "bytes": 5406334,
+      "bytes": 5406342,
       "defaultOn": false,
       "legend": [
         {
@@ -985,7 +985,7 @@
     },
     {
       "id": "id-accounting",
-      "title": "Idaho published accounting",
+      "title": "Published accounting",
       "state": "ID",
       "kind": "table",
       "panel": "idwr-accounting",

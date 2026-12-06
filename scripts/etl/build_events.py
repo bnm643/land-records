@@ -97,6 +97,9 @@ def validate_event(raw: object, where: str) -> dict:
         event["lon"] = lon_n
     if "example" in raw:
         event["example"] = bool(raw["example"])
+    protest = raw.get("protest")
+    if protest not in (None, ""):
+        event["protest"] = parse_day(protest, "protest")
     return event
 
 
@@ -132,6 +135,45 @@ def dedupe(events: list[dict]) -> list[dict]:
             chosen[event["id"]] = event
             order[event["id"]] = index
     return sorted(chosen.values(), key=lambda event: (event["filed"], event["id"]), reverse=True)
+
+
+def merge_filings(events: list[dict]) -> list[dict]:
+    """One row per application when a legal notice matches a new application.
+
+    Both collectors read the same applications table. The kept row uses the
+    application's filed date and the notice's protest deadline.
+    """
+    apps: dict[str, dict] = {}
+    notices: dict[str, dict] = {}
+    rest: list[dict] = []
+    for event in events:
+        if event["type"] == "new_application" and event["record_kind"] == "application":
+            current = apps.get(event["record_id"])
+            if current is None or event["first_seen"] >= current["first_seen"]:
+                apps[event["record_id"]] = event
+        elif event["type"] == "legal_notice" and event["record_kind"] == "application":
+            current = notices.get(event["record_id"])
+            if current is None or event["first_seen"] >= current["first_seen"]:
+                notices[event["record_id"]] = event
+        else:
+            rest.append(event)
+    merged: list[dict] = []
+    used: set[str] = set()
+    for record_id, app in apps.items():
+        row = dict(app)
+        note = notices.get(record_id)
+        if note:
+            used.add(record_id)
+            deadline = note.get("protest")
+            if deadline:
+                row["protest"] = deadline
+            elif "Protest deadline " in note.get("status", ""):
+                row["protest"] = note["status"].split("Protest deadline ", 1)[1][:10]
+        merged.append(row)
+    for record_id, note in notices.items():
+        if record_id not in used:
+            merged.append(note)
+    return rest + merged
 
 
 def safe_token(value: str) -> bool:
@@ -258,7 +300,7 @@ def build(source: Path, out: Path, feeds: Path, site: str) -> dict:
     events, errors = load_jsonl(paths)
     if errors:
         raise EventError("\n".join(errors))
-    return write_outputs(dedupe(events), out, feeds, site)
+    return write_outputs(dedupe(merge_filings(events)), out, feeds, site)
 
 
 def main(argv: list[str] | None = None) -> int:

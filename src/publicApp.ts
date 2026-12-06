@@ -5,10 +5,13 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
 import type { FilterSpecification, Map as MlMap } from 'maplibre-gl'
 import { fetchDailyYear, fetchInstantaneousCfs } from './usgs'
-import { basinFeedPath, eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, rightFeedPath, type ActivityEvent } from './events'
+import { basinFeedPath, eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, rightFeedPath, type ActivityEvent } from './events'
+import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
+import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
-import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
 import { closestLocated, chooseHit, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
+import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
 import {
   basinOfRight,
   diversionChoices,
@@ -94,28 +97,7 @@ interface AcctDistrict {
   history: { year: number; path: string; sites: number; note: string; source: string }
 }
 
-const IDAHO: maplibregl.LngLatBoundsLike = [[-117.24, 41.99], [-111.04, 49.0]]
-const FIELD_LABELS: Record<string, string> = {
-  wr: 'Water right',
-  wrs: 'Water rights',
-  n: 'Rights on this place',
-  id: 'Well',
-  o: 'Owner',
-  y: 'Year',
-  src: 'Source',
-  st: 'Status',
-  cfs: 'Max diversion (cfs)',
-  dv: 'Diversion type',
-  u: 'Use',
-  d: 'District code',
-  b: 'Basin',
-  ac: 'Acres',
-  use: 'Well use',
-  dep: 'Depth (ft)',
-  swl: 'Static water level at construction (ft)',
-  gpm: 'Production',
-  cty: 'County',
-}
+const WAYBACK_CONFIG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 const protocol = new Protocol()
@@ -141,11 +123,18 @@ let overLandPopup = false
 let landPopupTimer = 0
 let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
+let catalog: Catalog = { labels: {}, states: [] }
+let activeState: CatalogState | null = null
+let waterFetched = ''
 let activityEvents: ActivityEvent[] = []
 let activityExample = false
+let activityType = ''
+const quantityCache = new Map<string, Promise<Record<string, RightQuantity>>>()
+let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
+let mapLive = false
 const copyTimers = new WeakMap<HTMLButtonElement, number>()
 
 function $(id: string): HTMLElement {
@@ -161,10 +150,14 @@ function tileUrl(path: string): string {
 }
 
 function basinNumber(): number | null {
-  const value = (document.getElementById('basin') as HTMLSelectElement).value
+  const value = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   if (!value) return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
+}
+
+function selectedStateId(): string {
+  return (document.getElementById('state') as HTMLSelectElement | null)?.value || activeState?.id || ''
 }
 
 function reportCopy(button: HTMLButtonElement, ok: boolean) {
@@ -214,7 +207,7 @@ function writeHash() {
     .filter(input => input.checked)
     .map(input => input.dataset.layer || '')
     .filter(Boolean)
-  const basin = (document.getElementById('basin') as HTMLSelectElement | null)?.value || ''
+  const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   const hash = serializeShare({
     lat: center.lat,
     lng: center.lng,
@@ -222,6 +215,7 @@ function writeHash() {
     base: currentBasemap(),
     layers,
     basin: basin || undefined,
+    state: selectedStateId() || undefined,
     sel: selection ? `${selection.layer}:${selection.key}` : undefined,
   })
   if (location.hash !== hash) history.replaceState(null, '', hash || `${location.pathname}${location.search}`)
@@ -235,7 +229,55 @@ function setBasemap(which: string) {
   map.setLayoutProperty('basemap-terrain', 'visibility', id === 'terrain' ? 'visible' : 'none')
   document.querySelectorAll<HTMLButtonElement>('[data-basemap]').forEach(item => {
     item.classList.toggle('active', item.dataset.basemap === id)
+    item.setAttribute('aria-pressed', item.dataset.basemap === id ? 'true' : 'false')
   })
+  const imagery = document.getElementById('imagery-controls')
+  if (imagery) imagery.hidden = id !== 'satellite'
+}
+
+function syncImageryLabel() {
+  const slider = document.getElementById('imagery-year') as HTMLInputElement | null
+  const label = document.getElementById('imagery-year-value')
+  if (!slider || !label) return
+  const latest = imageryYears.length ? imageryYears[imageryYears.length - 1].year : Number(slider.max)
+  const year = Number(slider.value)
+  const current = !imageryYears.length || year >= latest
+  label.textContent = current ? 'Current' : String(year)
+  slider.setAttribute('aria-valuetext', current ? 'Current imagery' : String(year))
+}
+
+function applyImageryYear() {
+  const slider = document.getElementById('imagery-year') as HTMLInputElement | null
+  if (!slider || !map.getSource('satellite')) return
+  syncImageryLabel()
+  const year = Number(slider.value)
+  const latest = imageryYears.length ? imageryYears[imageryYears.length - 1].year : year
+  const tiles = year >= latest || !imageryYears.length
+    ? CURRENT_IMAGERY_TILES
+    : [waybackTileUrl(imageryYears.find(item => item.year === year)?.releaseNum || imageryYears[imageryYears.length - 1].releaseNum)]
+  const source = map.getSource('satellite') as maplibregl.RasterTileSource
+  source.setTiles(tiles)
+}
+
+async function loadImageryYears() {
+  try {
+    const res = await fetch(WAYBACK_CONFIG)
+    if (!res.ok) return
+    imageryYears = waybackYears(parseWaybackConfig(await res.json())).map(item => ({
+      year: item.year,
+      releaseNum: item.release.releaseNum,
+    }))
+    const slider = document.getElementById('imagery-year') as HTMLInputElement | null
+    if (!slider || !imageryYears.length) return
+    slider.min = String(imageryYears[0].year)
+    slider.max = String(imageryYears[imageryYears.length - 1].year)
+    slider.value = slider.max
+    const ends = document.getElementById('imagery-year-ends')
+    if (ends) ends.textContent = `${imageryYears[0].year}–${imageryYears[imageryYears.length - 1].year}`
+    applyImageryYear()
+  } catch {
+    /* current imagery stays in place */
+  }
 }
 
 function lightDismiss(dialog: HTMLDialogElement) {
@@ -262,7 +304,6 @@ function renderShell(reg: Registry) {
         <p class="subtitle">${reg.tagline}</p>
       </div>
       <div class="header-actions">
-        <button type="button" id="about-btn" class="header-btn">About</button>
         <span class="copy">
           <button type="button" id="copy-view" class="header-btn">Copy link</button>
           <span class="tip" role="status"></span>
@@ -277,17 +318,19 @@ function renderShell(reg: Registry) {
           <span class="sheet-handle-label">Tools</span>
         </button>
         <section id="explore-panel">
-          <p class="site-disclaimer">${reg.disclaimer}</p>
           <search>
             <label for="q">Search records</label>
-            <input id="q" type="search" placeholder="Water right, owner, basin, or place" autocomplete="off" />
+            <input id="q" type="search" placeholder="Water right, owner, area, or place" autocomplete="off" />
           </search>
           <div id="search-results" hidden></div>
-          <label for="basin">Basin</label>
-          <select id="basin"><option value="">All Idaho</option></select>
-          <p class="fine">Basin number is the statewide filter. District codes are shown as published.</p>
-          <div id="activity-panel" hidden>
-            <h2>Recent activity</h2>
+          <div class="picker-row">
+            <label for="state">State</label>
+            <select id="state"></select>
+            <label for="area" id="area-label">Area</label>
+            <select id="area"><option value="">All areas</option></select>
+          </div>
+          <details id="activity-panel" hidden>
+            <summary>Activity</summary>
             <p id="activity-example" class="fine" hidden>Example notices, not agency records.</p>
             <label for="activity-days">Window</label>
             <select id="activity-days">
@@ -295,51 +338,58 @@ function renderShell(reg: Registry) {
               <option value="90" selected>90 days</option>
               <option value="365">365 days</option>
             </select>
-            <label for="activity-type">Type</label>
-            <select id="activity-type"><option value="">All types</option></select>
-            <label for="activity-basin">Activity basin</label>
-            <select id="activity-basin"><option value="">All basins</option></select>
+            <div id="activity-chips" role="group" aria-label="Notice type"></div>
             <div id="activity-list"></div>
             <p id="activity-none" class="fine" hidden>No notices in this window.</p>
             <span class="copy">
-              <button type="button" id="watch-basin" class="header-btn">Watch this basin</button>
+              <button type="button" id="watch-basin" class="header-btn">Watch</button>
               <span class="tip" role="status"></span>
             </span>
-            <p id="watch-basin-url" class="fine"></p>
-          </div>
+          </details>
           <h2>Layers</h2>
+          <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
           <div id="layer-toggles"></div>
-          <details>
-            <summary>Filters</summary>
-            <label><input type="checkbox" id="filter-gw" checked /> Groundwater</label>
-            <label><input type="checkbox" id="filter-sw" checked /> Surface</label>
-            <label>Years <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
-          </details>
-          <h2>Basemap</h2>
-          <div class="flex gap-1" id="basemap-switcher">
-            <button type="button" class="basemap-btn" data-basemap="streets">Streets</button>
-            <button type="button" class="basemap-btn active" data-basemap="satellite">Satellite</button>
-            <button type="button" class="basemap-btn" data-basemap="terrain">Terrain</button>
+          <div id="filters-slot">
+            <details>
+              <summary>Filters</summary>
+              <label><input type="checkbox" id="filter-gw" checked /> Groundwater</label>
+              <label><input type="checkbox" id="filter-sw" checked /> Surface</label>
+              <label>Years <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
+            </details>
           </div>
-          <details id="acct-panel">
-            <summary>Published accounting</summary>
-            <div id="acct-body" class="fine">Loading…</div>
-          </details>
-          <details id="gage-panel">
-            <summary>USGS streamflow</summary>
-            <label for="gage-site">Site number</label>
-            <input id="gage-site" type="text" inputmode="numeric" autocomplete="off" />
-            <button type="button" id="gage-go" class="header-btn">Show recent daily mean</button>
-            <div id="gage-out" class="fine"></div>
-          </details>
-          <h2>Legend</h2>
-          <div id="legend"></div>
-          <p id="as-of" class="fine"></p>
+          <div id="acct-slot">
+            <details id="acct-panel">
+              <summary>Published accounting</summary>
+              <div id="acct-body" class="fine">Loading…</div>
+            </details>
+          </div>
+          <div id="gage-slot">
+            <details id="gage-panel">
+              <summary>Streamflow</summary>
+              <label for="gage-site">Site number</label>
+              <input id="gage-site" type="text" inputmode="numeric" autocomplete="off" />
+              <button type="button" id="gage-go" class="header-btn">Show recent daily mean</button>
+              <div id="gage-out" class="fine"></div>
+            </details>
+          </div>
+          <div class="basemap-control">
+            <span id="basemap-label">Basemap</span>
+            <div id="basemap-switcher" role="group" aria-labelledby="basemap-label">
+              <button type="button" class="basemap-btn" data-basemap="streets" aria-pressed="false">Streets</button>
+              <button type="button" class="basemap-btn active" data-basemap="satellite" aria-pressed="true">Satellite</button>
+              <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false">Terrain</button>
+            </div>
+            <div id="imagery-controls">
+              <label for="imagery-year">Imagery year <span id="imagery-year-value">Current</span></label>
+              <input id="imagery-year" type="range" min="2014" max="2026" value="2026" aria-valuetext="Current imagery" />
+              <span id="imagery-year-ends" class="fine">2014–now</span>
+            </div>
+          </div>
+          <button type="button" id="about-btn" class="text-link">About &amp; sources</button>
         </section>
       </aside>
       <div id="map-wrap">
         <div id="map"></div>
-        <p class="record-notice">${reg.disclaimer}</p>
       </div>
       <aside id="details">
         <div class="details-header">
@@ -350,10 +400,9 @@ function renderShell(reg: Registry) {
       </aside>
     </main>
     <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
-      <h1 id="about-title">About</h1>
-      <p>${reg.disclaimer}</p>
+      <h1 id="about-title" tabindex="-1">About &amp; sources</h1>
       <div id="about-layers"></div>
-      <form method="dialog"><button type="submit" class="header-btn" autofocus>Close</button></form>
+      <form method="dialog"><button type="submit" class="header-btn">Close</button></form>
     </dialog>
     <dialog id="support-dialog" closedby="any" aria-labelledby="support-title">
       <h1 id="support-title">Support this map</h1>
@@ -373,66 +422,117 @@ function syncSheet() {
   $('sheet-handle').setAttribute('aria-expanded', document.body.classList.contains('sheet-expanded') ? 'true' : 'false')
 }
 
-function renderToggles() {
-  const host = $('layer-toggles')
-  host.replaceChildren()
-  for (const layer of registry.layers) {
-    if (layer.kind === 'table' || layer.kind === 'live') continue
-    const row = document.createElement('label')
-    row.className = 'layer-item'
-    const input = document.createElement('input')
-    input.type = 'checkbox'
-    input.checked = layer.defaultOn
-    input.dataset.layer = layer.id
-    input.addEventListener('change', () => {
-      for (const [paintId, owner] of paintOf) {
-        if (owner.id !== layer.id) continue
-        map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
-      }
-      renderLegend()
-      writeHash()
-    })
-    const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
-    row.append(input, document.createTextNode(` ${layer.title}${count}`))
-    host.append(row)
+function swatchMark(swatch: LegendSwatch): HTMLSpanElement {
+  const mark = document.createElement('span')
+  const shape = swatch.shape || 'circle'
+  mark.className = `legend-swatch ${shape}${swatch.small ? ' small' : ''}`
+  mark.style.setProperty('--swatch', swatch.color)
+  if (swatch.stroke) mark.style.setProperty('--swatch-stroke', swatch.stroke)
+  if (shape === 'square') {
+    const mix = Math.round((swatch.opacity ?? 0.35) * 100)
+    mark.style.background = `color-mix(in srgb, ${swatch.color} ${mix}%, transparent)`
   }
+  mark.title = swatch.label
+  return mark
 }
 
-function renderLegend() {
-  const host = $('legend')
-  host.replaceChildren()
-  for (const layer of registry.layers) {
-    const toggle = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-    if (toggle && !toggle.checked) continue
-    for (const swatch of layer.legend) {
-      const row = document.createElement('div')
-      row.className = 'legend-row'
-      const mark = document.createElement('span')
-      const shape = swatch.shape || 'circle'
-      mark.className = `legend-swatch ${shape}${swatch.small ? ' small' : ''}`
-      mark.style.setProperty('--swatch', swatch.color)
-      if (swatch.stroke) mark.style.setProperty('--swatch-stroke', swatch.stroke)
-      if (shape === 'square') {
-        const mix = Math.round((swatch.opacity ?? 0.35) * 100)
-        mark.style.background = `color-mix(in srgb, ${swatch.color} ${mix}%, transparent)`
-      }
-      row.append(mark, document.createTextNode(swatch.label))
-      host.append(row)
-    }
+function renderToggles() {
+  const host = $('layer-toggles')
+  const parked = $('explore-panel')
+  for (const id of ['filters-slot', 'acct-slot', 'gage-slot']) {
+    const slot = document.getElementById(id)
+    if (slot) parked.append(slot)
   }
-  appendActivityLegend()
+  host.replaceChildren()
+  const selected = selectedStateId()
+  const nests: Record<string, string> = {
+    'id-pods': 'filters-slot',
+    'id-accounting': 'acct-slot',
+    'usgs-daily': 'gage-slot',
+  }
+  let water = false
+  for (const layer of registry.layers) {
+    const shown = layerMatchesState(layer.state, selected)
+    if (!shown) continue
+    if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells')) water = true
+    const block = document.createElement('div')
+    block.className = 'layer-block'
+    if (layer.kind === 'vector' || layer.kind === 'geojson') {
+      const row = document.createElement('label')
+      row.className = 'layer-item'
+      const input = document.createElement('input')
+      input.type = 'checkbox'
+      input.checked = layer.defaultOn
+      input.dataset.layer = layer.id
+      input.addEventListener('change', () => {
+        for (const [paintId, owner] of paintOf) {
+          if (owner.id !== layer.id || !map.getLayer(paintId)) continue
+          map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
+        }
+        writeHash()
+      })
+      const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+      const name = document.createElement('span')
+      name.textContent = `${layer.title}${count}`
+      row.append(input)
+      if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
+      row.append(name)
+      block.append(row)
+      if (layer.legend.length > 1) {
+        const extra = document.createElement('div')
+        extra.className = 'swatch-row'
+        for (const swatch of layer.legend) {
+          const item = document.createElement('span')
+          item.className = 'swatch-key'
+          item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+          extra.append(item)
+        }
+        block.append(extra)
+      }
+    }
+    const nest = document.getElementById(nests[layer.id] || '')
+    if (nest) block.append(nest)
+    if (block.childNodes.length) host.append(block)
+  }
+  const empty = document.getElementById('state-empty')
+  if (empty) empty.hidden = water || !selected
+  syncLayerVisibility()
+}
+
+function syncLayerVisibility() {
+  if (!mapLive) return
+  const selected = selectedStateId()
+  for (const [paintId, layer] of paintOf) {
+    if (!map.getLayer(paintId)) continue
+    const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+    const allowed = layerMatchesState(layer.state, selected)
+    const on = allowed && (input ? input.checked : layer.defaultOn)
+    map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
+  }
 }
 
 function renderAbout() {
   const host = $('about-layers')
   host.replaceChildren()
-  const policy = document.createElement('p')
-  policy.className = 'fine'
-  const idaho = registry.namePolicy.find(row => row.state === 'ID')
-  policy.textContent = idaho
-    ? `Owner and right-holder names are shown where the state's terms allow it. ${idaho.terms}`
-    : 'Owner and right-holder names are shown where the state’s terms allow it.'
-  host.append(policy)
+  const lead = document.createElement('p')
+  lead.textContent = registry.disclaimer
+  host.append(lead)
+  const filterNote = document.createElement('p')
+  filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
+  host.append(filterNote)
+  if (waterFetched) {
+    const fetched = document.createElement('p')
+    fetched.className = 'fine'
+    fetched.textContent = `Water records fetched ${waterFetched}.`
+    host.append(fetched)
+  }
+  for (const row of registry.namePolicy) {
+    const policy = document.createElement('p')
+    policy.className = 'fine'
+    const named = stateById(catalog, row.state)
+    policy.textContent = `${named?.agency || row.state}. ${row.terms}`
+    host.append(policy)
+  }
   for (const layer of registry.layers) {
     const block = document.createElement('section')
     const title = document.createElement('h2')
@@ -453,35 +553,51 @@ function renderAbout() {
   }
 }
 
-function renderCurrency(waterFetched?: string) {
-  const parts: string[] = []
-  if (waterFetched) parts.push(`Idaho water records fetched ${waterFetched}.`)
-  for (const layer of registry.layers) {
-    if (!isLandSource(layer.sourceLayer)) continue
-    parts.push(layerAsOf(layer))
+function fillStates() {
+  const select = $('state') as HTMLSelectElement
+  select.replaceChildren()
+  for (const item of catalog.states) {
+    const option = document.createElement('option')
+    option.value = item.id
+    option.textContent = item.name
+    select.append(option)
   }
-  $('as-of').textContent = parts.join(' ')
+  const initial = catalog.states.find(item => item.ready) || catalog.states[0]
+  if (initial) {
+    select.value = initial.id
+    activeState = initial
+  }
 }
 
-async function loadBasins() {
-  const select = $('basin') as HTMLSelectElement
+async function loadAreas() {
+  const select = $('area') as HTMLSelectElement
+  $('area-label').textContent = activeState?.areaLabel || 'Area'
+  select.replaceChildren()
+  const all = document.createElement('option')
+  all.value = ''
+  all.textContent = activeState ? `All ${activeState.areaLabel.toLowerCase()}s` : 'All areas'
+  select.append(all)
+  basinRows = []
+  const path = activeState?.areasPath
+  if (!path) {
+    renderAbout()
+    return
+  }
   try {
-    const res = await fetch('/data/basins.json')
-    if (!res.ok) {
-      renderCurrency()
-      return
-    }
-    const data = await res.json() as { basins: BasinRow[]; fetched?: string }
-    basinRows = data.basins
-    renderCurrency(data.fetched)
-    for (const row of data.basins) {
+    const res = await fetch(path)
+    if (!res.ok) return
+    const data = await res.json() as { basins?: BasinRow[]; fetched?: string }
+    basinRows = data.basins || []
+    waterFetched = data.fetched || waterFetched
+    renderAbout()
+    for (const row of basinRows) {
       const option = document.createElement('option')
       option.value = String(row.b)
       option.textContent = row.name ? `${row.b} — ${row.name}` : String(row.b)
       select.append(option)
     }
   } catch {
-    renderCurrency()
+    renderAbout()
   }
 }
 
@@ -514,9 +630,14 @@ function applyFilters() {
   }
 }
 
+function fitState() {
+  const bounds = activeState?.bounds
+  if (bounds) map.fitBounds(bounds, { padding: 24, duration: 0 })
+}
+
 function fitBasin(basin: number | null) {
   if (basin == null) {
-    map.fitBounds(IDAHO, { padding: 24, duration: 0 })
+    fitState()
     return
   }
   const features = map.querySourceFeatures('src-id-basins', { filter: ['==', ['get', 'b'], basin] })
@@ -594,7 +715,7 @@ function showLandPopup(lngLat: maplibregl.LngLatLike, layer: RegistryLayer, prop
   appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   const cite = document.createElement('p')
   cite.className = 'fine'
-  cite.textContent = layerAsOf(layer)
+  cite.textContent = layer.attribution
   host.append(cite)
   window.clearTimeout(landPopupTimer)
   landPopup.setDOMContent(host).setLngLat(lngLat)
@@ -804,13 +925,17 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   return chooseHit(null, polygons, others)
 }
 
+function clearLandHover() {
+  if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
+  hoveredLand = null
+  hideLandPopupSoon()
+}
+
 function applyHover(point: { x: number; y: number }) {
   if (topPoint(point)) {
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
     hoveredPou = null
-    if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
-    hoveredLand = null
-    landPopup?.remove()
+    clearLandHover()
     map.getCanvas().style.cursor = 'pointer'
     return
   }
@@ -823,17 +948,11 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', true)
   }
   if (hoveredPou) {
-    if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
-    hoveredLand = null
-    landPopup?.remove()
+    clearLandHover()
     map.getCanvas().style.cursor = 'pointer'
     return
   }
-  const landIds = [...paintOf.keys()].filter(id => {
-    const layer = paintOf.get(id)
-    if (!layer || !isLandSource(layer.sourceLayer) || !map.getLayer(id)) return false
-    return map.getLayoutProperty(id, 'visibility') !== 'none'
-  })
+  const landIds = [...paintOf.keys()].filter(id => isLandSource(paintOf.get(id)?.sourceLayer) && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none')
   const landHits = landIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: landIds }) : []
   const landHit = landHits[0]
   const landLayer = landHit ? paintOf.get(landHit.layer.id) : undefined
@@ -1085,6 +1204,44 @@ function refreshLinkedPlaces() {
   showPlaceList(job.list, job.status, places, job.pod.lon === 0 && job.pod.lat === 0 ? null : job.pod)
 }
 
+function sourceName(layer: RegistryLayer): string {
+  const named = stateById(catalog, layer.state)
+  const water = layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells') || layer.id.endsWith('-basins') || layer.id.endsWith('-accounting')
+  if (named && water) return named.source
+  return layer.attribution
+}
+
+function loadQuantities(basin: string): Promise<Record<string, RightQuantity>> {
+  const pending = quantityCache.get(basin)
+  if (pending) return pending
+  const next = fetch(`/data/links/q${encodeURIComponent(basin)}.json`).then(async res => {
+    if (!res.ok) return {}
+    return parseQuantities(await res.json())
+  }).catch(() => ({}))
+  quantityCache.set(basin, next)
+  return next
+}
+
+async function fillMissingQuantities(
+  host: HTMLElement,
+  props: Record<string, unknown>,
+  addField: (key: string, value: unknown) => void,
+) {
+  if (props.cfs != null && props.cfs !== '' && props.af != null && props.af !== '') return
+  const fromRight = basinOfRight(String(props.wr || props.wrs || ''))
+  const basin = fromRight || (props.b == null || props.b === '' ? '' : String(props.b))
+  if (!basin) return
+  const quantities = quantityFor(await loadQuantities(basin), rightsOnPlace(props as Record<string, unknown>))
+  if ((props.cfs == null || props.cfs === '') && quantities.cfs != null) addField('cfs', quantities.cfs)
+  if ((props.af == null || props.af === '') && quantities.af != null) addField('af', quantities.af)
+  const link = host.querySelector('.link-block')
+  if (!link) return
+  for (const key of ['cfs', 'af']) {
+    const row = host.querySelector(`[data-field="${key}"]`)
+    if (row) host.insertBefore(row, link)
+  }
+}
+
 function openDetails(
   layer: RegistryLayer,
   props: Record<string, unknown>,
@@ -1098,19 +1255,27 @@ function openDetails(
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
-  const order = ['wr', 'n', 'wrs', 'id', 'o', 'y', 'st', 'src', 'cfs', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b']
-  for (const key of order) {
-    if (isLandSource(layer.sourceLayer)) continue
-    if (layer.names === 'hide' && key === 'o') continue
-    if (key === 'wr' && props.wrs) continue
-    if (key === 'n' && (props.n == null || Number(props.n) < 2)) continue
-    const value = props[key]
-    if (value == null || value === '') continue
+  const order = ['wr', 'n', 'wrs', 'id', 'o', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b']
+  const shown = new Set<string>()
+  const addField = (key: string, value: unknown) => {
+    if (isLandSource(layer.sourceLayer) || shown.has(key)) return
+    if (layer.names === 'hide' && key === 'o') return
+    if (key === 'wr' && props.wrs) return
+    if (key === 'n' && (props.n == null || Number(props.n) < 2)) return
+    if (value == null || value === '') return
+    shown.add(key)
     const row = document.createElement('p')
+    row.dataset.field = key
     const label = document.createElement('strong')
-    label.textContent = `${FIELD_LABELS[key] || key}: `
-    row.append(label, document.createTextNode(String(value)))
+    label.textContent = `${fieldLabel(catalog, key)}: `
+    const numeric = key === 'cfs' || key === 'af'
+    const text = numeric && Number.isFinite(Number(value)) ? formatQuantity(Number(value)) : String(value)
+    row.append(label, document.createTextNode(text))
     host.append(row)
+  }
+  for (const key of order) addField(key, props[key])
+  if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
+    void fillMissingQuantities(host, props, addField)
   }
   clearLinks()
   const token = linkToken
@@ -1140,12 +1305,6 @@ function openDetails(
     if (layer.id === 'id-pou') void fillPouLinks(token, list, status, props, focus).catch(failed)
     else void fillPodLinks(token, list, status, props, focus).catch(failed)
   }
-  if (props.d != null && props.d !== '') {
-    const note = document.createElement('p')
-    note.className = 'fine'
-    note.textContent = 'District code is shown as published.'
-    host.append(note)
-  }
   const href = officialRecordUrl(layer.officialRecord, props)
   if (href) {
     const link = document.createElement('a')
@@ -1174,9 +1333,7 @@ function openDetails(
   host.append(copyWrap)
   const cite = document.createElement('p')
   cite.className = 'fine'
-  cite.textContent = isLandSource(layer.sourceLayer)
-    ? `${layerAsOf(layer)} ${layer.disclaimer}`
-    : `${layer.attribution}. ${layer.disclaimer}`
+  cite.textContent = sourceName(layer)
   host.append(cite)
   $('details').classList.add('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
@@ -1207,7 +1364,7 @@ function buildMap() {
   mapReady = new Promise<void>(resolve => { resolveMap = resolve })
   map = new maplibregl.Map({
     container: 'map',
-    bounds: IDAHO,
+    bounds: activeState?.bounds || [[-125, 24], [-66, 49]],
     fitBoundsOptions: { padding: 24 },
     maxZoom: 16,
     attributionControl: { compact: true },
@@ -1260,6 +1417,7 @@ function buildMap() {
     })
   })
   map.on('load', () => {
+    mapLive = true
     const drawOrder = [
       ...registry.layers.filter(layer => isLandSource(layer.sourceLayer)),
       ...registry.layers.filter(layer => !isLandSource(layer.sourceLayer)),
@@ -1299,6 +1457,7 @@ function buildMap() {
       })
     }
     applyFilters()
+    syncLayerVisibility()
     addLinkLayers()
     map.on('moveend', () => writeHash())
     map.on('idle', () => refreshLinkedPlaces())
@@ -1464,7 +1623,7 @@ async function runSearch(raw: string) {
   const note = items.length
     ? ''
     : basin == null
-      ? 'Choose a basin to search by owner name. A water-right number, basin, or place searches the whole state.'
+      ? 'Choose an area to search by owner name. A water-right number, area, or place searches the whole state.'
       : 'No matching record in this basin.'
   renderResults(items, note)
 }
@@ -1508,17 +1667,22 @@ async function applyShare(state: ShareState) {
           map.setLayoutProperty(paintId, 'visibility', visible ? 'visible' : 'none')
         }
       }
-      renderLegend()
+      syncLayerVisibility()
+    }
+    if (state.state && stateById(catalog, state.state)) {
+      ($('state') as HTMLSelectElement).value = state.state
+      activeState = stateById(catalog, state.state) || activeState
+      await loadAreas()
     }
     if (state.basin) {
-      const select = $('basin') as HTMLSelectElement
+      const select = $('area') as HTMLSelectElement
       if ([...select.options].some(option => option.value === state.basin)) select.value = state.basin
       applyFilters()
     }
     if (state.lat != null && state.lng != null) {
       map.jumpTo({ center: [state.lng, state.lat], zoom: state.z ?? 6 })
     } else {
-      map.fitBounds(IDAHO, { padding: 24, duration: 0 })
+      fitBasin(basinNumber())
     }
     if (state.sel) await restoreSelection(state.sel)
   } finally {
@@ -1737,30 +1901,13 @@ function appendWatch(host: HTMLElement, label: string, path: string) {
   tip.setAttribute('role', 'status')
   const url = new URL(path, location.origin).href
   button.addEventListener('click', () => { void copyText(button, url) })
-  const note = document.createElement('p')
-  note.className = 'fine'
-  note.textContent = url
   wrap.append(button, tip)
-  host.append(wrap, note)
+  host.append(wrap)
 }
 
-function appendActivityLegend() {
-  const panel = document.getElementById('activity-panel')
-  if (!panel || panel.hidden) return
-  const row = document.createElement('div')
-  row.className = 'legend-row'
-  const mark = document.createElement('span')
-  mark.className = 'legend-swatch circle'
-  mark.style.setProperty('--swatch', '#c2410c')
-  mark.style.setProperty('--swatch-stroke', '#ffffff')
-  row.append(mark, document.createTextNode('Recent activity'))
-  $('legend').append(row)
-}
-
-function visibleActivity(): ActivityEvent[] {
+function visibleActivity(type = activityType): ActivityEvent[] {
   const days = Number((document.getElementById('activity-days') as HTMLSelectElement | null)?.value) || 90
-  const type = (document.getElementById('activity-type') as HTMLSelectElement | null)?.value || ''
-  const basin = (document.getElementById('activity-basin') as HTMLSelectElement | null)?.value || ''
+  const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   return filterEvents(activityEvents, {
     days,
     type: type || undefined,
@@ -1802,6 +1949,28 @@ function syncActivityLayer() {
 function renderActivity() {
   const panel = document.getElementById('activity-panel')
   if (!panel || panel.hidden) return
+  const untyped = visibleActivity('')
+  const chips = $('activity-chips')
+  chips.replaceChildren()
+  const counts = new Map<string, number>()
+  for (const event of untyped) counts.set(event.type, (counts.get(event.type) || 0) + 1)
+  const addChip = (type: string, label: string, count: number) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'chip'
+    button.setAttribute('aria-pressed', activityType === type ? 'true' : 'false')
+    button.textContent = `${label} ${count}`
+    button.addEventListener('click', () => {
+      activityType = type
+      renderActivity()
+    })
+    chips.append(button)
+  }
+  addChip('', 'All', untyped.length)
+  for (const type of EVENT_TYPES) {
+    const count = counts.get(type) || 0
+    if (count) addChip(type, eventTypeLabel(type), count)
+  }
   const rows = visibleActivity()
   const host = $('activity-list')
   host.replaceChildren()
@@ -1809,19 +1978,19 @@ function renderActivity() {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'search-hit'
-    button.textContent = `${event.filed} · ${eventTypeLabel(event.type)} · ${event.record_id}`
+    const deadline = protestDate(event)
+    button.textContent = deadline
+      ? `${event.filed} · protest ${deadline} · ${event.record_id}`
+      : `${event.filed} · ${eventTypeLabel(event.type)} · ${event.record_id}`
     button.addEventListener('click', () => openActivity(event))
     host.append(button)
   }
   $('activity-none').hidden = rows.length > 0
-  const basin = ($('activity-basin') as HTMLSelectElement).value
-  const path = basinFeedPath(basin)
+  const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   const watch = $('watch-basin') as HTMLButtonElement
-  watch.textContent = basin ? 'Watch this basin' : 'Watch Idaho'
-  $('watch-basin-url').textContent = new URL(path, location.origin).href
-  watch.onclick = () => { void copyText(watch, new URL(path, location.origin).href) }
+  watch.textContent = 'Watch'
+  watch.onclick = () => { void copyText(watch, new URL(basinFeedPath(basin), location.origin).href) }
   syncActivityLayer()
-  renderLegend()
 }
 
 function openActivity(event: ActivityEvent) {
@@ -1832,14 +2001,15 @@ function openActivity(event: ActivityEvent) {
   $('details-heading').textContent = 'Recent activity'
   const host = $('details-content')
   host.replaceChildren()
+  const deadline = protestDate(event)
   const fields: Array<[string, string]> = [
     ['Type', eventTypeLabel(event.type)],
     ['Record', event.record_id],
-    ['Basin', event.basin],
-    ['Filed', event.filed],
-    ['Status', event.status],
-    ['Summary', event.summary],
+    [activeState?.areaLabel || 'Area', event.basin],
+    [event.type === 'new_application' ? 'Application date' : 'Filed', event.filed],
   ]
+  if (deadline) fields.push(['Protest deadline', deadline])
+  fields.push(['Status', event.status], ['Summary', event.summary])
   for (const [label, value] of fields) {
     const row = document.createElement('p')
     const strong = document.createElement('strong')
@@ -1890,20 +2060,6 @@ async function loadActivity() {
     activityEvents = parseEventLog(await logRes.text())
     if (!activityEvents.length) return
     activityExample = Boolean(index.example)
-    const types = $('activity-type') as HTMLSelectElement
-    for (const type of EVENT_TYPES) {
-      const option = document.createElement('option')
-      option.value = type
-      option.textContent = eventTypeLabel(type)
-      types.append(option)
-    }
-    const basins = $('activity-basin') as HTMLSelectElement
-    for (const basin of [...new Set(activityEvents.map(event => event.basin))].sort()) {
-      const option = document.createElement('option')
-      option.value = basin
-      option.textContent = `Basin ${basin}`
-      basins.append(option)
-    }
     $('activity-example').hidden = !activityExample
     $('activity-panel').hidden = false
     renderActivity()
@@ -1913,7 +2069,12 @@ async function loadActivity() {
 }
 
 function wire() {
-  $('about-btn').addEventListener('click', () => ($('about-dialog') as HTMLDialogElement).showModal())
+  $('about-btn').addEventListener('click', () => {
+    const dialog = $('about-dialog') as HTMLDialogElement
+    dialog.showModal()
+    dialog.scrollTop = 0
+    $('about-title').focus()
+  })
   $('copy-view').addEventListener('click', () => {
     writeHash()
     void copyText($('copy-view') as HTMLButtonElement, location.href)
@@ -1935,10 +2096,28 @@ function wire() {
       writeHash()
     })
   })
-  $('basin').addEventListener('change', () => {
+  $('state').addEventListener('change', () => {
+    activeState = stateById(catalog, selectedStateId()) || activeState
+    void loadAreas().then(() => {
+      renderToggles()
+      applyFilters()
+      fitBasin(null)
+      renderActivity()
+      writeHash()
+    })
+  })
+  $('area').addEventListener('change', () => {
     applyFilters()
     fitBasin(basinNumber())
+    renderActivity()
     writeHash()
+  })
+  $('imagery-year').addEventListener('input', () => {
+    const slider = $('imagery-year') as HTMLInputElement
+    slider.style.setProperty('--attr-min', slider.min)
+    slider.style.setProperty('--attr-max', slider.max)
+    slider.style.setProperty('--control-value', slider.value)
+    applyImageryYear()
   })
   for (const id of ['filter-gw', 'filter-sw', 'year-min', 'year-max']) {
     $(id).addEventListener('change', applyFilters)
@@ -1950,9 +2129,7 @@ function wire() {
     timer = window.setTimeout(() => { void runSearch(value) }, 200)
   })
   $('gage-go').addEventListener('click', () => { void showGage() })
-  for (const id of ['activity-days', 'activity-type', 'activity-basin']) {
-    $(id).addEventListener('change', renderActivity)
-  }
+  $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
     landPopup?.remove()
@@ -1964,16 +2141,21 @@ function wire() {
 }
 
 async function main() {
-  const res = await fetch('/data/layers.json')
-  registry = await res.json() as Registry
+  const [layersRes, statesRes] = await Promise.all([
+    fetch('/data/layers.json'),
+    fetch('/data/states.json'),
+  ])
+  registry = await layersRes.json() as Registry
+  catalog = parseCatalog(await statesRes.json())
   renderShell(registry)
+  fillStates()
   renderToggles()
-  renderLegend()
   renderAbout()
   wire()
   buildMap()
-  await loadBasins()
+  await loadAreas()
   await mapReady
+  void loadImageryYears()
   await applyShare(parseShare(location.hash))
   await loadActivity()
   await loadAccounting()

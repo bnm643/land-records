@@ -35,6 +35,7 @@ export interface ActivityEvent {
   lat?: number | null
   lon?: number | null
   first_seen: string
+  protest?: string
   example?: boolean
 }
 
@@ -49,6 +50,12 @@ const DAY_MS = 86400000
 
 export function eventTypeLabel(type: string): string {
   return EVENT_TYPE_LABELS[type as EventType] || type
+}
+
+export function protestDate(event: Pick<ActivityEvent, 'protest' | 'status'>): string {
+  if (event.protest && /^\d{4}-\d{2}-\d{2}$/.test(event.protest)) return event.protest
+  const match = event.status.match(/Protest deadline (\d{4}-\d{2}-\d{2})/)
+  return match?.[1] || ''
 }
 
 export function withinDays(filed: string, days: number, today: string): boolean {

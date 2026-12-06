@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from build_events import EventError, build, dedupe, validate_event
+from build_events import EventError, build, dedupe, merge_filings, validate_event
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures" / "events" / "example.jsonl"
@@ -57,6 +57,32 @@ class BuildEvents(unittest.TestCase):
         kept = dedupe([validate_event(older, "a"), validate_event(newer, "b")])
         self.assertEqual(len(kept), 1)
         self.assertEqual(kept[0]["summary"], "EXAMPLE second")
+
+    def test_merges_a_notice_into_its_application(self):
+        app = validate_event(event(
+            id="app-1",
+            type="new_application",
+            record_kind="application",
+            record_id="63-9",
+            filed="2026-03-01",
+            status="Active",
+            summary="EXAMPLE application",
+        ), "app")
+        notice = validate_event(event(
+            id="notice-1",
+            type="legal_notice",
+            record_kind="application",
+            record_id="63-9",
+            filed="2026-03-15",
+            status="Protest deadline 2026-04-01",
+            protest="2026-04-01",
+            summary="EXAMPLE notice",
+        ), "notice")
+        kept = merge_filings([app, notice])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["type"], "new_application")
+        self.assertEqual(kept[0]["filed"], "2026-03-01")
+        self.assertEqual(kept[0]["protest"], "2026-04-01")
 
     def test_rejects_a_bad_type_and_a_half_coordinate(self):
         with self.assertRaises(EventError):

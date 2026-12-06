@@ -31,7 +31,7 @@ WELLS_URL = "https://gis.idwr.idaho.gov/hosting/rest/services/Groundwater/Wells/
 POU_URL = "https://gis.idwr.idaho.gov/hosting/rest/services/allocation/WaterRightPous/FeatureServer/0/query"
 BASIN_URL = "https://gis.idwr.idaho.gov/hosting/rest/services/Administrative/AdministrativeBasins/FeatureServer/0/query"
 
-POD_FIELDS = "WaterRightNumber,BasinNumber,WaterDistrictNumber,Status,PriorityDate,Owner,OverallMaxDiversionRate,Source,DiversionType,Uses"
+POD_FIELDS = "WaterRightNumber,BasinNumber,WaterDistrictNumber,Status,PriorityDate,Owner,OverallMaxDiversionRate,OverallMaxDiversionVolume,Source,DiversionType,Uses"
 WELL_FIELDS = "WellID,Owner,WellUse,BasinNumber,CountyName,TotalDepth,StaticWaterLevel,ProductionRate,ConstructionDate,WellDocs"
 POU_FIELDS = "WaterRightNumber,BasinNumber,Status,PriorityDate,Owner,WaterUse,TotalAcres,Source"
 
@@ -199,6 +199,9 @@ def slim_pod(raw: dict):
     rate = as_float(props.get("OverallMaxDiversionRate"))
     if rate is not None:
         out["cfs"] = rate
+    volume = as_float(props.get("OverallMaxDiversionVolume"))
+    if volume is not None:
+        out["af"] = volume
     source = text(props.get("Source"))
     if source:
         out["src"] = source

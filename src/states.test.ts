@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+import catalogJson from '../public/data/states.json'
+import { fieldLabel, layerMatchesState, parseCatalog, stateById } from './states'
+
+const catalog = parseCatalog(catalogJson)
+
+describe('state catalog', () => {
+  it('maps the shared water-right labels and keeps state names in data', () => {
+    expect(fieldLabel(catalog, 'wr')).toBe('Water right')
+    expect(fieldLabel(catalog, 'o')).toBe('Owner')
+    expect(fieldLabel(catalog, 'src')).toBe('Source')
+    expect(fieldLabel(catalog, 'y')).toBe('Priority date')
+    expect(fieldLabel(catalog, 'cfs')).toBe('Diversion rate (cfs)')
+    expect(fieldLabel(catalog, 'af')).toBe('Annual volume (acre-feet)')
+    expect(fieldLabel(catalog, 'u')).toBe('Use')
+    expect(fieldLabel(catalog, 'st')).toBe('Status')
+    expect(stateById(catalog, 'ID')?.source).toBe('IDWR')
+    expect(stateById(catalog, 'CO')?.source).toBe('CDSS')
+    expect(stateById(catalog, 'CO')?.ready).toBe(false)
+  })
+
+  it('keeps national layers on every state and hides another state’s layers', () => {
+    expect(layerMatchesState('US', 'CO')).toBe(true)
+    expect(layerMatchesState('ID', 'ID')).toBe(true)
+    expect(layerMatchesState('ID', 'CO')).toBe(false)
+  })
+})

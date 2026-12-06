@@ -66,10 +66,9 @@ export function encodeHash(basemap: Basemap, map: L.Map): string {
   if (basemap !== 'satellite') p.set('b', basemap)
 
   const img = getImageryState()
-  if (img.mode !== 'current') {
-    p.set('im', img.mode)
-    if (img.mode === 'landsat') p.set('iy', String(img.landsatYear))
-    if (img.mode === 'wayback' && img.waybackDate) p.set('iy', img.waybackDate.slice(0, 4))
+  if (img.mode === 'wayback' && img.waybackDate) {
+    p.set('im', 'wayback')
+    p.set('iy', img.waybackDate.slice(0, 4))
   }
 
   const c = map.getCenter()
@@ -120,12 +119,10 @@ export function applyHashToState(): RestoredView {
   const b = p.get('b')
   if (b === 'osm' || b === 'satellite' || b === 'hybrid') out.basemap = b
   const im = p.get('im')
-  if (im === 'current' || im === 'landsat' || im === 'wayback') out.imageryMode = im
+  if (im === 'current') out.imageryMode = 'current'
+  if (im === 'wayback' || im === 'landsat') out.imageryMode = 'wayback'
   const iy = parseInt(p.get('iy') || '', 10)
-  if (isFinite(iy)) {
-    if (out.imageryMode === 'wayback') out.waybackYear = iy
-    else out.landsatYear = iy
-  }
+  if (isFinite(iy) && out.imageryMode === 'wayback') out.waybackYear = iy
   const v = p.get('v')
   if (v) {
     const [zoom, lat, lng] = v.split('/').map(Number)

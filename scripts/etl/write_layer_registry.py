@@ -79,7 +79,7 @@ def main() -> None:
         "layers": [
             {
                 "id": "id-basins",
-                "title": "Idaho administrative basins",
+                "title": "Administrative basins",
                 "state": "ID",
                 "kind": "geojson",
                 "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Administrative/AdministrativeBasins/FeatureServer/0",
@@ -110,7 +110,7 @@ def main() -> None:
             },
             {
                 "id": "id-pou",
-                "title": "Idaho places of use",
+                "title": "Places of use",
                 "state": "ID",
                 "kind": "vector",
                 "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/allocation/WaterRightPous/FeatureServer/0",
@@ -215,7 +215,7 @@ def main() -> None:
             },
             {
                 "id": "id-pods",
-                "title": "Idaho points of diversion",
+                "title": "Points of diversion",
                 "state": "ID",
                 "kind": "vector",
                 "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Allocation/WaterRightPods/FeatureServer/0",
@@ -257,7 +257,7 @@ def main() -> None:
             },
             {
                 "id": "id-wells",
-                "title": "Idaho wells",
+                "title": "Wells",
                 "state": "ID",
                 "kind": "vector",
                 "sourceUrl": "https://gis.idwr.idaho.gov/hosting/rest/services/Groundwater/Wells/FeatureServer/0",
@@ -292,7 +292,7 @@ def main() -> None:
             *land_entries(),
             {
                 "id": "id-accounting",
-                "title": "Idaho published accounting",
+                "title": "Published accounting",
                 "state": "ID",
                 "kind": "table",
                 "panel": "idwr-accounting",

@@ -2,7 +2,7 @@
   "layers": [
     {
       "id": "id-easements",
-      "title": "Idaho conservation easements",
+      "title": "Conservation easements",
       "state": "ID",
       "tileName": "easements",
       "sourceLayer": "easements",
@@ -17,11 +17,11 @@
       "notes": "Holder, purpose, acres, and year are the NCED fields, shown when the record includes them.",
       "stateName": "Idaho",
       "featureCount": 8124,
-      "bytes": 5406336
+      "bytes": 5406342
     },
     {
       "id": "id-grazing",
-      "title": "Idaho grazing allotments",
+      "title": "Grazing allotments",
       "state": "ID",
       "tileName": "grazing",
       "sourceLayer": "grazing",
@@ -36,11 +36,11 @@
       "notes": "Allotment name and number, shown when the record includes them.",
       "stateName": "Idaho",
       "featureCount": 2067,
-      "bytes": 8973058
+      "bytes": 8973066
     },
     {
       "id": "id-public-land",
-      "title": "Idaho public land",
+      "title": "Public land",
       "state": "ID",
       "tileName": "public-land",
       "sourceLayer": "publicland",
@@ -55,7 +55,7 @@
       "notes": "Fee manager name and manager type. Colored by manager class.",
       "stateName": "Idaho",
       "featureCount": 1655,
-      "bytes": 17494241
+      "bytes": 17494248
     }
   ]
 }

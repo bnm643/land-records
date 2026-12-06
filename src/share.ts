@@ -9,6 +9,7 @@ export interface ShareState {
   base?: BasemapId
   layers?: string[]
   basin?: string
+  state?: string
   sel?: string
 }
 
@@ -36,6 +37,8 @@ export function parseShare(hash: string): ShareState {
   else if (layers) state.layers = layers.split(',').map(item => item.trim()).filter(Boolean)
   const basin = params.get('basin')
   if (basin) state.basin = basin
+  const place = params.get('state')
+  if (place && /^[A-Z]{2}$/.test(place)) state.state = place
   const sel = params.get('sel')
   if (sel && sel.includes(':')) state.sel = sel
   return state
@@ -51,6 +54,7 @@ export function serializeShare(state: ShareState): string {
   if (state.base && BASES.has(state.base)) params.set('base', state.base)
   if (state.layers) params.set('layers', state.layers.length ? state.layers.join(',') : '-')
   if (state.basin) params.set('basin', state.basin)
+  if (state.state) params.set('state', state.state)
   if (state.sel) params.set('sel', state.sel)
   const text = params.toString()
   return text ? `#${text}` : ''

@@ -20,6 +20,9 @@ This is a discovery feed of published notices. It is not a legal source of recor
 | `lat`, `lon` | no | Decimal degrees. Set both or omit both. |
 | `first_seen` | yes | Date this notice was first collected, `YYYY-MM-DD`. |
 | `example` | no | `true` only on the labeled fixture. Real notices omit it. |
+| `protest` | no | Protest deadline, `YYYY-MM-DD`, when the notice publishes one. |
+
+A legal notice and a new application for the same `record_id` are the same filing. `build_events.py` keeps one row, type `new_application`, with the application date in `filed` and the deadline in `protest`.
 
 ## Files the build writes
 

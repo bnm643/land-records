@@ -10,6 +10,12 @@ bash scripts/etl/build_tiles.sh               # tippecanoe, right→diversion lo
 
 `build_tiles.sh` writes `public/data/links/p{basin}.json` (every diversion for a water right) and `public/data/links/u{basin}.json` (a point on each place of use). The map loads one basin at a time when a record is selected. Rebuild those files whenever the extract changes. Tiles do not have to be rebuilt for the lines to work if the lookups match the current tiles.
 
+Diversion rate and annual volume are `public/data/links/q{basin}.json`. The place-of-use service does not publish them. The point service does, as `OverallMaxDiversionRate` (cfs) and `OverallMaxDiversionVolume` (acre-feet). The popup reads the lookup, so the current tiles do not have to be rebuilt for those two fields to show. `fetch_idwr_statewide.py` now copies the volume onto each point as `af`. The next `bash scripts/etl/build_tiles.sh` after a fresh fetch puts `af` on the point tiles as well. Until then:
+
+```bash
+python3 scripts/etl/build_right_quantities.py --from-service --out public/data/links
+```
+
 If the GeoJSONL scratch is gone but the PMTiles archives are still on disk, rebuild the lookups from the tiles (this does not write a `.pmtiles` file):
 
 ```bash

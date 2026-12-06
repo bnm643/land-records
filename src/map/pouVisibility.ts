@@ -6,6 +6,6 @@ export function basinPouOutlinesAllowed(
   imageryMode: string,
   showPouOnImagery: boolean,
 ): boolean {
-  if (imageryMode === 'landsat' || imageryMode === 'wayback') return showPouOnImagery
+  if (imageryMode === 'wayback') return showPouOnImagery
   return true
 }

@@ -1,12 +1,9 @@
 import {
-  getAvailableLandsatYears,
   getImageryState,
   getWaybackYearOptions,
   onImageryChange,
   setImageryMode,
-  setLandsatYear,
   setWaybackYear,
-  type ImageryMode,
 } from '../map/historicalImagery'
 import { state } from '../state'
 import type { Basemap, FlowEra, HighlightMode } from '../types'
@@ -226,49 +223,8 @@ export function wireSidebar(cb: SidebarCallbacks) {
 export function syncImageryControls(): void {
   const s = getImageryState()
   const years = getWaybackYearOptions().map(o => o.year)
-  const historical = s.mode === 'landsat' || s.mode === 'wayback'
-
-  document.querySelectorAll<HTMLButtonElement>('.imagery-mode').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.imagery === s.mode)
-  })
-  const landsatBox = $('imagery-landsat-controls')
-  const waybackBox = $('imagery-wayback-controls')
   const pouWrap = $('show-pou-on-imagery-wrap')
-  if (landsatBox) landsatBox.hidden = s.mode !== 'landsat'
-  if (waybackBox) waybackBox.hidden = s.mode !== 'wayback'
-  if (pouWrap) pouWrap.hidden = !historical
-
-  const ticks = getAvailableLandsatYears()
-  const landsatRange = input('landsat-year')
-  const landsatLabel = $('landsat-year-label')
-  const landsatHintEl = $('landsat-year-hint')
-  const datalist = $('landsat-year-ticks')
-  const yearBtn = $('imagery-year-btn')
-  const archiveBtn = $('imagery-archive-btn')
-  if (landsatRange && ticks.length) {
-    landsatRange.min = '0'
-    landsatRange.max = String(ticks.length - 1)
-    landsatRange.step = '1'
-    const idx = Math.max(0, ticks.indexOf(s.landsatShownYear))
-    landsatRange.value = String(idx)
-  }
-  if (datalist && ticks.length) {
-    datalist.innerHTML = ticks.map((y, i) => `<option value="${i}" label="${y}"></option>`).join('')
-  }
-  const yearMinEl = $('landsat-year-min')
-  const yearMaxEl = $('landsat-year-max')
-  if (ticks.length) {
-    if (yearMinEl) yearMinEl.textContent = String(ticks[0])
-    if (yearMaxEl) yearMaxEl.textContent = String(ticks[ticks.length - 1])
-    if (yearBtn) yearBtn.textContent = `Year ${ticks[0]}–now`
-  }
-  if (landsatLabel) landsatLabel.textContent = s.landsatLabel
-  if (landsatHintEl) landsatHintEl.textContent = s.landsatHint || (
-    ticks.length
-      ? `Same valley, every summer we have — Landsat then Sentinel-2. Drag left to ${ticks[0]}.`
-      : 'Loading year mosaics…'
-  )
-
+  if (pouWrap) pouWrap.hidden = s.mode !== 'wayback'
   const pouOnImg = input('show-pou-on-imagery')
   if (pouOnImg) pouOnImg.checked = state.showPouOnImagery
 
@@ -280,43 +236,29 @@ export function syncImageryControls(): void {
     waybackRange.max = String(years[years.length - 1])
     const y = s.waybackDate ? Number(s.waybackDate.slice(0, 4)) : years[years.length - 1]
     waybackRange.value = String(y)
-    if (waybackLabel) waybackLabel.textContent = String(y)
+    if (waybackLabel) waybackLabel.textContent = s.mode === 'wayback' ? String(y) : 'Current'
     const wbMin = $('wayback-year-min')
     const wbMax = $('wayback-year-max')
     if (wbMin) wbMin.textContent = String(years[0])
-    if (wbMax) wbMax.textContent = String(years[years.length - 1])
-    if (archiveBtn) archiveBtn.textContent = `Archive (hi-res, ${years[0]}–now)`
+    if (wbMax) wbMax.textContent = 'now'
   }
-  if (waybackHint && s.waybackDate) {
-    waybackHint.textContent = `Esri Wayback ${s.waybackDate} (publish date). High-res only since ~${years[0] || 2014} — use Year for earlier summers.`
+  if (waybackHint && s.waybackDate && s.mode === 'wayback') {
+    waybackHint.textContent = `Esri World Imagery Wayback ${s.waybackDate}.`
   }
 }
 
 function wireImageryControls(cb: SidebarCallbacks) {
-  document.querySelectorAll<HTMLButtonElement>('.imagery-mode').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.imagery as ImageryMode | undefined
-      if (!next) return
-      void setImageryMode(next).then(() => {
-        syncImageryControls()
-        cb.refreshData()
-        cb.onImageryChange?.()
-      })
-    })
-  })
-  input('landsat-year')?.addEventListener('input', ev => {
-    const ticks = getAvailableLandsatYears()
-    const idx = Number((ev.currentTarget as HTMLInputElement).value)
-    const year = ticks[idx]
-    if (year == null) return
-    setLandsatYear(year)
-    syncImageryControls()
-    cb.onImageryChange?.()
-  })
   input('wayback-year')?.addEventListener('input', ev => {
-    setWaybackYear(Number((ev.currentTarget as HTMLInputElement).value))
-    syncImageryControls()
-    cb.onImageryChange?.()
+    const year = Number((ev.currentTarget as HTMLInputElement).value)
+    const years = getWaybackYearOptions().map(o => o.year)
+    const latest = years[years.length - 1]
+    const next = years.length && year >= latest ? 'current' : 'wayback'
+    void setImageryMode(next).then(() => {
+      if (next === 'wayback') setWaybackYear(year)
+      syncImageryControls()
+      cb.refreshData()
+      cb.onImageryChange?.()
+    })
   })
   onImageryChange(() => syncImageryControls())
 }
