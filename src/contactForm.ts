@@ -47,7 +47,16 @@ function renderMount(about: HTMLElement) {
   button.id = 'contact-btn'
   button.className = 'text-link'
   button.textContent = 'Contact'
-  about.insertAdjacentElement('afterend', button)
+  const nav = about.closest('.site-links')
+  if (nav) {
+    const sep = document.createElement('span')
+    sep.className = 'site-link-sep'
+    sep.setAttribute('aria-hidden', 'true')
+    sep.textContent = '·'
+    nav.append(sep, button)
+  } else {
+    about.insertAdjacentElement('afterend', button)
+  }
 
   const dialog = document.createElement('dialog')
   dialog.id = 'contact-dialog'

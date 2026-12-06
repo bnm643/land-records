@@ -1527,6 +1527,27 @@ body.public-viewer .text-link {
   cursor: pointer;
   min-block-size: 1.5rem;
 }
+body.public-viewer .site-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.4rem;
+}
+body.public-viewer .site-links .text-link {
+  margin-top: 0;
+  padding: 0.15rem 0.2rem;
+  border-radius: 3px;
+}
+body.public-viewer .site-links .text-link:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+body.public-viewer .site-link-sep {
+  color: var(--text-muted);
+  user-select: none;
+  line-height: 1;
+}
 @media (pointer: coarse) {
   body.public-viewer .chip,
   body.public-viewer .text-link,

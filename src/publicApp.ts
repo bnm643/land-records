@@ -474,7 +474,9 @@ function renderShell(reg: Registry) {
               <span id="imagery-year-ends" class="fine">2014–now</span>
             </div>
           </div>
-          <button type="button" id="about-btn" class="text-link">About &amp; sources</button>
+          <nav class="site-links" aria-label="About this map">
+            <button type="button" id="about-btn" class="text-link">About &amp; sources</button>
+          </nav>
         </section>
       </aside>
       <div id="map-wrap">
