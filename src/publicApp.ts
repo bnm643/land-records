@@ -18,9 +18,12 @@ import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './
 import {
   areaKeyOfRight,
   basinOfRight,
-  diversionChoices,
+  diversionRowLabel,
   geometryAnchor,
+  markDiversion,
   linkCollection,
+  nearestDiversions,
+  omitDiversionLines,
   parseLinkIndex,
   placeChoices,
   placesForRights,
@@ -34,8 +37,47 @@ import {
   type PouLink,
 } from './pouPodLinks'
 import { officialRecordUrl } from './recordLink'
+import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
 import { parseWaterRight } from './wrLinks'
+import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
+import { spotRows, featuresAt, formatSpot, parseSpot, type SpotFeature } from './spotReport'
+import {
+  esriToGeoJSON,
+  femaIdentifyUrl,
+  hydroQueryUrl,
+  hucByCodeUrl,
+  hucQueryUrl,
+  nearestHydro,
+  parseFloodZones,
+  parseSoilText,
+  ssurgoInfoUrl,
+} from './serviceLayers'
+import {
+  affectNote,
+  hucFeatures,
+  hucPolygon,
+  hucTitle,
+  relateWatershed,
+  relationSentence,
+  walkDownstream,
+  type HucRecord,
+} from './watershed'
+import {
+  WATCH_KEY,
+  emptyWatch,
+  eventsForItem,
+  isNewSince,
+  isStarred,
+  loadWatch,
+  saveWatch,
+  toggleStar,
+  unseenCount,
+  type WatchItem,
+  type WatchStore,
+} from './browserWatch'
+import { PIN_KEY, loadPin, savePin, type PinnedPlace } from './pinPlace'
+import { LINKED_EVENT_TYPES, boundsOf, diversionStatus, rightTokens } from './rightFocus'
 
 interface LegendSwatch {
   label: string
@@ -49,6 +91,7 @@ interface LayerStyle {
   type: 'circle' | 'fill' | 'line'
   minzoom?: number
   maxzoom?: number
+  layout?: Record<string, unknown>
   filter?: FilterSpecification
   paint: Record<string, unknown>
 }
@@ -56,7 +99,8 @@ interface RegistryLayer {
   id: string
   title: string
   state: string
-  kind: 'vector' | 'geojson' | 'table' | 'live'
+  kind: 'vector' | 'geojson' | 'table' | 'live' | 'service'
+  service?: { mode?: 'raster' | 'viewport'; tiles?: string; layer?: number; minzoom?: number }
   panel?: string
   sourceUrl: string
   officialRecord: string
@@ -124,7 +168,7 @@ maplibregl.addProtocol('pmtiles', protocol.tile)
 const searchCache = new Map<string, Promise<SearchHit[]>>()
 const ownerShardCache = new Map<string, Promise<OwnerSearchHit[]>>()
 const EMPTY_LINKS: LinkFeatureCollection = { type: 'FeatureCollection', features: [] }
-type LinkRows = Record<string, Array<{ lon: number; lat: number; o?: string }>>
+type LinkRows = Record<string, Array<{ lon: number; lat: number; o?: string; src?: string }>>
 const podLinkCache = new Map<string, Promise<LinkRows>>()
 const pouLinkCache = new Map<string, Promise<LinkRows>>()
 let linkToken = 0
@@ -133,6 +177,7 @@ let registry: Registry
 let map: MlMap
 let paintOf = new Map<string, RegistryLayer>()
 let hoveredPou: string | null = null
+let lastPouPickPoint: { x: number; y: number } | null = null
 let selectedPou: string | null = null
 interface LandRef { source: string; sourceLayer: string; id: string | number }
 let hoveredLand: LandRef | null = null
@@ -151,6 +196,10 @@ let activityType = ''
 const quantityCache = new Map<string, Promise<Record<string, RightQuantity>>>()
 let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
+let openSpot: { lat: number; lng: number } | null = null
+let pin: PinnedPlace | null = null
+let watchStore: WatchStore = emptyWatch()
+const viewportToken = new Map<string, number>()
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
 let mapLive = false
@@ -303,6 +352,7 @@ function writeHash() {
     basin: basin || undefined,
     state: selectedStateId() || undefined,
     sel: selection ? `${selection.layer}:${selection.key}` : undefined,
+    spot: openSpot ? formatSpot(openSpot.lat, openSpot.lng) : undefined,
   })
   if (location.hash !== hash) history.replaceState(null, '', hash || `${location.pathname}${location.search}`)
 }
@@ -394,6 +444,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="copy-view" class="header-btn">Copy link</button>
           <span class="tip" role="status"></span>
         </span>
+        <button type="button" id="watchlist-btn" class="header-btn" title="Rights and spots you saved in this browser">My watched rights</button>
         <button type="button" id="support-btn" class="header-btn">Support this map</button>
       </div>
     </header>
@@ -410,6 +461,11 @@ function renderShell(reg: Registry) {
             <p id="search-hint" class="fine">Search a water-right number, an owner name, an area, or a place. Numbers, names, and places search the whole state. Choose a basin to narrow an owner search.</p>
           </search>
           <div id="search-results" hidden></div>
+          <div class="tool-row">
+            <button type="button" id="report-spot" class="header-btn">Report this spot</button>
+            <button type="button" id="pin-place" class="header-btn">Pin my place</button>
+          </div>
+          <p id="pin-note" class="fine" hidden></p>
           <div class="picker-row">
             <label for="state">State</label>
             <select id="state"></select>
@@ -531,6 +587,12 @@ function fixtureParcel(): boolean {
   return new URLSearchParams(location.search).get('fixture') === 'parcel'
 }
 
+function stage2Fixture(): boolean {
+  return new URLSearchParams(location.search).get('fixture') === 'stage2'
+}
+
+const STAGE2_ON = new Set(['id-pou', 'id-pods', 'nfhl-flood', 'ssurgo-soils', 'nhd-streams', 'nhd-waterbodies'])
+
 function nestId(layerId: string): string {
   if (layerId.endsWith('-pods')) return 'filters-slot'
   if (layerId === 'id-accounting') return 'acct-slot'
@@ -571,7 +633,8 @@ function renderToggles() {
     const details = document.createElement('details')
     details.className = 'layer-group'
     details.id = `group-${group.id}`
-    const opened = group.open || (fixtureParcel() && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery'))
+    const shot = fixtureParcel() || stage2Fixture()
+    const opened = group.open || (shot && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery' || group.id === 'hazards'))
     if (opened) details.open = true
     const summary = document.createElement('summary')
     summary.textContent = group.title
@@ -583,12 +646,12 @@ function renderToggles() {
       if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
       const block = document.createElement('div')
       block.className = 'layer-block'
-      if (layer.kind === 'vector' || layer.kind === 'geojson') {
+      if (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service') {
         const row = document.createElement('label')
         row.className = 'layer-item'
         const input = document.createElement('input')
         input.type = 'checkbox'
-        input.checked = layer.defaultOn
+        input.checked = layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id))
         input.dataset.layer = layer.id
         input.addEventListener('change', () => {
           for (const [paintId, owner] of paintOf) {
@@ -657,6 +720,9 @@ function renderAbout() {
   const filterNote = document.createElement('p')
   filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
   host.append(filterNote)
+  const colorado = document.createElement('p')
+  colorado.textContent = COLORADO_PLACE_OF_USE
+  host.append(colorado)
   if (waterFetched) {
     const fetched = document.createElement('p')
     fetched.className = 'fine'
@@ -771,8 +837,10 @@ function applyFilters() {
   for (const [paintId, layer] of paintOf) {
     const parts: FilterSpecification[] = []
     const style = layer.styles.find((_item, index) => paintId.endsWith(`--${index}`))
+    if (stage2Fixture()) parts.push(['==', ['get', 'layer'], layer.id])
     if (isLandSource(layer.sourceLayer)) {
-      map.setFilter(paintId, style?.filter ?? null)
+      if (style?.filter) parts.push(style.filter)
+      map.setFilter(paintId, (parts.length ? ['all', ...parts] : null) as FilterSpecification | null)
       continue
     }
     if (style?.filter) parts.push(style.filter)
@@ -911,18 +979,20 @@ function showLandPopup(lngLat: maplibregl.LngLatLike, layer: RegistryLayer, prop
 }
 
 function smallestPou(features: maplibregl.MapGeoJSONFeature[]): maplibregl.MapGeoJSONFeature | null {
-  let best: maplibregl.MapGeoJSONFeature | null = null
-  let bestArea = Infinity
-  for (const feature of features) {
-    if (!isPouLayer(paintOf.get(feature.layer.id)?.id)) continue
-    const raw = feature.properties?.a
-    const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
-    if (area < bestArea) {
-      best = feature
-      bestArea = area
-    }
-  }
-  return best
+  const pous = features.filter(feature => isPouLayer(paintOf.get(feature.layer.id)?.id))
+  return smallestPouRecord(pous)?.feature || null
+}
+
+function pouStateId(feature: { id?: unknown; properties?: Record<string, unknown> | null } | null | undefined): string | null {
+  if (!feature) return null
+  return pouId(feature.properties) || (feature.id != null && feature.id !== '' ? String(feature.id) : null)
+}
+
+function pouHitsAt(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature[] {
+  const pouLayerId = waterLayer('pou')?.id
+  const pouIds = visiblePaintIds(pouLayerId ? [pouLayerId] : [])
+  if (!pouIds.length) return []
+  return map.queryRenderedFeatures([point.x, point.y], { layers: pouIds })
 }
 
 function noHitFilter(): FilterSpecification {
@@ -947,6 +1017,7 @@ function raisePointLayers() {
     'link-casing',
     'link-lines',
     'link-points',
+    'link-focus',
     ...pointPaint,
     'events-points',
   ])
@@ -986,6 +1057,536 @@ function setLinkData(data: LinkFeatureCollection) {
   source?.setData(data)
 }
 
+function writeStorage(key: string, value: string) {
+  try { localStorage.setItem(key, value) } catch { /* private mode */ }
+}
+
+function emptyCollection(): GeoJSON.FeatureCollection {
+  return { type: 'FeatureCollection', features: [] }
+}
+
+function drawPin() {
+  const source = map?.getSource('stage-pin') as maplibregl.GeoJSONSource | undefined
+  source?.setData(pin
+    ? {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [pin.lng, pin.lat] }, properties: {} }],
+    }
+    : emptyCollection())
+  const note = document.getElementById('pin-note')
+  if (note) {
+    note.hidden = !pin
+    note.textContent = pin ? `Pinned ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : ''
+  }
+  const button = document.getElementById('pin-place')
+  if (button) button.textContent = pin ? 'Clear pin' : 'Pin my place'
+}
+
+function togglePin() {
+  if (pin) {
+    pin = null
+    try { localStorage.removeItem(PIN_KEY) } catch { /* private mode */ }
+  } else {
+    const center = map.getCenter()
+    pin = { lat: center.lat, lng: center.lng }
+    writeStorage(PIN_KEY, savePin(pin))
+  }
+  drawPin()
+}
+
+function drawHuc(polygon: { type: 'Polygon'; coordinates: number[][][] } | null) {
+  const source = map?.getSource('stage-huc') as maplibregl.GeoJSONSource | undefined
+  source?.setData(polygon
+    ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: polygon, properties: {} }] }
+    : emptyCollection())
+}
+
+async function fetchHucAt(lng: number, lat: number): Promise<{ record: HucRecord; polygon: { type: 'Polygon'; coordinates: number[][][] } | null } | null> {
+  try {
+    const res = await fetch(hucQueryUrl(lng, lat), { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) return null
+    const json = await res.json()
+    const record = hucFeatures(json)[0]
+    if (!record) return null
+    return { record, polygon: hucPolygon(json) }
+  } catch {
+    return null
+  }
+}
+
+async function chainFrom(start: HucRecord): Promise<string[]> {
+  const known = new Map<string, string>([[start.code, start.downstream]])
+  let cursor = start.downstream
+  for (let step = 0; step < 12 && cursor; step += 1) {
+    if (known.has(cursor)) break
+    try {
+      const res = await fetch(hucByCodeUrl(cursor), { signal: AbortSignal.timeout(8000) })
+      if (!res.ok) break
+      const next = hucFeatures(await res.json())[0]
+      known.set(cursor, next?.downstream || '')
+      cursor = next?.downstream || ''
+    } catch {
+      break
+    }
+  }
+  return walkDownstream(start.code, code => known.get(code) || null)
+}
+
+async function refreshViewportLayers() {
+  if (stage2Fixture() || !map?.isStyleLoaded()) return
+  const bounds = map.getBounds()
+  const wide = Math.abs(bounds.getEast() - bounds.getWest()) > 0.5
+    || Math.abs(bounds.getNorth() - bounds.getSouth()) > 0.5
+  for (const layer of registry.layers) {
+    if (layer.kind !== 'service' || layer.service?.mode !== 'viewport') continue
+    const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+    if (!source) continue
+    const minzoom = layer.service.minzoom ?? 9
+    if (map.getZoom() < minzoom || wide) {
+      source.setData(emptyCollection())
+      continue
+    }
+    const token = (viewportToken.get(layer.id) || 0) + 1
+    viewportToken.set(layer.id, token)
+    const queryLayer = layer.service.layer === 9 ? 9 : 3
+    try {
+      const res = await fetch(
+        hydroQueryUrl(queryLayer, bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()),
+        { signal: AbortSignal.timeout(10000) },
+      )
+      if (!res.ok || viewportToken.get(layer.id) !== token) continue
+      source.setData(esriToGeoJSON(await res.json()) as unknown as GeoJSON.FeatureCollection)
+    } catch {
+      /* keep the last view */
+    }
+  }
+}
+
+function renderedSpotFeatures(): SpotFeature[] {
+  if (!map) return []
+  const hits = map.queryRenderedFeatures()
+  const out: SpotFeature[] = []
+  for (const hit of hits) {
+    const layer = paintOf.get(hit.layer.id)
+    if (!layer) continue
+    out.push({
+      layerId: layer.id,
+      title: layer.title,
+      sourceLayer: layer.sourceLayer,
+      properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+    })
+  }
+  return out
+}
+
+let stage2Cache: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } }> } | null = null
+
+async function loadStage2File() {
+  if (stage2Cache) return stage2Cache
+  const res = await fetch('/data/fixtures/stage2.geojson')
+  stage2Cache = res.ok ? await res.json() : { features: [] }
+  return stage2Cache
+}
+
+async function openSpotReport(lat: number, lng: number) {
+  openSpot = { lat, lng }
+  selection = null
+  if (selectedPou) setPouFlag(selectedPou, 'selected', false)
+  selectedPou = null
+  if (selectedLand) setLandFlag(selectedLand, 'selected', false)
+  selectedLand = null
+  const heading = $('details-heading')
+  heading.textContent = "What's here"
+  const host = $('details-content')
+  host.replaceChildren()
+  const where = document.createElement('p')
+  where.textContent = formatSpot(lat, lng)
+  host.append(where)
+  const status = document.createElement('p')
+  status.className = 'fine'
+  status.setAttribute('role', 'status')
+  status.textContent = 'Looking up features at this point…'
+  host.append(status)
+  $('details').classList.add('open')
+  const collected: SpotFeature[] = []
+  if (stage2Fixture()) {
+    const file = await loadStage2File()
+    for (const feature of featuresAt(file?.features || [], lng, lat)) {
+      const props = feature.properties || {}
+      if (props.layer === 'huc') continue
+      collected.push({
+        layerId: String(props.layer || ''),
+        title: String(props.title || props.layer || ''),
+        sourceLayer: props.sourceLayer == null ? null : String(props.sourceLayer),
+        properties: props,
+      })
+    }
+  } else {
+    collected.push(...renderedSpotFeatures())
+    const pad = 0.02
+    const [flood, soil, stream] = await Promise.allSettled([
+      fetch(femaIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
+      fetch(ssurgoInfoUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.text() : ''),
+      fetch(hydroQueryUrl(3, lng - pad, lat - pad, lng + pad, lat + pad), { signal: AbortSignal.timeout(10000) }).then(res => res.ok ? res.json() : null),
+    ])
+    if (flood.status === 'fulfilled' && flood.value) {
+      for (const zone of parseFloodZones(flood.value)) {
+        collected.push({
+          layerId: 'nfhl-flood',
+          title: 'Flood zones',
+          sourceLayer: 'flood',
+          properties: { zone: zone.zone, subtype: zone.subtype, id: zone.id },
+        })
+      }
+    }
+    if (soil.status === 'fulfilled' && soil.value) {
+      const unit = parseSoilText(soil.value)
+      if (unit) {
+        collected.push({
+          layerId: 'ssurgo-soils',
+          title: 'Soils',
+          sourceLayer: 'soils',
+          properties: { muname: unit.name, mukey: unit.key },
+        })
+      }
+    }
+    if (stream.status === 'fulfilled' && stream.value) {
+      const nearest = nearestHydro(stream.value, lng, lat, 'stream')
+      if (nearest) {
+        collected.push({
+          layerId: 'nhd-streams',
+          title: 'Streams',
+          sourceLayer: 'streams',
+          properties: { gnis_name: nearest.name, kind: 'stream' },
+        })
+      }
+    }
+  }
+  const rows = spotRows(collected)
+  status.textContent = rows.length ? `${rows.length} features at this point.` : 'No published features at this point.'
+  let group = ''
+  for (const row of rows) {
+    if (row.heading !== group) {
+      group = row.heading
+      const title = document.createElement('h3')
+      title.className = 'spot-group'
+      title.textContent = group
+      host.append(title)
+    }
+    const line = document.createElement('p')
+    const label = document.createElement('strong')
+    label.textContent = row.label
+    line.append(label)
+    if (row.detail) line.append(document.createTextNode(` — ${row.detail}`))
+    host.append(line)
+  }
+  appendWatch(host, {
+    kind: 'spot',
+    id: formatSpot(lat, lng),
+    label: `Spot ${formatSpot(lat, lng)}`,
+    added: new Date().toISOString().slice(0, 10),
+    lat,
+    lng,
+  }, '')
+  writeHash()
+}
+
+function renderDiversionRows(
+  list: HTMLElement,
+  status: HTMLElement,
+  pods: PodLink[],
+  anchors: LngLat[],
+  empty: string,
+) {
+  list.replaceChildren()
+  if (!pods.length) {
+    status.hidden = false
+    status.textContent = empty
+    return
+  }
+  const origin = anchors[0] || null
+  const capped = omitDiversionLines(pods.length)
+  let showLines = !capped
+  let showAllRows = false
+  let selected: PodLink | null = null
+
+  const paintMap = () => {
+    const data = linkCollection(pods, anchors, { lines: showLines })
+    setLinkData(selected ? markDiversion(data, selected) : data)
+  }
+
+  const draw = () => {
+    list.replaceChildren()
+    if (capped) {
+      const note = document.createElement('p')
+      note.className = 'fine'
+      note.textContent = `${pods.length.toLocaleString('en-US')} diversions — too many to draw lines`
+      const toggle = document.createElement('button')
+      toggle.type = 'button'
+      toggle.className = 'text-link'
+      toggle.textContent = showLines ? 'Hide lines' : 'Show all lines'
+      toggle.setAttribute('aria-pressed', showLines ? 'true' : 'false')
+      toggle.addEventListener('click', () => {
+        showLines = !showLines
+        paintMap()
+        draw()
+      })
+      list.append(note, toggle)
+    }
+    if (selected) {
+      status.hidden = false
+      status.textContent = diversionStatus(selected.wr)
+      const back = document.createElement('button')
+      back.type = 'button'
+      back.className = 'text-link'
+      back.textContent = 'Show all diversions'
+      back.addEventListener('click', () => {
+        selected = null
+        paintMap()
+        draw()
+      })
+      list.append(back)
+    } else if (!capped) {
+      status.hidden = true
+    } else {
+      status.hidden = true
+    }
+    const { nearest, rest } = nearestDiversions(pods, origin)
+    const ordered = showAllRows ? [...nearest, ...rest] : nearest
+    const rows = selected
+      ? pods.filter(pod => pod.wr === selected!.wr && pod.lon === selected!.lon && pod.lat === selected!.lat)
+      : ordered
+    for (const pod of rows) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'search-hit'
+      const index = pods.indexOf(pod)
+      button.textContent = diversionRowLabel(pod, index + 1, pods.length)
+      if (selected) button.setAttribute('aria-current', 'true')
+      button.addEventListener('click', () => {
+        selected = pod
+        paintMap()
+        if (!map.getBounds().contains([pod.lon, pod.lat])) map.panTo([pod.lon, pod.lat])
+        draw()
+      })
+      list.append(button)
+    }
+    if (!selected && rest.length && !showAllRows) {
+      const more = document.createElement('button')
+      more.type = 'button'
+      more.className = 'text-link'
+      more.textContent = `Show all ${pods.length.toLocaleString('en-US')}`
+      more.addEventListener('click', () => {
+        showAllRows = true
+        draw()
+      })
+      list.append(more)
+    }
+  }
+  paintMap()
+  draw()
+}
+
+function appendRightLinks(parent: HTMLElement, text: string) {
+  const tokens = rightTokens(text)
+  if (!tokens.length) {
+    parent.append(document.createTextNode(text))
+    return
+  }
+  let rest = text
+  for (const token of tokens) {
+    const at = rest.indexOf(token)
+    if (at < 0) continue
+    if (at > 0) parent.append(document.createTextNode(rest.slice(0, at)))
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'text-link'
+    button.textContent = token
+    button.addEventListener('click', () => { void focusLinkedRight(token) })
+    parent.append(button)
+    rest = rest.slice(at + token.length)
+  }
+  if (rest) parent.append(document.createTextNode(rest))
+}
+
+const FIXTURE_HUC: HucRecord = {
+  code: '170501140403',
+  name: 'Crane Creek-Boise River',
+  downstream: '170501140404',
+}
+
+async function focusLinkedRight(wr: string) {
+  openSpot = null
+  selection = null
+  $('details-heading').textContent = `Water right ${wr}`
+  const host = $('details-content')
+  host.replaceChildren()
+  const lead = document.createElement('p')
+  const strong = document.createElement('strong')
+  strong.textContent = `Water right ${wr}`
+  lead.append(strong)
+  host.append(lead)
+  const rights = [wr]
+  const pods = podsForRights(rights, await indexesFor(rights, 'p'))
+  const places = placesForRights(rights, await indexesFor(rights, 'u'))
+  setLinkData(linkCollection(pods, places))
+  setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  const points = [...pods, ...places]
+  const bounds = boundsOf(points)
+  if (bounds) map.fitBounds(bounds, { padding: 48, maxZoom: 13 })
+  let record: HucRecord | null = null
+  let relation: ReturnType<typeof relateWatershed> = 'unknown'
+  if (stage2Fixture()) {
+    record = FIXTURE_HUC
+    const pinCode = pin ? FIXTURE_HUC.code : null
+    relation = relateWatershed(pinCode, record.code, [], [])
+    const file = await loadStage2File()
+    const huc = (file?.features || []).find(feature => feature.properties?.layer === 'huc')
+    const geometry = huc?.geometry
+    drawHuc(geometry && geometry.type === 'Polygon' ? geometry as { type: 'Polygon'; coordinates: number[][][] } : null)
+  } else if (points[0]) {
+    const hit = await fetchHucAt(points[0].lon, points[0].lat)
+    record = hit?.record || null
+    drawHuc(hit?.polygon || null)
+    if (pin && record) {
+      const pinHit = await fetchHucAt(pin.lng, pin.lat)
+      const downPin = pinHit ? await chainFrom(pinHit.record) : []
+      const downRight = await chainFrom(record)
+      relation = relateWatershed(pinHit?.record.code || null, record.code, downPin, downRight)
+    }
+  }
+  const section = document.createElement('section')
+  section.id = 'watershed'
+  const title = document.createElement('h3')
+  title.textContent = hucTitle(record)
+  const sentence = document.createElement('p')
+  sentence.textContent = relationSentence(relation, record?.name || '')
+  section.append(title, sentence)
+  const note = affectNote(relation)
+  if (note) {
+    const affect = document.createElement('p')
+    affect.className = 'may-affect'
+    affect.textContent = note
+    section.append(affect)
+  }
+  host.append(section)
+  appendWatch(host, {
+    kind: 'right',
+    id: wr,
+    label: wr,
+    added: new Date().toISOString().slice(0, 10),
+  }, rightFeedPath(wr))
+  $('details').classList.add('open')
+  writeHash()
+}
+
+function openWatchlist() {
+  const previous = watchStore.seenAt
+  openSpot = null
+  selection = null
+  $('details-heading').textContent = 'My watched rights'
+  const host = $('details-content')
+  host.replaceChildren()
+  const intro = document.createElement('p')
+  intro.className = 'fine'
+  intro.textContent = 'These are saved in this browser only. We will flag new filings when you come back.'
+  host.append(intro)
+  if (!watchStore.items.length) {
+    const empty = document.createElement('p')
+    empty.textContent = 'Use Watch this right on a record to save it here, in this browser. New filings are flagged the next time you open this list.'
+    host.append(empty)
+  }
+  for (const item of watchStore.items) {
+    const block = document.createElement('section')
+    block.className = 'spot-group'
+    const title = document.createElement('h3')
+    title.textContent = item.kind === 'right' ? `Water right ${item.label}` : item.label
+    const count = unseenCount(item, activityEvents, previous)
+    if (count) {
+      const badge = document.createElement('span')
+      badge.className = 'watch-badge'
+      badge.textContent = `${count} new`
+      title.append(document.createTextNode(' '), badge)
+    }
+    block.append(title)
+    const matched = eventsForItem(item, activityEvents)
+    if (!matched.length) {
+      const none = document.createElement('p')
+      none.className = 'fine'
+      none.textContent = 'No matching notices in the loaded activity.'
+      block.append(none)
+    }
+    for (const event of matched) {
+      const row = document.createElement('p')
+      if (isNewSince(event, previous)) {
+        const badge = document.createElement('span')
+        badge.className = 'watch-badge'
+        badge.textContent = 'New'
+        row.append(badge, document.createTextNode(' '))
+      }
+      row.append(document.createTextNode(`${event.filed} · ${event.summary || event.record_id}`))
+      block.append(row)
+    }
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'text-link'
+    remove.textContent = 'Remove'
+    remove.addEventListener('click', () => {
+      watchStore = toggleStar(watchStore, item)
+      persistWatch()
+      openWatchlist()
+    })
+    block.append(remove)
+    host.append(block)
+  }
+  watchStore = { ...watchStore, seenAt: new Date().toISOString().slice(0, 10) }
+  persistWatch()
+  $('details').classList.add('open')
+  writeHash()
+}
+
+async function openStage2() {
+  if (!stage2Fixture()) return
+  const events = await fetch('/data/fixtures/stage2-events.jsonl')
+  if (events.ok) {
+    activityEvents = parseEventLog(await events.text())
+    activityExample = true
+    $('activity-example').hidden = false
+    $('activity-panel').hidden = false
+    renderActivity()
+  }
+  map.jumpTo({ center: [-116.202, 43.615], zoom: 13 })
+  const panel = new URLSearchParams(location.search).get('panel')
+  if (panel === 'watch') {
+    watchStore = {
+      items: [
+        { kind: 'right', id: '34-600', label: '34-600', added: '2026-11-01' },
+        { kind: 'spot', id: '43.61500,-116.20200', label: 'Spot 43.61500,-116.20200', added: '2026-11-01', lat: 43.615, lng: -116.202 },
+      ],
+      seenAt: '2026-11-01',
+    }
+    openWatchlist()
+    return
+  }
+  if (panel === 'right') {
+    pin = { lat: 43.615, lng: -116.202 }
+    drawPin()
+    await focusLinkedRight('34-600')
+    return
+  }
+  if (panel === 'diversion') {
+    const layer = registry.layers.find(item => item.id === 'id-pou')
+    if (!layer) return
+    const file = await loadStage2File()
+    const feature = (file?.features || []).find(item => item.properties?.layer === 'id-pou')
+    openDetails(layer, feature?.properties || { wr: '34-600', wrs: '34-600', gid: 'pou-1' }, {
+      geometry: (feature?.geometry || null) as maplibregl.GeoJSONFeature['geometry'] | null,
+    })
+    return
+  }
+  await openSpotReport(43.615, -116.202)
+}
+
 function addLinkLayers() {
   if (map.getSource('links')) return
   map.addSource('links', { type: 'geojson', data: EMPTY_LINKS })
@@ -1023,6 +1624,19 @@ function addLinkLayers() {
       'circle-opacity': 0.35,
       'circle-stroke-width': 2,
       'circle-stroke-color': '#ecfeff',
+    },
+  })
+  map.addLayer({
+    id: 'link-focus',
+    type: 'circle',
+    source: 'links',
+    filter: ['all', ['==', ['get', 'kind'], 'pod'], ['==', ['get', 'on'], '1']],
+    paint: {
+      'circle-radius': 14,
+      'circle-color': '#f59e0b',
+      'circle-opacity': 0.5,
+      'circle-stroke-width': 3,
+      'circle-stroke-color': '#fffbeb',
     },
   })
   const hidden = noHitFilter()
@@ -1080,6 +1694,11 @@ async function loadBasinLinks(prefix: 'p' | 'u', basin: string): Promise<LinkRow
 }
 
 async function indexesFor(rights: string[], prefix: 'p' | 'u', areas?: string[]): Promise<Map<string, LinkRows>> {
+  if (stage2Fixture()) {
+    const pods: LinkRows = { '34-600': [{ lon: -116.201, lat: 43.612, src: 'Alder Creek' }] }
+    const places: LinkRows = { '34-600': [{ lon: -116.205, lat: 43.608 }] }
+    return new Map([['34', prefix === 'p' ? pods : places]])
+  }
   const basins = areas?.length
     ? [...new Set(areas)]
     : [...new Set(rights.map(areaKeyOfRight).filter((basin): basin is string => !!basin))]
@@ -1130,9 +1749,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
     const layer = paintOf.get(feature.layer.id)
     if (!layer) continue
     if (isPouLayer(layer.id)) {
-      const raw = feature.properties?.a
-      const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
-      polygons.push({ item: feature, area })
+      polygons.push({ item: feature, area: pouFeatureArea(feature) })
     } else if (layer.sourceLayer === 'parcels') {
       const raw = feature.properties?.ac
       const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
@@ -1158,10 +1775,8 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
     return
   }
-  const pouLayerId = waterLayer('pou')?.id
-  const pouIds = visiblePaintIds(pouLayerId ? [pouLayerId] : [])
-  const hits = pouIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: pouIds }) : []
-  const next = pouId(smallestPou(hits)?.properties)
+  const hits = pouHitsAt(point)
+  const next = pouStateId(smallestPou(hits))
   if (next !== hoveredPou) {
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
     hoveredPou = next
@@ -1239,10 +1854,11 @@ function renderLinkButtons(
 ) {
   list.replaceChildren()
   if (!choices.length) {
+    status.hidden = false
     status.textContent = empty
     return
   }
-  status.remove()
+  status.hidden = true
   for (const choice of choices) {
     const button = document.createElement('button')
     button.type = 'button'
@@ -1270,28 +1886,6 @@ function flyToRecord(lon: number, lat: number, zoom: number, done: () => void) {
   }
   map.once('idle', finish)
   if (!same) map.flyTo({ center: [lon, lat], zoom: target })
-}
-
-function findRenderedPod(lon: number, lat: number, wr: string): maplibregl.MapGeoJSONFeature | null {
-  const screen = map.project([lon, lat])
-  const podLayerId = waterLayer('pods')?.id
-  const layers = visiblePaintIds(podLayerId ? [podLayerId] : [])
-  if (!layers.length) return null
-  const hits = map.queryRenderedFeatures(pointHitBox(screen.x, screen.y, 12), { layers })
-  const needle = wr.replace(/\s/g, '').toUpperCase()
-  const matches = hits.filter(hit => {
-    const props = hit.properties || {}
-    const right = String(props.wr || '').replace(/\s/g, '').toUpperCase()
-    const sid = String(props.sid || '').replace(/\s/g, '').toUpperCase()
-    return right === needle || right.split(',').some(part => part.trim() === needle) || sid === needle
-  })
-  const located = []
-  for (const feature of (matches.length ? matches : hits)) {
-    const at = screenOf(feature)
-    if (!at) continue
-    located.push({ item: feature, x: at.x, y: at.y, rank: 2 })
-  }
-  return closestLocated(screen.x, screen.y, located)
 }
 
 function keepFocusVisible(anchor: LngLat) {
@@ -1330,9 +1924,28 @@ async function fillPouLinks(
   const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
   const rights = rightsOnPlace(props)
   if (!rights.length) {
-    status.textContent = mode === 'wdid'
-      ? 'This place has no structure id to trace.'
-      : 'This place has no water right number to trace.'
+    const wells = wellIds(props)
+    const wellsLayer = registry.layers.find(item => item.sourceLayer === 'wells' && layerMatchesState(item.state, activeState?.id || ''))
+    if (wells.length && wellsLayer) {
+      status.hidden = true
+      list.replaceChildren()
+      for (const id of wells) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'search-hit'
+        button.textContent = `Well ${id}`
+        button.addEventListener('click', () => {
+          openDetails(wellsLayer, { id }, {})
+        })
+        list.append(button)
+      }
+      return
+    }
+    status.hidden = false
+    status.textContent = placeSourceMessage({ state: activeState?.id || '', rights, wells })
+      || (mode === 'wdid'
+        ? 'This place has no structure id to trace.'
+        : 'This place has no water right number to trace.')
     return
   }
   const areas = mode === 'wdid' ? areasForStructures(rights) : undefined
@@ -1352,28 +1965,12 @@ async function fillPouLinks(
   }
   if (!anchors.length) anchors = anchorsFromLoadedPou(rights)
   if (token !== linkToken) return
-  setLinkData(linkCollection(pods, anchors))
   if (!props.gid) setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
-  const layer = waterLayer('pods')
-  renderLinkButtons(
+  renderDiversionRows(
     list,
     status,
-    layer ? diversionChoices(pods).map(choice => ({
-      label: choice.label,
-      fly: () => {
-        flyToRecord(choice.pod.lon, choice.pod.lat, 14, () => {
-          const hit = findRenderedPod(choice.pod.lon, choice.pod.lat, choice.pod.wr)
-          if (hit) {
-            openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry })
-            return
-          }
-          const linked = mode === 'wdid'
-            ? { sid: choice.pod.wr, o: choice.pod.o, lon: choice.pod.lon, lat: choice.pod.lat }
-            : { wr: choice.pod.wr, o: choice.pod.o, lon: choice.pod.lon, lat: choice.pod.lat, b: basinOfRight(choice.pod.wr) }
-          openDetails(layer, linked, { geometry: { type: 'Point', coordinates: [choice.pod.lon, choice.pod.lat] } })
-        })
-      },
-    })) : [],
+    pods,
+    anchors,
     mode === 'wdid'
       ? 'No diversion points for these structures are in the extract.'
       : 'No diversion points for these water rights are in the extract.',
@@ -1512,6 +2109,58 @@ async function fillMissingQuantities(
   }
 }
 
+function appendAlsoHere(
+  host: HTMLElement,
+  layer: RegistryLayer,
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
+) {
+  if (!isPouLayer(layer.id) || !map) return
+  let point = lastPouPickPoint
+  if (!point) {
+    const anchor = focusAnchor(props, focus)
+    if (anchor) {
+      const projected = map.project([anchor.lon, anchor.lat])
+      point = { x: projected.x, y: projected.y }
+    }
+  }
+  if (!point) return
+  const hits = pouHitsAt(point)
+  const current = { id: focus.id, properties: props, geometry: focus.geometry || null }
+  const overlap = overlappingPous(hits, current)
+  if (!overlap.larger.length && !overlap.smaller.length) return
+  const block = document.createElement('div')
+  block.className = 'also-here'
+  const addGroup = (items: typeof overlap.larger, kind: 'larger' | 'smaller') => {
+    if (!items.length) return
+    const line = document.createElement('p')
+    line.className = 'fine'
+    const count = items.length
+    line.append(document.createTextNode(
+      count === 1 ? `Also here: 1 ${kind} place of use` : `Also here: ${count} ${kind} places of use`,
+    ))
+    for (const item of items) {
+      line.append(document.createTextNode(' · '))
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'text-link'
+      button.textContent = item.label
+      button.addEventListener('click', () => {
+        const feature = item.feature
+        openDetails(layer, (feature.properties || {}) as Record<string, unknown>, {
+          geometry: feature.geometry as maplibregl.GeoJSONFeature['geometry'] | null,
+          id: feature.id,
+        })
+      })
+      line.append(button)
+    }
+    block.append(line)
+  }
+  addGroup(overlap.larger, 'larger')
+  addGroup(overlap.smaller, 'smaller')
+  host.append(block)
+}
+
 function openDetails(
   layer: RegistryLayer,
   props: Record<string, unknown>,
@@ -1581,6 +2230,7 @@ function openDetails(
     if (isPouLayer(layer.id)) void fillPouLinks(token, list, status, props, focus).catch(failed)
     else void fillPodLinks(token, list, status, props, focus).catch(failed)
   }
+  appendAlsoHere(host, layer, props, focus)
   const href = officialRecordUrl(layer.officialRecord, props)
   if (href) {
     const link = document.createElement('a')
@@ -1590,8 +2240,25 @@ function openDetails(
     link.textContent = 'Official record'
     host.append(link)
   }
+  openSpot = null
+  const here = focusAnchor(props, focus)
+  if (here) {
+    const spotBtn = document.createElement('button')
+    spotBtn.type = 'button'
+    spotBtn.className = 'text-link'
+    spotBtn.textContent = "What's here"
+    spotBtn.addEventListener('click', () => { void openSpotReport(here.lat, here.lon) })
+    host.append(spotBtn)
+  }
   const watchId = props.wr == null || props.wr === '' ? '' : String(props.wr)
-  if (watchId) appendWatch(host, 'Watch this right', rightFeedPath(watchId))
+  if (watchId) {
+    appendWatch(host, {
+      kind: 'right',
+      id: watchId,
+      label: watchId,
+      added: new Date().toISOString().slice(0, 10),
+    }, rightFeedPath(watchId))
+  }
   const copyWrap = document.createElement('span')
   copyWrap.className = 'copy'
   const copyBtn = document.createElement('button')
@@ -1613,7 +2280,7 @@ function openDetails(
   host.append(cite)
   $('details').classList.add('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
-  selectedPou = isPouLayer(layer.id) ? pouId(props) : null
+  selectedPou = isPouLayer(layer.id) ? pouStateId({ id: focus.id, properties: props }) : null
   if (selectedPou) setPouFlag(selectedPou, 'selected', true)
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
   selectedLand = landRef(layer, props, focus.id)
@@ -1626,6 +2293,7 @@ function openDetails(
 }
 
 function closeDetails() {
+  openSpot = null
   $('details').classList.remove('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
@@ -1701,12 +2369,30 @@ function buildMap() {
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue
       const fixtureLayer = fixtureParcel() && layer.id === 'ut-parcels'
-      if (fixtureLayer) {
+      const stage2Layer = stage2Fixture() && (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service')
+      let vectorSource = true
+      if (fixtureLayer || stage2Layer) {
         map.addSource(`src-${layer.id}`, {
           type: 'geojson',
-          data: '/data/fixtures/parcel.geojson',
-          promoteId: 'gid',
+          data: fixtureLayer ? '/data/fixtures/parcel.geojson' : '/data/fixtures/stage2.geojson',
+          ...(layer.sourceLayer === 'parcels' || isPouLayer(layer.id) ? { promoteId: 'gid' } : {}),
         })
+        vectorSource = false
+      } else if (layer.kind === 'service' && layer.service?.mode === 'raster' && layer.service.tiles) {
+        map.addSource(`src-${layer.id}`, { type: 'raster', tiles: [layer.service.tiles], tileSize: 256 })
+        const paintId = `${layer.id}--raster`
+        paintOf.set(paintId, layer)
+        map.addLayer({
+          id: paintId,
+          type: 'raster',
+          source: `src-${layer.id}`,
+          layout: { visibility: layer.defaultOn ? 'visible' : 'none' },
+          ...(layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
+        })
+        continue
+      } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
+        map.addSource(`src-${layer.id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+        vectorSource = false
       } else if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
         // Land archives already encode gid as the feature id and omit the gid property,
         // so promoting a missing gid would wipe the id and break hover. Parcel tiles
@@ -1735,11 +2421,13 @@ function buildMap() {
           type: style.type,
           source: `src-${layer.id}`,
           paint: style.paint,
-          layout: { visibility: layer.defaultOn ? 'visible' : 'none' },
+          layout: { ...(style.layout || {}), visibility: (stage2Layer && STAGE2_ON.has(layer.id)) || layer.defaultOn ? 'visible' : 'none' },
           ...(style.minzoom != null ? { minzoom: style.minzoom } : {}),
           ...(style.maxzoom != null ? { maxzoom: style.maxzoom } : {}),
-          ...(style.filter ? { filter: style.filter } : {}),
-          ...(layer.sourceLayer && !(fixtureParcel() && layer.id === 'ut-parcels') ? { 'source-layer': layer.sourceLayer } : {}),
+          ...(stage2Layer
+            ? { filter: style.filter ? ['all', style.filter, ['==', ['get', 'layer'], layer.id]] : ['==', ['get', 'layer'], layer.id] }
+            : style.filter ? { filter: style.filter } : {}),
+          ...(vectorSource && layer.sourceLayer ? { 'source-layer': layer.sourceLayer } : {}),
         }
         map.addLayer(spec as maplibregl.LayerSpecification)
       })
@@ -1747,7 +2435,36 @@ function buildMap() {
     applyFilters()
     syncLayerVisibility()
     addLinkLayers()
-    map.on('moveend', () => writeHash())
+    map.addSource('stage-pin', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({
+      id: 'stage-pin',
+      type: 'circle',
+      source: 'stage-pin',
+      paint: {
+        'circle-radius': 7,
+        'circle-color': '#b45309',
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
+      },
+    })
+    map.addSource('stage-huc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({
+      id: 'stage-huc-fill',
+      type: 'fill',
+      source: 'stage-huc',
+      paint: { 'fill-color': '#0369a1', 'fill-opacity': 0.12 },
+    })
+    map.addLayer({
+      id: 'stage-huc-line',
+      type: 'line',
+      source: 'stage-huc',
+      paint: { 'line-color': '#0369a1', 'line-width': 2 },
+    })
+    drawPin()
+    map.on('moveend', () => {
+      writeHash()
+      void refreshViewportLayers()
+    })
     map.on('idle', () => refreshLinkedPlaces())
     resolveMap()
     let hoverFrame = 0
@@ -1787,9 +2504,12 @@ function buildMap() {
     }
     const hit = pickFeature(event.point)
     if (!hit) {
-      closeDetails()
+      lastPouPickPoint = null
+      void openSpotReport(event.lngLat.lat, event.lngLat.lng)
       return
     }
+    const pickedLayer = paintOf.get(hit.layer.id)
+    lastPouPickPoint = pickedLayer && isPouLayer(pickedLayer.id) ? event.point : null
     if (hit.layer.id === 'link-points') {
       const layer = waterLayer('pods')
       const anchor = geometryAnchor(hit.geometry)
@@ -2024,7 +2744,10 @@ async function applyShare(state: ShareState) {
     } else {
       fitBasin(basinNumber())
     }
-    if (state.sel) await restoreSelection(state.sel)
+    if (state.spot) {
+      const parsed = parseSpot(state.spot)
+      if (parsed) await openSpotReport(parsed.lat, parsed.lng)
+    } else if (state.sel) await restoreSelection(state.sel)
   } finally {
     suppressHash = false
     writeHash()
@@ -2229,19 +2952,52 @@ async function loadSupport() {
   }
 }
 
-function appendWatch(host: HTMLElement, label: string, path: string) {
+function persistWatch() {
+  try { localStorage.setItem(WATCH_KEY, saveWatch(watchStore)) } catch { /* private mode */ }
+}
+
+function appendWatch(host: HTMLElement, item: WatchItem, path: string) {
   const wrap = document.createElement('span')
   wrap.className = 'copy'
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'header-btn'
-  button.textContent = label
-  const tip = document.createElement('span')
-  tip.className = 'tip'
-  tip.setAttribute('role', 'status')
-  const url = new URL(path, location.origin).href
-  button.addEventListener('click', () => { void copyText(button, url) })
-  wrap.append(button, tip)
+  const paint = () => {
+    const on = isStarred(watchStore, item.kind, item.id)
+    const isRight = item.kind === 'right'
+    button.textContent = on
+      ? (isRight ? 'Watching this right' : 'Watching this spot')
+      : (isRight ? 'Watch this right' : 'Watch this spot')
+    button.setAttribute('aria-pressed', on ? 'true' : 'false')
+    const tip = isRight
+      ? (on
+        ? 'This right is on your watchlist in this browser. We will flag new filings when you come back. Click to remove it.'
+        : 'Save this right to your watchlist in this browser; we will flag new filings next visit.')
+      : (on
+        ? 'This spot is on your watchlist in this browser. We will flag new filings when you come back. Click to remove it.'
+        : 'Save this spot to your watchlist in this browser; we will flag new filings next visit.')
+    button.title = tip
+    button.setAttribute('aria-label', tip)
+  }
+  paint()
+  button.addEventListener('click', () => {
+    const added = item.added || new Date().toISOString().slice(0, 10)
+    watchStore = toggleStar(watchStore, { ...item, added })
+    persistWatch()
+    paint()
+  })
+  wrap.append(button)
+  if (path) {
+    const rss = document.createElement('button')
+    rss.type = 'button'
+    rss.className = 'text-link'
+    rss.textContent = 'RSS'
+    const tip = document.createElement('span')
+    tip.className = 'tip'
+    tip.setAttribute('role', 'status')
+    rss.addEventListener('click', () => { void copyText(rss, new URL(path, location.origin).href) })
+    wrap.append(rss, tip)
+  }
   host.append(wrap)
 }
 
@@ -2315,15 +3071,28 @@ function renderActivity() {
   const host = $('activity-list')
   host.replaceChildren()
   for (const event of rows) {
+    const row = document.createElement('div')
+    row.className = 'activity-row'
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'search-hit'
     const deadline = protestDate(event)
     button.textContent = deadline
-      ? `${event.filed} · protest ${deadline} · ${event.record_id}`
-      : `${event.filed} · ${eventTypeLabel(event.type)} · ${event.record_id}`
+      ? `${event.filed} · protest ${deadline}`
+      : `${event.filed} · ${eventTypeLabel(event.type)}`
     button.addEventListener('click', () => openActivity(event))
-    host.append(button)
+    row.append(button)
+    if (LINKED_EVENT_TYPES.has(event.type)) {
+      const jump = document.createElement('button')
+      jump.type = 'button'
+      jump.className = 'text-link'
+      jump.textContent = event.record_id
+      jump.addEventListener('click', () => { void focusLinkedRight(event.record_id) })
+      row.append(jump)
+    } else {
+      button.textContent = `${button.textContent} · ${event.record_id}`
+    }
+    host.append(row)
   }
   $('activity-none').hidden = rows.length > 0
   const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
@@ -2354,7 +3123,9 @@ function openActivity(event: ActivityEvent) {
     const row = document.createElement('p')
     const strong = document.createElement('strong')
     strong.textContent = `${label}: `
-    row.append(strong, document.createTextNode(value))
+    row.append(strong)
+    if (LINKED_EVENT_TYPES.has(event.type) && (label === 'Record' || label === 'Summary')) appendRightLinks(row, value)
+    else row.append(document.createTextNode(value))
     host.append(row)
   }
   if (event.example) {
@@ -2381,7 +3152,12 @@ function openActivity(event: ActivityEvent) {
       host.append(official)
     }
   }
-  appendWatch(host, 'Watch this right', rightFeedPath(event.record_id))
+  appendWatch(host, {
+    kind: 'right',
+    id: event.record_id,
+    label: event.record_id,
+    added: new Date().toISOString().slice(0, 10),
+  }, rightFeedPath(event.record_id))
   $('details').classList.add('open')
   writeHash()
   if (event.lat != null && event.lon != null) {
@@ -2423,6 +3199,12 @@ function wire() {
     ($('support-dialog') as HTMLDialogElement).showModal()
     void loadSupport()
   })
+  $('watchlist-btn').addEventListener('click', () => openWatchlist())
+  $('report-spot').addEventListener('click', () => {
+    const center = map.getCenter()
+    void openSpotReport(center.lat, center.lng)
+  })
+  $('pin-place').addEventListener('click', () => togglePin())
   $('close-details').addEventListener('click', closeDetails)
   $('sheet-handle').addEventListener('click', () => {
     const open = document.body.classList.toggle('sheet-expanded')
@@ -2526,6 +3308,20 @@ async function main() {
       ;($('state') as HTMLSelectElement).value = 'UT'
     }
   }
+  if (stage2Fixture()) {
+    const idaho = stateById(catalog, 'ID')
+    if (idaho) {
+      activeState = idaho
+      ;($('state') as HTMLSelectElement).value = 'ID'
+    }
+  }
+  try {
+    pin = loadPin(localStorage.getItem(PIN_KEY))
+    watchStore = loadWatch(localStorage.getItem(WATCH_KEY))
+  } catch {
+    pin = null
+    watchStore = emptyWatch()
+  }
   renderToggles()
   renderAbout()
   wire()
@@ -2536,6 +3332,7 @@ async function main() {
   await applyShare(parseShare(location.hash))
   await openFixtureParcel()
   await loadActivity()
+  await openStage2()
   await loadAccounting()
 }
 

@@ -11,6 +11,7 @@ describe('share hash', () => {
       layers: ['id-basins', 'id-pods'],
       basin: '63',
       sel: 'id-pods:63-10752',
+      spot: '43.61500,-116.20200',
     })
     expect(parseShare(hash)).toEqual({
       lat: 43.615,
@@ -20,6 +21,7 @@ describe('share hash', () => {
       layers: ['id-basins', 'id-pods'],
       basin: '63',
       sel: 'id-pods:63-10752',
+      spot: '43.61500,-116.20200',
     })
   })
 

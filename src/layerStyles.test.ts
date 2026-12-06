@@ -7,6 +7,7 @@ interface LayerStyle {
   minzoom?: number
   maxzoom?: number
   filter?: unknown
+  layout?: Record<string, unknown>
 }
 
 interface RegistryLayer {
@@ -23,6 +24,7 @@ const KIND_ALIASES: Record<string, string> = {
 
 const PAINTED = new Set([
   'pou', 'pods', 'wells', 'parcels', 'public-land', 'grazing', 'easements', 'basins',
+  'flood', 'soils', 'streams', 'waterbodies',
 ])
 
 function layerKind(layer: RegistryLayer): string | null {
@@ -55,6 +57,7 @@ describe('shared kind paint', () => {
       'co-districts', 'co-easements', 'co-grazing', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
       'id-basins', 'id-easements', 'id-grazing', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
+      'nfhl-flood', 'nhd-streams', 'nhd-waterbodies', 'ssurgo-soils',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
     ])
   })
@@ -80,5 +83,10 @@ describe('shared kind paint', () => {
     expect(encoded).toContain('["feature-state","hover"]')
     expect(encoded).toContain('0.55')
     expect(encoded).toContain('0.18')
+    const sortKey = ['*', -1, ['to-number', ['coalesce', ['get', 'a'], ['get', 'ac'], 0]]]
+    const pouFillLayout = pou.styles?.find(style => style.type === 'fill')?.layout
+    const pouLineLayout = pou.styles?.find(style => style.type === 'line')?.layout
+    expect(pouFillLayout?.['fill-sort-key']).toEqual(sortKey)
+    expect(pouLineLayout?.['line-sort-key']).toEqual(sortKey)
   })
 })

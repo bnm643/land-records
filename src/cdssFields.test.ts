@@ -6,6 +6,7 @@ import {
   mapParcelProps,
   mapWell,
   parcelStructureIds,
+  parcelWellIds,
 } from '../scripts/etl/cdss_fields.mjs'
 
 const ditch = {
@@ -67,6 +68,32 @@ describe('Colorado field mapping', () => {
     })
     expect(feature?.properties.u).toContain('Irrigation')
     expect(JSON.stringify(feature)).not.toMatch(/contact/i)
+  })
+
+  it('links a groundwater-only parcel to its well permit and leaves an empty parcel unmarked', () => {
+    expect(parcelWellIds({
+      GW_TYPE1: 'PERMIT',
+      GW_ID1: '339016',
+      GW_TYPE2: 'RECEIPT',
+      GW_ID2: '000123',
+      GW_TYPE3: 'WDID',
+      GW_ID3: '6401234',
+    })).toEqual(['339016'])
+    expect(mapParcelProps({
+      GW_TYPE1: 'PERMIT',
+      GW_ID1: '339016-',
+      ACRES: 4,
+      CROP_TYPE: 'GRASS',
+    })).toMatchObject({ wid: '339016', ac: 4, u: 'GRASS' })
+    expect(mapParcelProps({ GW_TYPE1: 'PERMIT', GW_ID1: '339016' }).wrs).toBeUndefined()
+    expect(mapParcelProps({
+      SW_WDID1: '0100500',
+      GW_TYPE1: 'PERMIT',
+      GW_ID1: '339016',
+    }).wid).toBeUndefined()
+    const empty = mapParcelProps({ ACRES: 3, CROP_TYPE: 'CORN' })
+    expect(empty.wrs).toBeUndefined()
+    expect(empty.wid).toBeUndefined()
   })
 
   it('prefers the appropriation date and ignores a year-0001 adjudication', () => {

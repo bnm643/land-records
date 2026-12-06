@@ -10,6 +10,8 @@ bash scripts/etl/build_tiles.sh               # tippecanoe, right→diversion lo
 
 `build_tiles.sh` writes `public/data/links/p{basin}.json` (every diversion for a water right) and `public/data/links/u{basin}.json` (a point on each place of use). The map loads one basin at a time when a record is selected. Rebuild those files whenever the extract changes. Tiles do not have to be rebuilt for the lines to work if the lookups match the current tiles.
 
+Flood zones, soils, streams, and waterbodies are not extracts. `context_layers.py` registers them on `layers.json`, and the map requests FEMA NFHL, NRCS SSURGO, and USGS NHDPlus HR for the current view. No `ETL_WORKERS` job and no PMTiles file is required for them. A national download would be several gigabytes to tens of gigabytes for flood zones, about 60 GB for gSSURGO, and tens to hundreds of gigabytes for NHDPlus HR. Watershed names come from the USGS Watershed Boundary Dataset HUC12 service the same way.
+
 Diversion rate and annual volume are `public/data/links/q{basin}.json`. The place-of-use service does not publish them. The point service does, as `OverallMaxDiversionRate` (cfs) and `OverallMaxDiversionVolume` (acre-feet). The popup reads the lookup, so the current tiles do not have to be rebuilt for those two fields to show. `fetch_idwr_statewide.py` now copies the volume onto each point as `af`. The next `bash scripts/etl/build_tiles.sh` after a fresh fetch puts `af` on the point tiles as well. Until then:
 
 ```bash

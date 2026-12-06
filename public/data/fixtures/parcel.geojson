@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "fixture-parcel",
+      "properties": {
+        "gid": "fixture-parcel",
+        "o": "Example Owner",
+        "ac": 12.4,
+        "pid": "00-00-000-001",
+        "cty": "Salt Lake",
+        "doc": "https://slco.org/assessor/parcel-search/"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-111.8905, 40.7758],
+            [-111.8855, 40.7758],
+            [-111.8855, 40.7782],
+            [-111.8905, 40.7782],
+            [-111.8905, 40.7758]
+          ]
+        ]
+      }
+    }
+  ]
+}

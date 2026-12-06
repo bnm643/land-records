@@ -11,6 +11,8 @@ export interface ShareState {
   basin?: string
   state?: string
   sel?: string
+  /** `lat,lng` of an open What's here report. */
+  spot?: string
 }
 
 const BASES = new Set<BasemapId>(['streets', 'satellite', 'terrain'])
@@ -41,6 +43,8 @@ export function parseShare(hash: string): ShareState {
   if (place && /^[A-Z]{2}$/.test(place)) state.state = place
   const sel = params.get('sel')
   if (sel && sel.includes(':')) state.sel = sel
+  const spot = params.get('spot')
+  if (spot && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(spot)) state.spot = spot
   return state
 }
 
@@ -56,6 +60,7 @@ export function serializeShare(state: ShareState): string {
   if (state.basin) params.set('basin', state.basin)
   if (state.state) params.set('state', state.state)
   if (state.sel) params.set('sel', state.sel)
+  if (state.spot) params.set('spot', state.spot)
   const text = params.toString()
   return text ? `#${text}` : ''
 }

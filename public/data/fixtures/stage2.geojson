@@ -1,0 +1,121 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "id-pou",
+        "sourceLayer": "pou",
+        "title": "Places of use",
+        "wr": "34-600",
+        "wrs": "34-600",
+        "src": "Alder Creek",
+        "o": "Example Owner",
+        "a": 80,
+        "gid": "pou-1"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.22, 43.6], [-116.18, 43.6], [-116.18, 43.63], [-116.22, 43.63], [-116.22, 43.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "parcel-spot",
+        "sourceLayer": "parcels",
+        "title": "Parcel",
+        "o": "Example Owner",
+        "pid": "RP-100",
+        "ac": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.22, 43.6], [-116.18, 43.6], [-116.18, 43.63], [-116.22, 43.63], [-116.22, 43.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "id-pods",
+        "sourceLayer": "pods",
+        "title": "Points of diversion",
+        "wr": "34-600",
+        "src": "Alder Creek",
+        "gid": "pod-1"
+      },
+      "geometry": { "type": "Point", "coordinates": [-116.201, 43.612] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nfhl-flood",
+        "sourceLayer": "flood",
+        "title": "Flood zones",
+        "zone": "AE",
+        "FLD_ZONE": "AE",
+        "subtype": "FLOODWAY",
+        "ZONE_SUBTY": "FLOODWAY"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.22, 43.6], [-116.18, 43.6], [-116.18, 43.63], [-116.22, 43.63], [-116.22, 43.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "ssurgo-soils",
+        "sourceLayer": "soils",
+        "title": "Soils",
+        "muname": "Power silt loam",
+        "mukey": "123456"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.22, 43.6], [-116.18, 43.6], [-116.18, 43.63], [-116.22, 43.63], [-116.22, 43.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nhd-streams",
+        "sourceLayer": "streams",
+        "title": "Streams",
+        "gnis_name": "Alder Creek",
+        "kind": "stream"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[-116.21, 43.6], [-116.19, 43.63]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nhd-waterbodies",
+        "sourceLayer": "waterbodies",
+        "title": "Waterbodies",
+        "gnis_name": "Alder Pond",
+        "kind": "waterbody"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.21, 43.61], [-116.19, 43.61], [-116.19, 43.62], [-116.21, 43.62], [-116.21, 43.61]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "huc",
+        "huc12": "170501140403",
+        "name": "Crane Creek-Boise River",
+        "tohuc": "170501140404"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.23, 43.59], [-116.17, 43.59], [-116.17, 43.64], [-116.23, 43.64], [-116.23, 43.59]]]
+      }
+    }
+  ]
+}

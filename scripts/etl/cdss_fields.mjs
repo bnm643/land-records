@@ -215,6 +215,24 @@ function addStructureId(ids, value) {
   if (!ids.includes(wdid)) ids.push(wdid)
 }
 
+function isWellType(kind) {
+  return kind === 'PERMIT' || kind === 'WELL' || kind === 'PERMITNO'
+}
+
+/** Well permit ids on a groundwater record. Structure WDIDs and receipt numbers are not well ids. */
+export function parcelWellIds(props) {
+  const ids = []
+  const source = props || {}
+  for (let index = 1; index <= 20; index += 1) {
+    const kind = text(source[`GW_TYPE${index}`] ?? source[`gw_type${index}`]).toUpperCase()
+    if (!isWellType(kind)) continue
+    const token = text(source[`GW_ID${index}`] ?? source[`gw_id${index}`]).replace(/-$/, '')
+    if (!/^\d{3,8}$/.test(token) || token === '0' || ids.includes(token)) continue
+    ids.push(token)
+  }
+  return ids
+}
+
 /** Structure WDIDs printed on an irrigated-parcel record. Receipt numbers are not structure ids. */
 export function parcelStructureIds(props) {
   const ids = []
@@ -250,5 +268,7 @@ export function mapParcelProps(props) {
   else if (sids[0]) out.b = Number(sids[0].slice(0, 2))
   const area = num(props._a ?? props.a)
   if (area != null && area > 0) out.a = round(area, 3)
+  const wells = parcelWellIds(props)
+  if (!sids.length && wells.length) out.wid = wells.join(',')
   return out
 }

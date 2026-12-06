@@ -9,6 +9,7 @@ import os
 from datetime import datetime, timezone
 
 from extend_registry import extend_registry
+from context_layers import add_context_layers
 from layer_styles import apply_kind_styles, styles_for
 from land_registry import land_entries
 
@@ -82,6 +83,7 @@ def add_colorado(layers: list, fetched: str) -> None:
             count=stats.get("pou") or None,
             bytes=tile_bytes("co-pou.pmtiles"),
             placeLink="wdid",
+            disclaimer=CO_DISCLAIMER + " Colorado places of use are irrigated land only (CDSS Irrigated Lands), not every right.",
         ),
         clone(
             "id-pods",
@@ -436,6 +438,7 @@ def main() -> None:
     }
     add_colorado(registry["layers"], fetched)
     extend_registry(registry)
+    add_context_layers(registry)
     apply_kind_styles(registry)
     path = os.path.join(PUBLIC, "layers.json")
     prior: dict[str, dict] = {}

@@ -3,8 +3,12 @@ import {
   areaKeyOfRight,
   basinOfRight,
   diversionChoices,
+  diversionRowLabel,
+  markDiversion,
   geometryAnchor,
   linkCollection,
+  nearestDiversions,
+  omitDiversionLines,
   parseLinkIndex,
   placeChoices,
   placesForRights,
@@ -55,6 +59,11 @@ describe('place and diversion linkage', () => {
       '63-10 (1) — ADA CANAL',
       '63-10 (2)',
     ])
+    const labeled = { wr: '34-600', lon: -114.2, lat: 43.6, src: 'Alder Creek' }
+    expect(diversionRowLabel(labeled)).toBe('Water right 34-600 · source Alder Creek · diversion point')
+    expect(diversionRowLabel({ wr: '34-600', lon: -114.2, lat: 43.6 }, 2, 2)).toBe('Water right 34-600 (2) · diversion point')
+    const marked = markDiversion(linkCollection([labeled], [{ lon: -114.1, lat: 43.55 }]), labeled)
+    expect(marked.features.filter(feature => feature.properties.on === '1')).toHaveLength(2)
   })
 
   it('finds a structure id in every loaded index', () => {
@@ -108,5 +117,33 @@ describe('place and diversion linkage', () => {
       [{ lon: 1, lat: 1 }],
     )
     expect(collection.features.map(feature => feature.properties.kind)).toEqual(['pod'])
+  })
+
+  it('omits connector lines when a place has more than 15 diversions, and keeps rings', () => {
+    const pods = Array.from({ length: 16 }, (_, i) => ({ wr: `34-${i + 1}`, lon: -113.7, lat: 42.72 + i * 0.001 }))
+    const withLines = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }])
+    const ringsOnly = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }], { lines: false })
+    expect(withLines.features.filter(feature => feature.properties.kind === 'line').length).toBe(15)
+    expect(ringsOnly.features.filter(feature => feature.properties.kind === 'line')).toEqual([])
+    expect(ringsOnly.features.filter(feature => feature.properties.kind === 'pod')).toHaveLength(16)
+  })
+
+  it('lists the nearest diversions to the place and leaves the rest for Show all', () => {
+    const origin = { lon: -113.7, lat: 42.72 }
+    const pods = [
+      { wr: 'far', lon: -114.7, lat: 43.7 },
+      { wr: 'near', lon: -113.701, lat: 42.721 },
+      { wr: 'mid', lon: -113.75, lat: 42.75 },
+    ]
+    const { nearest, rest } = nearestDiversions(pods, origin, 2)
+    expect(nearest.map(pod => pod.wr)).toEqual(['near', 'mid'])
+    expect(rest.map(pod => pod.wr)).toEqual(['far'])
+    expect(omitDiversionLines(15)).toBe(false)
+    expect(omitDiversionLines(16)).toBe(true)
+    const ten = Array.from({ length: 10 }, (_, i) => ({ wr: `n-${i}`, lon: -113.7, lat: 42.72 }))
+    expect(nearestDiversions(ten, origin, 10).rest).toEqual([])
+    const twenty = Array.from({ length: 20 }, (_, i) => ({ wr: `n-${i}`, lon: -113.7, lat: 42.72 }))
+    expect(nearestDiversions(twenty, origin, 10).nearest).toHaveLength(10)
+    expect(nearestDiversions(twenty, origin, 10).rest).toHaveLength(10)
   })
 })

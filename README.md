@@ -21,7 +21,18 @@ npm run build
 
 Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Activity, when a feed is published, lists notices for the selected area. Agency text, dates, and terms are under About & sources.
 
-A shared link keeps the center, zoom, basemap, layers, state, area, and selected record.
+A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
+
+Flood zones, soils, and streams are drawn from the publishing agency when you turn the layer on or ask what's at a point. The national archives are not downloaded.
+
+| Layer | Service | What the map requests |
+| --- | --- | --- |
+| Flood zones | FEMA National Flood Hazard Layer, MapServer layer 28 | Raster tiles for the view, and an identify call for the clicked point |
+| Soils | NRCS SSURGO WMS, `mapunitpoly` | Raster tiles for the view, and GetFeatureInfo for the clicked point |
+| Streams and waterbodies | USGS NHDPlus HR, flowlines (layer 3) and waterbodies (layer 9) | A view query at zoom 9 and closer, only when the view is about half a degree across or smaller |
+| Watershed context | USGS Watershed Boundary Dataset, HUC12 | The HUC at a water right and at a pinned place |
+
+A full national copy is large: the FEMA flood-hazard layer is several gigabytes to tens of gigabytes, gSSURGO soils are on the order of 60 GB, and NHDPlus HR is tens to hundreds of gigabytes. No command on the build machine is required for these four. The map asks the service. Existing state extracts still use the commands in [scripts/etl/README.md](scripts/etl/README.md).
 
 ## Layers and sources
 

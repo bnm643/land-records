@@ -10,6 +10,8 @@ export interface LngLat {
 export interface PodLink extends LngLat {
   wr: string
   o?: string
+  /** Water source, when the lookup has one. Owner stays on `o`. */
+  src?: string
 }
 
 export interface PouLink extends LngLat {
@@ -23,7 +25,7 @@ export interface LinkFeatureCollection {
     geometry:
       | { type: 'Point'; coordinates: [number, number] }
       | { type: 'LineString'; coordinates: [[number, number], [number, number]] }
-    properties: { kind: 'pod' | 'line'; wr: string; o: string }
+    properties: { kind: 'pod' | 'line'; wr: string; o: string; on?: string }
   }>
 }
 
@@ -86,7 +88,7 @@ function asNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function rowToLink(row: LinkRow): { lon: number; lat: number; o?: string } | null {
+function rowToLink(row: LinkRow): { lon: number; lat: number; o?: string; src?: string } | null {
   if (Array.isArray(row)) {
     const lon = asNumber(row[0])
     const lat = asNumber(row[1])
@@ -99,19 +101,20 @@ function rowToLink(row: LinkRow): { lon: number; lat: number; o?: string } | nul
     const lat = asNumber(row.lat)
     if (lon == null || lat == null) return null
     const o = typeof row.o === 'string' ? row.o.trim() : ''
-    return o ? { lon, lat, o } : { lon, lat }
+    const src = typeof (row as { src?: unknown }).src === 'string' ? (row as { src: string }).src.trim() : ''
+    return { lon, lat, ...(o ? { o } : {}), ...(src ? { src } : {}) }
   }
   return null
 }
 
 /** Accepts the ETL file (`{ right: [[lon, lat, owner?], ...] }`) and `{lon,lat,o}` rows. */
-export function parseLinkIndex(raw: unknown): Record<string, Array<{ lon: number; lat: number; o?: string }>> {
+export function parseLinkIndex(raw: unknown): Record<string, Array<{ lon: number; lat: number; o?: string; src?: string }>> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-  const out: Record<string, Array<{ lon: number; lat: number; o?: string }>> = {}
+  const out: Record<string, Array<{ lon: number; lat: number; o?: string; src?: string }>> = {}
   for (const [wr, rows] of Object.entries(raw as Record<string, unknown>)) {
     const key = normalizeWr(wr)
     if (!key || !Array.isArray(rows)) continue
-    const list: Array<{ lon: number; lat: number; o?: string }> = []
+    const list: Array<{ lon: number; lat: number; o?: string; src?: string }> = []
     for (const row of rows) {
       const link = rowToLink(row as LinkRow)
       if (!link) continue
@@ -140,7 +143,7 @@ export function podIndexFromSearch(rows: Array<{ wr?: string; o?: string; lat: n
 
 export function podsForRights(
   rights: string[],
-  byBasin: ReadonlyMap<string, Record<string, Array<{ lon: number; lat: number; o?: string }>>>,
+  byBasin: ReadonlyMap<string, Record<string, Array<{ lon: number; lat: number; o?: string; src?: string }>>>,
 ): PodLink[] {
   const out: PodLink[] = []
   const seen = new Set<string>()
@@ -154,6 +157,7 @@ export function podsForRights(
       seen.add(key)
       const pod: PodLink = { wr, lon: row.lon, lat: row.lat }
       if (row.o) pod.o = row.o
+      if (row.src) pod.src = row.src
       out.push(pod)
     }
   }
@@ -178,6 +182,28 @@ export function placesForRights(
     }
   }
   return out
+}
+
+/** `Water right 34-600 · source Alder Creek · diversion point` */
+export function diversionRowLabel(pod: PodLink, index = 1, total = 1): string {
+  const which = total > 1 ? ` (${index})` : ''
+  const parts = [`Water right ${pod.wr}${which}`]
+  if (pod.src) parts.push(`source ${pod.src}`)
+  parts.push('diversion point')
+  return parts.join(' · ')
+}
+
+export function markDiversion(data: LinkFeatureCollection, pod: PodLink): LinkFeatureCollection {
+  const near = (lon: number, lat: number) => Math.abs(lon - pod.lon) < 1e-6 && Math.abs(lat - pod.lat) < 1e-6
+  return {
+    type: 'FeatureCollection',
+    features: data.features.map(feature => {
+      const point = feature.geometry.type === 'Point' && near(feature.geometry.coordinates[0], feature.geometry.coordinates[1])
+      const line = feature.geometry.type === 'LineString' && near(feature.geometry.coordinates[0][0], feature.geometry.coordinates[0][1])
+      const on = feature.properties.wr === pod.wr && (point || line)
+      return { ...feature, properties: { ...feature.properties, on: on ? '1' : '' } }
+    }),
+  }
 }
 
 export function diversionChoices(pods: PodLink[]): Array<{ label: string; pod: PodLink }> {
@@ -264,8 +290,50 @@ function samePoint(a: LngLat, b: LngLat): boolean {
   return Math.abs(a.lon - b.lon) < 1e-6 && Math.abs(a.lat - b.lat) < 1e-6
 }
 
-/** Halo each diversion and draw a line from it to every place anchor. */
-export function linkCollection(pods: PodLink[], anchors: LngLat[]): LinkFeatureCollection {
+/** Draw connector lines only when a place has this many diversions or fewer. */
+export const DIVERSION_LINE_LIMIT = 15
+
+/** Nearest diversions shown in the side list before "Show all N". */
+export const DIVERSION_LIST_LIMIT = 10
+
+export function omitDiversionLines(count: number): boolean {
+  return count > DIVERSION_LINE_LIMIT
+}
+
+/** Great-circle distance in kilometers. */
+export function distanceKm(a: LngLat, b: LngLat): number {
+  const toRad = (deg: number) => deg * Math.PI / 180
+  const dLat = toRad(b.lat - a.lat)
+  const dLon = toRad(b.lon - a.lon)
+  const lat1 = toRad(a.lat)
+  const lat2 = toRad(b.lat)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/** Closest diversions to a place anchor, then the remaining points in the same order. */
+export function nearestDiversions(pods: PodLink[], origin: LngLat | null, limit = DIVERSION_LIST_LIMIT): {
+  nearest: PodLink[]
+  rest: PodLink[]
+} {
+  if (!origin || !Number.isFinite(origin.lon) || !Number.isFinite(origin.lat) || pods.length <= limit) {
+    return { nearest: pods, rest: [] }
+  }
+  const ranked = pods.map((pod, index) => ({ pod, index, km: distanceKm(origin, pod) }))
+  ranked.sort((a, b) => a.km - b.km || a.index - b.index)
+  return {
+    nearest: ranked.slice(0, limit).map(item => item.pod),
+    rest: ranked.slice(limit).map(item => item.pod),
+  }
+}
+
+/** Halo each diversion; draw a line from it to every place anchor unless `lines` is false. */
+export function linkCollection(
+  pods: PodLink[],
+  anchors: LngLat[],
+  options?: { lines?: boolean },
+): LinkFeatureCollection {
+  const drawLines = options?.lines !== false
   const features: LinkFeatureCollection['features'] = []
   const lines = new Set<string>()
   for (const pod of pods) {
@@ -275,6 +343,7 @@ export function linkCollection(pods: PodLink[], anchors: LngLat[]): LinkFeatureC
       geometry: { type: 'Point', coordinates: [pod.lon, pod.lat] },
       properties: { kind: 'pod', wr: pod.wr, o: pod.o || '' },
     })
+    if (!drawLines) continue
     for (const anchor of anchors) {
       if (!Number.isFinite(anchor.lon) || !Number.isFinite(anchor.lat) || samePoint(pod, anchor)) continue
       const key = `${pod.lon},${pod.lat},${anchor.lon},${anchor.lat}`
@@ -291,4 +360,28 @@ export function linkCollection(pods: PodLink[], anchors: LngLat[]): LinkFeatureC
     }
   }
   return { type: 'FeatureCollection', features }
+}
+
+/** Planar ring area in squared degrees; holes should be subtracted by the caller. */
+export function ringArea(ring: number[][]): number {
+  const hit = ringAnchor(ring)
+  return hit ? hit.area : 0
+}
+
+/** Geometry area in squared degrees, holes subtracted. Used to rank overlapping places. */
+export function polygonArea(geometry: { type?: string; coordinates?: unknown } | null | undefined): number {
+  if (!geometry || !geometry.type) return 0
+  const addPolygon = (rings: number[][][]): number => {
+    if (!rings?.length) return 0
+    let area = ringArea(rings[0] || [])
+    for (const hole of rings.slice(1)) area -= ringArea(hole)
+    return Math.max(0, area)
+  }
+  if (geometry.type === 'Polygon') return addPolygon(geometry.coordinates as number[][][])
+  if (geometry.type === 'MultiPolygon') {
+    let total = 0
+    for (const poly of (geometry.coordinates as number[][][][]) || []) total += addPolygon(poly)
+    return total
+  }
+  return 0
 }

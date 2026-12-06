@@ -24,6 +24,8 @@ _HOVER_STATE = [
 
 # Acres may be published as `a` (Idaho, Colorado, and some Utah/Montana rows) or `ac`.
 _ACRES = ["to-number", ["coalesce", ["get", "a"], ["get", "ac"], 0]]
+# Higher sort-key draws on top. Invert area so small fields sit above large project polygons.
+_AREA_SORT = ["*", -1, _ACRES]
 
 # Rest fill stays near Idaho's typical 0.18 through ordinary fields (tens to
 # a few hundred acres) and only fades for district-scale polygons.
@@ -142,6 +144,7 @@ STYLES = {
         {
             "type": "fill",
             "minzoom": 9,
+            "layout": {"fill-sort-key": _AREA_SORT},
             "paint": {
                 "fill-color": "#3fae5a",
                 "fill-opacity": _pou_fill_opacity(),
@@ -160,12 +163,14 @@ STYLES = {
                 ],
                 "line-opacity": ["case", _HOVER_STATE, 1, 0.72],
             },
+            "layout": {"line-sort-key": _AREA_SORT},
         },
         {
             "type": "line",
             "minzoom": 5,
             "maxzoom": 10,
             "filter": [">=", _ACRES, 20],
+            "layout": {"line-sort-key": _AREA_SORT},
             "paint": {"line-color": "#1b7a34", "line-width": 1.05, "line-opacity": 0.85, "line-dasharray": [2, 1.2]},
         },
     ],
@@ -224,6 +229,21 @@ STYLES = {
             "paint": {"line-color": "#64748b", "line-width": 1.25},
         },
     ],
+    # Runtime overlays. One definition for Idaho, Colorado, Utah, and Montana.
+    "flood": _polygon("#38bdf8", 0.28, minzoom=8),
+    "soils": _polygon("#a16207", 0.22, minzoom=10),
+    "streams": [
+        {
+            "type": "line",
+            "minzoom": 8,
+            "paint": {
+                "line-color": ["case", _HOVER_STATE, "#0c4a6e", "#0284c7"],
+                "line-width": hover_line_width(1.25),
+                "line-opacity": hover_line_opacity(0.9),
+            },
+        }
+    ],
+    "waterbodies": _polygon("#0284c7", 0.28, minzoom=8),
 }
 
 LEGENDS = {
@@ -264,6 +284,33 @@ LEGENDS = {
         {"label": label, "color": color, "shape": "square", "stroke": color, "opacity": 0.14}
         for _code, label, color in MANAGERS
     ],
+    "flood": [{
+        "label": "Flood hazard zone",
+        "color": "#38bdf8",
+        "shape": "square",
+        "stroke": "#0369a1",
+        "opacity": 0.28,
+    }],
+    "soils": [{
+        "label": "Soil map unit",
+        "color": "#a16207",
+        "shape": "square",
+        "stroke": "#a16207",
+        "opacity": 0.22,
+    }],
+    "streams": [{
+        "label": "Stream",
+        "color": "#0284c7",
+        "shape": "outline",
+        "stroke": "#0284c7",
+    }],
+    "waterbodies": [{
+        "label": "Waterbody",
+        "color": "#0284c7",
+        "shape": "square",
+        "stroke": "#0284c7",
+        "opacity": 0.28,
+    }],
 }
 
 

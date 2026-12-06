@@ -1,0 +1,192 @@
+/** What's here: every layer feature at one point, plus the nearest stream. */
+
+export type SpotGroup =
+  | 'water'
+  | 'parcel'
+  | 'public'
+  | 'grazing'
+  | 'easement'
+  | 'flood'
+  | 'soil'
+  | 'stream'
+
+export interface SpotFeature {
+  layerId: string
+  title: string
+  sourceLayer?: string | null
+  properties: Record<string, unknown>
+}
+
+export interface SpotRow {
+  group: SpotGroup
+  heading: string
+  label: string
+  detail: string
+}
+
+const HEADING: Record<SpotGroup, string> = {
+  water: 'Water',
+  parcel: 'Parcel',
+  public: 'Public land',
+  grazing: 'Grazing',
+  easement: 'Easement',
+  flood: 'Flood zone',
+  soil: 'Soils',
+  stream: 'Nearest stream',
+}
+
+function text(value: unknown): string {
+  if (value == null) return ''
+  return String(value).trim()
+}
+
+export function spotGroup(feature: SpotFeature): SpotGroup {
+  const id = feature.layerId
+  const source = feature.sourceLayer || ''
+  if (source === 'flood' || id.endsWith('-flood') || id === 'nfhl-flood') return 'flood'
+  if (source === 'soils' || id.endsWith('-soils') || id === 'ssurgo-soils') return 'soil'
+  if (source === 'streams' || source === 'waterbodies' || id === 'nhd-streams' || id === 'nhd-waterbodies') return 'stream'
+  if (source === 'parcels' || id.endsWith('-parcels')) return 'parcel'
+  if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
+  if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
+  if (source === 'easements' || id.endsWith('-easements')) return 'easement'
+  return 'water'
+}
+
+function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: string): { label: string; detail: string } {
+  if (group === 'flood') {
+    const zone = text(props.FLD_ZONE || props.zone)
+    const sub = text(props.ZONE_SUBTY || props.subtype)
+    const id = text(props.FLD_AR_ID || props.id)
+    return {
+      label: zone ? `Zone ${zone}` : 'Flood zone',
+      detail: [sub, id].filter(Boolean).join(' · '),
+    }
+  }
+  if (group === 'soil') {
+    const name = text(props.muname || props.name)
+    const key = text(props.mukey)
+    return { label: name || 'Soil map unit', detail: key ? `Map unit ${key}` : '' }
+  }
+  if (group === 'stream') {
+    const name = text(props.gnis_name || props.name)
+    const kind = text(props.kind) === 'waterbody' ? 'Waterbody' : 'Stream'
+    return { label: name || `Unnamed ${kind.toLowerCase()}`, detail: kind }
+  }
+  if (group === 'parcel') {
+    const owner = text(props.o)
+    const pid = text(props.pid)
+    const acres = text(props.ac)
+    return {
+      label: owner || pid || title,
+      detail: [pid && owner ? `Parcel ${pid}` : '', acres ? `${acres} acres` : ''].filter(Boolean).join(' · '),
+    }
+  }
+  if (group === 'public') {
+    return { label: text(props.unit || props.mname || props.oname) || title, detail: text(props.mtype) }
+  }
+  if (group === 'grazing') {
+    return { label: text(props.name) || title, detail: text(props.num) }
+  }
+  if (group === 'easement') {
+    return { label: text(props.name) || title, detail: text(props.holder) }
+  }
+  const right = text(props.wr || props.wrs || props.sid || props.id)
+  const source = text(props.src)
+  const owner = text(props.o)
+  return {
+    label: right || title,
+    detail: [source ? `Source ${source}` : '', owner && owner !== right ? owner : ''].filter(Boolean).join(' · '),
+  }
+}
+
+export function spotRows(features: SpotFeature[]): SpotRow[] {
+  const seen = new Set<string>()
+  const rows: SpotRow[] = []
+  for (const feature of features) {
+    const group = spotGroup(feature)
+    const { label, detail } = rowLabel(group, feature.properties, feature.title)
+    const key = `${group}|${feature.layerId}|${label}|${detail}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    rows.push({ group, heading: HEADING[group], label, detail })
+  }
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'flood', 'soil', 'stream']
+  return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
+}
+
+export function formatSpot(lat: number, lng: number): string {
+  return `${lat.toFixed(5)},${lng.toFixed(5)}`
+}
+
+export function parseSpot(value: string | null | undefined): { lat: number; lng: number } | null {
+  if (!value) return null
+  const [latRaw, lngRaw] = value.split(',')
+  const lat = Number(latRaw)
+  const lng = Number(lngRaw)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
+  return { lat, lng }
+}
+
+function ringContains(lon: number, lat: number, ring: number[][]): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = Number(ring[i][0])
+    const yi = Number(ring[i][1])
+    const xj = Number(ring[j][0])
+    const yj = Number(ring[j][1])
+    const intersect = ((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi)
+    if (intersect) inside = !inside
+  }
+  return inside
+}
+
+function geometryContains(lon: number, lat: number, geometry: { type?: string; coordinates?: unknown } | null | undefined): boolean {
+  if (!geometry) return false
+  if (geometry.type === 'Polygon') {
+    const rings = geometry.coordinates as number[][][]
+    return ringContains(lon, lat, rings?.[0] || [])
+  }
+  if (geometry.type === 'MultiPolygon') {
+    return ((geometry.coordinates as number[][][][]) || []).some(poly => ringContains(lon, lat, poly?.[0] || []))
+  }
+  return false
+}
+
+function closestVertex(lon: number, lat: number, coordinates: unknown): number {
+  let best = Infinity
+  const walk = (value: unknown) => {
+    if (!Array.isArray(value)) return
+    if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+      const d = (value[0] - lon) ** 2 + (value[1] - lat) ** 2
+      if (d < best) best = d
+      return
+    }
+    for (const item of value) walk(item)
+  }
+  walk(coordinates)
+  return best
+}
+
+export interface FixtureFeature {
+  properties?: Record<string, unknown>
+  geometry?: { type?: string; coordinates?: unknown }
+}
+
+/** Features whose polygon covers the point, plus the nearest line. Used by fixtures and tests. */
+export function featuresAt(features: FixtureFeature[], lon: number, lat: number): FixtureFeature[] {
+  const covered = features.filter(feature => geometryContains(lon, lat, feature.geometry))
+  let nearest: FixtureFeature | null = null
+  let best = Infinity
+  for (const feature of features) {
+    const type = feature.geometry?.type
+    if (type !== 'LineString' && type !== 'MultiLineString') continue
+    const distance = closestVertex(lon, lat, feature.geometry?.coordinates)
+    if (distance < best) {
+      best = distance
+      nearest = feature
+    }
+  }
+  return nearest ? [...covered, nearest] : covered
+}

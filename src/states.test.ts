@@ -26,5 +26,7 @@ describe('state catalog', () => {
     expect(layerMatchesState('US', 'CO')).toBe(true)
     expect(layerMatchesState('ID', 'ID')).toBe(true)
     expect(layerMatchesState('ID', 'CO')).toBe(false)
+    expect(layerMatchesState('ID,CO,UT,MT', 'MT')).toBe(true)
+    expect(layerMatchesState('ID,CO,UT,MT', 'WA')).toBe(false)
   })
 })

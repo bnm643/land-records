@@ -112,6 +112,27 @@
         {
           "type": "fill",
           "minzoom": 9,
+          "layout": {
+            "fill-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "fill-color": "#3fae5a",
             "fill-opacity": [
@@ -431,6 +452,27 @@
               1,
               0.72
             ]
+          },
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
           }
         },
         {
@@ -456,6 +498,27 @@
             ],
             20
           ],
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "line-color": "#1b7a34",
             "line-width": 1.05,
@@ -741,7 +804,7 @@
       "officialRecord": "{doc}",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Colorado Division of Water Resources",
-      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record.",
+      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Colorado places of use are irrigated land only (CDSS Irrigated Lands), not every right.",
       "names": "show",
       "namesNote": "Crop type and acres are the Division irrigated-lands inventory, as published.",
       "fetched": "2026-12-02",
@@ -764,6 +827,27 @@
         {
           "type": "fill",
           "minzoom": 9,
+          "layout": {
+            "fill-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "fill-color": "#3fae5a",
             "fill-opacity": [
@@ -1083,6 +1167,27 @@
               1,
               0.72
             ]
+          },
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
           }
         },
         {
@@ -1108,6 +1213,27 @@
             ],
             20
           ],
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "line-color": "#1b7a34",
             "line-width": 1.05,
@@ -3553,6 +3679,27 @@
         {
           "type": "fill",
           "minzoom": 9,
+          "layout": {
+            "fill-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "fill-color": "#3fae5a",
             "fill-opacity": [
@@ -3872,6 +4019,27 @@
               1,
               0.72
             ]
+          },
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
           }
         },
         {
@@ -3897,6 +4065,27 @@
             ],
             20
           ],
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "line-color": "#1b7a34",
             "line-width": 1.05,
@@ -4160,6 +4349,27 @@
         {
           "type": "fill",
           "minzoom": 9,
+          "layout": {
+            "fill-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "fill-color": "#3fae5a",
             "fill-opacity": [
@@ -4479,6 +4689,27 @@
               1,
               0.72
             ]
+          },
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
           }
         },
         {
@@ -4504,6 +4735,27 @@
             ],
             20
           ],
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
           "paint": {
             "line-color": "#1b7a34",
             "line-width": 1.05,
@@ -4945,6 +5197,491 @@
           }
         }
       ]
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "nfhl-flood",
+      "title": "Flood zones",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
+      "officialRecord": "https://msc.fema.gov/portal/home",
+      "attribution": "FEMA National Flood Hazard Layer",
+      "disclaimer": "Flood zones are the FEMA National Flood Hazard Layer as published. A zone on this map is not a flood determination.",
+      "namesNote": "Flood zones have no owner field.",
+      "sourceLayer": "flood",
+      "legend": [
+        {
+          "label": "Flood hazard zone",
+          "color": "#38bdf8",
+          "shape": "square",
+          "stroke": "#0369a1",
+          "opacity": 0.28
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 8,
+          "paint": {
+            "fill-color": "#38bdf8",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.28
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": "#38bdf8",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:28&f=image"
+      }
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "ssurgo-soils",
+      "title": "Soils",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms",
+      "officialRecord": "https://websoilsurvey.nrcs.usda.gov/app/",
+      "attribution": "USDA Natural Resources Conservation Service, SSURGO",
+      "disclaimer": "Soil map units are the SSURGO survey as published by NRCS. They are not a site-specific soil report.",
+      "namesNote": "Soil map units have no owner field.",
+      "sourceLayer": "soils",
+      "legend": [
+        {
+          "label": "Soil map unit",
+          "color": "#a16207",
+          "shape": "square",
+          "stroke": "#a16207",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 10,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.22
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 10,
+          "paint": {
+            "line-color": "#a16207",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms?service=WMS&version=1.1.1&request=GetMap&layers=mapunitpoly&styles=&format=image/png&transparent=true&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256"
+      }
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "nhd-streams",
+      "title": "Streams",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "attribution": "U.S. Geological Survey, NHDPlus HR",
+      "disclaimer": "Streams are NHDPlus HR flowlines for the current view. The national geodatabase is not downloaded.",
+      "namesNote": "Stream names are the GNIS name on the flowline, as published.",
+      "sourceLayer": "streams",
+      "legend": [
+        {
+          "label": "Stream",
+          "color": "#0284c7",
+          "shape": "outline",
+          "stroke": "#0284c7"
+        }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#0c4a6e",
+              "#0284c7"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.25
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "layer": 3,
+        "minzoom": 9
+      }
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "nhd-waterbodies",
+      "title": "Waterbodies",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "attribution": "U.S. Geological Survey, NHDPlus HR",
+      "disclaimer": "Waterbodies are NHDPlus HR polygons for the current view. The national geodatabase is not downloaded.",
+      "namesNote": "Waterbody names are the GNIS name, as published.",
+      "sourceLayer": "waterbodies",
+      "legend": [
+        {
+          "label": "Waterbody",
+          "color": "#0284c7",
+          "shape": "square",
+          "stroke": "#0284c7",
+          "opacity": 0.28
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 8,
+          "paint": {
+            "fill-color": "#0284c7",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.28
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": "#0284c7",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "layer": 9,
+        "minzoom": 9
+      }
     }
   ],
   "groups": [

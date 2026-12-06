@@ -56,5 +56,5 @@ export function fieldLabel(catalog: Catalog, key: string): string {
 
 export function layerMatchesState(layerState: string | null | undefined, selected: string): boolean {
   if (!layerState || layerState === 'US' || layerState === selected) return true
-  return false
+  return layerState.split(',').some(part => part.trim() === selected)
 }
