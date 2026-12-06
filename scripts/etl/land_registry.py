@@ -33,26 +33,28 @@ MANAGERS = [
 ]
 
 
+# Same hover/selected lift as places of use: bright fill, solid 2.25px outline.
+POU_HOVER_FILL = 0.55
+POU_HOVER_LINE_WIDTH = 2.25
+POU_HOVER_LINE_OPACITY = 1
+
+_HOVER_STATE = [
+    "any",
+    ["boolean", ["feature-state", "hover"], False],
+    ["boolean", ["feature-state", "selected"], False],
+]
+
+
 def _hover_opacity(rest: float) -> list:
-    return [
-        "case",
-        ["any",
-         ["boolean", ["feature-state", "hover"], False],
-         ["boolean", ["feature-state", "selected"], False]],
-        0.22,
-        rest,
-    ]
+    return ["case", _HOVER_STATE, POU_HOVER_FILL, rest]
 
 
 def _line_width() -> list:
-    return [
-        "case",
-        ["any",
-         ["boolean", ["feature-state", "hover"], False],
-         ["boolean", ["feature-state", "selected"], False]],
-        1.6,
-        0.7,
-    ]
+    return ["case", _HOVER_STATE, POU_HOVER_LINE_WIDTH, 0.7]
+
+
+def _line_opacity(rest: float = 0.8) -> list:
+    return ["case", _HOVER_STATE, POU_HOVER_LINE_OPACITY, rest]
 
 
 def _color_match() -> list:
@@ -67,7 +69,7 @@ def _polygon_styles(color, opacity: float, dashed: bool = False) -> list:
     line_paint = {
         "line-color": color,
         "line-width": _line_width(),
-        "line-opacity": 0.8,
+        "line-opacity": _line_opacity(),
     }
     if dashed:
         line_paint["line-dasharray"] = [2, 1.2]

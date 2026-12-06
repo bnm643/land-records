@@ -1271,7 +1271,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.14
             ]
           }
@@ -1331,10 +1331,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
           }
         }
       ]
@@ -1495,7 +1518,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.14
             ]
           }
@@ -1555,10 +1578,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
           }
         }
       ]
@@ -1620,7 +1666,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.12
             ]
           }
@@ -1651,10 +1697,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
             "line-dasharray": [
               2,
               1.2
@@ -1720,7 +1789,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.12
             ]
           }
@@ -1751,10 +1820,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
             "line-dasharray": [
               2,
               1.2
@@ -1820,7 +1912,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.16
             ]
           }
@@ -1851,10 +1943,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
           }
         }
       ]
@@ -1916,7 +2031,7 @@
                   false
                 ]
               ],
-              0.22,
+              0.55,
               0.16
             ]
           }
@@ -1947,10 +2062,33 @@
                   false
                 ]
               ],
-              1.6,
+              2.25,
               0.7
             ],
-            "line-opacity": 0.8
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
           }
         }
       ]

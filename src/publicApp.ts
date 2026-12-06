@@ -790,11 +790,12 @@ function setPouFlag(id: string | null, key: 'hover' | 'selected', on: boolean) {
   map.setFeatureState({ source, sourceLayer: 'pou', id }, { [key]: on })
 }
 
-function landRef(layer: RegistryLayer, props: Record<string, unknown>): LandRef | null {
+function landRef(layer: RegistryLayer, props: Record<string, unknown>, featureId?: unknown): LandRef | null {
   if (!isLandSource(layer.sourceLayer) || !layer.sourceLayer) return null
-  const gid = props.gid
-  if (gid == null || gid === '') return null
-  const id = typeof gid === 'number' || typeof gid === 'string' ? gid : String(gid)
+  // Land tiles use gid as the feature id and do not keep a gid property.
+  const raw = featureId ?? props.gid
+  if (raw == null || raw === '') return null
+  const id = typeof raw === 'number' || typeof raw === 'string' ? raw : String(raw)
   return { source: `src-${layer.id}`, sourceLayer: layer.sourceLayer, id }
 }
 
@@ -1070,7 +1071,7 @@ function applyHover(point: { x: number; y: number }) {
   const landHits = landIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: landIds }) : []
   const landHit = landHits[0]
   const landLayer = landHit ? paintOf.get(landHit.layer.id) : undefined
-  const ref = landLayer && landHit ? landRef(landLayer, landHit.properties as Record<string, unknown>) : null
+  const ref = landLayer && landHit ? landRef(landLayer, landHit.properties as Record<string, unknown>, landHit.id) : null
   if (!sameLand(ref, hoveredLand)) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
     hoveredLand = ref
@@ -1387,7 +1388,7 @@ async function fillMissingQuantities(
 function openDetails(
   layer: RegistryLayer,
   props: Record<string, unknown>,
-  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null } = {},
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown } = {},
 ) {
   const heading = $('details-heading')
   heading.textContent = layer.title
@@ -1487,7 +1488,7 @@ function openDetails(
   selectedPou = isPouLayer(layer.id) ? pouId(props) : null
   if (selectedPou) setPouFlag(selectedPou, 'selected', true)
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
-  selectedLand = landRef(layer, props)
+  selectedLand = landRef(layer, props, focus.id)
   if (selectedLand) setLandFlag(selectedLand, 'selected', true)
   const key = selectionKey(layer, props)
   selection = key ? { layer: layer.id, key } : null
@@ -1554,11 +1555,9 @@ function buildMap() {
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue
       if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
-        const promoteId = isPouLayer(layer.id)
-          ? { pou: 'gid' }
-          : isLandSource(layer.sourceLayer)
-            ? { [layer.sourceLayer]: 'gid' }
-            : null
+        // Land archives already encode gid as the feature id and omit the gid property,
+        // so promoting a missing gid would wipe the id and break hover.
+        const promoteId = isPouLayer(layer.id) ? { pou: 'gid' } : null
         map.addSource(`src-${layer.id}`, {
           type: 'vector',
           url: tileUrl(layer.tilePath),
@@ -1654,7 +1653,7 @@ function buildMap() {
       writeHash()
       return
     }
-    openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry })
+    openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
   })
 }
 
