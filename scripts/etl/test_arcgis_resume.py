@@ -80,6 +80,30 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(seen["method"], "POST")
         self.assertNotIn("?", seen["url"])
 
+    def test_repair_trims_rows_and_keys_to_the_same_complete_count(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "rows.geojsonl")
+            seen = os.path.join(tmp, "seen.txt")
+            with open(out, "w") as fh:
+                fh.write('{"a":1}\n{"a":2}\n{"a":3}\n{"a":4')  # last row half written
+            with open(seen, "w") as fh:
+                fh.write("k1\nk2\nk3\nk")  # last key half written
+            kept = arcgis_resume.repair_after_crash(out, seen)
+            self.assertEqual(kept, 3)
+            self.assertEqual(open(out).read(), '{"a":1}\n{"a":2}\n{"a":3}\n')
+            self.assertEqual(open(seen).read(), "k1\nk2\nk3\n")
+
+    def test_repair_drops_keys_with_no_row(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "rows.geojsonl")
+            seen = os.path.join(tmp, "seen.txt")
+            open(out, "w").write('{"a":1}\n')
+            open(seen, "w").write("k1\nk2\n")
+            self.assertEqual(arcgis_resume.repair_after_crash(out, seen), 1)
+            self.assertEqual(open(seen).read(), "k1\n")
+
 
 if __name__ == "__main__":
     unittest.main()

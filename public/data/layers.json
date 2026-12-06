@@ -3858,12 +3858,12 @@
       "disclaimer": "DNRC places of use. Verify the water right at the linked record.",
       "names": "show",
       "namesNote": "Owner is the DNRC OWNERS field, as published.",
-      "fetched": "2026-12-02",
+      "fetched": "2026-12-06",
       "tilePath": "/data/tiles/mt-pou.pmtiles",
       "dataPath": null,
       "sourceLayer": "pou",
-      "count": null,
-      "bytes": null,
+      "count": 820719,
+      "bytes": 273041671,
       "defaultOn": true,
       "legend": [
         {
@@ -4191,8 +4191,7 @@
         }
       ],
       "placeLink": "right",
-      "group": "water",
-      "ready": false
+      "group": "water"
     },
     {
       "id": "mt-wells",

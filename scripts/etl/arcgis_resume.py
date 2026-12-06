@@ -14,6 +14,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 USER_AGENT = "land-records-etl/1.0"
 
@@ -225,6 +226,40 @@ def load_seen(path: str) -> set[str]:
         return {line.strip() for line in fh if line.strip()}
 
 
+def repair_after_crash(out_path: str, seen_path: str) -> int:
+    """Make the output and seen list agree after a hard stop.
+
+    Rows and seen keys are written one to one, so the number of complete seen lines is the number of
+    rows that are safe to keep. A half-written last line in either file, or rows written after the last
+    seen flush, are cut off and fetched again. Returns the number of rows kept.
+    """
+    if not (os.path.exists(out_path) and os.path.exists(seen_path)):
+        return 0
+    with open(seen_path, "rb") as fh:
+        data = fh.read()
+    cut = data.rfind(b"\n") + 1
+    keys = data[:cut]
+    if cut != len(data):
+        with open(seen_path, "wb") as fh:
+            fh.write(keys)
+    keep = keys.count(b"\n")
+    kept = 0
+    offset = 0
+    with open(out_path, "rb") as fh:
+        for line in fh:
+            if kept >= keep or not line.endswith(b"\n"):
+                break
+            kept += 1
+            offset += len(line)
+    with open(out_path, "r+b") as fh:
+        fh.truncate(offset)
+    if kept < keep:  # output has fewer rows than keys: drop the extra keys so those records are refetched
+        lines = keys.split(b"\n")[:kept]
+        with open(seen_path, "wb") as fh:
+            fh.write(b"\n".join(lines) + (b"\n" if lines else b""))
+    return kept
+
+
 def pull_layer(
     layer_url: str,
     work_dir: str,
@@ -254,40 +289,44 @@ def pull_layer(
     if limit is not None:
         ids = ids[:limit]
     out_fields = existing_fields(layer_url, out_fields)
+    repair_after_crash(out_path, seen_path)
     seen = load_seen(seen_path)
     start = min(int(checkpoint.get("next") or 0), len(ids))
     written = 0
     skipped = 0
     with open(out_path, "a", encoding="utf-8") as out, open(seen_path, "a", encoding="utf-8") as seen_file:
         index = start
-        while index < len(ids):
-            chunk = ids[index:index + batch]
-            rows = features_by_ids(layer_url, chunk, out_fields)
-            for feature in rows:
-                props = feature.get("properties") or {}
-                key = record_id(props)
-                if not key or key in seen or not feature.get("geometry"):
-                    skipped += 1
-                    continue
-                mapped = map_feature(feature) if map_feature else feature
-                if not mapped or not mapped.get("geometry"):
-                    skipped += 1
-                    continue
-                line = {
-                    "type": "Feature",
-                    "properties": mapped.get("properties") or {},
-                    "geometry": mapped["geometry"],
-                }
-                out.write(json.dumps(line, separators=(",", ":"), ensure_ascii=False))
-                out.write("\n")
-                seen.add(key)
-                seen_file.write(key + "\n")
-                written += 1
-            out.flush()
-            seen_file.flush()
-            index += len(chunk)
-            checkpoint = {"next": index, "total": len(ids)}
-            with open(checkpoint_path, "w", encoding="utf-8") as fh:
-                json.dump(checkpoint, fh)
-            print(f"{os.path.basename(out_path)} {index}/{len(ids)} (+{written})", flush=True)
+        workers = max(1, int(os.environ.get("ETL_WORKERS", "1")))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            while index < len(ids):
+                chunks = [ids[i:i + batch] for i in range(index, min(len(ids), index + batch * workers), batch)]
+                results = list(pool.map(lambda part: features_by_ids(layer_url, part, out_fields), chunks))
+                for chunk, rows in zip(chunks, results):
+                    for feature in rows:
+                        props = feature.get("properties") or {}
+                        key = record_id(props)
+                        if not key or key in seen or not feature.get("geometry"):
+                            skipped += 1
+                            continue
+                        mapped = map_feature(feature) if map_feature else feature
+                        if not mapped or not mapped.get("geometry"):
+                            skipped += 1
+                            continue
+                        line = {
+                            "type": "Feature",
+                            "properties": mapped.get("properties") or {},
+                            "geometry": mapped["geometry"],
+                        }
+                        out.write(json.dumps(line, separators=(",", ":"), ensure_ascii=False))
+                        out.write("\n")
+                        seen.add(key)
+                        seen_file.write(key + "\n")
+                        written += 1
+                    out.flush()
+                    seen_file.flush()
+                    index += len(chunk)
+                    checkpoint = {"next": index, "total": len(ids)}
+                    with open(checkpoint_path, "w", encoding="utf-8") as fh:
+                        json.dump(checkpoint, fh)
+                    print(f"{os.path.basename(out_path)} {index}/{len(ids)} (+{written})", flush=True)
     return {"ids": len(ids), "written": written, "skipped": skipped, "out": out_path}
