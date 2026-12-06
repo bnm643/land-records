@@ -5870,6 +5870,89 @@
         "dataset": "plss",
         "minzoom": 9
       }
+    },
+    {
+      "id": "usgs-hillshade",
+      "title": "Hillshade",
+      "state": "US",
+      "kind": "service",
+      "group": "terrain",
+      "sourceUrl": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer",
+      "officialRecord": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program",
+      "disclaimer": "Hillshade is the USGS National Map shaded relief, from the 3D Elevation Program (public domain). It is drawn under the other layers. This map does not host the tiles.",
+      "names": "hide",
+      "namesNote": "Hillshade has no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Hillshade",
+          "color": "#9ca3af",
+          "shape": "square",
+          "opacity": 0.62
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}",
+        "opacity": 0.62,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "usgs-slope",
+      "title": "Slope",
+      "state": "US",
+      "kind": "service",
+      "group": "terrain",
+      "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "officialRecord": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program",
+      "disclaimer": "Slope is the USGS 3DEP Elevation ImageServer Slope Map (public domain), drawn for the current view under the other layers. Pale yellow is flatter ground and dark red is steeper. This map does not host the tiles.",
+      "names": "hide",
+      "namesNote": "Slope has no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Low",
+          "color": "#f0f0c0",
+          "shape": "square"
+        },
+        {
+          "label": "Moderate",
+          "color": "#f07000",
+          "shape": "square"
+        },
+        {
+          "label": "Steep",
+          "color": "#a04010",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Slope%20Map%22%7D",
+        "opacity": 0.42,
+        "stack": "under"
+      }
     }
   ],
   "groups": [
@@ -5896,6 +5979,11 @@
     {
       "id": "reference",
       "title": "Land & reference",
+      "open": false
+    },
+    {
+      "id": "terrain",
+      "title": "Terrain",
       "open": false
     },
     {

@@ -25,6 +25,8 @@ A shared link keeps the center, zoom, basemap, layers, state, area, selected rec
 
 Flood zones, soils, and streams are drawn from the publishing agency when you turn the layer on or ask what's at a point. The national archives are not downloaded.
 
+Terrain adds a USGS 3D Elevation Program hillshade and an optional slope layer. Both start off. What's here also asks the USGS elevation point service for feet at that point and leaves the line out if it does not answer.
+
 | Layer | Service | What the map requests |
 | --- | --- | --- |
 | Flood zones | FEMA National Flood Hazard Layer, MapServer layer 28 | Raster tiles for the view, and an identify call for the clicked point |
@@ -32,6 +34,9 @@ Flood zones, soils, and streams are drawn from the publishing agency when you tu
 | Streams and waterbodies | USGS NHDPlus HR, flowlines (layer 3) and waterbodies (layer 9) | A view query at zoom 9 and closer, only when the view is about half a degree across or smaller |
 | PLSS sections | BLM CadNSDI / National PLSS, township layer 1 and section layer 2 | A view query. Township lines from about zoom 9, section lines and numbers from about zoom 12. Off until Land & reference is turned on |
 | Watershed context | USGS Watershed Boundary Dataset, HUC12 | The HUC at a water right and at a pinned place |
+| Hillshade | USGS National Map shaded relief, from the 3D Elevation Program | Cached tiles for the view, drawn under the other layers. Off until Terrain is turned on |
+| Slope | USGS 3DEP Elevation ImageServer, Slope Map | Raster tiles for the view. Off until Slope is turned on |
+| Elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer |
 
 A full national copy is large: the FEMA flood-hazard layer is several gigabytes to tens of gigabytes, gSSURGO soils are on the order of 60 GB, and NHDPlus HR is tens to hundreds of gigabytes. No command on the build machine is required for these four. The map asks the service. Existing state extracts still use the commands in [scripts/etl/README.md](scripts/etl/README.md).
 
@@ -49,6 +54,7 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. A place of use asks for it with Show water use. Monthly mean ET for the latest complete calendar year, in inches and acre-feet. Results are cached in `OPENET_KV` by place id and year. Omitted when the key is unset |
 | Published accounting | The state water agency, where a workbook is published |
 | Streamflow | U.S. Geological Survey |
+| Hillshade, slope, and point elevation | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
 
 A water-right popup shows diversion rate in cubic feet per second and annual volume in acre-feet. Place-of-use polygons do not carry those fields. The map joins them from `public/data/links/q{area}.json`.
 

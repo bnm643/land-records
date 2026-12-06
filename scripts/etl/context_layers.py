@@ -14,6 +14,18 @@ TERMS = "Free to view with attribution. This project does not sell these records
 FEMA = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer"
 SSURGO = "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms"
 NHD = "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer"
+HILLSHADE = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer"
+ELEVATION = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+PUBLIC_DOMAIN = (
+    "Public domain, U.S. government work. Free to view with attribution. "
+    "This project does not sell these records."
+)
+SLOPE_TILES = (
+    ELEVATION
+    + "/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256"
+    + "&format=png&transparent=true&f=image"
+    + "&renderingRule=%7B%22rasterFunction%22%3A%22Slope%20Map%22%7D"
+)
 
 
 def _row(**fields) -> dict:
@@ -142,6 +154,56 @@ def context_layers() -> list[dict]:
             styles=styles_for("canals"),
             service={"mode": "viewport", "dataset": "canals", "layer": 3, "minzoom": 11},
         ),
+        _row(
+            id="usgs-hillshade",
+            title="Hillshade",
+            state="US",
+            kind="service",
+            group="terrain",
+            sourceUrl=HILLSHADE,
+            officialRecord="https://www.usgs.gov/3d-elevation-program",
+            license=PUBLIC_DOMAIN,
+            attribution="U.S. Geological Survey 3D Elevation Program",
+            disclaimer=(
+                "Hillshade is the USGS National Map shaded relief, from the 3D Elevation Program "
+                "(public domain). It is drawn under the other layers. This map does not host the tiles."
+            ),
+            namesNote="Hillshade has no owner field.",
+            sourceLayer=None,
+            legend=[{"label": "Hillshade", "color": "#9ca3af", "shape": "square", "opacity": 0.62}],
+            styles=[],
+            service={
+                "mode": "raster",
+                "tiles": HILLSHADE + "/tile/{z}/{y}/{x}",
+                "opacity": 0.62,
+                "stack": "under",
+            },
+        ),
+        _row(
+            id="usgs-slope",
+            title="Slope",
+            state="US",
+            kind="service",
+            group="terrain",
+            sourceUrl=ELEVATION,
+            officialRecord="https://www.usgs.gov/3d-elevation-program",
+            license=PUBLIC_DOMAIN,
+            attribution="U.S. Geological Survey 3D Elevation Program",
+            disclaimer=(
+                "Slope is the USGS 3DEP Elevation ImageServer Slope Map (public domain), drawn for "
+                "the current view under the other layers. Pale yellow is flatter ground and dark red "
+                "is steeper. This map does not host the tiles."
+            ),
+            namesNote="Slope has no owner field.",
+            sourceLayer=None,
+            legend=[
+                {"label": "Low", "color": "#f0f0c0", "shape": "square"},
+                {"label": "Moderate", "color": "#f07000", "shape": "square"},
+                {"label": "Steep", "color": "#a04010", "shape": "square"},
+            ],
+            styles=[],
+            service={"mode": "raster", "tiles": SLOPE_TILES, "opacity": 0.42, "stack": "under"},
+        ),
     ]
 
 
@@ -150,4 +212,8 @@ def add_context_layers(registry: dict) -> dict:
     for layer in context_layers():
         if layer["id"] not in have:
             registry["layers"].append(layer)
+    groups = registry.setdefault("groups", [])
+    if not any(group.get("id") == "terrain" for group in groups):
+        imagery = next((index for index, group in enumerate(groups) if group.get("id") == "imagery"), len(groups))
+        groups.insert(imagery, {"id": "terrain", "title": "Terrain", "open": False})
     return registry

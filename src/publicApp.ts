@@ -75,6 +75,7 @@ import {
   parseSoilText,
   ssurgoInfoUrl,
 } from './serviceLayers'
+import { elevationLine, fetchElevationFeet } from './elevation'
 import {
   affectNote,
   hucFeatures,
@@ -123,7 +124,16 @@ interface RegistryLayer {
   title: string
   state: string
   kind: 'vector' | 'geojson' | 'table' | 'live' | 'service'
-  service?: { mode?: 'raster' | 'viewport'; tiles?: string; layer?: number; minzoom?: number; dataset?: string }
+  service?: {
+    mode?: 'raster' | 'viewport'
+    tiles?: string
+    layer?: number
+    minzoom?: number
+    dataset?: string
+    opacity?: number
+    /** Draw this raster above the basemap and beneath every vector layer. */
+    stack?: 'under'
+  }
   panel?: string
   sourceUrl: string
   officialRecord: string
@@ -220,6 +230,7 @@ const quantityCache = new Map<string, Promise<Record<string, RightQuantity>>>()
 let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
 let openSpot: { lat: number; lng: number } | null = null
+let elevationToken = 0
 let pin: PinnedPlace | null = null
 let watchStore: WatchStore = emptyWatch()
 const viewportToken = new Map<string, number>()
@@ -667,6 +678,7 @@ function renderToggles() {
     const shot = fixtureParcel() || stage2Fixture()
     const opened = group.open || (shot && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery' || group.id === 'hazards'))
     if (opened) details.open = true
+    if (group.id === 'terrain') details.addEventListener('toggle', syncSlopeLegend)
     const summary = document.createElement('summary')
     summary.textContent = group.title
     const body = document.createElement('div')
@@ -708,6 +720,7 @@ function renderToggles() {
             map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
           }
           writeHash()
+          syncSlopeLegend()
           if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals') void refreshViewportLayers()
         })
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
@@ -747,6 +760,7 @@ function renderToggles() {
     section.append(details)
   }
   host.append(section)
+  mountSlopeLegend()
   for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
     if (!slot) continue
@@ -765,6 +779,45 @@ function syncLayerVisibility() {
     const on = allowed && (input ? input.checked : layer.defaultOn)
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
+  syncSlopeLegend()
+}
+
+function syncSlopeLegend() {
+  const legend = document.getElementById('slope-legend')
+  if (!(legend instanceof HTMLElement)) return
+  const input = document.querySelector<HTMLInputElement>('input[data-layer="usgs-slope"]')
+  const group = document.getElementById('group-terrain')
+  const open = group instanceof HTMLDetailsElement && group.open
+  legend.hidden = !(input?.checked || open)
+}
+
+/** Small slope ramp on the map. Hidden until Terrain is open or Slope is on. */
+function mountSlopeLegend() {
+  const wrap = document.getElementById('map-wrap')
+  const layer = registry.layers.find(item => item.id === 'usgs-slope')
+  const existing = document.getElementById('slope-legend')
+  if (!wrap || !layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) {
+    existing?.remove()
+    return
+  }
+  const figure = existing instanceof HTMLElement ? existing : document.createElement('figure')
+  figure.id = 'slope-legend'
+  figure.className = 'slope-legend'
+  figure.replaceChildren()
+  const caption = document.createElement('figcaption')
+  caption.textContent = 'Slope'
+  const list = document.createElement('ul')
+  for (const swatch of layer.legend) {
+    const item = document.createElement('li')
+    item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+    list.append(item)
+  }
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = 'USGS 3DEP'
+  figure.append(caption, list, note)
+  if (!figure.isConnected) wrap.append(figure)
+  syncSlopeLegend()
 }
 
 function renderAbout() {
@@ -777,6 +830,10 @@ function renderAbout() {
   openet.className = 'fine'
   openet.textContent = 'OpenET Ensemble annual evapotranspiration is available from Show water use on a place of use when the site has an OpenET key. It is the sum of monthly mean ET for the latest complete calendar year, in inches and acre-feet. OpenET is not a water-right volume. When the key is unset, that line is omitted.'
   host.append(openet)
+  const elevation = document.createElement('p')
+  elevation.className = 'fine'
+  elevation.textContent = 'Hillshade, slope, and the elevation line in What\'s here are the U.S. Geological Survey 3D Elevation Program (public domain). This map does not host elevation tiles or point clouds.'
+  host.append(elevation)
   const filterNote = document.createElement('p')
   filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
   host.append(filterNote)
@@ -1296,6 +1353,7 @@ function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
   for (const [paintId, layer] of paintOf) {
     if (!map.getLayer(paintId)) continue
     if (map.getLayoutProperty(paintId, 'visibility') === 'none') continue
+    if (paintId.endsWith('--raster')) continue
     if (isPointLayer(layer.id)) pointIds.push(paintId)
     else areaIds.push(paintId)
   }
@@ -1402,6 +1460,16 @@ async function openSpotReport(lat: number, lng: number) {
   const where = document.createElement('p')
   where.textContent = formatSpot(lat, lng)
   host.append(where)
+  const elevationGen = ++elevationToken
+  void fetchElevationFeet(lng, lat).then(feet => {
+    if (feet == null || elevationGen !== elevationToken || !where.isConnected) return
+    if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+    const line = document.createElement('p')
+    line.dataset.field = 'elevation'
+    line.setAttribute('role', 'status')
+    line.textContent = elevationLine(feet)
+    where.after(line)
+  })
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
@@ -1958,6 +2026,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   const pointHit = topPoint(point)
   if (pointHit) return pointHit
   const layers = [...paintOf.keys()].filter(id => {
+    if (id.endsWith('--raster')) return false
     const layer = paintOf.get(id)
     if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
@@ -2441,6 +2510,7 @@ function openDetails(
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown } = {},
 ) {
   etToken += 1
+  elevationToken += 1
   const heading = $('details-heading')
   heading.textContent = layer.title
   const host = $('details-content')
@@ -2582,6 +2652,7 @@ function openDetails(
 }
 
 function closeDetails() {
+  elevationToken += 1
   openSpot = null
   $('details').classList.remove('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
@@ -2652,10 +2723,12 @@ function buildMap() {
   })
   map.on('load', () => {
     mapLive = true
+    const underlay = (layer: RegistryLayer) => layer.service?.stack === 'under'
     const drawOrder = [
-      ...registry.layers.filter(layer => layer.sourceLayer === 'plss'),
-      ...registry.layers.filter(layer => isLandSource(layer.sourceLayer)),
-      ...registry.layers.filter(layer => layer.sourceLayer !== 'plss' && !isLandSource(layer.sourceLayer)),
+      ...registry.layers.filter(underlay),
+      ...registry.layers.filter(layer => layer.sourceLayer === 'plss' && !underlay(layer)),
+      ...registry.layers.filter(layer => isLandSource(layer.sourceLayer) && !underlay(layer)),
+      ...registry.layers.filter(layer => layer.sourceLayer !== 'plss' && !isLandSource(layer.sourceLayer) && !underlay(layer)),
     ]
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue
@@ -2670,7 +2743,12 @@ function buildMap() {
         })
         vectorSource = false
       } else if (layer.kind === 'service' && layer.service?.mode === 'raster' && layer.service.tiles) {
-        map.addSource(`src-${layer.id}`, { type: 'raster', tiles: [layer.service.tiles], tileSize: 256 })
+        map.addSource(`src-${layer.id}`, {
+          type: 'raster',
+          tiles: [layer.service.tiles],
+          tileSize: 256,
+          ...(layer.service.stack === 'under' && layer.attribution ? { attribution: layer.attribution } : {}),
+        })
         const paintId = `${layer.id}--raster`
         paintOf.set(paintId, layer)
         map.addLayer({
@@ -2678,6 +2756,7 @@ function buildMap() {
           type: 'raster',
           source: `src-${layer.id}`,
           layout: { visibility: layer.defaultOn ? 'visible' : 'none' },
+          ...(layer.service.opacity != null ? { paint: { 'raster-opacity': layer.service.opacity } } : {}),
           ...(layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
         })
         continue

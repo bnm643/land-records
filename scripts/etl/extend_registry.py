@@ -22,6 +22,8 @@ GROUPS = [
     {"id": "ownership", "title": "Ownership", "open": False},
     {"id": "grazing", "title": "Grazing & conservation", "open": False},
     {"id": "hazards", "title": "Hazards & soils", "open": False},
+    {"id": "reference", "title": "Land & reference", "open": False},
+    {"id": "terrain", "title": "Terrain", "open": False},
     {"id": "imagery", "title": "Imagery", "open": True, "slot": "imagery"},
 ]
 
@@ -49,6 +51,10 @@ def group_for(layer: dict) -> str:
         return "grazing"
     if source in {"hazards", "soils"} or layer_id.endswith(("-hazards", "-soils")):
         return "hazards"
+    if source == "plss" or layer_id == "plss-grid":
+        return "reference"
+    if layer_id in {"usgs-hillshade", "usgs-slope"}:
+        return "terrain"
     return "water"
 
 
