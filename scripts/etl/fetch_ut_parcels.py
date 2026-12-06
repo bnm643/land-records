@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 
 from arcgis_resume import features_by_ids, fetch_json, object_ids, pull_layer
 from state_fields import clean, record_id, ut_parcel
@@ -45,6 +46,11 @@ ORG = "https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services"
 PARCELS = f"{ORG}/UtahStatewideParcels/FeatureServer/0"
 CATALOG = f"{ORG}?f=pjson"
 LIR_WANTED = ("PARCEL_ID", "SERIAL_NUM", "COUNTY_NAME", "PARCEL_ACRES", "ASSESSOR_SRC", "OWNER", "OWNER_NAME", "OWN_NAME", "OwnerName")
+
+
+def county_key(name: str) -> str:
+    """Statewide parcels say "Beaver" and the county LIR says "Beaver County"; join on the bare name."""
+    return re.sub(r"[\s_]+", "", re.sub(r"\s+county$", "", (name or "").strip(), flags=re.I)).lower()
 
 
 def lir_names() -> list[str]:
@@ -103,7 +109,7 @@ def load_lir(limit: int | None, refresh_ids: bool) -> dict[str, dict]:
                 for key in ("OWNER", "OWNER_NAME", "OWN_NAME", "OwnerName"):
                     if props.get(key):
                         keep[key] = props[key]
-                joined[f"{county.lower()}|{pid}"] = keep
+                joined[f"{county_key(county)}|{pid}"] = keep
     os.makedirs(WORK, exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(joined, fh)
@@ -123,7 +129,7 @@ def main() -> None:
         raw = feature.get("properties") or {}
         county = clean(raw.get("County"))
         pid = clean(raw.get("PARCEL_ID"))
-        extra = lir.get(f"{county.lower()}|{pid}") if county and pid else None
+        extra = lir.get(f"{county_key(county)}|{pid}") if county and pid else None
         props = ut_parcel(raw, extra)
         if not props.get("gid"):
             return None
@@ -133,7 +139,7 @@ def main() -> None:
         PARCELS,
         WORK,
         os.path.join(WORK, "ut-parcels.geojsonl"),
-        "PARCEL_ID,County,CoParcel_URL,OWN_TYPE,ACCOUNT_NUM",
+        "OBJECTID,PARCEL_ID,County,CoParcel_URL,OWN_TYPE,ACCOUNT_NUM",
         lambda props: record_id(props, "County", "PARCEL_ID"),
         limit=args.limit,
         refresh_ids=args.refresh_ids,

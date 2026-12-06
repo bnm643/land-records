@@ -331,7 +331,8 @@ def ut_parcel(props: dict, lir: dict | None = None) -> dict:
     doc = http_url(joined.get("ASSESSOR_SRC") or joined.get("CoParcel_URL"))
     if doc:
         out["doc"] = doc
-    gid = clean(pid and county and f"{county}:{pid}") or clean(joined.get("OBJECTID"))
+    # Tippecanoe feature ids must be numeric, so the object id wins over "County:parcel".
+    gid = clean(joined.get("OBJECTID")) or clean(pid and county and f"{county}:{pid}")
     if gid:
         out["gid"] = gid
     return out

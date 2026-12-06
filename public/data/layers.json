@@ -4350,12 +4350,12 @@
       "disclaimer": "UGRC statewide parcels, with county Land Information Record acres and the assessor link where that county publishes them. Owner names are not in the statewide or LIR schema. This is not a survey.",
       "names": "show",
       "namesNote": "An owner name is shown only when the source has an owner field. Parcel id, acres, county, and the county record link are the UGRC fields.",
-      "fetched": "2026-12-02",
+      "fetched": "2026-12-06",
       "tilePath": "/data/tiles/ut-parcels.pmtiles",
       "dataPath": null,
       "sourceLayer": "parcels",
-      "count": null,
-      "bytes": null,
+      "count": 1511140,
+      "bytes": 153291929,
       "defaultOn": true,
       "placeLink": "none",
       "legend": [
@@ -4383,8 +4383,7 @@
             "line-opacity": 0.9
           }
         }
-      ],
-      "ready": false
+      ]
     },
     {
       "id": "mt-parcels",
