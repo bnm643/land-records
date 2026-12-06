@@ -3,7 +3,8 @@
   "pages_build_output_dir": "dist",
   "compatibility_date": "2026-12-02",
   "vars": {
-    "TURNSTILE_HOSTNAMES": "land-records.pages.dev"
+    "TURNSTILE_HOSTNAMES": "land-records.pages.dev",
+    "TURNSTILE_SITEKEY": "0x4AAAAAAGjHuM7am5wyLKo5"
   },
   "kv_namespaces": [
     {
