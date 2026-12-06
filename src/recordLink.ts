@@ -5,8 +5,7 @@ export function officialRecordUrl(
   template: string,
   props: Record<string, unknown>,
 ): string | null {
-  const raw = props.wr == null ? '' : String(props.wr).trim()
-  const wr = (raw.split(',')[0] || '').trim()
+  const wr = props.wr == null ? '' : String(props.wr).trim()
   const parsed = wr ? parseWaterRight(wr) : null
   const values: Record<string, string> = {
     basin: parsed?.basin ?? (props.b == null ? '' : String(props.b)),

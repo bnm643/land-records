@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from datetime import datetime, timezone
@@ -25,6 +26,88 @@ REPORT = (
     "?basin={basin}&seq={seq}&suffix={suffix}"
 )
 WELL = "https://research.idwr.idaho.gov/apps/Shared/LfRelatedDocs/Home/SearchWcGet?WellID={id}"
+CO_DISCLAIMER = (
+    "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. "
+    "Net amounts are the current decreed status after court actions. "
+    "Irrigated parcels are the Division irrigated-lands inventory. "
+    "Verify them against the official record."
+)
+CO_TERMS = "Free to view with attribution. This project does not sell these records."
+
+
+def load_co_stats() -> dict:
+    path = os.path.join(ROOT, "data", "etl-work", "co-stats.json")
+    if not os.path.exists(path):
+        return {}
+    return json.load(open(path, encoding="utf-8"))
+
+
+def add_colorado(layers: list, fetched: str) -> None:
+    stats = load_co_stats()
+    by_id = {layer["id"]: layer for layer in layers}
+    co_fetched = stats.get("fetched") or fetched
+
+    def clone(source_id: str, new_id: str, **fields):
+        row = copy.deepcopy(by_id[source_id])
+        row["id"] = new_id
+        row["state"] = "CO"
+        row["license"] = CO_TERMS
+        row["attribution"] = "Colorado Division of Water Resources"
+        row["disclaimer"] = CO_DISCLAIMER
+        row["fetched"] = co_fetched
+        row.update(fields)
+        return row
+
+    extra = [
+        clone(
+            "id-basins",
+            "co-districts",
+            title="Water districts",
+            sourceUrl="https://dnrftp.state.co.us/CDSS/GIS/Water_Districts.zip",
+            officialRecord="https://dwr.state.co.us/Tools/WaterRights",
+            namesNote="District names are the CDSS water-district names, as published.",
+            dataPath="/data/co-districts.geojson",
+            count=stats.get("districts"),
+            bytes=None,
+        ),
+        clone(
+            "id-pou",
+            "co-pou",
+            sourceUrl="https://dnrftp.state.co.us/CDSS/GIS/",
+            officialRecord="{doc}",
+            namesNote="Crop type and acres are the Division irrigated-lands inventory, as published.",
+            tilePath="/data/tiles/co-pou.pmtiles",
+            count=stats.get("pou") or None,
+            bytes=tile_bytes("co-pou.pmtiles"),
+            placeLink="wdid",
+        ),
+        clone(
+            "id-pods",
+            "co-pods",
+            sourceUrl="https://dwr.state.co.us/Rest/GET/api/v2/waterrights/netamount",
+            officialRecord="{doc}",
+            namesNote="Owner is the CDSS structure name, as published. Permit contact names are not copied.",
+            tilePath="/data/tiles/co-pods.pmtiles",
+            count=stats.get("pods"),
+            bytes=tile_bytes("co-pods.pmtiles"),
+            placeLink="wdid",
+            disclaimer=CO_DISCLAIMER + " Diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule in acre-feet.",
+        ),
+        clone(
+            "id-wells",
+            "co-wells",
+            sourceUrl="https://dwr.state.co.us/Rest/GET/api/v2/wellpermits/wellpermit",
+            officialRecord="{doc}",
+            namesNote="Well permit numbers and status are the CDSS fields, as published. Permit contact names are not copied.",
+            tilePath="/data/tiles/co-wells.pmtiles",
+            count=stats.get("wells"),
+            bytes=tile_bytes("co-wells.pmtiles"),
+            placeLink="none",
+            disclaimer=CO_DISCLAIMER + " This layer is well permits, not decreed water rights. Contact names are not copied.",
+        ),
+    ]
+    insert = next(i for i, layer in enumerate(layers) if layer["id"] == "id-wells") + 1
+    layers[insert:insert] = extra
 
 
 def load_stats() -> dict:
@@ -57,6 +140,14 @@ def main() -> None:
                 "terms": (
                     "No redistribution ban was found in the IDWR feature-service item info "
                     "retrieved 2026-12-02. Owner and right-holder names are shown as published."
+                ),
+            },
+            {
+                "state": "CO",
+                "names": "show",
+                "terms": (
+                    "CDSS HydroBase publishes structure names on water-right net amounts. "
+                    "Those names are shown as published. Well-permit contact names are not copied."
                 ),
             },
             {
@@ -341,6 +432,7 @@ def main() -> None:
             },
         ],
     }
+    add_colorado(registry["layers"], fetched)
     path = os.path.join(PUBLIC, "layers.json")
     prior: dict[str, dict] = {}
     if os.path.exists(path):

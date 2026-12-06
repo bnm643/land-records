@@ -70,8 +70,10 @@ interface RegistryLayer {
   count: number | null
   bytes: number | null
   defaultOn: boolean
+  ready?: boolean
   legend: LegendSwatch[]
   styles: LayerStyle[]
+  placeLink?: 'right' | 'wdid' | 'none'
 }
 interface Registry {
   name: string
@@ -80,7 +82,17 @@ interface Registry {
   namePolicy: Array<{ state: string; names: string; terms: string }>
   layers: RegistryLayer[]
 }
-interface BasinRow { b: number; name?: string; pods?: number; pou?: number; wells?: number }
+interface BasinRow {
+  b?: number
+  id?: string
+  name?: string
+  kind?: 'division' | 'district'
+  div?: number
+  bounds?: [[number, number], [number, number]]
+  pods?: number
+  pou?: number
+  wells?: number
+}
 interface SearchHit { wr?: string; id?: string; o?: string; y?: number | null; lat: number; lon: number }
 interface AcctFile { title: string; url: string; available: boolean; status?: number }
 interface AcctDistrict {
@@ -149,11 +161,78 @@ function tileUrl(path: string): string {
   return `pmtiles://${absolute}`
 }
 
-function basinNumber(): number | null {
+function statePrefix(): string {
+  return (activeState?.id || 'ID').toLowerCase()
+}
+
+function waterLayer(kind: 'pods' | 'pou' | 'wells'): RegistryLayer | undefined {
+  return registry.layers.find(item => item.id === `${statePrefix()}-${kind}` && item.ready !== false)
+}
+
+function layerPublished(layer: RegistryLayer): boolean {
+  return layer.ready !== false
+}
+
+function selectedArea(): { kind: 'division' | 'district'; n: number } | null {
   const value = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   if (!value) return null
+  const division = /^d(\d+)$/.exec(value)
+  if (division) return { kind: 'division', n: Number(division[1]) }
   const n = Number(value)
-  return Number.isFinite(n) ? n : null
+  return Number.isFinite(n) ? { kind: 'district', n } : null
+}
+
+function basinNumber(): number | null {
+  const area = selectedArea()
+  if (!area || area.kind !== 'district') return null
+  return area.n
+}
+
+function isPouLayer(id: string | undefined): boolean {
+  return !!id && id.endsWith('-pou')
+}
+
+function isOutlineLayer(id: string | undefined): boolean {
+  return !!id && (id.endsWith('-basins') || id.endsWith('-districts'))
+}
+
+function placeLinkMode(layer: RegistryLayer): 'right' | 'wdid' | 'none' {
+  if (layer.placeLink === 'wdid' || layer.placeLink === 'none' || layer.placeLink === 'right') return layer.placeLink
+  if (isPouLayer(layer.id) || layer.id.endsWith('-pods')) return 'right'
+  return 'none'
+}
+
+function areasForStructures(ids: string[]): string[] {
+  const areas = new Set<string>()
+  for (const id of ids) {
+    const digits = id.replace(/\D/g, '')
+    if (digits.length < 5) continue
+    const district = String(Number(digits.padStart(7, '0').slice(0, 2)))
+    if (district !== '0') areas.add(district)
+  }
+  return [...areas]
+}
+
+function dataFile(folder: 'links' | 'search', prefix: string, basin: string): string {
+  const name = statePrefix() === 'id' ? `${prefix}${basin}` : `${statePrefix()}-${prefix}${basin}`
+  return `/data/${folder}/${name}.json`
+}
+
+function labelFor(key: string): string {
+  if (key === 'b' && activeState?.areaLabel) return activeState.areaLabel
+  return fieldLabel(catalog, key)
+}
+
+function formatField(key: string, value: unknown): string {
+  if (activeState?.id === 'CO' && (key === 'b' || key === 'div')) {
+    const n = Number(value)
+    const row = basinRows.find(item => key === 'div'
+      ? item.kind === 'division' && item.div === n
+      : item.kind === 'district' && item.b === n)
+    if (row?.name) return `${n} — ${row.name}`
+  }
+  const numeric = key === 'cfs' || key === 'af'
+  return numeric && Number.isFinite(Number(value)) ? formatQuantity(Number(value)) : String(value)
 }
 
 function selectedStateId(): string {
@@ -186,7 +265,7 @@ async function copyText(button: HTMLButtonElement, text: string) {
 }
 
 function selectionKey(layer: RegistryLayer, props: Record<string, unknown>): string {
-  if (layer.id === 'id-wells') {
+  if (layer.id.endsWith('-wells')) {
     const basin = props.b == null || props.b === '' ? '0' : String(props.b)
     return `${basin}/${props.id ?? ''}`
   }
@@ -447,12 +526,13 @@ function renderToggles() {
   const selected = selectedStateId()
   const nests: Record<string, string> = {
     'id-pods': 'filters-slot',
+    'co-pods': 'filters-slot',
     'id-accounting': 'acct-slot',
     'usgs-daily': 'gage-slot',
   }
   let water = false
   for (const layer of registry.layers) {
-    const shown = layerMatchesState(layer.state, selected)
+    const shown = layerMatchesState(layer.state, selected) && layerPublished(layer)
     if (!shown) continue
     if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells')) water = true
     const block = document.createElement('div')
@@ -534,6 +614,7 @@ function renderAbout() {
     host.append(policy)
   }
   for (const layer of registry.layers) {
+    if (!layerPublished(layer)) continue
     const block = document.createElement('section')
     const title = document.createElement('h2')
     title.textContent = layer.title
@@ -586,15 +667,35 @@ async function loadAreas() {
   try {
     const res = await fetch(path)
     if (!res.ok) return
-    const data = await res.json() as { basins?: BasinRow[]; fetched?: string }
-    basinRows = data.basins || []
+    const data = await res.json() as { basins?: BasinRow[]; areas?: BasinRow[]; fetched?: string }
+    basinRows = data.areas || data.basins || []
     waterFetched = data.fetched || waterFetched
     renderAbout()
-    for (const row of basinRows) {
+    const divisions = basinRows.filter(row => row.kind === 'division')
+    const districts = basinRows.filter(row => row.kind === 'district')
+    const plain = basinRows.filter(row => row.kind !== 'division' && row.kind !== 'district')
+    const addOption = (parent: HTMLElement, row: BasinRow) => {
       const option = document.createElement('option')
-      option.value = String(row.b)
-      option.textContent = row.name ? `${row.b} — ${row.name}` : String(row.b)
-      select.append(option)
+      option.value = row.id || String(row.b)
+      if (row.kind === 'division') option.textContent = row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
+      else option.textContent = row.name ? `${row.b} — ${row.name}` : String(row.b ?? row.id)
+      parent.append(option)
+    }
+    if (divisions.length || districts.length) {
+      if (divisions.length) {
+        const group = document.createElement('optgroup')
+        group.label = 'Divisions'
+        for (const row of divisions) addOption(group, row)
+        select.append(group)
+      }
+      if (districts.length) {
+        const group = document.createElement('optgroup')
+        group.label = 'Districts'
+        for (const row of districts) addOption(group, row)
+        select.append(group)
+      }
+    } else {
+      for (const row of plain) addOption(select, row)
     }
   } catch {
     renderAbout()
@@ -602,7 +703,7 @@ async function loadAreas() {
 }
 
 function applyFilters() {
-  const basin = basinNumber()
+  const area = selectedArea()
   const gw = (document.getElementById('filter-gw') as HTMLInputElement).checked
   const sw = (document.getElementById('filter-sw') as HTMLInputElement).checked
   const minY = Number((document.getElementById('year-min') as HTMLInputElement).value)
@@ -615,11 +716,12 @@ function applyFilters() {
       continue
     }
     if (style?.filter) parts.push(style.filter)
-    if (basin != null) parts.push(['==', ['get', 'b'], basin])
-    if ((layer.id === 'id-pods' || layer.id === 'id-pou') && Number.isFinite(minY) && Number.isFinite(maxY)) {
+    if (area?.kind === 'division') parts.push(['==', ['get', 'div'], area.n])
+    if (area?.kind === 'district') parts.push(['==', ['get', 'b'], area.n])
+    if ((layer.id.endsWith('-pods') || layer.id.endsWith('-pou')) && Number.isFinite(minY) && Number.isFinite(maxY)) {
       parts.push(['any', ['!', ['has', 'y']], ['all', ['>=', ['get', 'y'], minY], ['<=', ['get', 'y'], maxY]]])
     }
-    if (layer.id === 'id-pods') {
+    if (layer.id.endsWith('-pods')) {
       const ground: FilterSpecification = ['>=', ['index-of', 'GROUND', ['upcase', ['to-string', ['coalesce', ['get', 'src'], '']]]], 0]
       if (gw && !sw) parts.push(ground)
       if (!gw && sw) parts.push(['!', ground])
@@ -630,17 +732,31 @@ function applyFilters() {
   }
 }
 
-function fitState() {
+function fitState(duration = 0) {
   const bounds = activeState?.bounds
-  if (bounds) map.fitBounds(bounds, { padding: 24, duration: 0 })
+  if (bounds) map.fitBounds(bounds, { padding: 24, duration })
+}
+
+function outlineSource(): string | null {
+  const layer = registry.layers.find(item => item.state === activeState?.id && isOutlineLayer(item.id))
+  if (!layer || !map.getSource(`src-${layer.id}`)) return null
+  return `src-${layer.id}`
 }
 
 function fitBasin(basin: number | null) {
+  const value = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
+  const row = value ? basinRows.find(item => (item.id || String(item.b)) === value) : undefined
+  if (row?.bounds) {
+    map.fitBounds(row.bounds, { padding: 28, duration: 0 })
+    return
+  }
   if (basin == null) {
     fitState()
     return
   }
-  const features = map.querySourceFeatures('src-id-basins', { filter: ['==', ['get', 'b'], basin] })
+  const source = outlineSource()
+  if (!source) return
+  const features = map.querySourceFeatures(source, { filter: ['==', ['get', 'b'], basin] })
   if (!features.length) return
   const bounds = new maplibregl.LngLatBounds()
   for (const feature of features) {
@@ -665,9 +781,16 @@ function pouId(props: Record<string, unknown> | null | undefined): string | null
   return String(wr)
 }
 
+function pouSource(): string | null {
+  const layer = waterLayer('pou')
+  if (!layer || !map.getSource(`src-${layer.id}`)) return null
+  return `src-${layer.id}`
+}
+
 function setPouFlag(id: string | null, key: 'hover' | 'selected', on: boolean) {
-  if (!id || !map.getSource('src-id-pou')) return
-  map.setFeatureState({ source: 'src-id-pou', sourceLayer: 'pou', id }, { [key]: on })
+  const source = pouSource()
+  if (!id || !source) return
+  map.setFeatureState({ source, sourceLayer: 'pou', id }, { [key]: on })
 }
 
 function landRef(layer: RegistryLayer, props: Record<string, unknown>): LandRef | null {
@@ -726,7 +849,7 @@ function smallestPou(features: maplibregl.MapGeoJSONFeature[]): maplibregl.MapGe
   let best: maplibregl.MapGeoJSONFeature | null = null
   let bestArea = Infinity
   for (const feature of features) {
-    if (paintOf.get(feature.layer.id)?.id !== 'id-pou') continue
+    if (!isPouLayer(paintOf.get(feature.layer.id)?.id)) continue
     const raw = feature.properties?.a
     const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
     if (area < bestArea) {
@@ -741,10 +864,6 @@ function noHitFilter(): FilterSpecification {
   return ['==', ['literal', 1], 0]
 }
 
-function paintIdsFor(layerId: string): string[] {
-  return [...paintOf.keys()].filter(id => paintOf.get(id)?.id === layerId)
-}
-
 function visiblePaintIds(layerIds: string[]): string[] {
   const want = new Set(layerIds)
   const out: string[] = []
@@ -757,14 +876,16 @@ function visiblePaintIds(layerIds: string[]): string[] {
 }
 
 function raisePointLayers() {
+  const pointPaint = [...paintOf.keys()].filter(id => isPointLayer(paintOf.get(id)?.id))
   const ids = paintStack([
     'pou-linked-fill',
     'pou-linked',
+    'co-pou-linked-fill',
+    'co-pou-linked',
     'link-casing',
     'link-lines',
     'link-points',
-    ...paintIdsFor('id-pods'),
-    ...paintIdsFor('id-wells'),
+    ...pointPaint,
     'events-points',
   ])
   for (const id of ids) {
@@ -773,13 +894,24 @@ function raisePointLayers() {
   }
 }
 
+function pouLinkLayerIds(): string[] {
+  return ['pou-linked', 'pou-linked-fill', 'co-pou-linked', 'co-pou-linked-fill'].filter(id => map.getLayer(id))
+}
+
+function setPouLinkFilter(filter: FilterSpecification) {
+  const active = waterLayer('pou')?.id
+  for (const id of pouLinkLayerIds()) {
+    const mine = active === 'id-pou' ? id.startsWith('pou-linked') : !!active && id.startsWith(`${active}-linked`)
+    map.setFilter(id, mine ? filter : noHitFilter())
+  }
+}
+
 function clearLinks() {
   linkToken += 1
   linkRefresh = null
   const source = map?.getSource('links') as maplibregl.GeoJSONSource | undefined
   source?.setData(EMPTY_LINKS)
-  if (map?.getLayer('pou-linked')) map.setFilter('pou-linked', noHitFilter())
-  if (map?.getLayer('pou-linked-fill')) map.setFilter('pou-linked-fill', noHitFilter())
+  for (const id of pouLinkLayerIds()) map.setFilter(id, noHitFilter())
 }
 
 function setLinkData(data: LinkFeatureCollection) {
@@ -826,35 +958,39 @@ function addLinkLayers() {
       'circle-stroke-color': '#ecfeff',
     },
   })
-  if (map.getSource('src-id-pou')) {
-    const hidden = noHitFilter()
+  const hidden = noHitFilter()
+  const highlight = (sourceId: string, fillId: string, lineId: string) => {
+    if (!map.getSource(sourceId) || map.getLayer(lineId)) return
     map.addLayer({
-      id: 'pou-linked-fill',
+      id: fillId,
       type: 'fill',
-      source: 'src-id-pou',
+      source: sourceId,
       'source-layer': 'pou',
       filter: hidden,
       paint: { 'fill-color': '#0891b2', 'fill-opacity': 0.18 },
     })
     map.addLayer({
-      id: 'pou-linked',
+      id: lineId,
       type: 'line',
-      source: 'src-id-pou',
+      source: sourceId,
       'source-layer': 'pou',
       filter: hidden,
       minzoom: 5,
       paint: { 'line-color': '#0891b2', 'line-width': 2.25, 'line-opacity': 1 },
     })
   }
+  highlight('src-id-pou', 'pou-linked-fill', 'pou-linked')
+  highlight('src-co-pou', 'co-pou-linked-fill', 'co-pou-linked')
   raisePointLayers()
 }
 
 async function loadBasinLinks(prefix: 'p' | 'u', basin: string): Promise<LinkRows> {
   const cache = prefix === 'p' ? podLinkCache : pouLinkCache
-  let pending = cache.get(basin)
+  const cacheKey = `${statePrefix()}:${prefix}${basin}`
+  let pending = cache.get(cacheKey)
   if (!pending) {
     pending = (async () => {
-      const res = await fetch(`/data/links/${prefix}${basin}.json`)
+      const res = await fetch(dataFile('links', prefix, basin))
       if (res.ok) return parseLinkIndex(await res.json())
       if (prefix === 'p') {
         const rows = await loadIndex('p', basin)
@@ -866,13 +1002,15 @@ async function loadBasinLinks(prefix: 'p' | 'u', basin: string): Promise<LinkRow
       }
       return {}
     })()
-    cache.set(basin, pending)
+    cache.set(cacheKey, pending)
   }
   return pending
 }
 
-async function indexesFor(rights: string[], prefix: 'p' | 'u'): Promise<Map<string, LinkRows>> {
-  const basins = [...new Set(rights.map(basinOfRight).filter((basin): basin is string => !!basin))]
+async function indexesFor(rights: string[], prefix: 'p' | 'u', areas?: string[]): Promise<Map<string, LinkRows>> {
+  const basins = areas?.length
+    ? [...new Set(areas)]
+    : [...new Set(rights.map(basinOfRight).filter((basin): basin is string => !!basin))]
   const pairs = await Promise.all(basins.map(async basin => [basin, await loadBasinLinks(prefix, basin)] as const))
   return new Map(pairs)
 }
@@ -884,8 +1022,12 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
   return { x: projected.x, y: projected.y }
 }
 
+function activePointLayerIds(): string[] {
+  return [waterLayer('pods')?.id, waterLayer('wells')?.id].filter((id): id is string => !!id)
+}
+
 function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
-  const layers = visiblePaintIds(['id-pods', 'id-wells'])
+  const layers = visiblePaintIds(activePointLayerIds())
   if (map.getLayer('link-points')) layers.push('link-points')
   if (!layers.length) return null
   const hits = map.queryRenderedFeatures(pointHitBox(point.x, point.y), { layers })
@@ -904,7 +1046,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   if (pointHit) return pointHit
   const layers = [...paintOf.keys()].filter(id => {
     const layer = paintOf.get(id)
-    if (!layer || isPointLayer(layer.id) || layer.id === 'id-basins' || !map.getLayer(id)) return false
+    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
   if (!layers.length) return null
@@ -914,7 +1056,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   for (const feature of hits) {
     const layer = paintOf.get(feature.layer.id)
     if (!layer) continue
-    if (layer.id === 'id-pou') {
+    if (isPouLayer(layer.id)) {
       const raw = feature.properties?.a
       const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
       polygons.push({ item: feature, area })
@@ -939,7 +1081,8 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
     return
   }
-  const pouIds = visiblePaintIds(['id-pou'])
+  const pouLayerId = waterLayer('pou')?.id
+  const pouIds = visiblePaintIds(pouLayerId ? [pouLayerId] : [])
   const hits = pouIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: pouIds }) : []
   const next = pouId(smallestPou(hits)?.properties)
   if (next !== hoveredPou) {
@@ -972,8 +1115,9 @@ function applyHover(point: { x: number; y: number }) {
 }
 
 function anchorsFromLoadedPou(rights: string[]): LngLat[] {
-  if (!map.getSource('src-id-pou')) return []
-  const features = map.querySourceFeatures('src-id-pou', {
+  const source = pouSource()
+  if (!source) return []
+  const features = map.querySourceFeatures(source, {
     sourceLayer: 'pou',
     filter: pouMatchFilter(rights) as FilterSpecification,
   })
@@ -1033,11 +1177,17 @@ function flyToRecord(lon: number, lat: number, zoom: number, done: () => void) {
 
 function findRenderedPod(lon: number, lat: number, wr: string): maplibregl.MapGeoJSONFeature | null {
   const screen = map.project([lon, lat])
-  const layers = visiblePaintIds(['id-pods'])
+  const podLayerId = waterLayer('pods')?.id
+  const layers = visiblePaintIds(podLayerId ? [podLayerId] : [])
   if (!layers.length) return null
   const hits = map.queryRenderedFeatures(pointHitBox(screen.x, screen.y, 12), { layers })
   const needle = wr.replace(/\s/g, '').toUpperCase()
-  const matches = hits.filter(hit => String(hit.properties?.wr || '').replace(/\s/g, '').toUpperCase() === needle)
+  const matches = hits.filter(hit => {
+    const props = hit.properties || {}
+    const right = String(props.wr || '').replace(/\s/g, '').toUpperCase()
+    const sid = String(props.sid || '').replace(/\s/g, '').toUpperCase()
+    return right === needle || right.split(',').some(part => part.trim() === needle) || sid === needle
+  })
   const located = []
   for (const feature of (matches.length ? matches : hits)) {
     const at = screenOf(feature)
@@ -1080,12 +1230,16 @@ async function fillPouLinks(
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null },
 ) {
+  const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
   const rights = rightsOnPlace(props)
   if (!rights.length) {
-    status.textContent = 'This place has no water right number to trace.'
+    status.textContent = mode === 'wdid'
+      ? 'This place has no structure id to trace.'
+      : 'This place has no water right number to trace.'
     return
   }
-  const podIndex = await indexesFor(rights, 'p')
+  const areas = mode === 'wdid' ? areasForStructures(rights) : undefined
+  const podIndex = await indexesFor(rights, 'p', areas)
   if (token !== linkToken) return
   const pods = podsForRights(rights, podIndex)
   let anchors: LngLat[] = []
@@ -1095,19 +1249,15 @@ async function fillPouLinks(
     if (anchor) anchors = [anchor]
   }
   if (!anchors.length) {
-    const placeIndex = await indexesFor(rights, 'u')
+    const placeIndex = await indexesFor(rights, 'u', areas)
     if (token !== linkToken) return
     anchors = placesForRights(rights, placeIndex)
   }
   if (!anchors.length) anchors = anchorsFromLoadedPou(rights)
   if (token !== linkToken) return
   setLinkData(linkCollection(pods, anchors))
-  if (!props.gid && map.getLayer('pou-linked')) {
-    const filter = pouMatchFilter(rights) as FilterSpecification
-    map.setFilter('pou-linked', filter)
-    if (map.getLayer('pou-linked-fill')) map.setFilter('pou-linked-fill', filter)
-  }
-  const layer = registry.layers.find(item => item.id === 'id-pods')
+  if (!props.gid) setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  const layer = waterLayer('pods')
   renderLinkButtons(
     list,
     status,
@@ -1120,44 +1270,61 @@ async function fillPouLinks(
             openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry })
             return
           }
-          openDetails(layer, {
-            wr: choice.pod.wr,
-            o: choice.pod.o,
-            lon: choice.pod.lon,
-            lat: choice.pod.lat,
-            b: basinOfRight(choice.pod.wr),
-          }, { geometry: { type: 'Point', coordinates: [choice.pod.lon, choice.pod.lat] } })
+          const linked = mode === 'wdid'
+            ? { sid: choice.pod.wr, o: choice.pod.o, lon: choice.pod.lon, lat: choice.pod.lat }
+            : { wr: choice.pod.wr, o: choice.pod.o, lon: choice.pod.lon, lat: choice.pod.lat, b: basinOfRight(choice.pod.wr) }
+          openDetails(layer, linked, { geometry: { type: 'Point', coordinates: [choice.pod.lon, choice.pod.lat] } })
         })
       },
     })) : [],
-    'No diversion points for these water rights are in the extract.',
+    mode === 'wdid'
+      ? 'No diversion points for these structures are in the extract.'
+      : 'No diversion points for these water rights are in the extract.',
   )
 }
 
-function showPlaceList(list: HTMLElement, status: HTMLElement, places: PouLink[], pod: PodLink | null) {
-  const layer = registry.layers.find(item => item.id === 'id-pou')
-  if (pod) setLinkData(linkCollection([pod], places))
+function showPlaceList(
+  list: HTMLElement,
+  status: HTMLElement,
+  places: PouLink[],
+  pod: PodLink | null,
+  empty = 'No places of use for this water right are in the extract. Fields in view are outlined when the tiles include them.',
+) {
+  const shown = places.slice(0, 40)
+  const extra = places.length - shown.length
+  const layer = waterLayer('pou')
+  if (pod) setLinkData(linkCollection([pod], shown))
   renderLinkButtons(
     list,
     status,
-    layer ? placeChoices(places).map(choice => ({
+    layer ? placeChoices(shown).map(choice => ({
       label: choice.label,
       fly: () => {
         flyToRecord(choice.place.lon, choice.place.lat, 13, () => {
           const screen = map.project([choice.place.lon, choice.place.lat])
-          const pouIds = visiblePaintIds(['id-pou'])
+          const pouLayerId = waterLayer('pou')?.id
+          const pouIds = visiblePaintIds(pouLayerId ? [pouLayerId] : [])
           const hits = pouIds.length ? map.queryRenderedFeatures([screen.x, screen.y], { layers: pouIds }) : []
           const hit = smallestPou(hits)
           if (hit) {
             openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry })
             return
           }
-          openDetails(layer, { wr: choice.place.wr }, { place: choice.place })
+          const linked = statePrefix() === 'id'
+            ? { wr: choice.place.wr }
+            : { wrs: choice.place.wr, sid: choice.place.wr }
+          openDetails(layer, linked, { place: choice.place })
         })
       },
     })) : [],
-    'No places of use for this water right are in the extract. Fields in view are outlined when the tiles include them.',
+    empty,
   )
+  if (extra > 0) {
+    const more = document.createElement('p')
+    more.className = 'fine'
+    more.textContent = `Showing 40 of ${places.length} irrigated parcels. The rest are outlined on the map.`
+    list.append(more)
+  }
 }
 
 async function fillPodLinks(
@@ -1167,13 +1334,18 @@ async function fillPodLinks(
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null },
 ) {
-  const wr = props.wr == null ? '' : String(props.wr).trim()
+  const mode = waterLayer('pods') ? placeLinkMode(waterLayer('pods') as RegistryLayer) : 'right'
+  const wr = mode === 'wdid'
+    ? (props.sid == null ? '' : String(props.sid).trim())
+    : (props.wr == null ? '' : String(props.wr).trim())
   if (!wr) {
-    status.textContent = 'This diversion has no water right number to trace.'
+    status.textContent = mode === 'wdid'
+      ? 'This diversion has no structure id to trace.'
+      : 'This diversion has no water right number to trace.'
     return
   }
   const rights = [wr]
-  const placeIndex = await indexesFor(rights, 'u')
+  const placeIndex = await indexesFor(rights, 'u', mode === 'wdid' ? areasForStructures(rights) : undefined)
   if (token !== linkToken) return
   let places = placesForRights(rights, placeIndex)
   const fromMap = geometryAnchor(focus.geometry)
@@ -1186,10 +1358,11 @@ async function fillPodLinks(
     if (!places.length) linkRefresh = { token, rights, pod: pod || { wr, lon: 0, lat: 0 }, list, status }
   }
   if (token !== linkToken) return
-  const filter = pouMatchFilter(rights) as FilterSpecification
-  if (map.getLayer('pou-linked')) map.setFilter('pou-linked', filter)
-  if (map.getLayer('pou-linked-fill')) map.setFilter('pou-linked-fill', filter)
-  showPlaceList(list, status, places, pod)
+  setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  const empty = mode === 'wdid'
+    ? 'CDSS does not list an irrigated parcel for this structure.'
+    : 'No places of use for this water right are in the extract. Fields in view are outlined when the tiles include them.'
+  showPlaceList(list, status, places, pod, empty)
 }
 
 function refreshLinkedPlaces() {
@@ -1199,14 +1372,13 @@ function refreshLinkedPlaces() {
   if (!places.length) return
   linkRefresh = null
   if (job.token !== linkToken || !job.list.isConnected) return
-  const filter = pouMatchFilter(job.rights) as FilterSpecification
-  if (map.getLayer('pou-linked')) map.setFilter('pou-linked', filter)
+  setPouLinkFilter(pouMatchFilter(job.rights) as FilterSpecification)
   showPlaceList(job.list, job.status, places, job.pod.lon === 0 && job.pod.lat === 0 ? null : job.pod)
 }
 
 function sourceName(layer: RegistryLayer): string {
   const named = stateById(catalog, layer.state)
-  const water = layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells') || layer.id.endsWith('-basins') || layer.id.endsWith('-accounting')
+  const water = layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells') || layer.id.endsWith('-basins') || layer.id.endsWith('-districts') || layer.id.endsWith('-accounting')
   if (named && water) return named.source
   return layer.attribution
 }
@@ -1227,6 +1399,7 @@ async function fillMissingQuantities(
   props: Record<string, unknown>,
   addField: (key: string, value: unknown) => void,
 ) {
+  if (activeState?.id !== 'ID') return
   if (props.cfs != null && props.cfs !== '' && props.af != null && props.af !== '') return
   const fromRight = basinOfRight(String(props.wr || props.wrs || ''))
   const basin = fromRight || (props.b == null || props.b === '' ? '' : String(props.b))
@@ -1255,21 +1428,21 @@ function openDetails(
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
-  const order = ['wr', 'n', 'wrs', 'id', 'o', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b']
+  const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
     if (isLandSource(layer.sourceLayer) || shown.has(key)) return
     if (layer.names === 'hide' && key === 'o') return
     if (key === 'wr' && props.wrs) return
+    if (key === 'y' && props.pd) return
     if (key === 'n' && (props.n == null || Number(props.n) < 2)) return
     if (value == null || value === '') return
     shown.add(key)
     const row = document.createElement('p')
     row.dataset.field = key
     const label = document.createElement('strong')
-    label.textContent = `${fieldLabel(catalog, key)}: `
-    const numeric = key === 'cfs' || key === 'af'
-    const text = numeric && Number.isFinite(Number(value)) ? formatQuantity(Number(value)) : String(value)
+    label.textContent = `${labelFor(key)}: `
+    const text = formatField(key, value)
     row.append(label, document.createTextNode(text))
     host.append(row)
   }
@@ -1279,17 +1452,23 @@ function openDetails(
   }
   clearLinks()
   const token = linkToken
-  if (layer.id === 'id-pou' || layer.id === 'id-pods') {
+  const mode = placeLinkMode(layer)
+  if (mode !== 'none' && (isPouLayer(layer.id) || layer.id.endsWith('-pods'))) {
+    const onPlace = isPouLayer(layer.id)
     const block = document.createElement('section')
     block.className = 'link-block'
     const title = document.createElement('h3')
     title.id = 'link-heading'
-    title.textContent = layer.id === 'id-pou' ? 'Source diversions' : 'Places of use'
+    title.textContent = onPlace ? 'Source diversions' : 'Places of use'
     const note = document.createElement('p')
     note.className = 'fine'
-    note.textContent = layer.id === 'id-pou'
-      ? 'Lines connect this place to the diversion points that supply it.'
-      : 'Lines connect this diversion to its places of use.'
+    note.textContent = mode === 'wdid'
+      ? (onPlace
+        ? 'Lines connect this place to the structures listed on the parcel.'
+        : 'Lines connect this diversion to irrigated parcels that list its structure.')
+      : (onPlace
+        ? 'Lines connect this place to the diversion points that supply it.'
+        : 'Lines connect this diversion to its places of use.')
     const status = document.createElement('p')
     status.className = 'fine'
     status.textContent = 'Looking up linked records…'
@@ -1302,7 +1481,7 @@ function openDetails(
       if (token !== linkToken || !status.isConnected) return
       status.textContent = 'The linked records could not be loaded.'
     }
-    if (layer.id === 'id-pou') void fillPouLinks(token, list, status, props, focus).catch(failed)
+    if (isPouLayer(layer.id)) void fillPouLinks(token, list, status, props, focus).catch(failed)
     else void fillPodLinks(token, list, status, props, focus).catch(failed)
   }
   const href = officialRecordUrl(layer.officialRecord, props)
@@ -1337,7 +1516,7 @@ function openDetails(
   host.append(cite)
   $('details').classList.add('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
-  selectedPou = layer.id === 'id-pou' ? pouId(props) : null
+  selectedPou = isPouLayer(layer.id) ? pouId(props) : null
   if (selectedPou) setPouFlag(selectedPou, 'selected', true)
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
   selectedLand = landRef(layer, props)
@@ -1423,8 +1602,9 @@ function buildMap() {
       ...registry.layers.filter(layer => !isLandSource(layer.sourceLayer)),
     ]
     for (const layer of drawOrder) {
+      if (!layerPublished(layer)) continue
       if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
-        const promoteId = layer.id === 'id-pou'
+        const promoteId = isPouLayer(layer.id)
           ? { pou: 'gid' }
           : isLandSource(layer.sourceLayer)
             ? { [layer.sourceLayer]: 'gid' }
@@ -1503,7 +1683,7 @@ function buildMap() {
       return
     }
     if (hit.layer.id === 'link-points') {
-      const layer = registry.layers.find(item => item.id === 'id-pods')
+      const layer = waterLayer('pods')
       const anchor = geometryAnchor(hit.geometry)
       if (!layer || !anchor) return
       openDetails(layer, {
@@ -1516,11 +1696,12 @@ function buildMap() {
     }
     const layer = paintOf.get(hit.layer.id)
     if (!layer) return
-    if (layer.id === 'id-basins' && hit.properties.b != null) {
-      const select = $('basin') as HTMLSelectElement
-      select.value = String(hit.properties.b)
+    if (isOutlineLayer(layer.id) && hit.properties.b != null) {
+      const select = $('area') as HTMLSelectElement
+      const value = String(hit.properties.b)
+      if ([...select.options].some(option => option.value === value)) select.value = value
       applyFilters()
-      fitBasin(Number(hit.properties.b))
+      fitBasin(basinNumber())
       writeHash()
       return
     }
@@ -1529,10 +1710,10 @@ function buildMap() {
 }
 
 async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
-  const key = `${prefix}${basin}`
+  const key = `${statePrefix()}:${prefix}${basin}`
   let pending = searchCache.get(key)
   if (!pending) {
-    pending = fetch(`/data/search/${key}.json`).then(async (res) => res.ok ? await res.json() as SearchHit[] : [])
+    pending = fetch(dataFile('search', prefix, basin)).then(async (res) => res.ok ? await res.json() as SearchHit[] : [])
     searchCache.set(key, pending)
   }
   return pending
@@ -1540,7 +1721,7 @@ async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
 
 type SearchResult =
   | { kind: 'place'; name: string; lat: number; lon: number }
-  | { kind: 'basin'; b: number; name?: string }
+  | { kind: 'basin'; b: number; id?: string; name?: string }
   | { kind: 'record'; layerId: string; hit: SearchHit }
 
 function renderResults(items: SearchResult[], note: string) {
@@ -1563,10 +1744,13 @@ function renderResults(items: SearchResult[], note: string) {
         map.flyTo({ center: [item.lon, item.lat], zoom: 11 })
       })
     } else if (item.kind === 'basin') {
-      button.textContent = item.name ? `Basin ${item.b} — ${item.name}` : `Basin ${item.b}`
+      const division = item.id?.startsWith('d')
+      const prefix = division ? 'Division' : (activeState?.areaLabel || 'Area')
+      const num = division ? item.id?.slice(1) : item.b
+      button.textContent = item.name ? `${prefix} ${num} — ${item.name}` : `${prefix} ${num}`
       button.addEventListener('click', () => {
-        const select = $('basin') as HTMLSelectElement
-        select.value = String(item.b)
+        const select = $('area') as HTMLSelectElement
+        select.value = item.id || String(item.b)
         applyFilters()
         fitBasin(item.b)
         writeHash()
@@ -1597,7 +1781,8 @@ async function runSearch(raw: string) {
     const rows = await loadIndex('p', parsed.basin)
     const needle = query.replace(/\s/g, '').toUpperCase()
     const hits = rows.filter(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
-    renderResults(hits.map(hit => ({ kind: 'record', layerId: 'id-pods', hit })), hits.length ? '' : 'No matching water right in the extract.')
+    const podsId = waterLayer('pods')?.id || 'id-pods'
+    renderResults(hits.map(hit => ({ kind: 'record', layerId: podsId, hit })), hits.length ? '' : 'No matching water right in the extract.')
     return
   }
   const needle = query.toLowerCase()
@@ -1607,24 +1792,29 @@ async function runSearch(raw: string) {
   }
   for (const row of basinRows) {
     const name = (row.name || '').toLowerCase()
-    if (String(row.b) === query || name.includes(needle)) items.push({ kind: 'basin', b: row.b, name: row.name })
+    if (String(row.b) === query || (row.id && row.id.toLowerCase() === query.toLowerCase()) || name.includes(needle)) {
+      items.push({ kind: 'basin', b: row.b ?? row.div ?? 0, id: row.id || (row.b == null ? undefined : String(row.b)), name: row.name })
+    }
   }
   const basin = basinNumber()
   if (basin != null) {
-    const [pods, wells] = await Promise.all([loadIndex('p', String(basin)), loadIndex('w', String(basin))])
+    const [pods, wells] = await Promise.all([
+      loadIndex('p', String(basin)),
+      waterLayer('wells') ? loadIndex('w', String(basin)) : Promise.resolve([] as SearchHit[]),
+    ])
     const podHits = pods.filter(row => (row.o || '').toLowerCase().includes(needle) || (row.wr || '').toLowerCase().includes(needle))
     if (podHits.length) {
-      for (const hit of podHits.slice(0, 12)) items.push({ kind: 'record', layerId: 'id-pods', hit })
+      for (const hit of podHits.slice(0, 12)) items.push({ kind: 'record', layerId: waterLayer('pods')?.id || 'id-pods', hit })
     } else {
       const wellHits = wells.filter(row => (row.o || '').toLowerCase().includes(needle) || (row.id || '').includes(query))
-      for (const hit of wellHits.slice(0, 12)) items.push({ kind: 'record', layerId: 'id-wells', hit })
+      for (const hit of wellHits.slice(0, 12)) items.push({ kind: 'record', layerId: waterLayer('wells')?.id || 'id-wells', hit })
     }
   }
   const note = items.length
     ? ''
     : basin == null
       ? 'Choose an area to search by owner name. A water-right number, area, or place searches the whole state.'
-      : 'No matching record in this basin.'
+      : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
   renderResults(items, note)
 }
 
@@ -1635,7 +1825,7 @@ async function restoreSelection(sel: string) {
   const key = sel.slice(splitAt + 1)
   const layer = registry.layers.find(item => item.id === layerId)
   if (!layer || !key) return
-  if (layerId === 'id-wells') {
+  if (layer.id.endsWith('-wells')) {
     const slash = key.indexOf('/')
     const basin = slash < 0 ? '0' : key.slice(0, slash)
     const id = slash < 0 ? key : key.slice(slash + 1)
@@ -1644,9 +1834,18 @@ async function restoreSelection(sel: string) {
     if (hit) openDetails(layer, { ...hit })
     return
   }
-  const parsed = parseWaterRight(key)
-  if (!parsed) return
-  const rows = await loadIndex('p', parsed.basin)
+  if (statePrefix() === 'id') {
+    const parsed = parseWaterRight(key)
+    if (!parsed) return
+    const rows = await loadIndex('p', parsed.basin)
+    const needle = key.replace(/\s/g, '').toUpperCase()
+    const hit = rows.find(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
+    if (hit) openDetails(layer, { ...hit })
+    return
+  }
+  const area = basinNumber()
+  if (area == null) return
+  const rows = await loadIndex('p', String(area))
   const needle = key.replace(/\s/g, '').toUpperCase()
   const hit = rows.find(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
   if (hit) openDetails(layer, { ...hit })
@@ -1656,6 +1855,13 @@ async function applyShare(state: ShareState) {
   suppressHash = true
   try {
     if (state.base) setBasemap(state.base)
+    const requested = state.state ? stateById(catalog, state.state) : undefined
+    if (requested && requested.id !== activeState?.id) {
+      ($('state') as HTMLSelectElement).value = requested.id
+      activeState = requested
+      await loadAreas()
+      renderToggles()
+    }
     if (state.layers) {
       const on = new Set(state.layers)
       for (const input of document.querySelectorAll<HTMLInputElement>('input[data-layer]')) {
@@ -1668,11 +1874,6 @@ async function applyShare(state: ShareState) {
         }
       }
       syncLayerVisibility()
-    }
-    if (state.state && stateById(catalog, state.state)) {
-      ($('state') as HTMLSelectElement).value = state.state
-      activeState = stateById(catalog, state.state) || activeState
-      await loadAreas()
     }
     if (state.basin) {
       const select = $('area') as HTMLSelectElement
@@ -2097,11 +2298,12 @@ function wire() {
     })
   })
   $('state').addEventListener('change', () => {
+    closeDetails()
     activeState = stateById(catalog, selectedStateId()) || activeState
     void loadAreas().then(() => {
       renderToggles()
       applyFilters()
-      fitBasin(null)
+      fitState(900)
       renderActivity()
       writeHash()
     })

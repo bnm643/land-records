@@ -53,6 +53,17 @@ describe('place and diversion linkage', () => {
     ])
   })
 
+  it('finds a structure id in every loaded index', () => {
+    const byBasin = new Map([
+      ['1', parseLinkIndex({ '0100500': [[-104.5, 40.4, 'SOUTH FORK DITCH']] })],
+      ['64', parseLinkIndex({ '6401234': [[-106.2, 39.5]] })],
+    ])
+    const pods = podsForRights(['0100500', '6401234'], byBasin)
+    expect(pods.map(pod => pod.wr)).toEqual(['0100500', '6401234'])
+    const places = placesForRights(['0100500'], byBasin)
+    expect(places).toEqual([{ wr: '0100500', lon: -104.5, lat: 40.4 }])
+  })
+
   it('links a diversion back to each distinct place', () => {
     const index = parseLinkIndex({
       '63-10': [[-116.2, 43.61], [-116.25, 43.62], [-116.2, 43.61]],

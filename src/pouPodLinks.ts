@@ -138,8 +138,8 @@ export function podsForRights(
   const seen = new Set<string>()
   for (const wr of rights) {
     const basin = basinOfRight(wr)
-    if (!basin) continue
-    const rows = byBasin.get(basin)?.[normalizeWr(wr)] || []
+    const indexes = basin ? [byBasin.get(basin)] : [...byBasin.values()]
+    const rows = indexes.flatMap(index => index?.[normalizeWr(wr)] || [])
     for (const row of rows) {
       const key = `${normalizeWr(wr)}|${row.lon}|${row.lat}`
       if (seen.has(key)) continue
@@ -160,8 +160,8 @@ export function placesForRights(
   const seen = new Set<string>()
   for (const wr of rights) {
     const basin = basinOfRight(wr)
-    if (!basin) continue
-    const rows = byBasin.get(basin)?.[normalizeWr(wr)] || []
+    const indexes = basin ? [byBasin.get(basin)] : [...byBasin.values()]
+    const rows = indexes.flatMap(index => index?.[normalizeWr(wr)] || [])
     for (const row of rows) {
       const key = `${row.lon}|${row.lat}`
       if (seen.has(key)) continue

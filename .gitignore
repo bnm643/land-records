@@ -51,6 +51,7 @@ __pycache__/
 # comfortable git size. Build with scripts/etl/build_tiles.sh and upload
 # the archive to R2. See scripts/deploy/CLOUDFLARE.md.
 public/data/tiles/id-pou.pmtiles
+public/data/tiles/co-*.pmtiles
 # National land layers. Build with the fetch scripts and upload to R2.
 public/data/tiles/*-easements.pmtiles
 public/data/tiles/*-public-land.pmtiles

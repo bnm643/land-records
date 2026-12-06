@@ -25,7 +25,7 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 
 | Layer | Source |
 | --- | --- |
-| Places of use, points of diversion, wells, administrative areas | The state water agency. `ID` uses IDWR. `CO` (CDSS) is next. |
+| Places of use, points of diversion, wells, administrative areas | The state water agency. `ID` uses IDWR. `CO` uses CDSS for diversions, irrigated parcels, and districts. Colorado well permits are not in this build. |
 | Conservation easements | National Conservation Easement Database |
 | Public land | PAD-US |
 | Grazing allotments | Bureau of Land Management |

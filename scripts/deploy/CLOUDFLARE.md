@@ -32,6 +32,12 @@ npx wrangler r2 object put land-records-tiles/data/tiles/id-wells.pmtiles --file
 npx wrangler r2 object put land-records-tiles/data/tiles/id-easements.pmtiles --file dist/data/tiles/id-easements.pmtiles --content-type application/octet-stream
 npx wrangler r2 object put land-records-tiles/data/tiles/id-public-land.pmtiles --file dist/data/tiles/id-public-land.pmtiles --content-type application/octet-stream
 npx wrangler r2 object put land-records-tiles/data/tiles/id-grazing.pmtiles --file dist/data/tiles/id-grazing.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-pods.pmtiles --file dist/data/tiles/co-pods.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-wells.pmtiles --file dist/data/tiles/co-wells.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-pou.pmtiles --file dist/data/tiles/co-pou.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-easements.pmtiles --file dist/data/tiles/co-easements.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-public-land.pmtiles --file dist/data/tiles/co-public-land.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/co-grazing.pmtiles --file dist/data/tiles/co-grazing.pmtiles --content-type application/octet-stream
 npx wrangler r2 bucket cors set land-records-tiles --file scripts/deploy/r2-cors.json
 ```
 
@@ -43,7 +49,7 @@ rm -f dist/data/tiles/*.pmtiles
 npx wrangler pages deploy dist --project-name land-records
 ```
 
-`VITE_TILE_BASE` is a public origin, not a secret. Search JSON and the basin outline stay in `dist/` and deploy with Pages.
+`VITE_TILE_BASE` is a public origin, not a secret. Search JSON, the Idaho basin outline, and the Colorado district outline stay in `dist/` and deploy with Pages. Colorado archives (`co-pods`, `co-wells`, `co-pou`, `co-easements`, `co-public-land`, `co-grazing`) are gitignored and use the same bucket, the same rebuild, and the same `rm` before `pages deploy`. Build them with `bash scripts/etl/build_co_tiles.sh` and the three `--state CO` land fetchers before the upload.
 
 USGS values are fetched by the browser from `api.waterdata.usgs.gov`. That host already sends `access-control-allow-origin: *`. No Worker is required.
 

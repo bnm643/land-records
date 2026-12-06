@@ -1,0 +1,1698 @@
+{
+  "fetched": "2026-12-06",
+  "areas": [
+    {
+      "id": "d1",
+      "kind": "division",
+      "div": 1,
+      "name": "South Platte",
+      "bounds": [
+        [
+          -106.2101,
+          38.6606
+        ],
+        [
+          -102.0451,
+          41.0021
+        ]
+      ],
+      "pods": 56091,
+      "wells": 344159,
+      "pou": 16595
+    },
+    {
+      "id": "d2",
+      "kind": "division",
+      "div": 2,
+      "name": "Arkansas",
+      "bounds": [
+        [
+          -106.5997,
+          36.9927
+        ],
+        [
+          -102.0417,
+          39.3835
+        ]
+      ],
+      "pods": 19895,
+      "wells": 135924,
+      "pou": 17688
+    },
+    {
+      "id": "d3",
+      "kind": "division",
+      "div": 3,
+      "name": "Rio Grande",
+      "bounds": [
+        [
+          -107.5593,
+          36.9926
+        ],
+        [
+          -105.1296,
+          38.4578
+        ]
+      ],
+      "pods": 17686,
+      "wells": 43423,
+      "pou": 7066
+    },
+    {
+      "id": "d4",
+      "kind": "division",
+      "div": 4,
+      "name": "Gunnison",
+      "bounds": [
+        [
+          -109.0599,
+          37.7734
+        ],
+        [
+          -106.2379,
+          39.2574
+        ]
+      ],
+      "pods": 22208,
+      "wells": 25520,
+      "pou": 8704
+    },
+    {
+      "id": "d5",
+      "kind": "division",
+      "div": 5,
+      "name": "Colorado",
+      "bounds": [
+        [
+          -109.052,
+          38.9452
+        ],
+        [
+          -105.6262,
+          40.4862
+        ]
+      ],
+      "pods": 26125,
+      "wells": 51170,
+      "pou": 8435
+    },
+    {
+      "id": "d6",
+      "kind": "division",
+      "div": 6,
+      "name": "Yampa/White",
+      "bounds": [
+        [
+          -109.0515,
+          39.504
+        ],
+        [
+          -105.852,
+          41.0035
+        ]
+      ],
+      "pods": 17515,
+      "wells": 18044,
+      "pou": 2929
+    },
+    {
+      "id": "d7",
+      "kind": "division",
+      "div": 7,
+      "name": "San Juan/Dolores",
+      "bounds": [
+        [
+          -109.0461,
+          36.9923
+        ],
+        [
+          -106.5882,
+          38.1548
+        ]
+      ],
+      "pods": 7929,
+      "wells": 28067,
+      "pou": 5108
+    },
+    {
+      "id": "1",
+      "kind": "district",
+      "b": 1,
+      "bounds": [
+        [
+          -105.0265,
+          39.0344
+        ],
+        [
+          -103.2729,
+          41.0018
+        ]
+      ],
+      "pods": 8811,
+      "wells": 62304,
+      "pou": 4488,
+      "div": 1,
+      "name": "South Platte: Greeley to Balzac"
+    },
+    {
+      "id": "2",
+      "kind": "district",
+      "b": 2,
+      "bounds": [
+        [
+          -105.2805,
+          39.42
+        ],
+        [
+          -104.5628,
+          40.4272
+        ]
+      ],
+      "pods": 7123,
+      "wells": 44934,
+      "pou": 2596,
+      "div": 1,
+      "name": "South Platte: Denver Gage to Greeley"
+    },
+    {
+      "id": "3",
+      "kind": "district",
+      "b": 3,
+      "bounds": [
+        [
+          -105.8575,
+          40.3728
+        ],
+        [
+          -104.5989,
+          40.9983
+        ]
+      ],
+      "pods": 4742,
+      "wells": 19486,
+      "pou": 2848,
+      "div": 1,
+      "name": "Cache La Poudre River"
+    },
+    {
+      "id": "4",
+      "kind": "district",
+      "b": 4,
+      "bounds": [
+        [
+          -105.8054,
+          40.2316
+        ],
+        [
+          -104.7602,
+          40.6274
+        ]
+      ],
+      "pods": 1760,
+      "wells": 10155,
+      "pou": 1532,
+      "div": 1,
+      "name": "Big Thompson River"
+    },
+    {
+      "id": "5",
+      "kind": "district",
+      "b": 5,
+      "bounds": [
+        [
+          -105.6778,
+          40.0226
+        ],
+        [
+          -104.8686,
+          40.2988
+        ]
+      ],
+      "pods": 2339,
+      "wells": 10292,
+      "pou": 1530,
+      "div": 1,
+      "name": "St. Vrain Creek"
+    },
+    {
+      "id": "6",
+      "kind": "district",
+      "b": 6,
+      "bounds": [
+        [
+          -105.7008,
+          39.8472
+        ],
+        [
+          -104.9851,
+          40.1622
+        ]
+      ],
+      "pods": 2678,
+      "wells": 20173,
+      "pou": 705,
+      "div": 1,
+      "name": "Boulder Creek"
+    },
+    {
+      "id": "7",
+      "kind": "district",
+      "b": 7,
+      "bounds": [
+        [
+          -105.9269,
+          39.596
+        ],
+        [
+          -104.9488,
+          39.8902
+        ]
+      ],
+      "pods": 3544,
+      "wells": 18864,
+      "pou": 45,
+      "div": 1,
+      "name": "Clear Creek"
+    },
+    {
+      "id": "8",
+      "kind": "district",
+      "b": 8,
+      "bounds": [
+        [
+          -105.3398,
+          38.893
+        ],
+        [
+          -104.6387,
+          39.8277
+        ]
+      ],
+      "pods": 15200,
+      "wells": 61116,
+      "pou": 49,
+      "div": 1,
+      "name": "South Platte Cheesman to Denver Gage"
+    },
+    {
+      "id": "9",
+      "kind": "district",
+      "b": 9,
+      "bounds": [
+        [
+          -105.6555,
+          39.5232
+        ],
+        [
+          -105.0127,
+          39.7157
+        ]
+      ],
+      "pods": 2521,
+      "wells": 18307,
+      "pou": 15,
+      "div": 1,
+      "name": "Bear Creek"
+    },
+    {
+      "id": "10",
+      "kind": "district",
+      "b": 10,
+      "bounds": [
+        [
+          -105.125,
+          38.2521
+        ],
+        [
+          -104.133,
+          39.1305
+        ]
+      ],
+      "pods": 3477,
+      "wells": 41152,
+      "pou": 26,
+      "div": 2,
+      "name": "Fountain Creek"
+    },
+    {
+      "id": "11",
+      "kind": "district",
+      "b": 11,
+      "bounds": [
+        [
+          -106.5997,
+          38.3357
+        ],
+        [
+          -105.8784,
+          39.3835
+        ]
+      ],
+      "pods": 1902,
+      "wells": 15244,
+      "pou": 0,
+      "div": 2,
+      "name": "Arkansas: Headwaters to Salida"
+    },
+    {
+      "id": "12",
+      "kind": "district",
+      "b": 12,
+      "bounds": [
+        [
+          -106.0128,
+          38.0441
+        ],
+        [
+          -104.8739,
+          38.8971
+        ]
+      ],
+      "pods": 2452,
+      "wells": 19035,
+      "pou": 0,
+      "div": 2,
+      "name": "Arkansas: Salida to Portland"
+    },
+    {
+      "id": "13",
+      "kind": "district",
+      "b": 13,
+      "bounds": [
+        [
+          -105.7502,
+          37.8901
+        ],
+        [
+          -105.1743,
+          38.4103
+        ]
+      ],
+      "pods": 1248,
+      "wells": 6646,
+      "pou": 0,
+      "div": 2,
+      "name": "Wet Mountain Valley"
+    },
+    {
+      "id": "14",
+      "kind": "district",
+      "b": 14,
+      "bounds": [
+        [
+          -105.0836,
+          37.7541
+        ],
+        [
+          -104.0323,
+          38.5223
+        ]
+      ],
+      "pods": 1587,
+      "wells": 7666,
+      "pou": 2546,
+      "div": 2,
+      "name": "Arkansas: Portland to Fowler"
+    },
+    {
+      "id": "15",
+      "kind": "district",
+      "b": 15,
+      "bounds": [
+        [
+          -105.1858,
+          37.8689
+        ],
+        [
+          -104.4643,
+          38.2429
+        ]
+      ],
+      "pods": 946,
+      "wells": 4468,
+      "pou": 189,
+      "div": 2,
+      "name": "Saint Charles"
+    },
+    {
+      "id": "16",
+      "kind": "district",
+      "b": 16,
+      "bounds": [
+        [
+          -105.2185,
+          37.2892
+        ],
+        [
+          -104.4468,
+          37.9173
+        ]
+      ],
+      "pods": 1208,
+      "wells": 3231,
+      "pou": 0,
+      "div": 2,
+      "name": "Cucharas River"
+    },
+    {
+      "id": "17",
+      "kind": "district",
+      "b": 17,
+      "bounds": [
+        [
+          -104.6016,
+          37.4757
+        ],
+        [
+          -103.0955,
+          39.0487
+        ]
+      ],
+      "pods": 2055,
+      "wells": 10791,
+      "pou": 7239,
+      "div": 2,
+      "name": "Arkansas: Fowler to Las Animas"
+    },
+    {
+      "id": "18",
+      "kind": "district",
+      "b": 18,
+      "bounds": [
+        [
+          -105.025,
+          37.2646
+        ],
+        [
+          -104.1857,
+          37.6354
+        ]
+      ],
+      "pods": 400,
+      "wells": 1294,
+      "pou": 0,
+      "div": 2,
+      "name": "Apishapa River"
+    },
+    {
+      "id": "19",
+      "kind": "district",
+      "b": 19,
+      "bounds": [
+        [
+          -105.2266,
+          36.9927
+        ],
+        [
+          -103.3414,
+          37.6443
+        ]
+      ],
+      "pods": 911,
+      "wells": 6146,
+      "pou": 1277,
+      "div": 2,
+      "name": "Purgatoire River"
+    },
+    {
+      "id": "20",
+      "kind": "district",
+      "b": 20,
+      "bounds": [
+        [
+          -107.5593,
+          37.3189
+        ],
+        [
+          -105.7024,
+          37.9749
+        ]
+      ],
+      "pods": 8813,
+      "wells": 23564,
+      "pou": 3338,
+      "div": 3,
+      "name": "Rio Grande"
+    },
+    {
+      "id": "21",
+      "kind": "district",
+      "b": 21,
+      "bounds": [
+        [
+          -106.7044,
+          37.1175
+        ],
+        [
+          -105.7385,
+          37.4622
+        ]
+      ],
+      "pods": 1115,
+      "wells": 2486,
+      "pou": 1250,
+      "div": 3,
+      "name": "Alamosa La Jara"
+    },
+    {
+      "id": "22",
+      "kind": "district",
+      "b": 22,
+      "bounds": [
+        [
+          -106.7076,
+          36.9926
+        ],
+        [
+          -105.7199,
+          37.382
+        ]
+      ],
+      "pods": 1934,
+      "wells": 3573,
+      "pou": 927,
+      "div": 3,
+      "name": "Conejos Creek"
+    },
+    {
+      "id": "23",
+      "kind": "district",
+      "b": 23,
+      "bounds": [
+        [
+          -106.2101,
+          38.753
+        ],
+        [
+          -105.1584,
+          39.499
+        ]
+      ],
+      "pods": 3085,
+      "wells": 21211,
+      "pou": 20,
+      "div": 1,
+      "name": "Upper South Platte"
+    },
+    {
+      "id": "24",
+      "kind": "district",
+      "b": 24,
+      "bounds": [
+        [
+          -105.8695,
+          36.9953
+        ],
+        [
+          -105.1567,
+          37.3216
+        ]
+      ],
+      "pods": 512,
+      "wells": 1634,
+      "pou": 424,
+      "div": 3,
+      "name": "Culebra Creek"
+    },
+    {
+      "id": "25",
+      "kind": "district",
+      "b": 25,
+      "bounds": [
+        [
+          -106.2453,
+          37.7277
+        ],
+        [
+          -105.5408,
+          38.4578
+        ]
+      ],
+      "pods": 972,
+      "wells": 3164,
+      "pou": 165,
+      "div": 3,
+      "name": "San Luis Creek"
+    },
+    {
+      "id": "26",
+      "kind": "district",
+      "b": 26,
+      "bounds": [
+        [
+          -106.8736,
+          37.8566
+        ],
+        [
+          -105.861,
+          38.3503
+        ]
+      ],
+      "pods": 1679,
+      "wells": 1759,
+      "pou": 247,
+      "div": 3,
+      "name": "Saguache Creek"
+    },
+    {
+      "id": "27",
+      "kind": "district",
+      "b": 27,
+      "bounds": [
+        [
+          -106.6336,
+          37.7707
+        ],
+        [
+          -105.827,
+          38.0184
+        ]
+      ],
+      "pods": 1442,
+      "wells": 2705,
+      "pou": 493,
+      "div": 3,
+      "name": "Carnero Creek"
+    },
+    {
+      "id": "28",
+      "kind": "district",
+      "b": 28,
+      "bounds": [
+        [
+          -106.9725,
+          37.944
+        ],
+        [
+          -106.2379,
+          38.6988
+        ]
+      ],
+      "pods": 1895,
+      "wells": 2357,
+      "pou": 347,
+      "div": 4,
+      "name": "Tomichi Creek"
+    },
+    {
+      "id": "29",
+      "kind": "district",
+      "b": 29,
+      "bounds": [
+        [
+          -107.4238,
+          36.9999
+        ],
+        [
+          -106.6413,
+          37.5708
+        ]
+      ],
+      "pods": 1091,
+      "wells": 2083,
+      "pou": 171,
+      "div": 7,
+      "name": "San Juan River Basin"
+    },
+    {
+      "id": "30",
+      "kind": "district",
+      "b": 30,
+      "bounds": [
+        [
+          -108.0428,
+          36.9998
+        ],
+        [
+          -107.5162,
+          37.9616
+        ]
+      ],
+      "pods": 2721,
+      "wells": 11562,
+      "pou": 902,
+      "div": 7,
+      "name": "Animas River Basin"
+    },
+    {
+      "id": "31",
+      "kind": "district",
+      "b": 31,
+      "bounds": [
+        [
+          -107.7944,
+          36.9999
+        ],
+        [
+          -107.2687,
+          37.7085
+        ]
+      ],
+      "pods": 1117,
+      "wells": 6858,
+      "pou": 862,
+      "div": 7,
+      "name": "Los Pinos River Basin"
+    },
+    {
+      "id": "32",
+      "kind": "district",
+      "b": 32,
+      "bounds": [
+        [
+          -109.0461,
+          36.999
+        ],
+        [
+          -108.3861,
+          37.9617
+        ]
+      ],
+      "pods": 684,
+      "wells": 1275,
+      "pou": 2303,
+      "div": 7,
+      "name": "McElmo Creek Basin"
+    },
+    {
+      "id": "33",
+      "kind": "district",
+      "b": 33,
+      "bounds": [
+        [
+          -108.3808,
+          36.9995
+        ],
+        [
+          -107.9588,
+          37.4605
+        ]
+      ],
+      "pods": 447,
+      "wells": 1986,
+      "pou": 168,
+      "div": 7,
+      "name": "La Plata River Basin"
+    },
+    {
+      "id": "34",
+      "kind": "district",
+      "b": 34,
+      "bounds": [
+        [
+          -108.9806,
+          36.999
+        ],
+        [
+          -108.0731,
+          37.499
+        ]
+      ],
+      "pods": 651,
+      "wells": 549,
+      "pou": 323,
+      "div": 7,
+      "name": "Mancos River Basin"
+    },
+    {
+      "id": "35",
+      "kind": "district",
+      "b": 35,
+      "bounds": [
+        [
+          -105.7978,
+          37.2685
+        ],
+        [
+          -105.1296,
+          37.9556
+        ]
+      ],
+      "pods": 1219,
+      "wells": 4538,
+      "pou": 222,
+      "div": 3,
+      "name": "Trinchera Creek"
+    },
+    {
+      "id": "36",
+      "kind": "district",
+      "b": 36,
+      "bounds": [
+        [
+          -106.4712,
+          39.3581
+        ],
+        [
+          -105.776,
+          40.0431
+        ]
+      ],
+      "pods": 2308,
+      "wells": 9712,
+      "pou": 225,
+      "div": 5,
+      "name": "Blue River Basin"
+    },
+    {
+      "id": "37",
+      "kind": "district",
+      "b": 37,
+      "bounds": [
+        [
+          -107.0588,
+          39.3052
+        ],
+        [
+          -106.1761,
+          39.8346
+        ]
+      ],
+      "pods": 3977,
+      "wells": 2955,
+      "pou": 243,
+      "div": 5,
+      "name": "Eagle River Basin"
+    },
+    {
+      "id": "38",
+      "kind": "district",
+      "b": 38,
+      "bounds": [
+        [
+          -107.4659,
+          38.9777
+        ],
+        [
+          -106.481,
+          39.5634
+        ]
+      ],
+      "pods": 6320,
+      "wells": 11030,
+      "pou": 685,
+      "div": 5,
+      "name": "Roaring Fork River Basin"
+    },
+    {
+      "id": "39",
+      "kind": "district",
+      "b": 39,
+      "bounds": [
+        [
+          -108.2933,
+          39.3661
+        ],
+        [
+          -107.3075,
+          39.8423
+        ]
+      ],
+      "pods": 2415,
+      "wells": 4471,
+      "pou": 739,
+      "div": 5,
+      "name": "Rifle/Elk/Parachute Creeks"
+    },
+    {
+      "id": "40",
+      "kind": "district",
+      "b": 40,
+      "bounds": [
+        [
+          -108.6563,
+          38.3184
+        ],
+        [
+          -107.0898,
+          39.2574
+        ]
+      ],
+      "pods": 6995,
+      "wells": 4870,
+      "pou": 3711,
+      "div": 4,
+      "name": "North Fork/Tribs."
+    },
+    {
+      "id": "41",
+      "kind": "district",
+      "b": 41,
+      "bounds": [
+        [
+          -108.1961,
+          38.3231
+        ],
+        [
+          -107.6219,
+          38.7433
+        ]
+      ],
+      "pods": 1245,
+      "wells": 2716,
+      "pou": 2993,
+      "div": 4,
+      "name": "Lower Uncompahgre River"
+    },
+    {
+      "id": "42",
+      "kind": "district",
+      "b": 42,
+      "bounds": [
+        [
+          -108.7767,
+          38.5964
+        ],
+        [
+          -107.9846,
+          39.0597
+        ]
+      ],
+      "pods": 867,
+      "wells": 909,
+      "pou": 121,
+      "div": 4,
+      "name": "Lower Gunnison River"
+    },
+    {
+      "id": "43",
+      "kind": "district",
+      "b": 43,
+      "bounds": [
+        [
+          -109.0515,
+          39.504
+        ],
+        [
+          -107.1651,
+          40.4296
+        ]
+      ],
+      "pods": 4310,
+      "wells": 3982,
+      "pou": 765,
+      "div": 6,
+      "name": "White River Basin"
+    },
+    {
+      "id": "44",
+      "kind": "district",
+      "b": 44,
+      "bounds": [
+        [
+          -108.4028,
+          40.0333
+        ],
+        [
+          -107.0506,
+          40.8326
+        ]
+      ],
+      "pods": 3928,
+      "wells": 4031,
+      "pou": 506,
+      "div": 6,
+      "name": "Lower Yampa River"
+    },
+    {
+      "id": "45",
+      "kind": "district",
+      "b": 45,
+      "bounds": [
+        [
+          -108.2138,
+          39.204
+        ],
+        [
+          -107.3303,
+          39.5741
+        ]
+      ],
+      "pods": 1747,
+      "wells": 3807,
+      "pou": 658,
+      "div": 5,
+      "name": "Divide Creek"
+    },
+    {
+      "id": "46",
+      "kind": "district",
+      "b": 46,
+      "bounds": [
+        [
+          -107.5583,
+          37
+        ],
+        [
+          -107.4172,
+          37.1417
+        ]
+      ],
+      "pods": 106,
+      "wells": 469,
+      "pou": 172,
+      "div": 7,
+      "name": "Navajo Reservoir"
+    },
+    {
+      "id": "47",
+      "kind": "district",
+      "b": 47,
+      "bounds": [
+        [
+          -106.8729,
+          40.3232
+        ],
+        [
+          -105.852,
+          41.0027
+        ]
+      ],
+      "pods": 1793,
+      "wells": 1719,
+      "pou": 811,
+      "div": 6,
+      "name": "North Platte River Basin"
+    },
+    {
+      "id": "48",
+      "kind": "district",
+      "b": 48,
+      "bounds": [
+        [
+          -106.1953,
+          40.5089
+        ],
+        [
+          -105.7614,
+          40.9976
+        ]
+      ],
+      "pods": 159,
+      "wells": 109,
+      "pou": 46,
+      "div": 1,
+      "name": "Laramie River"
+    },
+    {
+      "id": "49",
+      "kind": "district",
+      "b": 49,
+      "bounds": [
+        [
+          -103.408,
+          38.6606
+        ],
+        [
+          -102.0451,
+          39.8364
+        ]
+      ],
+      "pods": 52,
+      "wells": 9540,
+      "pou": 0,
+      "div": 1,
+      "name": "Republican River"
+    },
+    {
+      "id": "50",
+      "kind": "district",
+      "b": 50,
+      "bounds": [
+        [
+          -106.6877,
+          40.042
+        ],
+        [
+          -106.1147,
+          40.4326
+        ]
+      ],
+      "pods": 499,
+      "wells": 1097,
+      "pou": 146,
+      "div": 5,
+      "name": "Muddy/Troublesome Creeks"
+    },
+    {
+      "id": "51",
+      "kind": "district",
+      "b": 51,
+      "bounds": [
+        [
+          -106.398,
+          39.684
+        ],
+        [
+          -105.6262,
+          40.4862
+        ]
+      ],
+      "pods": 2883,
+      "wells": 11319,
+      "pou": 282,
+      "div": 5,
+      "name": "Upper Colorado/Fraser Rivers"
+    },
+    {
+      "id": "52",
+      "kind": "district",
+      "b": 52,
+      "bounds": [
+        [
+          -107.3303,
+          39.4918
+        ],
+        [
+          -106.2919,
+          40.0505
+        ]
+      ],
+      "pods": 803,
+      "wells": 320,
+      "pou": 138,
+      "div": 5,
+      "name": "Piney/Cottonwood Creeks"
+    },
+    {
+      "id": "53",
+      "kind": "district",
+      "b": 53,
+      "bounds": [
+        [
+          -107.3752,
+          39.5489
+        ],
+        [
+          -106.398,
+          40.1718
+        ]
+      ],
+      "pods": 1553,
+      "wells": 881,
+      "pou": 299,
+      "div": 5,
+      "name": "Tribs. North of Colorado River"
+    },
+    {
+      "id": "54",
+      "kind": "district",
+      "b": 54,
+      "bounds": [
+        [
+          -107.9086,
+          40.7192
+        ],
+        [
+          -106.802,
+          41.0035
+        ]
+      ],
+      "pods": 799,
+      "wells": 467,
+      "pou": 108,
+      "div": 6,
+      "name": "Slater/Timberlake Creeks"
+    },
+    {
+      "id": "55",
+      "kind": "district",
+      "b": 55,
+      "bounds": [
+        [
+          -109.033,
+          40.3104
+        ],
+        [
+          -107.7741,
+          41.0018
+        ]
+      ],
+      "pods": 518,
+      "wells": 325,
+      "pou": 28,
+      "div": 6,
+      "name": "Little Snake River"
+    },
+    {
+      "id": "56",
+      "kind": "district",
+      "b": 56,
+      "bounds": [
+        [
+          -109.0512,
+          40.1949
+        ],
+        [
+          -108.4095,
+          41.0007
+        ]
+      ],
+      "pods": 1019,
+      "wells": 101,
+      "pou": 29,
+      "div": 6,
+      "name": "Green River Basin"
+    },
+    {
+      "id": "57",
+      "kind": "district",
+      "b": 57,
+      "bounds": [
+        [
+          -107.457,
+          40.0664
+        ],
+        [
+          -106.9148,
+          40.6219
+        ]
+      ],
+      "pods": 1308,
+      "wells": 1611,
+      "pou": 156,
+      "div": 6,
+      "name": "Middle Yampa River"
+    },
+    {
+      "id": "58",
+      "kind": "district",
+      "b": 58,
+      "bounds": [
+        [
+          -107.1808,
+          39.9708
+        ],
+        [
+          -106.5893,
+          40.9069
+        ]
+      ],
+      "pods": 3840,
+      "wells": 5808,
+      "pou": 526,
+      "div": 6,
+      "name": "Upper Yampa River"
+    },
+    {
+      "id": "59",
+      "kind": "district",
+      "b": 59,
+      "bounds": [
+        [
+          -107.5456,
+          38.4432
+        ],
+        [
+          -106.3206,
+          39.0555
+        ]
+      ],
+      "pods": 2915,
+      "wells": 5777,
+      "pou": 249,
+      "div": 4,
+      "name": "East River Basin"
+    },
+    {
+      "id": "60",
+      "kind": "district",
+      "b": 60,
+      "bounds": [
+        [
+          -108.805,
+          37.7734
+        ],
+        [
+          -107.733,
+          38.5103
+        ]
+      ],
+      "pods": 3302,
+      "wells": 4405,
+      "pou": 519,
+      "div": 4,
+      "name": "San Miguel River Basin"
+    },
+    {
+      "id": "61",
+      "kind": "district",
+      "b": 61,
+      "bounds": [
+        [
+          -109.0599,
+          38.122
+        ],
+        [
+          -108.6748,
+          38.463
+        ]
+      ],
+      "pods": 209,
+      "wells": 286,
+      "pou": 81,
+      "div": 4,
+      "name": "Paradox Creek"
+    },
+    {
+      "id": "62",
+      "kind": "district",
+      "b": 62,
+      "bounds": [
+        [
+          -107.8692,
+          37.828
+        ],
+        [
+          -106.8515,
+          38.6689
+        ]
+      ],
+      "pods": 2267,
+      "wells": 1936,
+      "pou": 272,
+      "div": 4,
+      "name": "Upper Gunnison River"
+    },
+    {
+      "id": "63",
+      "kind": "district",
+      "b": 63,
+      "bounds": [
+        [
+          -109.0599,
+          38.3693
+        ],
+        [
+          -108.5865,
+          38.8652
+        ]
+      ],
+      "pods": 666,
+      "wells": 321,
+      "pou": 82,
+      "div": 4,
+      "name": "Dolores River Basin"
+    },
+    {
+      "id": "64",
+      "kind": "district",
+      "b": 64,
+      "bounds": [
+        [
+          -104.1733,
+          40.171
+        ],
+        [
+          -102.0511,
+          41.0021
+        ]
+      ],
+      "pods": 2638,
+      "wells": 12858,
+      "pou": 2698,
+      "div": 1,
+      "name": "South Platte: Balzac to Stateline"
+    },
+    {
+      "id": "65",
+      "kind": "district",
+      "b": 65,
+      "bounds": [
+        [
+          -103.7931,
+          39.2356
+        ],
+        [
+          -102.0512,
+          40.9692
+        ]
+      ],
+      "pods": 133,
+      "wells": 20665,
+      "pou": 0,
+      "div": 1,
+      "name": "Arikaree River"
+    },
+    {
+      "id": "66",
+      "kind": "district",
+      "b": 66,
+      "bounds": [
+        [
+          -103.8627,
+          36.9931
+        ],
+        [
+          -102.0418,
+          37.4581
+        ]
+      ],
+      "pods": 308,
+      "wells": 3612,
+      "pou": 0,
+      "div": 2,
+      "name": "Cimarron River Basin"
+    },
+    {
+      "id": "67",
+      "kind": "district",
+      "b": 67,
+      "bounds": [
+        [
+          -104.455,
+          37.2289
+        ],
+        [
+          -102.0417,
+          39.377
+        ]
+      ],
+      "pods": 2317,
+      "wells": 15155,
+      "pou": 6411,
+      "div": 2,
+      "name": "Arkansas: Las Animas to Stateline"
+    },
+    {
+      "id": "68",
+      "kind": "district",
+      "b": 68,
+      "bounds": [
+        [
+          -108.1325,
+          37.8924
+        ],
+        [
+          -107.5115,
+          38.3321
+        ]
+      ],
+      "pods": 1573,
+      "wells": 1359,
+      "pou": 298,
+      "div": 4,
+      "name": "Upper Uncompahgre River"
+    },
+    {
+      "id": "69",
+      "kind": "district",
+      "b": 69,
+      "bounds": [
+        [
+          -108.8406,
+          37.7279
+        ],
+        [
+          -108.2223,
+          38.0698
+        ]
+      ],
+      "pods": 74,
+      "wells": 79,
+      "pou": 11,
+      "div": 7,
+      "name": "Disappointment Creek Basin"
+    },
+    {
+      "id": "70",
+      "kind": "district",
+      "b": 70,
+      "bounds": [
+        [
+          -108.6725,
+          39.3058
+        ],
+        [
+          -108.146,
+          39.6981
+        ]
+      ],
+      "pods": 810,
+      "wells": 522,
+      "pou": 83,
+      "div": 5,
+      "name": "Roan Creek Basin"
+    },
+    {
+      "id": "71",
+      "kind": "district",
+      "b": 71,
+      "bounds": [
+        [
+          -109.0424,
+          37.4049
+        ],
+        [
+          -107.8611,
+          38.1548
+        ]
+      ],
+      "pods": 359,
+      "wells": 1321,
+      "pou": 47,
+      "div": 7,
+      "name": "West Dolores Creek/Tribs."
+    },
+    {
+      "id": "72",
+      "kind": "district",
+      "b": 72,
+      "bounds": [
+        [
+          -109.052,
+          38.9452
+        ],
+        [
+          -107.5191,
+          39.6284
+        ]
+      ],
+      "pods": 2810,
+      "wells": 5056,
+      "pou": 4937,
+      "div": 5,
+      "name": "Lower Colorado River"
+    },
+    {
+      "id": "73",
+      "kind": "district",
+      "b": 73,
+      "bounds": [
+        [
+          -109.0555,
+          38.8303
+        ],
+        [
+          -108.7012,
+          39.0963
+        ]
+      ],
+      "pods": 274,
+      "wells": 584,
+      "pou": 31,
+      "div": 4,
+      "name": "Little Dolores River"
+    },
+    {
+      "id": "76",
+      "kind": "district",
+      "b": 76,
+      "bounds": [
+        [
+          -105.9375,
+          40.8237
+        ],
+        [
+          -105.6443,
+          40.9971
+        ]
+      ],
+      "pods": 16,
+      "wells": 156,
+      "pou": 0,
+      "div": 1,
+      "name": "Sand Creek"
+    },
+    {
+      "id": "77",
+      "kind": "district",
+      "b": 77,
+      "bounds": [
+        [
+          -107.1604,
+          36.9923
+        ],
+        [
+          -106.5882,
+          37.257
+        ]
+      ],
+      "pods": 240,
+      "wells": 329,
+      "pou": 72,
+      "div": 7,
+      "name": "Navajo River Basin"
+    },
+    {
+      "id": "78",
+      "kind": "district",
+      "b": 78,
+      "bounds": [
+        [
+          -107.4767,
+          37.0071
+        ],
+        [
+          -106.9801,
+          37.6411
+        ]
+      ],
+      "pods": 439,
+      "wells": 1556,
+      "pou": 77,
+      "div": 7,
+      "name": "Piedra River Basin"
+    },
+    {
+      "id": "79",
+      "kind": "district",
+      "b": 79,
+      "bounds": [
+        [
+          -105.5014,
+          37.5779
+        ],
+        [
+          -104.5962,
+          38.0184
+        ]
+      ],
+      "pods": 1084,
+      "wells": 1484,
+      "pou": 0,
+      "div": 2,
+      "name": "Huerfano River"
+    },
+    {
+      "id": "80",
+      "kind": "district",
+      "b": 80,
+      "bounds": [
+        [
+          -105.8681,
+          39.097
+        ],
+        [
+          -105.1643,
+          39.61
+        ]
+      ],
+      "pods": 1290,
+      "wells": 13989,
+      "pou": 23,
+      "div": 1,
+      "name": "North Fork of South Platte"
+    }
+  ]
+}

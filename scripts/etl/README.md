@@ -22,7 +22,23 @@ If the GeoJSONL scratch is gone but the PMTiles archives are still on disk, rebu
 node scripts/etl/build_right_links_from_tiles.mjs public/data/tiles/id-pods.pmtiles public/data/tiles/id-pou.pmtiles
 ```
 
-National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code; `ID` is the one this map publishes. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
+Colorado is the same public map with a second state. The CDSS REST cache lives in `data/etl-work/cdss/` (gitignored). Net amounts become diversion points. Well permits are a separate layer, and permit contact names are not copied. Irrigated parcels are the newest Division irrigated-lands layer. A parcel links to a diversion by structure WDID (`SW_WDIDn`, and `GW_IDn` only when `GW_TYPEn` is `WDID`).
+
+```bash
+node scripts/etl/fetch_cdss.mjs          # co-pods, co-wells, search, and co-p link files
+python3 scripts/etl/fetch_cdss_pou.py    # co-districts.geojson and co-pou-raw.geojsonl
+node scripts/etl/fetch_cdss.mjs --pou    # co-pou.geojsonl and co-u link files
+bash scripts/etl/build_co_tiles.sh       # co-pods, co-wells, co-pou PMTiles, then layers.json
+python3 scripts/etl/fetch_nced.py --state CO
+python3 scripts/etl/fetch_padus.py --state CO
+python3 scripts/etl/fetch_blm_grazing.py --state CO
+```
+
+Search and link files are `public/data/search/co-p{district}.json`, `co-w{district}.json`, and `public/data/links/co-p{district}.json`, `co-u{district}.json`. They do not replace the Idaho `p{basin}.json` files. `co-*.pmtiles` is gitignored. Upload and rebuild commands are in `scripts/deploy/CLOUDFLARE.md`.
+
+From the 2026-12-06 HydroBase extract: 173,309 net-amount rows, 167,449 diversion points (2,367 carry both a cfs rate and an acre-foot volume), 646,307 well permits, and 78 water districts. The irrigated-lands inventory is 66,525 parcels; 66,513 of them list a structure WDID, so the diversion and the place of use are linked. Twelve parcels have no structure id and stay on the map without a link. The Colorado land layers are 7,417 conservation easements, 7,912 PAD-US fee parcels, and 2,402 BLM grazing allotments.
+
+National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID` and `CO`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
 
 ```bash
 python3 -m pip install shapely

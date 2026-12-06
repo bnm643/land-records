@@ -4,10 +4,10 @@
 
 export const POINT_HIT_PX = 6
 
-const POINT_LAYER_IDS = new Set(['id-pods', 'id-wells'])
-
 export function isPointLayer(layerId: string | null | undefined): boolean {
-  return !!layerId && POINT_LAYER_IDS.has(layerId)
+  if (!layerId) return false
+  const base = layerId.split('--')[0]
+  return base.endsWith('-pods') || base.endsWith('-wells')
 }
 
 /** Screen-pixel box around a click. MapLibre takes the two corners in either order. */
@@ -74,8 +74,9 @@ export function chooseHit<T>(point: T | null, polygons: AreaHit<T>[], others: T[
 /** 0 polygons, 1 link overlays, 2 diversion and well points, 3 activity notices. */
 export function stackRank(id: string): number {
   if (id === 'events-points') return 3
-  if (id === 'id-pods' || id === 'id-wells' || id.startsWith('id-pods--') || id.startsWith('id-wells--')) return 2
-  if (id.startsWith('link-') || id.startsWith('pou-linked')) return 1
+  const base = id.split('--')[0]
+  if (base.endsWith('-pods') || base.endsWith('-wells')) return 2
+  if (id.startsWith('link-') || id.includes('-linked')) return 1
   return 0
 }
 

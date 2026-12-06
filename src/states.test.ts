@@ -16,7 +16,10 @@ describe('state catalog', () => {
     expect(fieldLabel(catalog, 'st')).toBe('Status')
     expect(stateById(catalog, 'ID')?.source).toBe('IDWR')
     expect(stateById(catalog, 'CO')?.source).toBe('CDSS')
-    expect(stateById(catalog, 'CO')?.ready).toBe(false)
+    expect(stateById(catalog, 'CO')?.ready).toBe(true)
+    expect(stateById(catalog, 'CO')?.areasPath).toBe('/data/co-areas.json')
+    expect(fieldLabel(catalog, 'pd')).toBe('Priority date')
+    expect(fieldLabel(catalog, 'div')).toBe('Division')
   })
 
   it('keeps national layers on every state and hides another state’s layers', () => {

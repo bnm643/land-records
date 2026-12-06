@@ -62,5 +62,7 @@ describe('point hit priority', () => {
     expect(stacked.indexOf('id-pods--0')).toBeGreaterThan(stacked.indexOf('id-pou--0'))
     expect(stacked.indexOf('id-wells--0')).toBeGreaterThan(stacked.indexOf('link-lines'))
     expect(stacked.at(-1)).toBe('events-points')
+    expect(stackRank('co-pods--0')).toBeGreaterThan(stackRank('co-pou--0'))
+    expect(stackRank('co-wells--0')).toBeGreaterThan(stackRank('co-pou-linked'))
   })
 })

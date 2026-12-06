@@ -9,6 +9,11 @@
       "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published."
     },
     {
+      "state": "CO",
+      "names": "show",
+      "terms": "CDSS HydroBase publishes structure names on water-right net amounts. Those names are shown as published. Well-permit contact names are not copied."
+    },
+    {
       "state": "WA",
       "names": "hide",
       "terms": "Not loaded. Washington Department of Ecology terms restrict commercial use. Names stay off unless a later review finds they may be shown."
@@ -425,7 +430,7 @@
       "dataPath": null,
       "sourceLayer": "pods",
       "count": 274042,
-      "bytes": 25645514,
+      "bytes": 25643095,
       "defaultOn": true,
       "legend": [
         {
@@ -526,7 +531,7 @@
       "dataPath": null,
       "sourceLayer": "wells",
       "count": 209760,
-      "bytes": 24344622,
+      "bytes": 24350049,
       "defaultOn": false,
       "legend": [
         {
@@ -564,9 +569,556 @@
       ]
     },
     {
-      "id": "id-public-land",
-      "title": "Public land",
-      "state": "ID",
+      "id": "co-districts",
+      "title": "Water districts",
+      "state": "CO",
+      "kind": "geojson",
+      "sourceUrl": "https://dnrftp.state.co.us/CDSS/GIS/Water_Districts.zip",
+      "officialRecord": "https://dwr.state.co.us/Tools/WaterRights",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Division of Water Resources",
+      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record.",
+      "names": "show",
+      "namesNote": "District names are the CDSS water-district names, as published.",
+      "fetched": "2026-12-02",
+      "tilePath": null,
+      "dataPath": "/data/co-districts.geojson",
+      "sourceLayer": null,
+      "count": 78,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-pou",
+      "title": "Places of use",
+      "state": "CO",
+      "kind": "vector",
+      "sourceUrl": "https://dnrftp.state.co.us/CDSS/GIS/",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Division of Water Resources",
+      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record.",
+      "names": "show",
+      "namesNote": "Crop type and acres are the Division irrigated-lands inventory, as published.",
+      "fetched": "2026-12-02",
+      "tilePath": "/data/tiles/co-pou.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pou",
+      "count": 66525,
+      "bytes": 26566510,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Place of use",
+          "color": "#3fae5a",
+          "shape": "square",
+          "stroke": "#1b7a34",
+          "opacity": 0.2
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#3fae5a",
+            "fill-opacity": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.55,
+                  8,
+                  0.4,
+                  20,
+                  0.28,
+                  80,
+                  0.12
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.18,
+                  8,
+                  0.14,
+                  20,
+                  0.1,
+                  80,
+                  0.05
+                ]
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.5,
+                  8,
+                  0.36,
+                  20,
+                  0.22,
+                  80,
+                  0.1
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.16,
+                  8,
+                  0.12,
+                  20,
+                  0.08,
+                  80,
+                  0.04
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 10,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#14532d",
+              "#1b7a34"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.45
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.8
+              ],
+              15,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.15
+              ]
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.72
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "maxzoom": 10,
+          "filter": [
+            ">=",
+            [
+              "coalesce",
+              [
+                "get",
+                "a"
+              ],
+              0
+            ],
+            20
+          ],
+          "paint": {
+            "line-color": "#1b7a34",
+            "line-width": 1.05,
+            "line-opacity": 0.85,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "placeLink": "wdid"
+    },
+    {
+      "id": "co-pods",
+      "title": "Points of diversion",
+      "state": "CO",
+      "kind": "vector",
+      "sourceUrl": "https://dwr.state.co.us/Rest/GET/api/v2/waterrights/netamount",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Division of Water Resources",
+      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule in acre-feet.",
+      "names": "show",
+      "namesNote": "Owner is the CDSS structure name, as published. Permit contact names are not copied.",
+      "fetched": "2026-12-02",
+      "tilePath": "/data/tiles/co-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": 167449,
+      "bytes": 29295122,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "wdid"
+    },
+    {
+      "id": "co-wells",
+      "title": "Wells",
+      "state": "CO",
+      "kind": "vector",
+      "sourceUrl": "https://dwr.state.co.us/Rest/GET/api/v2/wellpermits/wellpermit",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Division of Water Resources",
+      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. This layer is well permits, not decreed water rights. Contact names are not copied.",
+      "names": "show",
+      "namesNote": "Well permit numbers and status are the CDSS fields, as published. Permit contact names are not copied.",
+      "fetched": "2026-12-02",
+      "tilePath": "/data/tiles/co-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "ready": false
+    },
+    {
+      "id": "co-public-land",
+      "title": "Colorado public land",
+      "state": "CO",
       "kind": "vector",
       "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
       "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
@@ -578,11 +1130,11 @@
       "fetched": "2025-03-31",
       "downloaded": "2026-12-06",
       "version": "PAD-US 4.1",
-      "tilePath": "/data/tiles/id-public-land.pmtiles",
+      "tilePath": "/data/tiles/co-public-land.pmtiles",
       "dataPath": null,
       "sourceLayer": "publicland",
-      "count": 1655,
-      "bytes": 17494248,
+      "count": 7909,
+      "bytes": 21892635,
       "defaultOn": false,
       "legend": [
         {
@@ -788,9 +1340,233 @@
       ]
     },
     {
-      "id": "id-grazing",
-      "title": "Grazing allotments",
+      "id": "id-public-land",
+      "title": "Public land",
       "state": "ID",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey Gap Analysis Project",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": "2025-03-31",
+      "downloaded": "2026-12-06",
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/id-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": 1655,
+      "bytes": 17494239,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "BLM",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-grazing",
+      "title": "Colorado grazing allotments",
+      "state": "CO",
       "kind": "vector",
       "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
       "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
@@ -802,11 +1578,11 @@
       "fetched": "2026-12-06",
       "downloaded": "2026-12-06",
       "version": "BLM national grazing allotment polygons",
-      "tilePath": "/data/tiles/id-grazing.pmtiles",
+      "tilePath": "/data/tiles/co-grazing.pmtiles",
       "dataPath": null,
       "sourceLayer": "grazing",
-      "count": 2067,
-      "bytes": 8973066,
+      "count": 2402,
+      "bytes": 7648458,
       "defaultOn": false,
       "legend": [
         {
@@ -888,6 +1664,202 @@
       ]
     },
     {
+      "id": "id-grazing",
+      "title": "Grazing allotments",
+      "state": "ID",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": "2026-12-06",
+      "downloaded": "2026-12-06",
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/id-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": 2067,
+      "bytes": 8973056,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-easements",
+      "title": "Colorado conservation easements",
+      "state": "CO",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": "2022-05-31",
+      "downloaded": "2026-12-06",
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/co-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": 7417,
+      "bytes": 8272096,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
       "id": "id-easements",
       "title": "Conservation easements",
       "state": "ID",
@@ -906,7 +1878,7 @@
       "dataPath": null,
       "sourceLayer": "easements",
       "count": 8124,
-      "bytes": 5406342,
+      "bytes": 5406334,
       "defaultOn": false,
       "legend": [
         {

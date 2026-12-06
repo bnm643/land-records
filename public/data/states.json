@@ -6,6 +6,8 @@
     "id": "Well",
     "o": "Owner",
     "y": "Priority date",
+    "pd": "Priority date",
+    "div": "Division",
     "src": "Source",
     "st": "Status",
     "cfs": "Diversion rate (cfs)",
@@ -38,9 +40,9 @@
       "agency": "Colorado Division of Water Resources",
       "source": "CDSS",
       "bounds": [[-109.06, 36.99], [-102.04, 41.0]],
-      "areaLabel": "Division",
-      "areasPath": null,
-      "ready": false
+      "areaLabel": "District",
+      "areasPath": "/data/co-areas.json",
+      "ready": true
     }
   ]
 }
