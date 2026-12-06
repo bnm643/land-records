@@ -1071,12 +1071,12 @@
       "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. This layer is well permits, not decreed water rights. Contact names are not copied.",
       "names": "show",
       "namesNote": "Well permit numbers and status are the CDSS fields, as published. Permit contact names are not copied.",
-      "fetched": "2026-12-02",
+      "fetched": "2026-12-06",
       "tilePath": "/data/tiles/co-wells.pmtiles",
       "dataPath": null,
       "sourceLayer": "wells",
-      "count": null,
-      "bytes": null,
+      "count": 638818,
+      "bytes": 48914181,
       "defaultOn": false,
       "legend": [
         {
@@ -1113,7 +1113,7 @@
         }
       ],
       "placeLink": "none",
-      "ready": false
+      "ready": true
     },
     {
       "id": "co-public-land",
