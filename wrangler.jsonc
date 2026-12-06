@@ -1,5 +1,14 @@
 {
   "name": "land-records",
   "pages_build_output_dir": "dist",
-  "compatibility_date": "2026-12-02"
+  "compatibility_date": "2026-12-02",
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "land-records.pages.dev"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CONTACT_KV",
+      "id": "fda5840757234118a3e1233dcd73e42a"
+    }
+  ]
 }

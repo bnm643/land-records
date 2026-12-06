@@ -1601,3 +1601,49 @@ dialog:modal {
     max-height: 46dvh;
   }
 }
+
+/* Discreet public contact form */
+body.public-viewer .contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+body.public-viewer .contact-form label {
+  font-size: 0.8125rem;
+}
+body.public-viewer .contact-form input,
+body.public-viewer .contact-form textarea {
+  background: var(--control-bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0.35rem 0.45rem;
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+body.public-viewer .contact-form input:focus,
+body.public-viewer .contact-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+body.public-viewer .contact-form textarea {
+  resize: vertical;
+  min-block-size: 7rem;
+}
+body.public-viewer .contact-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+body.public-viewer #contact-status.ok {
+  color: var(--accent-dark);
+}
+body.public-viewer #contact-status.err {
+  color: #9f1239;
+}
+body.public-viewer #contact-turnstile {
+  min-block-size: 0.5rem;
+  margin: 0.25rem 0;
+}
