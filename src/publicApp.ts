@@ -130,9 +130,6 @@ let selectedPou: string | null = null
 interface LandRef { source: string; sourceLayer: string; id: string | number }
 let hoveredLand: LandRef | null = null
 let selectedLand: LandRef | null = null
-let landPopup: maplibregl.Popup | null = null
-let overLandPopup = false
-let landPopupTimer = 0
 let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
 let catalog: Catalog = { labels: {}, states: [] }
@@ -820,31 +817,6 @@ function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value:
   }
 }
 
-function hideLandPopupSoon() {
-  window.clearTimeout(landPopupTimer)
-  landPopupTimer = window.setTimeout(() => {
-    if (!overLandPopup) landPopup?.remove()
-  }, 250)
-}
-
-function showLandPopup(lngLat: maplibregl.LngLatLike, layer: RegistryLayer, props: Record<string, unknown>) {
-  if (!landPopup) return
-  const host = document.createElement('div')
-  const title = document.createElement('p')
-  const strong = document.createElement('strong')
-  strong.textContent = layer.title
-  title.append(strong)
-  host.append(title)
-  appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
-  const cite = document.createElement('p')
-  cite.className = 'fine'
-  cite.textContent = layer.attribution
-  host.append(cite)
-  window.clearTimeout(landPopupTimer)
-  landPopup.setDOMContent(host).setLngLat(lngLat)
-  if (!landPopup.isOpen()) landPopup.addTo(map)
-}
-
 function smallestPou(features: maplibregl.MapGeoJSONFeature[]): maplibregl.MapGeoJSONFeature | null {
   let best: maplibregl.MapGeoJSONFeature | null = null
   let bestArea = Infinity
@@ -1070,7 +1042,6 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
 function clearLandHover() {
   if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
   hoveredLand = null
-  hideLandPopupSoon()
 }
 
 function applyHover(point: { x: number; y: number }) {
@@ -1106,10 +1077,8 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
   }
   if (landLayer && landHit) {
-    showLandPopup(map.unproject([point.x, point.y]), landLayer, landHit.properties as Record<string, unknown>)
     map.getCanvas().style.cursor = 'pointer'
   } else {
-    hideLandPopupSoon()
     map.getCanvas().style.cursor = ''
   }
 }
@@ -1424,7 +1393,6 @@ function openDetails(
   heading.textContent = layer.title
   const host = $('details-content')
   host.replaceChildren()
-  landPopup?.remove()
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
@@ -1577,24 +1545,6 @@ function buildMap() {
     },
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-  landPopup = new maplibregl.Popup({
-    closeButton: false,
-    closeOnClick: false,
-    maxWidth: '16rem',
-    className: 'record-popup',
-    anchor: 'bottom',
-    offset: 12,
-  })
-  landPopup.on('open', () => {
-    const el = landPopup?.getElement()
-    if (!el || el.dataset.bound) return
-    el.dataset.bound = '1'
-    el.addEventListener('mouseenter', () => { overLandPopup = true })
-    el.addEventListener('mouseleave', () => {
-      overLandPopup = false
-      hideLandPopupSoon()
-    })
-  })
   map.on('load', () => {
     mapLive = true
     const drawOrder = [
@@ -1663,7 +1613,6 @@ function buildMap() {
       hoveredPou = null
       if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
       hoveredLand = null
-      hideLandPopupSoon()
       map.getCanvas().style.cursor = ''
     })
   })
@@ -2334,7 +2283,6 @@ function wire() {
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
-    landPopup?.remove()
     closeDetails()
   })
   syncSheet()
