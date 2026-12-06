@@ -7,6 +7,8 @@ import json
 import os
 from datetime import datetime, timezone
 
+from land_registry import land_entries
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PUBLIC = os.path.join(ROOT, "public", "data")
 STATS = os.path.join(ROOT, "data", "etl-work", "stats.json")
@@ -139,7 +141,7 @@ def main() -> None:
                         "paint": {
                             "fill-color": "#3fae5a",
                             # Zoom has to be the top-level interpolate. A typical place
-                            # is about 0.35 green. Hover, the open record, and very large
+                            # is about 0.2 green. Hover, the open record, and very large
                             # districts still change that so a district does not paint the city.
                             "fill-opacity": [
                                 "interpolate", ["linear"], ["zoom"],
@@ -287,6 +289,7 @@ def main() -> None:
                     }
                 ],
             },
+            *land_entries(),
             {
                 "id": "id-accounting",
                 "title": "Idaho published accounting",
@@ -347,7 +350,9 @@ def main() -> None:
             kept = next((layer.get("fetched") for layer in prior.values() if layer.get("fetched")), None)
             if kept:
                 for layer in registry["layers"]:
-                    layer["fetched"] = layer["fetched"] if stats.get("fetched") else kept
+                    if layer.get("version"):
+                        continue
+                    layer["fetched"] = kept
     for layer in registry["layers"]:
         old = prior.get(layer["id"])
         if not old:

@@ -1178,6 +1178,23 @@ body.public-viewer .layer-item {
 body.public-viewer .layer-item input {
   margin-top: 0.2rem;
   flex: none;
+  accent-color: var(--accent-dark);
+}
+body.public-viewer .record-popup .maplibregl-popup-content {
+  background: var(--panel);
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  max-inline-size: 16rem;
+}
+body.public-viewer .record-popup .maplibregl-popup-content p {
+  margin: 0.12rem 0;
+}
+body.public-viewer .record-popup .maplibregl-popup-tip {
+  display: none;
 }
 body.public-viewer .site-disclaimer,
 body.public-viewer .fine {
@@ -1224,6 +1241,35 @@ body.public-viewer .search-hit {
   background: transparent;
   color: var(--text);
   cursor: pointer;
+}
+body.public-viewer .link-block {
+  margin: 0.2rem 0 0.45rem;
+}
+body.public-viewer .link-block h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0.15rem 0 0;
+  color: var(--text);
+}
+body.public-viewer .link-list {
+  max-height: 9rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-top: 0.2rem;
+}
+body.public-viewer .link-list:empty {
+  display: none;
+}
+body.public-viewer .link-list button {
+  min-block-size: 1.5rem;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+@media (pointer: coarse) {
+  body.public-viewer .link-list button {
+    min-block-size: 2.75rem;
+  }
 }
 body.public-viewer #search-results,
 body.public-viewer #activity-list {

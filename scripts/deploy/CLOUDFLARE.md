@@ -16,7 +16,7 @@ This environment does not have `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID`
 
 ## Why the tiles go to R2
 
-`public/data/tiles/id-pou.pmtiles` is about 100 MB. Pages rejects a file over 25 MiB, and that archive is gitignored. `id-pods.pmtiles` is about 24.5 MiB and `id-wells.pmtiles` is about 23.2 MiB. If `VITE_TILE_BASE` is set, it prefixes every tile path, so all three archives have to be on that origin. Leave it unset only for a local preview that still has the files under `public/data/tiles/`.
+`public/data/tiles/id-pou.pmtiles` is about 100 MB. Pages rejects a file over 25 MiB, and that archive is gitignored. `id-pods.pmtiles` is about 24.5 MiB and `id-wells.pmtiles` is about 23.2 MiB. If `VITE_TILE_BASE` is set, it prefixes every tile path, so every archive the map requests has to be on that origin, including the land-layer tiles (`id-easements`, `id-public-land`, `id-grazing`) once those layers are built. Leave it unset only for a local preview that still has the files under `public/data/tiles/`.
 
 ## Commands
 
@@ -29,6 +29,9 @@ npx wrangler r2 bucket create land-records-tiles
 npx wrangler r2 object put land-records-tiles/data/tiles/id-pods.pmtiles --file dist/data/tiles/id-pods.pmtiles --content-type application/octet-stream
 npx wrangler r2 object put land-records-tiles/data/tiles/id-pou.pmtiles --file dist/data/tiles/id-pou.pmtiles --content-type application/octet-stream
 npx wrangler r2 object put land-records-tiles/data/tiles/id-wells.pmtiles --file dist/data/tiles/id-wells.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/id-easements.pmtiles --file dist/data/tiles/id-easements.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/id-public-land.pmtiles --file dist/data/tiles/id-public-land.pmtiles --content-type application/octet-stream
+npx wrangler r2 object put land-records-tiles/data/tiles/id-grazing.pmtiles --file dist/data/tiles/id-grazing.pmtiles --content-type application/octet-stream
 npx wrangler r2 bucket cors set land-records-tiles --file scripts/deploy/r2-cors.json
 ```
 

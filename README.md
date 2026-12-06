@@ -18,7 +18,7 @@ npm run preview   # serve dist/
 
 ## Using the map
 
-Search by water-right number statewide, or by owner or well after choosing a basin. A place name or a basin number or name flies the map there. Click a feature for the published fields, the official Idaho Department of Water Resources record, and a link to this view.
+Search by water-right number statewide, or by owner or well after choosing a basin. A place name or a basin number or name flies the map there. Click a feature for the published fields, the official Idaho Department of Water Resources record, and a link to this view. Clicking a diversion that sits on a place of use selects the diversion. Selecting a place of use lists and draws its source diversions.
 
 The address bar stores the center, zoom, basemap, visible layers, basin, and selected record. Copy link copies that address.
 
@@ -38,6 +38,25 @@ Idaho layers were fetched from IDWR feature services on 2026-12-02:
 Owner and right-holder names are shown as IDWR published them. The layer registry records that choice. Washington and New Mexico records are not loaded; their agency terms restrict commercial use or redistribution.
 
 Each feature links to the IDWR water-right report or the well-document search. Basin names are filled in only where the IDWR district index states them. District accounting summaries and USGS streamflow charts are loaded when you ask for them, from the Water District accounting pages and the USGS Water Data APIs.
+
+Conservation easements, public-land ownership, and BLM grazing allotments are optional layers, off until toggled. Their source, version, and download date are in `public/data/land-meta.json` and on the map (attribution and “as of”). The Idaho clip, built 2026-12-06:
+
+| Layer | Records | File |
+| --- | ---: | --- |
+| Conservation easements (NCED, as of 2022-05-31) | 8,124 | `id-easements.pmtiles`, 5,406,342 bytes |
+| Public land (PAD-US 4.1, as of 2025-03-31) | 1,655 | `id-public-land.pmtiles`, 17,494,248 bytes |
+| Grazing allotments (BLM, downloaded 2026-12-06) | 2,067 | `id-grazing.pmtiles`, 8,973,066 bytes |
+
+The PMTiles are not in git. Build them, then upload to R2 with the other archives:
+
+```bash
+python3 -m pip install shapely
+python3 scripts/etl/fetch_nced.py --state ID
+python3 scripts/etl/fetch_padus.py --state ID
+python3 scripts/etl/fetch_blm_grazing.py --state ID
+```
+
+`STATE=ID bash scripts/etl/build_land_tiles.sh` rebuilds the three archives from the GeoJSONL extracts without downloading again. Another state is the same commands with a different postal code. See [scripts/etl/README.md](scripts/etl/README.md).
 
 IDWR publishes the spatial layers as a public service and states that the department and the State of Idaho assume no legal responsibility for accuracy or completeness. USGS streamflow is United States government work. This repository does not add a separate license to those records. Verify a record with the agency linked on it.
 

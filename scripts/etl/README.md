@@ -5,7 +5,26 @@ Statewide Idaho (the public map) is separate from the older Basin 34 extracts be
 ```bash
 python3 scripts/etl/fetch_idwr_statewide.py   # writes data/etl-work/*.geojsonl and public/data/search
 python3 scripts/etl/fetch_accounting.py       # workbook discovery plus WaterServices history
-bash scripts/etl/build_tiles.sh               # tippecanoe, then public/data/layers.json
+bash scripts/etl/build_tiles.sh               # tippecanoe, right→diversion lookups, then public/data/layers.json
+```
+
+`build_tiles.sh` writes `public/data/links/p{basin}.json` (every diversion for a water right) and `public/data/links/u{basin}.json` (a point on each place of use). The map loads one basin at a time when a record is selected. Rebuild those files whenever the extract changes. Tiles do not have to be rebuilt for the lines to work if the lookups match the current tiles.
+
+If the GeoJSONL scratch is gone but the PMTiles archives are still on disk, rebuild the lookups from the tiles (this does not write a `.pmtiles` file):
+
+```bash
+node scripts/etl/build_right_links_from_tiles.mjs public/data/tiles/id-pods.pmtiles public/data/tiles/id-pou.pmtiles
+```
+
+National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code; `ID` is the one this map publishes. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
+
+```bash
+python3 -m pip install shapely
+python3 scripts/etl/fetch_nced.py --state ID
+python3 scripts/etl/fetch_padus.py --state ID
+python3 scripts/etl/fetch_blm_grazing.py --state ID
+STATE=ID bash scripts/etl/build_land_tiles.sh   # rebuild tiles from GeoJSONL, no download
+python3 -m unittest discover -s scripts/etl -p 'test_land_layers.py'
 ```
 
 `id-pou.pmtiles` is larger than the Pages per-file limit and is gitignored. `VITE_TILE_BASE` prefixes every tile path, so the deploy uploads all three archives to R2. See `scripts/deploy/CLOUDFLARE.md`.
@@ -95,3 +114,7 @@ For other layers (NHD, custom reaches, gage summaries), add scripts following th
 Keep this README + the root README in sync with actual steps and data vintage.
 
 **Neutrality note:** All processing must preserve source attribution. Never add interpretive fields. "as of" and direct links are mandatory in manifest + UI.
+
+## Nightly activity collectors
+
+`event-collectors/` holds IDWR collectors for the public activity log (transfers, new applications, permits, legal notices). They write JSON Lines that match `docs/events-contract.md`. Run them with `scripts/etl/run_nightly_events.sh` on the collect host (recommended: 06:15 America/Boise, not during the 19:45–21:30 data-shop window). The first permit run seeds a seen-id list and emits no historical permits. Do not publish `fixtures/events/example.jsonl`.

@@ -25,6 +25,10 @@ tippecanoe -o "$OUT/id-wells.pmtiles" -l wells --force \
 # One feature per unique field shape. IDWR repeats the same polygon once
 # per water right; stacking those fills made some fields look solid.
 python3 "$ROOT/scripts/etl/dedupe_pou.py" "$WORK/pou.geojsonl" "$WORK/pou.deduped.geojsonl"
+python3 "$ROOT/scripts/etl/build_right_links.py" \
+  --pods "$WORK/pods.geojsonl" \
+  --pou "$WORK/pou.deduped.geojsonl" \
+  --out "$ROOT/public/data/links"
 tippecanoe -o "$OUT/id-pou.pmtiles" -l pou --force \
   --read-parallel -Z5 -z14 \
   --drop-densest-as-needed --coalesce-densest-as-needed \

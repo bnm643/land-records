@@ -32,7 +32,7 @@
       "disclaimer": "Idaho Department of Water Resources publishes this information as a public service. The department and the State of Idaho assume no legal responsibility for accuracy or completeness. Verify it against the primary record.",
       "names": "show",
       "namesNote": "Basin polygons have no owner field. Names are shown only where the IDWR district index states them.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": null,
       "dataPath": "/data/id-basins.geojson",
       "sourceLayer": null,
@@ -75,12 +75,12 @@
       "disclaimer": "Idaho Department of Water Resources publishes this information as a public service. The department and the State of Idaho assume no legal responsibility for accuracy or completeness. Verify it against the primary record. Place of use is the current authorized place in the service, not a survey.",
       "names": "show",
       "namesNote": "Owner names are the IDWR Owner field, as published.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": "/data/tiles/id-pou.pmtiles",
       "dataPath": null,
       "sourceLayer": "pou",
-      "count": 219765,
-      "bytes": 146181438,
+      "count": 219754,
+      "bytes": 104756404,
       "defaultOn": true,
       "legend": [
         {
@@ -420,11 +420,11 @@
       "disclaimer": "Idaho Department of Water Resources publishes this information as a public service. The department and the State of Idaho assume no legal responsibility for accuracy or completeness. Verify it against the primary record. Licensed or decreed points only. Applications, permits, and claims are separate services and are not in this layer.",
       "names": "show",
       "namesNote": "Owner names are the IDWR Owner field, as published.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": "/data/tiles/id-pods.pmtiles",
       "dataPath": null,
       "sourceLayer": "pods",
-      "count": 274044,
+      "count": 274042,
       "bytes": 25643095,
       "defaultOn": true,
       "legend": [
@@ -521,11 +521,11 @@
       "disclaimer": "Idaho Department of Water Resources publishes this information as a public service. The department and the State of Idaho assume no legal responsibility for accuracy or completeness. Verify it against the primary record. Priority is on the water right, not on the well. Static water level is the level recorded at construction.",
       "names": "show",
       "namesNote": "Owner names are the IDWR Owner field, as published.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": "/data/tiles/id-wells.pmtiles",
       "dataPath": null,
       "sourceLayer": "wells",
-      "count": 209787,
+      "count": 209760,
       "bytes": 24350049,
       "defaultOn": false,
       "legend": [
@@ -564,6 +564,426 @@
       ]
     },
     {
+      "id": "id-public-land",
+      "title": "Idaho public land",
+      "state": "ID",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey Gap Analysis Project",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": "2025-03-31",
+      "downloaded": "2026-12-06",
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/id-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": 1655,
+      "bytes": 17494239,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "BLM",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "id-grazing",
+      "title": "Idaho grazing allotments",
+      "state": "ID",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": "2026-12-06",
+      "downloaded": "2026-12-06",
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/id-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": 2067,
+      "bytes": 8973056,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "id-easements",
+      "title": "Idaho conservation easements",
+      "state": "ID",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": "2022-05-31",
+      "downloaded": "2026-12-06",
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/id-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": 8124,
+      "bytes": 5406334,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.22,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1.6,
+              0.7
+            ],
+            "line-opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
       "id": "id-accounting",
       "title": "Idaho published accounting",
       "state": "ID",
@@ -576,7 +996,7 @@
       "disclaimer": "Workbook values and WaterServices history are copied as published. History is measured flow, not an allocation. Neither is a determination of who may divert.",
       "names": "show",
       "namesNote": "Station names are the accounting-model names, as published.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": null,
       "dataPath": "/data/accounting/index.json",
       "sourceLayer": null,
@@ -599,7 +1019,7 @@
       "disclaimer": "Live values from the USGS Water Data OGC API. Provisional values can change.",
       "names": "hide",
       "namesNote": "Gage records are not right-holder names.",
-      "fetched": "2026-12-05",
+      "fetched": "2026-12-02",
       "tilePath": null,
       "dataPath": null,
       "sourceLayer": null,

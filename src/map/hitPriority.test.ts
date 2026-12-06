@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { chooseHit, closestLocated, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
+
+describe('point hit priority', () => {
+  const pou = { id: 'pou' }
+  const pod = { id: 'pod' }
+  const well = { id: 'well' }
+  const basin = { id: 'basin' }
+
+  it('uses a six pixel box around the cursor', () => {
+    expect(POINT_HIT_PX).toBe(6)
+    expect(pointHitBox(20, 35)).toEqual([[14, 29], [26, 41]])
+  })
+
+  it('picks the point closest to the click, not the polygon underneath', () => {
+    const point = closestLocated(10, 10, [
+      { item: pod, x: 14, y: 12, rank: 2 },
+      { item: well, x: 40, y: 40, rank: 2 },
+    ])
+    expect(point).toBe(pod)
+    expect(chooseHit(point, [{ item: pou, area: 0.2 }], [basin])).toBe(pod)
+  })
+
+  it('keeps a real point over a highlight halo at the same center', () => {
+    const halo = { id: 'halo' }
+    const point = closestLocated(5, 5, [
+      { item: halo, x: 5, y: 5, rank: 0 },
+      { item: pod, x: 5, y: 5, rank: 2 },
+    ])
+    expect(point).toBe(pod)
+  })
+
+  it('falls back to the smallest polygon when no point is in the buffer', () => {
+    const small = { id: 'small' }
+    const large = { id: 'large' }
+    expect(chooseHit(null, [
+      { item: large, area: 40 },
+      { item: small, area: 0.4 },
+    ], [basin])).toBe(small)
+  })
+
+  it('ignores a non-finite area and still prefers a measured field', () => {
+    const field = { id: 'field' }
+    const unknown = { id: 'unknown' }
+    expect(chooseHit(null, [
+      { item: unknown, area: Number.NaN },
+      { item: field, area: 2 },
+    ], [])).toBe(field)
+  })
+
+  it('uses a non-polygon feature only when nothing else was hit', () => {
+    expect(chooseHit(null, [], [basin])).toBe(basin)
+    expect(chooseHit(null, [], [])).toBeNull()
+  })
+
+  it('stacks diversion and well layers above polygons and link overlays', () => {
+    const ids = ['id-pou--0', 'id-pou--1', 'link-lines', 'id-pods--0', 'pou-linked', 'id-wells--0', 'events-points', 'id-basins--0']
+    const stacked = paintStack(ids)
+    expect(stackRank('id-pods--0')).toBeGreaterThan(stackRank('id-pou--0'))
+    expect(stackRank('id-wells--0')).toBeGreaterThan(stackRank('pou-linked'))
+    expect(stackRank('link-lines')).toBeGreaterThan(stackRank('id-pou--1'))
+    expect(stacked.indexOf('id-pods--0')).toBeGreaterThan(stacked.indexOf('id-pou--0'))
+    expect(stacked.indexOf('id-wells--0')).toBeGreaterThan(stacked.indexOf('link-lines'))
+    expect(stacked.at(-1)).toBe('events-points')
+  })
+})

@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
+
+describe('landRecordRows', () => {
+  it('shows easement holder, purpose, acres, and year when present', () => {
+    expect(landRecordRows('easements', {
+      name: 'Valley farm',
+      holder: 'State land agency',
+      purpose: 'Open Space - Farm',
+      ac: 1234.56,
+      y: 1998,
+    })).toEqual([
+      { label: 'Name', value: 'Valley farm' },
+      { label: 'Holder', value: 'State land agency' },
+      { label: 'Purpose', value: 'Open Space - Farm' },
+      { label: 'Acres', value: '1,234.6' },
+      { label: 'Year', value: '1998' },
+    ])
+  })
+
+  it('omits unknown or empty easement fields', () => {
+    expect(landRecordRows('easements', {
+      holder: 'State land agency',
+      purpose: 'Unknown',
+      ac: 0,
+      y: '',
+      name: ' ',
+    })).toEqual([{ label: 'Holder', value: 'State land agency' }])
+  })
+
+  it('shows public-land manager name and type', () => {
+    expect(landRecordRows('publicland', {
+      unit: 'Example field office',
+      mname: 'Bureau of Land Management',
+      mtype: 'Federal',
+      oname: 'Bureau of Land Management',
+      ac: 50000,
+    })).toEqual([
+      { label: 'Unit', value: 'Example field office' },
+      { label: 'Manager', value: 'Bureau of Land Management' },
+      { label: 'Manager type', value: 'Federal' },
+      { label: 'Owner', value: 'Bureau of Land Management' },
+      { label: 'Acres', value: '50,000' },
+    ])
+  })
+
+  it('shows grazing allotment name and number', () => {
+    expect(landRecordRows('grazing', {
+      name: 'Example allotment',
+      num: 'ID01234',
+      ac: 640,
+    })).toEqual([
+      { label: 'Allotment', value: 'Example allotment' },
+      { label: 'Number', value: 'ID01234' },
+      { label: 'Acres', value: '640' },
+    ])
+  })
+
+  it('ignores layers that are not land records', () => {
+    expect(landRecordRows('pou', { holder: 'State land agency' })).toEqual([])
+    expect(isLandSource('easements')).toBe(true)
+    expect(isLandSource('pods')).toBe(false)
+  })
+})
+
+describe('layerAsOf', () => {
+  it('pairs the attribution with the dataset date', () => {
+    expect(layerAsOf({
+      attribution: 'National Conservation Easement Database',
+      fetched: '2022-05-31',
+    })).toBe('National Conservation Easement Database, as of 2022-05-31.')
+    expect(layerAsOf({ attribution: 'Bureau of Land Management' })).toBe('Bureau of Land Management.')
+  })
+})

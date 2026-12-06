@@ -348,3 +348,25 @@ def main():
     }
     os.makedirs(PUBLIC_DATA, exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+        fh.write("\n")
+    print(f"Wrote {OUT} ({len(daily)} daily rows, {len(canals)} canals)")
+
+    if os.path.exists(MANIFEST):
+        man = json.load(open(MANIFEST, encoding="utf-8"))
+        man.setdefault("layers", {})["wd34-accounting"] = {
+            "source": PAGE,
+            "asOf": payload["asOf"],
+            "count": len(daily),
+            "description": (
+                "Published WD34 storage-results daily accounting (inflow, reach deliveries, "
+                "losses, delivery factors) plus named-canal season totals. Values as published."
+            ),
+        }
+        json.dump(man, open(MANIFEST, "w", encoding="utf-8"), indent=2)
+        open(MANIFEST, "a", encoding="utf-8").write("\n")
+        print("Updated manifest.json")
+
+
+if __name__ == "__main__":
+    main()
