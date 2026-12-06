@@ -49,6 +49,38 @@ describe('spot report', () => {
     expect(spotGroup(sample('plss-grid', 'plss'))).toBe('survey')
   })
 
+  it('includes a nearby canal after the nearest stream', () => {
+    const rows = spotRows([
+      {
+        layerId: 'id-pou',
+        title: 'Places of use',
+        sourceLayer: 'pou',
+        properties: { wr: '34-600' },
+      },
+      {
+        layerId: 'nhd-streams',
+        title: 'Streams',
+        sourceLayer: 'streams',
+        properties: { gnis_name: 'Snake River', kind: 'stream' },
+      },
+      {
+        layerId: 'nhd-canals',
+        title: 'Canals and ditches',
+        sourceLayer: 'canals',
+        properties: { name: 'K Canal', kind: 'canal', type: 'Canal', source: 'U.S. Geological Survey, NHDPlus HR' },
+      },
+      {
+        layerId: 'nhd-canals',
+        title: 'Canals and ditches',
+        sourceLayer: 'canals',
+        properties: { kind: 'pipeline', type: 'Pipeline', source: 'U.S. Geological Survey, NHDPlus HR' },
+      },
+    ])
+    expect(rows.map(row => row.heading)).toEqual(['Water', 'Nearest stream', 'Nearby canal', 'Nearby canal'])
+    expect(rows[2]).toMatchObject({ label: 'K Canal', detail: 'Canal · U.S. Geological Survey, NHDPlus HR' })
+    expect(rows[3]).toMatchObject({ label: 'Unnamed pipeline', detail: 'Pipeline · U.S. Geological Survey, NHDPlus HR' })
+  })
+
   it('includes the section line in the spot report', () => {
     const rows = spotRows([{
       layerId: 'plss-grid',

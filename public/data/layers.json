@@ -5684,6 +5684,100 @@
       }
     },
     {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "nhd-canals",
+      "title": "Canals and ditches",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "attribution": "U.S. Geological Survey, NHDPlus HR",
+      "disclaimer": "Canals, ditches, and pipelines are NHDPlus HR flowlines for the current view from about zoom 11 (canal/ditch FCodes 33600–33603 and pipeline FType 428). The national geodatabase is not downloaded. A line on this map is not a water right.",
+      "namesNote": "Line names are the USGS Geographic Names Information System name when NHDPlus HR publishes one. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
+      "sourceLayer": "canals",
+      "legend": [
+        {
+          "label": "Canal or ditch",
+          "color": "#2dd4bf",
+          "shape": "outline",
+          "stroke": "#134e4a",
+          "mark": "dashed"
+        },
+        {
+          "label": "Pipeline",
+          "color": "#2dd4bf",
+          "shape": "outline",
+          "stroke": "#134e4a",
+          "mark": "dotted"
+        }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 11,
+          "paint": {
+            "line-color": "#134e4a",
+            "line-width": 3.4,
+            "line-opacity": 0.9
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 11,
+          "filter": ["!=", ["get", "kind"], "pipeline"],
+          "paint": {
+            "line-color": "#2dd4bf",
+            "line-width": 1.9,
+            "line-dasharray": [2, 1.3]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 11,
+          "filter": ["==", ["get", "kind"], "pipeline"],
+          "paint": {
+            "line-color": "#2dd4bf",
+            "line-width": 1.9,
+            "line-dasharray": [0.4, 1.5]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 12,
+          "filter": ["!=", ["get", "name"], ""],
+          "layout": {
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 12,
+            "symbol-placement": "line",
+            "text-max-angle": 30,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#134e4a",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "canals",
+        "layer": 3,
+        "minzoom": 11
+      }
+    },
+    {
       "id": "plss-grid",
       "title": "PLSS sections",
       "state": "ID,CO,UT,MT",

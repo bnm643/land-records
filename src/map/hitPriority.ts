@@ -3,11 +3,24 @@
  */
 
 export const POINT_HIT_PX = 6
+/** Canal lines are thin. This buffer is used only after grid, land, and water miss. */
+export const CANAL_HIT_PX = 8
 
 export function isPointLayer(layerId: string | null | undefined): boolean {
   if (!layerId) return false
   const base = layerId.split('--')[0]
   return base.endsWith('-pods') || base.endsWith('-wells')
+}
+
+export function isCanalLayer(layerId: string | null | undefined, sourceLayer?: string | null): boolean {
+  if (sourceLayer === 'canals') return true
+  if (!layerId) return false
+  return layerId.split('--')[0] === 'nhd-canals'
+}
+
+/** Grid, land, and water keep the hit they already won. A canal is used only when that hit is absent. */
+export function hitBeforeCanal<T>(mapped: T | null, canal: T | null): T | null {
+  return mapped ?? canal ?? null
 }
 
 /** Screen-pixel box around a click. MapLibre takes the two corners in either order. */

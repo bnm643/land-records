@@ -244,6 +244,45 @@ STYLES = {
         }
     ],
     "waterbodies": _polygon("#0284c7", 0.28, minzoom=8),
+    # Dashed teal, separate from the solid blue used for natural streams.
+    "canals": [
+        {
+            "type": "line",
+            "minzoom": 11,
+            "paint": {"line-color": "#134e4a", "line-width": 3.4, "line-opacity": 0.9},
+        },
+        {
+            "type": "line",
+            "minzoom": 11,
+            "filter": ["!=", ["get", "kind"], "pipeline"],
+            "paint": {"line-color": "#2dd4bf", "line-width": 1.9, "line-dasharray": [2, 1.3]},
+        },
+        {
+            "type": "line",
+            "minzoom": 11,
+            "filter": ["==", ["get", "kind"], "pipeline"],
+            "paint": {"line-color": "#2dd4bf", "line-width": 1.9, "line-dasharray": [0.4, 1.5]},
+        },
+        {
+            "type": "symbol",
+            "minzoom": 12,
+            "filter": ["!=", ["get", "name"], ""],
+            "layout": {
+                "text-field": ["get", "name"],
+                "text-font": ["Noto Sans Regular"],
+                "text-size": 12,
+                "symbol-placement": "line",
+                "text-max-angle": 30,
+                "text-padding": 2,
+                "text-optional": True,
+            },
+            "paint": {
+                "text-color": "#134e4a",
+                "text-halo-color": "#ffffff",
+                "text-halo-width": 1.5,
+            },
+        },
+    ],
 }
 
 LEGENDS = {
@@ -311,6 +350,10 @@ LEGENDS = {
         "stroke": "#0284c7",
         "opacity": 0.28,
     }],
+    "canals": [
+        {"label": "Canal or ditch", "color": "#2dd4bf", "shape": "outline", "stroke": "#134e4a", "mark": "dashed"},
+        {"label": "Pipeline", "color": "#2dd4bf", "shape": "outline", "stroke": "#134e4a", "mark": "dotted"},
+    ],
 }
 
 

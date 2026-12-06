@@ -1316,6 +1316,20 @@ body.public-viewer .legend-swatch.outline {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--swatch);
 }
+body.public-viewer .legend-swatch.outline.dashed,
+body.public-viewer .legend-swatch.outline.dotted {
+  width: 1.35rem;
+  height: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.public-viewer .legend-swatch.outline.dashed {
+  border-top: 2px dashed var(--swatch);
+}
+body.public-viewer .legend-swatch.outline.dotted {
+  border-top: 2px dotted var(--swatch);
+}
 body.public-viewer .record-notice {
   position: absolute;
   left: 8px;

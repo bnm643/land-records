@@ -11,7 +11,7 @@ import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, t
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
-import { closestLocated, chooseHit, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
+import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
 import { ownerMatches } from './ownerName'
 import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './statewideOwnerSearch'
@@ -44,6 +44,7 @@ import { parseWaterRight } from './wrLinks'
 import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import {
+  PLSS_FONT,
   PLSS_GLYPHS,
   plssLevelsToLoad,
   plssPointLabel,
@@ -54,6 +55,15 @@ import {
 import { mountPlssControls, readPlssToggles, syncPlssHints } from './plssControls'
 import { OPENET_BUTTON, openEtMessage, outerRing, positiveAcres, type OpenEtResult } from './openet'
 import { createWaterUseButton } from './openetPanel'
+import {
+  canalDetailRows,
+  canalOffsetDegrees,
+  canalQueryUrl,
+  canalStructureFeatures,
+  canalsFromEsri,
+  canalsInView,
+  nearestCanal,
+} from './canals'
 import {
   esriToGeoJSON,
   femaIdentifyUrl,
@@ -98,6 +108,7 @@ interface LegendSwatch {
   stroke?: string
   opacity?: number
   small?: boolean
+  mark?: 'dashed' | 'dotted'
 }
 interface LayerStyle {
   type: 'circle' | 'fill' | 'line' | 'symbol'
@@ -212,6 +223,14 @@ let openSpot: { lat: number; lng: number } | null = null
 let pin: PinnedPlace | null = null
 let watchStore: WatchStore = emptyWatch()
 const viewportToken = new Map<string, number>()
+const viewportAbort = new Map<string, AbortController>()
+
+function nextViewportSignal(id: string, ms: number): AbortSignal {
+  viewportAbort.get(id)?.abort()
+  const controller = new AbortController()
+  viewportAbort.set(id, controller)
+  return AbortSignal.any([controller.signal, AbortSignal.timeout(ms)])
+}
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
 let mapLive = false
@@ -584,7 +603,7 @@ function syncSheet() {
 function swatchMark(swatch: LegendSwatch): HTMLSpanElement {
   const mark = document.createElement('span')
   const shape = swatch.shape || 'circle'
-  mark.className = `legend-swatch ${shape}${swatch.small ? ' small' : ''}`
+  mark.className = `legend-swatch ${shape}${swatch.small ? ' small' : ''}${swatch.mark ? ` ${swatch.mark}` : ''}`
   mark.style.setProperty('--swatch', swatch.color)
   if (swatch.stroke) mark.style.setProperty('--swatch-stroke', swatch.stroke)
   if (shape === 'square') {
@@ -689,7 +708,7 @@ function renderToggles() {
             map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
           }
           writeHash()
-          if (layer.service?.dataset === 'plss') void refreshViewportLayers()
+          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals') void refreshViewportLayers()
         })
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
         const name = document.createElement('span')
@@ -708,6 +727,12 @@ function renderToggles() {
             extra.append(item)
           }
           block.append(extra)
+        }
+        if (layer.sourceLayer === 'canals') {
+          const hint = document.createElement('p')
+          hint.className = 'fine'
+          hint.textContent = 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
+          block.append(hint)
         }
       }
       const nest = document.getElementById(nestId(layer.id))
@@ -873,7 +898,7 @@ function applyFilters() {
     const parts: FilterSpecification[] = []
     const style = layer.styles.find((_item, index) => paintId.endsWith(`--${index}`))
     if (stage2Fixture()) parts.push(['==', ['get', 'layer'], layer.id])
-    if (isLandSource(layer.sourceLayer)) {
+    if (isLandSource(layer.sourceLayer) || layer.sourceLayer === 'canals') {
       if (style?.filter) parts.push(style.filter)
       map.setFilter(paintId, (parts.length ? ['all', ...parts] : null) as FilterSpecification | null)
       continue
@@ -1207,6 +1232,41 @@ async function refreshViewportLayers() {
       }
       continue
     }
+    if (layer.service.dataset === 'canals') {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const span = Math.max(Math.abs(east - west), Math.abs(north - south))
+      const enabled = !!input?.checked && canalsInView(map.getZoom(), span)
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      viewportAbort.get(layer.id)?.abort()
+      if (map.getLayer('canal-names')) {
+        map.setLayoutProperty('canal-names', 'visibility', enabled ? 'visible' : 'none')
+      }
+      if (!enabled) {
+        source.setData(emptyCollection())
+        refreshCanalStructureLabels(false)
+        continue
+      }
+      const signal = nextViewportSignal(layer.id, 12000)
+      try {
+        const res = await fetch(
+          canalQueryUrl(west, south, east, north, canalOffsetDegrees(map.getZoom())),
+          { signal },
+        )
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        const collection = canalsFromEsri(await res.json())
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData(collection as unknown as GeoJSON.FeatureCollection)
+        refreshCanalStructureLabels(true)
+      } catch {
+        /* keep the last view */
+      }
+      continue
+    }
     const minzoom = layer.service.minzoom ?? 9
     if (map.getZoom() < minzoom || wide) {
       source.setData(emptyCollection())
@@ -1246,7 +1306,7 @@ function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
   const out: SpotFeature[] = []
   for (const hit of hits) {
     const layer = paintOf.get(hit.layer.id)
-    if (!layer) continue
+    if (!layer || isCanalLayer(layer.id, layer.sourceLayer)) continue
     out.push({
       layerId: layer.id,
       title: layer.title,
@@ -1365,11 +1425,13 @@ async function openSpotReport(lat: number, lng: number) {
   } else {
     collected.push(...renderedSpotFeatures(lng, lat))
     const pad = 0.02
-    const [flood, soil, stream, survey] = await Promise.allSettled([
+    const canalPad = 0.01
+    const [flood, soil, stream, survey, canal] = await Promise.allSettled([
       fetch(femaIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
       fetch(ssurgoInfoUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.text() : ''),
       fetch(hydroQueryUrl(3, lng - pad, lat - pad, lng + pad, lat + pad), { signal: AbortSignal.timeout(10000) }).then(res => res.ok ? res.json() : null),
       fetch(plssPointUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
+      fetch(canalQueryUrl(lng - canalPad, lat - canalPad, lng + canalPad, lat + canalPad, 0.0002), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
     ])
     if (flood.status === 'fulfilled' && flood.value) {
       for (const zone of parseFloodZones(flood.value)) {
@@ -1402,6 +1464,21 @@ async function openSpotReport(lat: number, lng: number) {
           properties: { gnis_name: nearest.name, kind: 'stream' },
         })
       }
+    }
+    if (canal.status === 'fulfilled' && canal.value) {
+      const nearest = nearestCanal(canal.value, lng, lat)
+      if (nearest) {
+        collected.push({
+          layerId: 'nhd-canals',
+          title: 'Canals and ditches',
+          sourceLayer: 'canals',
+          properties: { ...nearest },
+        })
+      }
+    }
+    if (!collected.some(feature => feature.sourceLayer === 'canals' || feature.layerId === 'nhd-canals')) {
+      const painted = renderedCanalAt(lng, lat)
+      if (painted) collected.push(painted)
     }
     if (survey.status === 'fulfilled' && survey.value) {
       const label = plssPointLabel(survey.value)
@@ -1882,11 +1959,10 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   if (pointHit) return pointHit
   const layers = [...paintOf.keys()].filter(id => {
     const layer = paintOf.get(id)
-    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || !map.getLayer(id)) return false
+    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
-  if (!layers.length) return null
-  const hits = map.queryRenderedFeatures([point.x, point.y], { layers })
+  const hits = layers.length ? map.queryRenderedFeatures([point.x, point.y], { layers }) : []
   const polygons: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
   const parcels: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
   const others: maplibregl.MapGeoJSONFeature[] = []
@@ -1903,7 +1979,50 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
       others.push(feature)
     }
   }
-  return chooseHit(null, polygons, []) || chooseHit(null, parcels, []) || chooseHit(null, [], others)
+  // Canals stay available when every other layer is off. A grid, land, or water hit still wins.
+  return hitBeforeCanal(
+    chooseHit(null, polygons, []) || chooseHit(null, parcels, []) || chooseHit(null, [], others),
+    canalAt(point),
+  )
+}
+
+function canalAt(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
+  const layers = [...paintOf.keys()].filter(id => {
+    const layer = paintOf.get(id)
+    return !!layer && isCanalLayer(layer.id, layer.sourceLayer) && !!map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  if (!layers.length) return null
+  const hits = map.queryRenderedFeatures(pointHitBox(point.x, point.y, CANAL_HIT_PX), { layers })
+  return hits.find(feature => feature.layer.type === 'line') || hits[0] || null
+}
+
+function renderedCanalAt(lng: number, lat: number): SpotFeature | null {
+  if (!map) return null
+  const point = map.project([lng, lat])
+  const hit = canalAt(point)
+  const layer = hit ? paintOf.get(hit.layer.id) : undefined
+  if (!hit || !layer) return null
+  return {
+    layerId: layer.id,
+    title: layer.title,
+    sourceLayer: layer.sourceLayer,
+    properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+  }
+}
+
+function refreshCanalStructureLabels(enabled: boolean) {
+  const source = map?.getSource('canal-names') as maplibregl.GeoJSONSource | undefined
+  if (!source || !map) return
+  if (!enabled || selectedStateId() !== 'CO' || map.getZoom() < 13 || !map.getSource('src-co-pods')) {
+    source.setData(emptyCollection())
+    return
+  }
+  const center = map.getCenter()
+  const hits = map.querySourceFeatures('src-co-pods', { sourceLayer: 'pods' })
+  source.setData(canalStructureFeatures(hits.map(feature => ({
+    name: (feature.properties || {}).o,
+    coordinates: feature.geometry?.type === 'Point' ? feature.geometry.coordinates : null,
+  })), { lon: center.lng, lat: center.lat }) as unknown as GeoJSON.FeatureCollection)
 }
 
 function clearLandHover() {
@@ -1967,7 +2086,7 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
   } else {
     hideLandPopupSoon()
-    map.getCanvas().style.cursor = plssHit(point) ? 'pointer' : ''
+    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) ? 'pointer' : ''
   }
 }
 
@@ -2332,6 +2451,7 @@ function openDetails(
     line.textContent = String(props.plss || props.label || layer.title)
     host.append(line)
   }
+  if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
@@ -2632,6 +2752,29 @@ function buildMap() {
       paint: { 'line-color': '#0369a1', 'line-width': 2 },
     })
     drawPin()
+    map.addSource('canal-names', { type: 'geojson', data: emptyCollection() })
+    map.addLayer({
+      id: 'canal-names',
+      type: 'symbol',
+      source: 'canal-names',
+      minzoom: 13,
+      layout: {
+        visibility: 'none',
+        'text-field': ['get', 'name'],
+        'text-font': [PLSS_FONT],
+        'text-size': 11,
+        'text-offset': [0, 0.9],
+        'text-anchor': 'top',
+        'text-max-width': 10,
+        'text-padding': 2,
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': '#134e4a',
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 1.4,
+      },
+    })
     map.on('moveend', () => {
       writeHash()
       void refreshViewportLayers()

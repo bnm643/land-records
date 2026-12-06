@@ -1,4 +1,6 @@
-/** What's here: every layer feature at one point, plus the nearest stream. */
+/** What's here: every layer feature at one point, plus the nearest stream and canal. */
+
+import { canalFacts } from './canals'
 
 export type SpotGroup =
   | 'water'
@@ -10,6 +12,7 @@ export type SpotGroup =
   | 'flood'
   | 'soil'
   | 'stream'
+  | 'canal'
 
 export interface SpotFeature {
   layerId: string
@@ -35,6 +38,7 @@ const HEADING: Record<SpotGroup, string> = {
   flood: 'Flood zone',
   soil: 'Soils',
   stream: 'Nearest stream',
+  canal: 'Nearby canal',
 }
 
 function text(value: unknown): string {
@@ -48,6 +52,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'flood' || id.endsWith('-flood') || id === 'nfhl-flood') return 'flood'
   if (source === 'soils' || id.endsWith('-soils') || id === 'ssurgo-soils') return 'soil'
   if (source === 'streams' || source === 'waterbodies' || id === 'nhd-streams' || id === 'nhd-waterbodies') return 'stream'
+  if (source === 'canals' || id === 'nhd-canals') return 'canal'
   if (source === 'parcels' || id.endsWith('-parcels')) return 'parcel'
   if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
   if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
@@ -75,6 +80,13 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
     const name = text(props.gnis_name || props.name)
     const kind = text(props.kind) === 'waterbody' ? 'Waterbody' : 'Stream'
     return { label: name || `Unnamed ${kind.toLowerCase()}`, detail: kind }
+  }
+  if (group === 'canal') {
+    const facts = canalFacts(props)
+    return {
+      label: facts.named ? facts.name : `Unnamed ${facts.type.toLowerCase()}`,
+      detail: `${facts.type} · ${facts.source}`,
+    }
   }
   if (group === 'parcel') {
     const owner = text(props.o)
@@ -142,7 +154,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     seen.add(key)
     rows.push({ group, heading: HEADING[group], label, detail })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream']
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 

@@ -112,6 +112,36 @@ def context_layers() -> list[dict]:
             styles=styles_for("waterbodies"),
             service={"mode": "viewport", "layer": 9, "minzoom": 9},
         ),
+        _row(
+            id="nhd-canals",
+            title="Canals and ditches",
+            state=STATES,
+            kind="service",
+            group="water",
+            sourceUrl=NHD,
+            officialRecord="https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+            license=(
+                "Public domain, U.S. government work. Free to view with attribution. "
+                "This project does not sell these records."
+            ),
+            attribution="U.S. Geological Survey, NHDPlus HR",
+            disclaimer=(
+                "Canals, ditches, and pipelines are NHDPlus HR flowlines for the current view "
+                "from about zoom 11 (canal/ditch FCodes 33600–33603 and pipeline FType 428). "
+                "The national geodatabase is not downloaded. A line on this map is not a water right."
+            ),
+            names="hide",
+            namesNote=(
+                "Line names are the USGS Geographic Names Information System name when NHDPlus HR "
+                "publishes one. Colorado Division of Water Resources structure names already on "
+                "diversion points are labeled when the name is a canal, ditch, lateral, pipeline, "
+                "siphon, or aqueduct. Owner names are not copied onto this layer."
+            ),
+            sourceLayer="canals",
+            legend=LEGENDS["canals"],
+            styles=styles_for("canals"),
+            service={"mode": "viewport", "dataset": "canals", "layer": 3, "minzoom": 11},
+        ),
     ]
 
 

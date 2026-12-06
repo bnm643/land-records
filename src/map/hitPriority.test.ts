@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseHit, closestLocated, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
+import { CANAL_HIT_PX, chooseHit, closestLocated, hitBeforeCanal, isCanalLayer, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
 
 describe('point hit priority', () => {
   const pou = { id: 'pou' }
@@ -51,6 +51,17 @@ describe('point hit priority', () => {
   it('uses a non-polygon feature only when nothing else was hit', () => {
     expect(chooseHit(null, [], [basin])).toBe(basin)
     expect(chooseHit(null, [], [])).toBeNull()
+  })
+
+  it('keeps a grid, land, or water hit ahead of a canal', () => {
+    expect(CANAL_HIT_PX).toBe(8)
+    expect(isCanalLayer('nhd-canals--1')).toBe(true)
+    expect(isCanalLayer('nhd-streams--0')).toBe(false)
+    expect(isCanalLayer('plss-grid--0', 'plss')).toBe(false)
+    expect(isCanalLayer('id-pou--0', 'pou')).toBe(false)
+    expect(hitBeforeCanal(pou, { id: 'canal' })).toBe(pou)
+    expect(hitBeforeCanal(null, { id: 'canal' })).toEqual({ id: 'canal' })
+    expect(hitBeforeCanal(null, null)).toBeNull()
   })
 
   it('stacks diversion and well layers above polygons and link overlays', () => {

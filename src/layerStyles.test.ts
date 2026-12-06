@@ -24,7 +24,7 @@ const KIND_ALIASES: Record<string, string> = {
 
 const PAINTED = new Set([
   'pou', 'pods', 'wells', 'parcels', 'public-land', 'grazing', 'easements', 'basins',
-  'flood', 'soils', 'streams', 'waterbodies',
+  'flood', 'soils', 'streams', 'waterbodies', 'canals',
 ])
 
 function layerKind(layer: RegistryLayer): string | null {
@@ -57,7 +57,7 @@ describe('shared kind paint', () => {
       'co-districts', 'co-easements', 'co-grazing', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
       'id-basins', 'id-easements', 'id-grazing', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
-      'nfhl-flood', 'nhd-streams', 'nhd-waterbodies', 'ssurgo-soils',
+      'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies', 'ssurgo-soils',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
     ])
   })
