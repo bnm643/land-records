@@ -2,6 +2,8 @@
 
 A discovery map of public land and farm records. The map is a way to find a published record and open it at the agency. It is not a legal or current source of record, and it is not legal advice.
 
+**Live map:** [land-records.pages.dev](https://land-records.pages.dev)
+
 ## Run
 
 ```bash
