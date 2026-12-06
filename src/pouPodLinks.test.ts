@@ -9,6 +9,7 @@ import {
   linkCollection,
   nearestDiversions,
   omitDiversionLines,
+  placeOfUseLinkNote,
   parseLinkIndex,
   placeChoices,
   placesForRights,
@@ -117,6 +118,13 @@ describe('place and diversion linkage', () => {
       [{ lon: 1, lat: 1 }],
     )
     expect(collection.features.map(feature => feature.properties.kind)).toEqual(['pod'])
+  })
+
+  it('describes rings instead of connector lines when a place has more than 15 diversions', () => {
+    expect(placeOfUseLinkNote('right', false)).toBe('Lines connect this place to the diversion points that supply it.')
+    expect(placeOfUseLinkNote('wdid', false)).toBe('Lines connect this place to the structures listed on the parcel.')
+    expect(placeOfUseLinkNote('right', true)).toBe("Rings mark this place's diversion points.")
+    expect(placeOfUseLinkNote('wdid', true)).toBe("Rings mark this place's diversion points.")
   })
 
   it('omits connector lines when a place has more than 15 diversions, and keeps rings', () => {

@@ -5682,6 +5682,112 @@
         "layer": 9,
         "minzoom": 9
       }
+    },
+    {
+      "id": "plss-grid",
+      "title": "PLSS sections",
+      "state": "ID,CO,UT,MT",
+      "kind": "service",
+      "group": "reference",
+      "sourceUrl": "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer",
+      "officialRecord": "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management, CadNSDI / National PLSS",
+      "disclaimer": "Township and range lines are requested for the current view from about zoom 9. Section lines and section numbers are requested from about zoom 12. The national CadNSDI dataset is not downloaded. A click reads the section as published, for example T3N R37E Sec 14, Boise Meridian. Labels use Noto Sans (SIL Open Font License).",
+      "names": "hide",
+      "namesNote": "Section labels are survey numbers, not owner names.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "plss",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Township",
+          "color": "#44403c",
+          "shape": "outline",
+          "stroke": "#f8fafc"
+        },
+        {
+          "label": "Section",
+          "color": "#44403c",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#44403c",
+            "fill-opacity": 0.04
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#f8fafc",
+            "line-width": 2.4,
+            "line-opacity": 0.9
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#44403c",
+            "line-width": [
+              "case",
+              ["==", ["get", "kind"], "township"],
+              1.4,
+              0.8
+            ],
+            "line-opacity": 0.95
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 9,
+          "maxzoom": 12,
+          "filter": ["==", ["get", "kind"], "township"],
+          "layout": {
+            "text-field": ["get", "label"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 13,
+            "text-padding": 2
+          },
+          "paint": {
+            "text-color": "#1c1917",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.4
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 12,
+          "filter": ["==", ["get", "kind"], "section"],
+          "layout": {
+            "text-field": ["get", "label"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 12,
+            "text-padding": 1
+          },
+          "paint": {
+            "text-color": "#1c1917",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.4
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "plss",
+        "minzoom": 9
+      }
     }
   ],
   "groups": [
@@ -5703,6 +5809,11 @@
     {
       "id": "hazards",
       "title": "Hazards & soils",
+      "open": false
+    },
+    {
+      "id": "reference",
+      "title": "Land & reference",
       "open": false
     },
     {

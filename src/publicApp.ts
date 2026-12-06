@@ -26,6 +26,7 @@ import {
   omitDiversionLines,
   parseLinkIndex,
   placeChoices,
+  placeOfUseLinkNote,
   placesForRights,
   podIndexFromSearch,
   podsForRights,
@@ -42,6 +43,15 @@ import { parseShare, serializeShare, type BasemapId, type ShareState } from './s
 import { parseWaterRight } from './wrLinks'
 import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, formatSpot, parseSpot, type SpotFeature } from './spotReport'
+import {
+  PLSS_GLYPHS,
+  plssLevel,
+  plssPointLabel,
+  plssPointUrl,
+  plssQueryUrl,
+  plssToGeoJSON,
+} from './plss'
+import { formatEt, outerRing, positiveAcres, type OpenEtResult } from './openet'
 import {
   esriToGeoJSON,
   femaIdentifyUrl,
@@ -88,7 +98,7 @@ interface LegendSwatch {
   small?: boolean
 }
 interface LayerStyle {
-  type: 'circle' | 'fill' | 'line'
+  type: 'circle' | 'fill' | 'line' | 'symbol'
   minzoom?: number
   maxzoom?: number
   layout?: Record<string, unknown>
@@ -100,7 +110,7 @@ interface RegistryLayer {
   title: string
   state: string
   kind: 'vector' | 'geojson' | 'table' | 'live' | 'service'
-  service?: { mode?: 'raster' | 'viewport'; tiles?: string; layer?: number; minzoom?: number }
+  service?: { mode?: 'raster' | 'viewport'; tiles?: string; layer?: number; minzoom?: number; dataset?: string }
   panel?: string
   sourceUrl: string
   officialRecord: string
@@ -659,6 +669,7 @@ function renderToggles() {
             map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
           }
           writeHash()
+          if (layer.service?.dataset === 'plss') void refreshViewportLayers()
         })
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
         const name = document.createElement('span')
@@ -677,6 +688,12 @@ function renderToggles() {
             extra.append(item)
           }
           block.append(extra)
+        }
+        if (layer.sourceLayer === 'plss') {
+          const hint = document.createElement('p')
+          hint.className = 'fine'
+          hint.textContent = 'Township lines from zoom 9. Section lines and numbers from zoom 12.'
+          block.append(hint)
         }
       }
       const nest = document.getElementById(nestId(layer.id))
@@ -717,6 +734,10 @@ function renderAbout() {
   const lead = document.createElement('p')
   lead.textContent = registry.disclaimer
   host.append(lead)
+  const openet = document.createElement('p')
+  openet.className = 'fine'
+  openet.textContent = 'OpenET Ensemble annual evapotranspiration is shown on a field or a What\'s here report when the site has an OpenET key. It is the sum of monthly mean ET for the latest complete calendar year, in inches and acre-feet. OpenET is not a water-right volume. When the key is unset, that line is omitted.'
+  host.append(openet)
   const filterNote = document.createElement('p')
   filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
   host.append(filterNote)
@@ -1133,7 +1154,7 @@ async function chainFrom(start: HucRecord): Promise<string[]> {
 }
 
 async function refreshViewportLayers() {
-  if (stage2Fixture() || !map?.isStyleLoaded()) return
+  if (stage2Fixture() || !map) return
   const bounds = map.getBounds()
   const wide = Math.abs(bounds.getEast() - bounds.getWest()) > 0.5
     || Math.abs(bounds.getNorth() - bounds.getSouth()) > 0.5
@@ -1141,6 +1162,29 @@ async function refreshViewportLayers() {
     if (layer.kind !== 'service' || layer.service?.mode !== 'viewport') continue
     const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
     if (!source) continue
+    if (layer.service.dataset === 'plss') {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const span = Math.max(Math.abs(east - west), Math.abs(north - south))
+      const level = input?.checked ? plssLevel(map.getZoom(), span) : null
+      if (!level) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      try {
+        const res = await fetch(plssQueryUrl(level, west, south, east, north), { signal: AbortSignal.timeout(12000) })
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        source.setData(plssToGeoJSON(await res.json(), level) as unknown as GeoJSON.FeatureCollection)
+      } catch {
+        /* keep the last view */
+      }
+      continue
+    }
     const minzoom = layer.service.minzoom ?? 9
     if (map.getZoom() < minzoom || wide) {
       source.setData(emptyCollection())
@@ -1180,6 +1224,57 @@ function renderedSpotFeatures(): SpotFeature[] {
 }
 
 let stage2Cache: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } }> } | null = null
+let etToken = 0
+
+function fieldRingAt(lng: number, lat: number): number[][] | null {
+  if (!map) return null
+  const point = map.project([lng, lat])
+  const pou = waterLayer('pou')
+  const pouIds = pou ? visiblePaintIds([pou.id]) : []
+  if (!pouIds.length) return null
+  const hits = map.queryRenderedFeatures([point.x, point.y], { layers: pouIds })
+  const hit = smallestPou(hits)
+  return outerRing(hit?.geometry)
+}
+
+async function showEvapotranspiration(
+  host: HTMLElement,
+  token: number,
+  input: { lng: number; lat: number; ring?: number[][] | null; acres?: number | null },
+) {
+  try {
+    const res = await fetch('/api/openet', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        lng: input.lng,
+        lat: input.lat,
+        ...(input.ring && input.ring.length ? { ring: input.ring } : {}),
+        ...(input.acres != null ? { acres: input.acres } : {}),
+      }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (token !== etToken || !host.isConnected) return
+    if (res.status === 404) return
+    const data = await res.json() as OpenEtResult
+    if (!data.available) {
+      if (data.reason === 'unconfigured' || data.reason === 'rejected') return
+      const miss = document.createElement('p')
+      miss.className = 'fine'
+      miss.textContent = 'Evapotranspiration could not be loaded from OpenET.'
+      host.append(miss)
+      return
+    }
+    const line = formatEt(data)
+    if (!line) return
+    const paragraph = document.createElement('p')
+    paragraph.dataset.field = 'et'
+    paragraph.textContent = line
+    host.append(paragraph)
+  } catch {
+    /* The report stays complete without evapotranspiration. */
+  }
+}
 
 async function loadStage2File() {
   if (stage2Cache) return stage2Cache
@@ -1189,6 +1284,7 @@ async function loadStage2File() {
 }
 
 async function openSpotReport(lat: number, lng: number) {
+  etToken += 1
   openSpot = { lat, lng }
   selection = null
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
@@ -1224,10 +1320,11 @@ async function openSpotReport(lat: number, lng: number) {
   } else {
     collected.push(...renderedSpotFeatures())
     const pad = 0.02
-    const [flood, soil, stream] = await Promise.allSettled([
+    const [flood, soil, stream, survey] = await Promise.allSettled([
       fetch(femaIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
       fetch(ssurgoInfoUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.text() : ''),
       fetch(hydroQueryUrl(3, lng - pad, lat - pad, lng + pad, lat + pad), { signal: AbortSignal.timeout(10000) }).then(res => res.ok ? res.json() : null),
+      fetch(plssPointUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
     ])
     if (flood.status === 'fulfilled' && flood.value) {
       for (const zone of parseFloodZones(flood.value)) {
@@ -1261,6 +1358,17 @@ async function openSpotReport(lat: number, lng: number) {
         })
       }
     }
+    if (survey.status === 'fulfilled' && survey.value) {
+      const label = plssPointLabel(survey.value)
+      if (label) {
+        collected.push({
+          layerId: 'plss-grid',
+          title: 'PLSS sections',
+          sourceLayer: 'plss',
+          properties: { plss: label },
+        })
+      }
+    }
   }
   const rows = spotRows(collected)
   status.textContent = rows.length ? `${rows.length} features at this point.` : 'No published features at this point.'
@@ -1288,6 +1396,8 @@ async function openSpotReport(lat: number, lng: number) {
     lat,
     lng,
   }, '')
+  const fieldAcres = collected.map(feature => positiveAcres(feature.properties.ac ?? feature.properties.a)).find(value => value != null) ?? null
+  void showEvapotranspiration(host, etToken, { lng, lat, acres: fieldAcres, ring: fieldRingAt(lng, lat) })
   writeHash()
 }
 
@@ -1297,6 +1407,8 @@ function renderDiversionRows(
   pods: PodLink[],
   anchors: LngLat[],
   empty: string,
+  note: HTMLElement | null,
+  mode: 'right' | 'wdid',
 ) {
   list.replaceChildren()
   if (!pods.length) {
@@ -1317,6 +1429,7 @@ function renderDiversionRows(
 
   const draw = () => {
     list.replaceChildren()
+    if (note && pods.length) note.textContent = placeOfUseLinkNote(mode, capped && !showLines)
     if (capped) {
       const note = document.createElement('p')
       note.className = 'fine'
@@ -1822,8 +1935,15 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
   } else {
     hideLandPopupSoon()
-    map.getCanvas().style.cursor = ''
+    map.getCanvas().style.cursor = plssHit(point) ? 'pointer' : ''
   }
+}
+
+function plssHit(point: { x: number; y: number }): boolean {
+  const ids = [...paintOf.keys()].filter(id => {
+    return paintOf.get(id)?.sourceLayer === 'plss' && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  return ids.length > 0 && map.queryRenderedFeatures([point.x, point.y], { layers: ids }).length > 0
 }
 
 function anchorsFromLoadedPou(rights: string[]): LngLat[] {
@@ -1920,6 +2040,7 @@ async function fillPouLinks(
   status: HTMLElement,
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null },
+  note: HTMLElement | null,
 ) {
   const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
   const rights = rightsOnPlace(props)
@@ -1974,6 +2095,8 @@ async function fillPouLinks(
     mode === 'wdid'
       ? 'No diversion points for these structures are in the extract.'
       : 'No diversion points for these water rights are in the extract.',
+    note,
+    mode === 'wdid' ? 'wdid' : 'right',
   )
 }
 
@@ -2166,11 +2289,17 @@ function openDetails(
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown } = {},
 ) {
+  etToken += 1
   const heading = $('details-heading')
   heading.textContent = layer.title
   const host = $('details-content')
   host.replaceChildren()
   landPopup?.remove()
+  if (layer.sourceLayer === 'plss') {
+    const line = document.createElement('p')
+    line.textContent = String(props.plss || props.label || layer.title)
+    host.append(line)
+  }
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
@@ -2208,12 +2337,10 @@ function openDetails(
     title.textContent = onPlace ? 'Source diversions' : 'Places of use'
     const note = document.createElement('p')
     note.className = 'fine'
-    note.textContent = mode === 'wdid'
-      ? (onPlace
-        ? 'Lines connect this place to the structures listed on the parcel.'
-        : 'Lines connect this diversion to irrigated parcels that list its structure.')
-      : (onPlace
-        ? 'Lines connect this place to the diversion points that supply it.'
+    note.textContent = onPlace
+      ? placeOfUseLinkNote(mode === 'wdid' ? 'wdid' : 'right', false)
+      : (mode === 'wdid'
+        ? 'Lines connect this diversion to irrigated parcels that list its structure.'
         : 'Lines connect this diversion to its places of use.')
     const status = document.createElement('p')
     status.className = 'fine'
@@ -2227,10 +2354,19 @@ function openDetails(
       if (token !== linkToken || !status.isConnected) return
       status.textContent = 'The linked records could not be loaded.'
     }
-    if (isPouLayer(layer.id)) void fillPouLinks(token, list, status, props, focus).catch(failed)
+    if (isPouLayer(layer.id)) void fillPouLinks(token, list, status, props, focus, note).catch(failed)
     else void fillPodLinks(token, list, status, props, focus).catch(failed)
   }
   appendAlsoHere(host, layer, props, focus)
+  const etAnchor = focusAnchor(props, focus)
+  if (isPouLayer(layer.id) && etAnchor) {
+    void showEvapotranspiration(host, etToken, {
+      lng: etAnchor.lon,
+      lat: etAnchor.lat,
+      ring: outerRing(focus.geometry),
+      acres: positiveAcres(props.ac ?? props.a),
+    })
+  }
   const href = officialRecordUrl(layer.officialRecord, props)
   if (href) {
     const link = document.createElement('a')
@@ -2314,6 +2450,7 @@ function buildMap() {
     attributionControl: { compact: true },
     style: {
       version: 8,
+      glyphs: PLSS_GLYPHS,
       sources: {
         satellite: {
           type: 'raster',
@@ -2363,8 +2500,9 @@ function buildMap() {
   map.on('load', () => {
     mapLive = true
     const drawOrder = [
+      ...registry.layers.filter(layer => layer.sourceLayer === 'plss'),
       ...registry.layers.filter(layer => isLandSource(layer.sourceLayer)),
-      ...registry.layers.filter(layer => !isLandSource(layer.sourceLayer)),
+      ...registry.layers.filter(layer => layer.sourceLayer !== 'plss' && !isLandSource(layer.sourceLayer)),
     ]
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue

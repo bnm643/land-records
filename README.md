@@ -30,6 +30,7 @@ Flood zones, soils, and streams are drawn from the publishing agency when you tu
 | Flood zones | FEMA National Flood Hazard Layer, MapServer layer 28 | Raster tiles for the view, and an identify call for the clicked point |
 | Soils | NRCS SSURGO WMS, `mapunitpoly` | Raster tiles for the view, and GetFeatureInfo for the clicked point |
 | Streams and waterbodies | USGS NHDPlus HR, flowlines (layer 3) and waterbodies (layer 9) | A view query at zoom 9 and closer, only when the view is about half a degree across or smaller |
+| PLSS sections | BLM CadNSDI / National PLSS, township layer 1 and section layer 2 | A view query. Township lines from about zoom 9, section lines and numbers from about zoom 12. Off until Land & reference is turned on |
 | Watershed context | USGS Watershed Boundary Dataset, HUC12 | The HUC at a water right and at a pinned place |
 
 A full national copy is large: the FEMA flood-hazard layer is several gigabytes to tens of gigabytes, gSSURGO soils are on the order of 60 GB, and NHDPlus HR is tens to hundreds of gigabytes. No command on the build machine is required for these four. The map asks the service. Existing state extracts still use the commands in [scripts/etl/README.md](scripts/etl/README.md).
@@ -44,6 +45,8 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Conservation easements | National Conservation Easement Database |
 | Public land | PAD-US |
 | Grazing allotments | Bureau of Land Management |
+| PLSS township, range, and section | Bureau of Land Management, CadNSDI / National PLSS. Public domain |
+| Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. Monthly mean ET for the latest complete calendar year, shown in inches and acre-feet. Omitted when the key is unset |
 | Published accounting | The state water agency, where a workbook is published |
 | Streamflow | U.S. Geological Survey |
 

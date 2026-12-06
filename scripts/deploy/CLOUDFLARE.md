@@ -54,3 +54,13 @@ npx wrangler pages deploy dist --project-name land-records
 USGS values are fetched by the browser from `api.waterdata.usgs.gov`. That host already sends `access-control-allow-origin: *`. No Worker is required.
 
 Activity logs are static files. Build them before `npm run build` when there is a collector log. See `docs/events-contract.md`. `functions/feeds/right/[id].js` answers `/feeds/right/<id>.xml` when that static file is not in `dist/`. `wrangler pages deploy dist`, run from the repo root, includes `functions/`. Email alerts are not part of this version.
+
+## OpenET
+
+`functions/api/openet.ts` reads `OPENET_API_KEY` from the Pages environment. Set it as a secret, not in git:
+
+```bash
+npx wrangler pages secret put OPENET_API_KEY --project-name land-records
+```
+
+The OpenET raster API is free with a registered key and a quota. This project does not ship a key. The function asks for Ensemble monthly evapotranspiration for the latest complete calendar year and converts millimeters to inches and acre-feet. A field click sends the place-of-use ring when it is small enough; otherwise the function samples the point. When `OPENET_API_KEY` is unset, the function returns `available: false` and the report omits the line. No R2 upload is required for the PLSS grid or for OpenET. The grid is queried from the BLM CadNSDI map service in the browser.

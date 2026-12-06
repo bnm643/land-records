@@ -300,6 +300,13 @@ export function omitDiversionLines(count: number): boolean {
   return count > DIVERSION_LINE_LIMIT
 }
 
+/** Place-of-use panel sentence. Ring mode has no connector lines. */
+export function placeOfUseLinkNote(mode: 'right' | 'wdid', rings: boolean): string {
+  if (rings) return "Rings mark this place's diversion points."
+  if (mode === 'wdid') return 'Lines connect this place to the structures listed on the parcel.'
+  return 'Lines connect this place to the diversion points that supply it.'
+}
+
 /** Great-circle distance in kilometers. */
 export function distanceKm(a: LngLat, b: LngLat): number {
   const toRad = (deg: number) => deg * Math.PI / 180

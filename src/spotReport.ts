@@ -6,6 +6,7 @@ export type SpotGroup =
   | 'public'
   | 'grazing'
   | 'easement'
+  | 'survey'
   | 'flood'
   | 'soil'
   | 'stream'
@@ -30,6 +31,7 @@ const HEADING: Record<SpotGroup, string> = {
   public: 'Public land',
   grazing: 'Grazing',
   easement: 'Easement',
+  survey: 'Public land survey',
   flood: 'Flood zone',
   soil: 'Soils',
   stream: 'Nearest stream',
@@ -50,6 +52,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
   if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
   if (source === 'easements' || id.endsWith('-easements')) return 'easement'
+  if (source === 'plss' || id === 'plss-grid') return 'survey'
   return 'water'
 }
 
@@ -91,6 +94,9 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'easement') {
     return { label: text(props.name) || title, detail: text(props.holder) }
   }
+  if (group === 'survey') {
+    return { label: text(props.plss || props.label) || title, detail: 'BLM CadNSDI' }
+  }
   const right = text(props.wr || props.wrs || props.sid || props.id)
   const source = text(props.src)
   const owner = text(props.o)
@@ -111,7 +117,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     seen.add(key)
     rows.push({ group, heading: HEADING[group], label, detail })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'flood', 'soil', 'stream']
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 

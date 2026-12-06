@@ -43,5 +43,21 @@ describe('spot report', () => {
     expect(spotGroup(sample('co-public-land', 'publicland'))).toBe('public')
     expect(spotGroup(sample('nfhl-flood', 'flood'))).toBe('flood')
     expect(spotGroup(sample('nhd-waterbodies', 'waterbodies'))).toBe('stream')
+    expect(spotGroup(sample('plss-grid', 'plss'))).toBe('survey')
+  })
+
+  it('includes the section line in the spot report', () => {
+    const rows = spotRows([{
+      layerId: 'plss-grid',
+      title: 'PLSS sections',
+      sourceLayer: 'plss',
+      properties: { plss: 'T3N R37E Sec 14, Boise Meridian' },
+    }])
+    expect(rows).toEqual([{
+      group: 'survey',
+      heading: 'Public land survey',
+      label: 'T3N R37E Sec 14, Boise Meridian',
+      detail: 'BLM CadNSDI',
+    }])
   })
 })
