@@ -1,0 +1,1195 @@
+{
+  "fetched": "source",
+  "areas": [
+    {
+      "id": "38H",
+      "name": "BELLE FOURCHE RIVER, ABOVE CHEYENNE RIVER",
+      "bounds": [
+        [
+          -104.2739,
+          44.9976
+        ],
+        [
+          -104.0397,
+          45.1783
+        ]
+      ]
+    },
+    {
+      "id": "39E",
+      "name": "BOXELDER CREEK",
+      "bounds": [
+        [
+          -104.9639,
+          45.1836
+        ],
+        [
+          -104.0427,
+          46.0914
+        ]
+      ]
+    },
+    {
+      "id": "39F",
+      "name": "LITTLE MISSOURI RIVER, ABOVE LITTLE BEAVER CREEK",
+      "bounds": [
+        [
+          -105.084,
+          44.9981
+        ],
+        [
+          -104.04,
+          45.7876
+        ]
+      ]
+    },
+    {
+      "id": "39FJ",
+      "name": "LITTLE BEAVER CREEK",
+      "bounds": [
+        [
+          -104.7904,
+          45.7795
+        ],
+        [
+          -104.0455,
+          46.3753
+        ]
+      ]
+    },
+    {
+      "id": "39G",
+      "name": "BEAVER CREEK, TRIBUTARY TO LITTLE MISSOURI RIVER",
+      "bounds": [
+        [
+          -104.3434,
+          46.4951
+        ],
+        [
+          -104.0448,
+          47.2107
+        ]
+      ]
+    },
+    {
+      "id": "39H",
+      "name": "LITTLE MISSOURI, BELOW LITTLE BEAVER CREEK",
+      "bounds": [
+        [
+          -104.2058,
+          46.3612
+        ],
+        [
+          -104.0452,
+          46.5349
+        ]
+      ]
+    },
+    {
+      "id": "40A",
+      "name": "MUSSELSHELL RIVER, ABOVE ROUNDUP",
+      "bounds": [
+        [
+          -110.7833,
+          45.9636
+        ],
+        [
+          -108.3376,
+          46.7816
+        ]
+      ]
+    },
+    {
+      "id": "40B",
+      "name": "FLATWILLOW CREEK, INCLUDING BOX ELDER CREEK",
+      "bounds": [
+        [
+          -109.3566,
+          46.7249
+        ],
+        [
+          -107.9267,
+          47.3815
+        ]
+      ]
+    },
+    {
+      "id": "40C",
+      "name": "MUSSELSHELL RIVER, BELOW ROUNDUP",
+      "bounds": [
+        [
+          -109.1459,
+          46.263
+        ],
+        [
+          -107.395,
+          47.5494
+        ]
+      ]
+    },
+    {
+      "id": "40D",
+      "name": "BIG DRY CREEK",
+      "bounds": [
+        [
+          -107.4976,
+          46.7734
+        ],
+        [
+          -105.8282,
+          47.6396
+        ]
+      ]
+    },
+    {
+      "id": "40E",
+      "name": "MISSOURI RIVER, BETWEEN MUSSELSHELL RIVER AND FORT PECK DAM",
+      "bounds": [
+        [
+          -108.1506,
+          46.9845
+        ],
+        [
+          -105.8418,
+          48.0321
+        ]
+      ]
+    },
+    {
+      "id": "40EJ",
+      "name": "MISSOURI RIVER, BETWEEN BULLWHACKER CREEK & MUSSELSHELL RIVER",
+      "bounds": [
+        [
+          -109.4967,
+          47.2116
+        ],
+        [
+          -107.8576,
+          48.2355
+        ]
+      ]
+    },
+    {
+      "id": "40F",
+      "name": "MILK RIVER, ABOVE FRESNO RESERVOIR",
+      "bounds": [
+        [
+          -113.4189,
+          48.5555
+        ],
+        [
+          -109.8489,
+          48.9997
+        ]
+      ]
+    },
+    {
+      "id": "40G",
+      "name": "SAGE CREEK",
+      "bounds": [
+        [
+          -111.141,
+          48.3456
+        ],
+        [
+          -109.9942,
+          48.9983
+        ]
+      ]
+    },
+    {
+      "id": "40H",
+      "name": "BIG SANDY CREEK",
+      "bounds": [
+        [
+          -110.6294,
+          48.0771
+        ],
+        [
+          -109.6719,
+          48.5699
+        ]
+      ]
+    },
+    {
+      "id": "40I",
+      "name": "PEOPLES CREEK",
+      "bounds": [
+        [
+          -109.4475,
+          47.9154
+        ],
+        [
+          -108.1856,
+          48.4274
+        ]
+      ]
+    },
+    {
+      "id": "40J",
+      "name": "MILK RIVER BETWEEN FRESNO RESERVOIR & WHITEWATER CREEK",
+      "bounds": [
+        [
+          -110.0861,
+          48.0793
+        ],
+        [
+          -107.0724,
+          49.0004
+        ]
+      ]
+    },
+    {
+      "id": "40K",
+      "name": "WHITEWATER CREEK",
+      "bounds": [
+        [
+          -108.3196,
+          48.5393
+        ],
+        [
+          -107.3853,
+          48.9998
+        ]
+      ]
+    },
+    {
+      "id": "40L",
+      "name": "FRENCHMAN CREEK",
+      "bounds": [
+        [
+          -107.414,
+          48.5168
+        ],
+        [
+          -107.1297,
+          49.0002
+        ]
+      ]
+    },
+    {
+      "id": "40M",
+      "name": "BEAVER CREEK, TRIBUTARY TO MILK RIVER",
+      "bounds": [
+        [
+          -108.5537,
+          47.8137
+        ],
+        [
+          -107.089,
+          48.5174
+        ]
+      ]
+    },
+    {
+      "id": "40N",
+      "name": "ROCK CREEK, TRIBUTARY TO MILK RIVER",
+      "bounds": [
+        [
+          -107.2337,
+          48.4122
+        ],
+        [
+          -106.4784,
+          49.0001
+        ]
+      ]
+    },
+    {
+      "id": "40O",
+      "name": "MILK RIVER, BELOW WHITEWATER INCLUDING PORCUPINE CREEK",
+      "bounds": [
+        [
+          -107.2673,
+          47.8011
+        ],
+        [
+          -106.1253,
+          48.87
+        ]
+      ]
+    },
+    {
+      "id": "40P",
+      "name": "REDWATER RIVER",
+      "bounds": [
+        [
+          -105.9905,
+          47.0301
+        ],
+        [
+          -104.7549,
+          48.0612
+        ]
+      ]
+    },
+    {
+      "id": "40Q",
+      "name": "POPLAR RIVER",
+      "bounds": [
+        [
+          -106.5271,
+          48.0815
+        ],
+        [
+          -104.9044,
+          48.9999
+        ]
+      ]
+    },
+    {
+      "id": "40R",
+      "name": "BIG MUDDY CREEK",
+      "bounds": [
+        [
+          -105.2892,
+          48.1286
+        ],
+        [
+          -104.046,
+          49.0
+        ]
+      ]
+    },
+    {
+      "id": "40S",
+      "name": "MISSOURI RIVER, BELOW FORT PECK DAM",
+      "bounds": [
+        [
+          -106.6051,
+          47.568
+        ],
+        [
+          -104.0426,
+          48.63
+        ]
+      ]
+    },
+    {
+      "id": "40T",
+      "name": "ST. MARY RIVER",
+      "bounds": [
+        [
+          -114.0582,
+          48.5728
+        ],
+        [
+          -113.0768,
+          48.9988
+        ]
+      ]
+    },
+    {
+      "id": "41A",
+      "name": "RED ROCK RIVER",
+      "bounds": [
+        [
+          -113.5767,
+          44.3579
+        ],
+        [
+          -111.4635,
+          45.1911
+        ]
+      ]
+    },
+    {
+      "id": "41B",
+      "name": "BEAVERHEAD RIVER",
+      "bounds": [
+        [
+          -113.2525,
+          44.7339
+        ],
+        [
+          -112.0926,
+          45.5631
+        ]
+      ]
+    },
+    {
+      "id": "41C",
+      "name": "RUBY RIVER",
+      "bounds": [
+        [
+          -112.4648,
+          44.7854
+        ],
+        [
+          -111.8189,
+          45.5953
+        ]
+      ]
+    },
+    {
+      "id": "41D",
+      "name": "BIG HOLE RIVER",
+      "bounds": [
+        [
+          -113.9449,
+          45.148
+        ],
+        [
+          -112.3376,
+          46.0567
+        ]
+      ]
+    },
+    {
+      "id": "41E",
+      "name": "BOULDER RIVER, TRIBUTARY TO JEFFERSON RIVER",
+      "bounds": [
+        [
+          -112.5982,
+          45.8517
+        ],
+        [
+          -111.7799,
+          46.4232
+        ]
+      ]
+    },
+    {
+      "id": "41F",
+      "name": "MADISON RIVER",
+      "bounds": [
+        [
+          -111.9785,
+          44.4768
+        ],
+        [
+          -111.0524,
+          45.9284
+        ]
+      ]
+    },
+    {
+      "id": "41G",
+      "name": "JEFFERSON RIVER",
+      "bounds": [
+        [
+          -112.5102,
+          45.5317
+        ],
+        [
+          -111.506,
+          46.1598
+        ]
+      ]
+    },
+    {
+      "id": "41H",
+      "name": "GALLATIN RIVER",
+      "bounds": [
+        [
+          -111.5309,
+          44.8826
+        ],
+        [
+          -110.738,
+          46.0709
+        ]
+      ]
+    },
+    {
+      "id": "41I",
+      "name": "MISSOURI RIVER, ABOVE HOLTER DAM",
+      "bounds": [
+        [
+          -112.3561,
+          45.9268
+        ],
+        [
+          -110.5291,
+          47.0194
+        ]
+      ]
+    },
+    {
+      "id": "41J",
+      "name": "SMITH RIVER",
+      "bounds": [
+        [
+          -111.7677,
+          46.3145
+        ],
+        [
+          -110.5865,
+          47.4145
+        ]
+      ]
+    },
+    {
+      "id": "41K",
+      "name": "SUN RIVER",
+      "bounds": [
+        [
+          -113.1659,
+          47.2844
+        ],
+        [
+          -111.2886,
+          47.9553
+        ]
+      ]
+    },
+    {
+      "id": "41L",
+      "name": "CUT BANK CREEK",
+      "bounds": [
+        [
+          -113.5164,
+          48.4684
+        ],
+        [
+          -112.135,
+          48.9968
+        ]
+      ]
+    },
+    {
+      "id": "41M",
+      "name": "TWO MEDICINE RIVER",
+      "bounds": [
+        [
+          -113.4809,
+          48.0006
+        ],
+        [
+          -112.1882,
+          48.5539
+        ]
+      ]
+    },
+    {
+      "id": "41N",
+      "name": "WILLOW CREEK",
+      "bounds": [
+        [
+          -111.8809,
+          48.3557
+        ],
+        [
+          -111.1211,
+          48.9566
+        ]
+      ]
+    },
+    {
+      "id": "41O",
+      "name": "TETON RIVER",
+      "bounds": [
+        [
+          -112.9091,
+          47.5852
+        ],
+        [
+          -110.5044,
+          48.0982
+        ]
+      ]
+    },
+    {
+      "id": "41P",
+      "name": "MARIAS RIVER",
+      "bounds": [
+        [
+          -112.6829,
+          47.8659
+        ],
+        [
+          -110.4343,
+          48.8754
+        ]
+      ]
+    },
+    {
+      "id": "41Q",
+      "name": "MISSOURI RIVER, FROM SUN TO MARIAS RIVERS",
+      "bounds": [
+        [
+          -111.6618,
+          46.8372
+        ],
+        [
+          -110.2543,
+          47.9357
+        ]
+      ]
+    },
+    {
+      "id": "41QJ",
+      "name": "MISSOURI RIVER, FROM HOLTER DAM TO SUN RIVER",
+      "bounds": [
+        [
+          -112.5374,
+          46.7205
+        ],
+        [
+          -111.0084,
+          47.5006
+        ]
+      ]
+    },
+    {
+      "id": "41R",
+      "name": "ARROW CREEK",
+      "bounds": [
+        [
+          -110.645,
+          47.0539
+        ],
+        [
+          -109.7732,
+          47.8089
+        ]
+      ]
+    },
+    {
+      "id": "41S",
+      "name": "JUDITH RIVER",
+      "bounds": [
+        [
+          -110.687,
+          46.672
+        ],
+        [
+          -109.2144,
+          47.7356
+        ]
+      ]
+    },
+    {
+      "id": "41T",
+      "name": "MISSOURI RIVER, FROM MARIAS RIVER TO & INCLUDING BULLWHACKER CREEK",
+      "bounds": [
+        [
+          -110.5063,
+          47.2756
+        ],
+        [
+          -109.004,
+          48.1935
+        ]
+      ]
+    },
+    {
+      "id": "41U",
+      "name": "DEARBORN RIVER",
+      "bounds": [
+        [
+          -112.8304,
+          47.0191
+        ],
+        [
+          -111.8852,
+          47.3894
+        ]
+      ]
+    },
+    {
+      "id": "42A",
+      "name": "ROSEBUD CREEK",
+      "bounds": [
+        [
+          -107.1926,
+          45.1569
+        ],
+        [
+          -106.2346,
+          46.2743
+        ]
+      ]
+    },
+    {
+      "id": "42B",
+      "name": "TONGUE RIVER, ABOVE & INCLUDING HANGING WOMAN CREEK",
+      "bounds": [
+        [
+          -107.2111,
+          44.9935
+        ],
+        [
+          -106.1725,
+          45.4251
+        ]
+      ]
+    },
+    {
+      "id": "42C",
+      "name": "TONGUE RIVER, BELOW HANGING WOMAN CREEK",
+      "bounds": [
+        [
+          -106.8216,
+          44.9978
+        ],
+        [
+          -105.4123,
+          46.408
+        ]
+      ]
+    },
+    {
+      "id": "42I",
+      "name": "LITTLE POWDER RIVER",
+      "bounds": [
+        [
+          -105.6006,
+          44.9999
+        ],
+        [
+          -104.8983,
+          45.4665
+        ]
+      ]
+    },
+    {
+      "id": "42J",
+      "name": "POWDER RIVER, BELOW CLEAR CREEK",
+      "bounds": [
+        [
+          -106.1726,
+          44.9933
+        ],
+        [
+          -104.6502,
+          46.7422
+        ]
+      ]
+    },
+    {
+      "id": "42K",
+      "name": "YELLOWSTONE RIVER, BETWEEN TONGUE & POWDER RIVERS",
+      "bounds": [
+        [
+          -106.6114,
+          46.3339
+        ],
+        [
+          -105.3615,
+          46.8992
+        ]
+      ]
+    },
+    {
+      "id": "42KJ",
+      "name": "YELLOWSTONE RIVER, BETWEEN BIGHORN & TONGUE RIVERS",
+      "bounds": [
+        [
+          -107.9092,
+          45.6368
+        ],
+        [
+          -105.8222,
+          46.9949
+        ]
+      ]
+    },
+    {
+      "id": "42L",
+      "name": "O'FALLON CREEK",
+      "bounds": [
+        [
+          -105.2272,
+          45.8886
+        ],
+        [
+          -104.1008,
+          46.8364
+        ]
+      ]
+    },
+    {
+      "id": "42M",
+      "name": "YELLOWSTONE RIVER, BELOW POWDER RIVER",
+      "bounds": [
+        [
+          -105.9058,
+          46.4928
+        ],
+        [
+          -104.0415,
+          47.9971
+        ]
+      ]
+    },
+    {
+      "id": "43A",
+      "name": "SHIELDS RIVER",
+      "bounds": [
+        [
+          -110.9984,
+          45.7154
+        ],
+        [
+          -110.2852,
+          46.2724
+        ]
+      ]
+    },
+    {
+      "id": "43B",
+      "name": "YELLOWSTONE RIVER, ABOVE & INCLUDING BRIDGER CREEK",
+      "bounds": [
+        [
+          -111.1212,
+          44.9922
+        ],
+        [
+          -109.6512,
+          46.1039
+        ]
+      ]
+    },
+    {
+      "id": "43BJ",
+      "name": "BOULDER RIVER, TRIBUTARY TO YELLOWSTONE RIVER",
+      "bounds": [
+        [
+          -110.4858,
+          45.1511
+        ],
+        [
+          -109.9197,
+          45.8529
+        ]
+      ]
+    },
+    {
+      "id": "43BV",
+      "name": "SWEET GRASS CREEK",
+      "bounds": [
+        [
+          -110.4136,
+          45.7858
+        ],
+        [
+          -109.4913,
+          46.2026
+        ]
+      ]
+    },
+    {
+      "id": "43C",
+      "name": "STILLWATER RIVER",
+      "bounds": [
+        [
+          -110.1499,
+          45.0448
+        ],
+        [
+          -109.1519,
+          45.6388
+        ]
+      ]
+    },
+    {
+      "id": "43D",
+      "name": "CLARKS FORK YELLOWSTONE RIVER",
+      "bounds": [
+        [
+          -109.9562,
+          44.9995
+        ],
+        [
+          -108.588,
+          45.6505
+        ]
+      ]
+    },
+    {
+      "id": "43E",
+      "name": "PRYOR CREEK",
+      "bounds": [
+        [
+          -108.6851,
+          45.2255
+        ],
+        [
+          -108.1357,
+          45.8882
+        ]
+      ]
+    },
+    {
+      "id": "43N",
+      "name": "SHOSHONE RIVER",
+      "bounds": [
+        [
+          -108.7709,
+          44.9997
+        ],
+        [
+          -108.4208,
+          45.3224
+        ]
+      ]
+    },
+    {
+      "id": "43O",
+      "name": "LITTLE BIGHORN RIVER",
+      "bounds": [
+        [
+          -107.8972,
+          45.0004
+        ],
+        [
+          -107.1159,
+          45.748
+        ]
+      ]
+    },
+    {
+      "id": "43P",
+      "name": "BIGHORN RIVER, BELOW GREYBULL RIVER",
+      "bounds": [
+        [
+          -108.4913,
+          44.9998
+        ],
+        [
+          -107.0135,
+          46.1542
+        ]
+      ]
+    },
+    {
+      "id": "43Q",
+      "name": "YELLOWSTONE RIVER, BETWEEN CLARKS FORK YELLOWSTONE & BIGHORN RIVER",
+      "bounds": [
+        [
+          -109.5482,
+          45.5201
+        ],
+        [
+          -107.4739,
+          46.3941
+        ]
+      ]
+    },
+    {
+      "id": "43QJ",
+      "name": "YELLOWSTONE RIVER, FROM BRIDGER CREEK TO CLARKS FORK YELLOWSTONE",
+      "bounds": [
+        [
+          -109.7445,
+          45.4928
+        ],
+        [
+          -108.7604,
+          45.9353
+        ]
+      ]
+    },
+    {
+      "id": "76B",
+      "name": "YAAK RIVER",
+      "bounds": [
+        [
+          -116.0491,
+          48.5491
+        ],
+        [
+          -115.3646,
+          49.001
+        ]
+      ]
+    },
+    {
+      "id": "76C",
+      "name": "FISHER RIVER",
+      "bounds": [
+        [
+          -115.6021,
+          47.8989
+        ],
+        [
+          -114.7073,
+          48.4817
+        ]
+      ]
+    },
+    {
+      "id": "76D",
+      "name": "KOOTENAI RIVER",
+      "bounds": [
+        [
+          -116.0491,
+          48.0617
+        ],
+        [
+          -114.6846,
+          49.0005
+        ]
+      ]
+    },
+    {
+      "id": "76E",
+      "name": "ROCK CREEK, TRIBUTARY TO CLARK FORK RIVER",
+      "bounds": [
+        [
+          -113.879,
+          45.9407
+        ],
+        [
+          -113.2764,
+          46.7248
+        ]
+      ]
+    },
+    {
+      "id": "76F",
+      "name": "BLACKFOOT RIVER",
+      "bounds": [
+        [
+          -113.8888,
+          46.6552
+        ],
+        [
+          -112.3109,
+          47.4299
+        ]
+      ]
+    },
+    {
+      "id": "76G",
+      "name": "CLARK FORK RIVER ABOVE BLACKFOOT RIVER",
+      "bounds": [
+        [
+          -113.9351,
+          45.7944
+        ],
+        [
+          -112.2944,
+          46.8713
+        ]
+      ]
+    },
+    {
+      "id": "76GJ",
+      "name": "FLINT CREEK",
+      "bounds": [
+        [
+          -113.5167,
+          46.0544
+        ],
+        [
+          -113.0589,
+          46.6643
+        ]
+      ]
+    },
+    {
+      "id": "76H",
+      "name": "BITTERROOT RIVER",
+      "bounds": [
+        [
+          -114.6562,
+          45.4591
+        ],
+        [
+          -113.519,
+          46.8788
+        ]
+      ]
+    },
+    {
+      "id": "76I",
+      "name": "FLATHEAD RIVER, MIDDLE FORK",
+      "bounds": [
+        [
+          -114.097,
+          47.9079
+        ],
+        [
+          -112.8784,
+          48.8561
+        ]
+      ]
+    },
+    {
+      "id": "76J",
+      "name": "FLATHEAD RIVER, SOUTH FORK",
+      "bounds": [
+        [
+          -114.0996,
+          47.2281
+        ],
+        [
+          -112.9186,
+          48.4578
+        ]
+      ]
+    },
+    {
+      "id": "76K",
+      "name": "SWAN RIVER",
+      "bounds": [
+        [
+          -114.0867,
+          47.2713
+        ],
+        [
+          -113.5012,
+          48.1605
+        ]
+      ]
+    },
+    {
+      "id": "76L",
+      "name": "FLATHEAD RIVER, BELOW FLATHEAD LAKE",
+      "bounds": [
+        [
+          -114.8738,
+          47.0039
+        ],
+        [
+          -113.6657,
+          48.2082
+        ]
+      ]
+    },
+    {
+      "id": "76LJ",
+      "name": "FLATHEAD RIVER, TO & INCLUDING FLATHEAD LAKE",
+      "bounds": [
+        [
+          -114.9251,
+          47.6542
+        ],
+        [
+          -113.8558,
+          49.0011
+        ]
+      ]
+    },
+    {
+      "id": "76M",
+      "name": "CLARK FORK, BETWEEN BLACKFOOT & FLATHEAD RIVERS",
+      "bounds": [
+        [
+          -115.7594,
+          46.6966
+        ],
+        [
+          -113.7585,
+          47.4974
+        ]
+      ]
+    },
+    {
+      "id": "76N",
+      "name": "CLARK FORK, BELOW FLATHEAD RIVER",
+      "bounds": [
+        [
+          -116.0491,
+          47.3517
+        ],
+        [
+          -114.6943,
+          48.297
+        ]
+      ]
+    }
+  ]
+}

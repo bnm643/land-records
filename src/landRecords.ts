@@ -1,6 +1,6 @@
 /** Fields and source lines for the national land layers. */
 
-export const LAND_SOURCE_LAYERS = new Set(['easements', 'publicland', 'grazing'])
+export const LAND_SOURCE_LAYERS = new Set(['easements', 'publicland', 'grazing', 'parcels'])
 
 export function isLandSource(sourceLayer: string | null | undefined): boolean {
   return LAND_SOURCE_LAYERS.has(sourceLayer || '')
@@ -30,6 +30,12 @@ const FIELDS: Record<string, Array<[string, string]>> = {
     ['name', 'Allotment'],
     ['num', 'Number'],
     ['ac', 'Acres'],
+  ],
+  parcels: [
+    ['o', 'Owner'],
+    ['ac', 'Acres'],
+    ['pid', 'Parcel ID'],
+    ['cty', 'County'],
   ],
 }
 

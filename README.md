@@ -56,6 +56,20 @@ python3 scripts/etl/fetch_blm_grazing.py --state ID
 STATE=ID bash scripts/etl/build_land_tiles.sh
 ```
 
+Utah and Montana use the same national-land commands with `UT` or `MT`. Their water-right and parcel extracts are:
+
+```bash
+python3 scripts/etl/fetch_ut_water.py
+python3 scripts/etl/fetch_ut_parcels.py
+bash scripts/etl/build_ut_tiles.sh
+python3 scripts/etl/fetch_mt_water.py
+python3 scripts/etl/fetch_mt_wells.py
+python3 scripts/etl/fetch_mt_parcels.py
+bash scripts/etl/build_mt_tiles.sh
+```
+
+Expected sizes, runtimes, and the fields those scripts leave out are in [scripts/etl/README.md](scripts/etl/README.md). Parcel and place-of-use archives are large. They are gitignored. Upload them the same way as the Idaho and Colorado tiles.
+
 Another state is the same land-layer commands with a different postal code. Add its water records and a row in `public/data/states.json`.
 
 Large tile archives are not in git. They go to R2. The Pages project is `land-records`. See [scripts/deploy/CLOUDFLARE.md](scripts/deploy/CLOUDFLARE.md).

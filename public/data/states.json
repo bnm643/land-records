@@ -21,7 +21,8 @@
     "dep": "Depth (ft)",
     "swl": "Static water level at construction (ft)",
     "gpm": "Production",
-    "cty": "County"
+    "cty": "County",
+    "pid": "Parcel ID"
   },
   "states": [
     {
@@ -42,6 +43,26 @@
       "bounds": [[-109.06, 36.99], [-102.04, 41.0]],
       "areaLabel": "District",
       "areasPath": "/data/co-areas.json",
+      "ready": true
+    },
+    {
+      "id": "UT",
+      "name": "Utah",
+      "agency": "Utah Division of Water Rights",
+      "source": "Utah DWRi",
+      "bounds": [[-114.05, 36.99], [-109.04, 42.01]],
+      "areaLabel": "Area",
+      "areasPath": "/data/ut-areas.json",
+      "ready": true
+    },
+    {
+      "id": "MT",
+      "name": "Montana",
+      "agency": "Montana Department of Natural Resources and Conservation",
+      "source": "DNRC",
+      "bounds": [[-116.05, 44.35], [-104.04, 49.00]],
+      "areaLabel": "Basin",
+      "areasPath": "/data/mt-areas.json",
       "ready": true
     }
   ]

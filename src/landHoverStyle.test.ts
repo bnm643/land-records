@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LAND_SOURCE_LAYERS } from './landRecords'
 
 interface LayerStyle {
   type: string
@@ -13,6 +12,7 @@ interface RegistryLayer {
   styles?: LayerStyle[]
 }
 
+const DESIGNATION = new Set(['easements', 'publicland', 'grazing'])
 const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: RegistryLayer[] }
 
 function hasHoverState(expr: unknown): boolean {
@@ -47,7 +47,7 @@ describe('land designation hover paint', () => {
   const pouFillHover = Math.max(...hoverCases(paint(pou, 'fill')['fill-opacity']).flatMap(item => numericLeaves(item.hover).filter(value => value <= 1)))
   const pouLineWidthHover = hoverCases(paint(pou, 'line')['line-width']).map(item => item.hover)
   const pouLineOpacityHover = hoverCases(paint(pou, 'line')['line-opacity']).map(item => item.hover)
-  const landLayers = registry.layers.filter(layer => LAND_SOURCE_LAYERS.has(layer.sourceLayer || ''))
+  const landLayers = registry.layers.filter(layer => DESIGNATION.has(layer.sourceLayer || ''))
 
   it('finds the places-of-use hover fill and outline', () => {
     expect(pouFillHover).toBe(0.55)
@@ -63,6 +63,12 @@ describe('land designation hover paint', () => {
       'id-easements',
       'id-grazing',
       'id-public-land',
+      'mt-easements',
+      'mt-grazing',
+      'mt-public-land',
+      'ut-easements',
+      'ut-grazing',
+      'ut-public-land',
     ])
     for (const layer of landLayers) {
       const fill = hoverCases(paint(layer, 'fill')['fill-opacity'])

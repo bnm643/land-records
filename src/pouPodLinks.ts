@@ -38,6 +38,14 @@ export function basinOfRight(wr: string): string | null {
   return match ? match[1] : null
 }
 
+/** Idaho and Utah use `34-1234`. Montana basins are `76L 30144554`. */
+export function areaKeyOfRight(wr: string): string | null {
+  const basin = basinOfRight(wr)
+  if (basin) return String(Number(basin))
+  const montana = /^(\d+[A-Za-z])\b/.exec(wr.trim())
+  return montana ? montana[1].toUpperCase() : null
+}
+
 /** Rights stamped on a place-of-use feature by the dedupe step (`wrs`, else `wr`). */
 export function rightsOnPlace(props: Record<string, unknown> | null | undefined): string[] {
   const listed = typeof props?.wrs === 'string' ? props.wrs.split(',') : []
@@ -137,7 +145,7 @@ export function podsForRights(
   const out: PodLink[] = []
   const seen = new Set<string>()
   for (const wr of rights) {
-    const basin = basinOfRight(wr)
+    const basin = areaKeyOfRight(wr)
     const indexes = basin ? [byBasin.get(basin)] : [...byBasin.values()]
     const rows = indexes.flatMap(index => index?.[normalizeWr(wr)] || [])
     for (const row of rows) {
@@ -159,7 +167,7 @@ export function placesForRights(
   const out: PouLink[] = []
   const seen = new Set<string>()
   for (const wr of rights) {
-    const basin = basinOfRight(wr)
+    const basin = areaKeyOfRight(wr)
     const indexes = basin ? [byBasin.get(basin)] : [...byBasin.values()]
     const rows = indexes.flatMap(index => index?.[normalizeWr(wr)] || [])
     for (const row of rows) {

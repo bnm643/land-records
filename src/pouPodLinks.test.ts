@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  areaKeyOfRight,
   basinOfRight,
   diversionChoices,
   geometryAnchor,
@@ -21,6 +22,9 @@ describe('place and diversion linkage', () => {
     expect(rightsOnPlace({ wr: '55-9', n: 1 })).toEqual(['55-9'])
     expect(rightsOnPlace({})).toEqual([])
     expect(basinOfRight('63-10752')).toBe('63')
+    expect(areaKeyOfRight('01-1127')).toBe('1')
+    expect(areaKeyOfRight('76L 30144554')).toBe('76L')
+    expect(areaKeyOfRight('not a right')).toBeNull()
   })
 
   it('matches a water right as a whole token', () => {

@@ -1,0 +1,770 @@
+{
+  "fetched": "source",
+  "areas": [
+    {
+      "id": "1",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 1,
+      "bounds": [
+        [
+          -109.8893,
+          38.1903
+        ],
+        [
+          -109.0508,
+          39.4999
+        ]
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 5,
+      "bounds": [
+        [
+          -109.8856,
+          37.8231
+        ],
+        [
+          -109.0419,
+          39.1218
+        ]
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 9,
+      "bounds": [
+        [
+          -111.4133,
+          36.9979
+        ],
+        [
+          -109.0414,
+          37.9747
+        ]
+      ]
+    },
+    {
+      "id": "11",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 11,
+      "bounds": [
+        [
+          -114.0414,
+          41.7502
+        ],
+        [
+          -113.1814,
+          41.9969
+        ]
+      ]
+    },
+    {
+      "id": "13",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 13,
+      "bounds": [
+        [
+          -114.0422,
+          40.9999
+        ],
+        [
+          -112.2832,
+          42.0016
+        ]
+      ]
+    },
+    {
+      "id": "14",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 14,
+      "bounds": [
+        [
+          -113.9839,
+          38.1327
+        ],
+        [
+          -113.5384,
+          38.7827
+        ]
+      ]
+    },
+    {
+      "id": "15",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 15,
+      "bounds": [
+        [
+          -112.6395,
+          39.8803
+        ],
+        [
+          -112.1443,
+          41.0769
+        ]
+      ]
+    },
+    {
+      "id": "16",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 16,
+      "bounds": [
+        [
+          -114.0455,
+          39.7137
+        ],
+        [
+          -112.447,
+          41.0769
+        ]
+      ]
+    },
+    {
+      "id": "17",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 17,
+      "bounds": [
+        [
+          -114.0478,
+          39.7283
+        ],
+        [
+          -113.7368,
+          40.4295
+        ]
+      ]
+    },
+    {
+      "id": "18",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 18,
+      "bounds": [
+        [
+          -114.0497,
+          38.5994
+        ],
+        [
+          -113.0444,
+          40.4296
+        ]
+      ]
+    },
+    {
+      "id": "19",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 19,
+      "bounds": [
+        [
+          -114.0505,
+          37.9448
+        ],
+        [
+          -113.7995,
+          38.7684
+        ]
+      ]
+    },
+    {
+      "id": "21",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 21,
+      "bounds": [
+        [
+          -111.0193,
+          40.7103
+        ],
+        [
+          -110.6666,
+          40.998
+        ]
+      ]
+    },
+    {
+      "id": "21",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 21,
+      "bounds": [
+        [
+          -111.1333,
+          41.0316
+        ],
+        [
+          -111.0467,
+          41.2517
+        ]
+      ]
+    },
+    {
+      "id": "23",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 23,
+      "bounds": [
+        [
+          -111.512,
+          41.1411
+        ],
+        [
+          -111.0458,
+          42.0017
+        ]
+      ]
+    },
+    {
+      "id": "25",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 25,
+      "bounds": [
+        [
+          -112.1662,
+          41.3688
+        ],
+        [
+          -111.4016,
+          41.9996
+        ]
+      ]
+    },
+    {
+      "id": "29",
+      "name": "Northern Regional Office (LOGAN)",
+      "b": 29,
+      "bounds": [
+        [
+          -112.4509,
+          41.2909
+        ],
+        [
+          -111.8732,
+          42.0017
+        ]
+      ]
+    },
+    {
+      "id": "31",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 31,
+      "bounds": [
+        [
+          -112.4935,
+          40.7691
+        ],
+        [
+          -111.7389,
+          41.153
+        ]
+      ]
+    },
+    {
+      "id": "35",
+      "name": "Weber River/Western Regional Office (SLC)",
+      "b": 35,
+      "bounds": [
+        [
+          -112.4935,
+          40.5483
+        ],
+        [
+          -110.8852,
+          41.4339
+        ]
+      ]
+    },
+    {
+      "id": "41",
+      "name": "Eastern Regional Office (VERNAL)",
+      "b": 41,
+      "bounds": [
+        [
+          -110.7329,
+          40.6393
+        ],
+        [
+          -109.0484,
+          41.0021
+        ]
+      ]
+    },
+    {
+      "id": "43",
+      "name": "Eastern Regional Office (VERNAL)",
+      "b": 43,
+      "bounds": [
+        [
+          -111.3134,
+          39.8674
+        ],
+        [
+          -109.5631,
+          40.8347
+        ]
+      ]
+    },
+    {
+      "id": "45",
+      "name": "Eastern Regional Office (VERNAL)",
+      "b": 45,
+      "bounds": [
+        [
+          -109.9668,
+          40.2431
+        ],
+        [
+          -109.0478,
+          40.8287
+        ]
+      ]
+    },
+    {
+      "id": "47",
+      "name": "Eastern Regional Office (VERNAL)",
+      "b": 47,
+      "bounds": [
+        [
+          -110.3228,
+          39.8294
+        ],
+        [
+          -109.7431,
+          40.1068
+        ]
+      ]
+    },
+    {
+      "id": "49",
+      "name": "Eastern Regional Office (VERNAL)",
+      "b": 49,
+      "bounds": [
+        [
+          -110.1136,
+          39.1453
+        ],
+        [
+          -109.0497,
+          40.5414
+        ]
+      ]
+    },
+    {
+      "id": "51",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 51,
+      "bounds": [
+        [
+          -111.8305,
+          39.6995
+        ],
+        [
+          -111.0827,
+          40.2985
+        ]
+      ]
+    },
+    {
+      "id": "53",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 53,
+      "bounds": [
+        [
+          -112.1098,
+          39.5829
+        ],
+        [
+          -111.5673,
+          40.2563
+        ]
+      ]
+    },
+    {
+      "id": "54",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 54,
+      "bounds": [
+        [
+          -112.2143,
+          39.9734
+        ],
+        [
+          -111.8246,
+          40.4705
+        ]
+      ]
+    },
+    {
+      "id": "55",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 55,
+      "bounds": [
+        [
+          -111.9207,
+          40.1946
+        ],
+        [
+          -110.8917,
+          40.712
+        ]
+      ]
+    },
+    {
+      "id": "57",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 57,
+      "bounds": [
+        [
+          -111.9428,
+          40.4413
+        ],
+        [
+          -111.5532,
+          40.8618
+        ]
+      ]
+    },
+    {
+      "id": "59",
+      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "b": 59,
+      "bounds": [
+        [
+          -112.2602,
+          40.4142
+        ],
+        [
+          -111.9071,
+          40.9219
+        ]
+      ]
+    },
+    {
+      "id": "61",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 61,
+      "bounds": [
+        [
+          -112.8699,
+          37.404
+        ],
+        [
+          -111.7013,
+          38.7107
+        ]
+      ]
+    },
+    {
+      "id": "63",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 63,
+      "bounds": [
+        [
+          -112.5225,
+          38.2525
+        ],
+        [
+          -111.4405,
+          39.4106
+        ]
+      ]
+    },
+    {
+      "id": "65",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 65,
+      "bounds": [
+        [
+          -111.7787,
+          39.1964
+        ],
+        [
+          -111.2977,
+          39.7867
+        ]
+      ]
+    },
+    {
+      "id": "66",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 66,
+      "bounds": [
+        [
+          -112.2209,
+          38.9584
+        ],
+        [
+          -111.6775,
+          39.8159
+        ]
+      ]
+    },
+    {
+      "id": "67",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 67,
+      "bounds": [
+        [
+          -112.6932,
+          38.6274
+        ],
+        [
+          -112.1096,
+          39.3096
+        ]
+      ]
+    },
+    {
+      "id": "68",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 68,
+      "bounds": [
+        [
+          -113.3407,
+          39.0228
+        ],
+        [
+          -112.0534,
+          40.0116
+        ]
+      ]
+    },
+    {
+      "id": "69",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 69,
+      "bounds": [
+        [
+          -113.6178,
+          38.2615
+        ],
+        [
+          -112.935,
+          39.3277
+        ]
+      ]
+    },
+    {
+      "id": "71",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 71,
+      "bounds": [
+        [
+          -114.0527,
+          37.4521
+        ],
+        [
+          -112.481,
+          39.1557
+        ]
+      ]
+    },
+    {
+      "id": "73",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 73,
+      "bounds": [
+        [
+          -113.3453,
+          37.5234
+        ],
+        [
+          -112.8218,
+          38.1323
+        ]
+      ]
+    },
+    {
+      "id": "75",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 75,
+      "bounds": [
+        [
+          -112.9747,
+          37.6769
+        ],
+        [
+          -112.4421,
+          38.183
+        ]
+      ]
+    },
+    {
+      "id": "77",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 77,
+      "bounds": [
+        [
+          -112.8677,
+          38.0791
+        ],
+        [
+          -112.3354,
+          38.4835
+        ]
+      ]
+    },
+    {
+      "id": "81",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 81,
+      "bounds": [
+        [
+          -114.053,
+          37.0
+        ],
+        [
+          -112.4697,
+          37.5984
+        ]
+      ]
+    },
+    {
+      "id": "85",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 85,
+      "bounds": [
+        [
+          -112.699,
+          37.0005
+        ],
+        [
+          -112.0989,
+          37.5027
+        ]
+      ]
+    },
+    {
+      "id": "89",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 89,
+      "bounds": [
+        [
+          -112.3285,
+          37.001
+        ],
+        [
+          -110.9815,
+          37.7386
+        ]
+      ]
+    },
+    {
+      "id": "90",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 90,
+      "bounds": [
+        [
+          -110.7476,
+          39.3105
+        ],
+        [
+          -109.8691,
+          39.913
+        ]
+      ]
+    },
+    {
+      "id": "91",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 91,
+      "bounds": [
+        [
+          -111.3597,
+          38.9518
+        ],
+        [
+          -110.0491,
+          40.047
+        ]
+      ]
+    },
+    {
+      "id": "92",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 92,
+      "bounds": [
+        [
+          -110.1792,
+          38.1881
+        ],
+        [
+          -109.6742,
+          39.1922
+        ]
+      ]
+    },
+    {
+      "id": "93",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 93,
+      "bounds": [
+        [
+          -111.4911,
+          38.1043
+        ],
+        [
+          -109.8856,
+          39.727
+        ]
+      ]
+    },
+    {
+      "id": "94",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 94,
+      "bounds": [
+        [
+          -111.5956,
+          38.3915
+        ],
+        [
+          -110.5781,
+          39.1295
+        ]
+      ]
+    },
+    {
+      "id": "95",
+      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "b": 95,
+      "bounds": [
+        [
+          -111.8994,
+          37.779
+        ],
+        [
+          -109.8852,
+          38.7452
+        ]
+      ]
+    },
+    {
+      "id": "97",
+      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "b": 97,
+      "bounds": [
+        [
+          -111.9011,
+          37.1236
+        ],
+        [
+          -110.4261,
+          38.1558
+        ]
+      ]
+    },
+    {
+      "id": "99",
+      "name": "Southeastern Regional Office (PRICE)",
+      "b": 99,
+      "bounds": [
+        [
+          -110.8984,
+          37.1934
+        ],
+        [
+          -109.7568,
+          38.1904
+        ]
+      ]
+    }
+  ]
+}

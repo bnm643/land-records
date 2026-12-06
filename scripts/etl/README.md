@@ -36,6 +36,50 @@ python3 scripts/etl/fetch_blm_grazing.py --state CO
 
 Search and link files are `public/data/search/co-p{district}.json`, `co-w{district}.json`, and `public/data/links/co-p{district}.json`, `co-u{district}.json`. They do not replace the Idaho `p{basin}.json` files. `co-*.pmtiles` is gitignored. Upload and rebuild commands are in `scripts/deploy/CLOUDFLARE.md`.
 
+Utah and Montana follow the same shape. Downloads page by object id and resume from `data/etl-work/`. A re-run skips record ids already written. `--refresh-ids` refetches object ids after a nightly rebuild and still skips record ids in `seen.txt`. Do not page with `resultOffset`. Counts below were queried 2026-12-06. Sizes are estimates for a full run on a Linux box with `python3`, `tippecanoe`, and `curl`.
+
+```bash
+python3 scripts/etl/fetch_ut_water.py --areas-only
+python3 scripts/etl/fetch_ut_water.py
+python3 scripts/etl/fetch_ut_parcels.py
+bash scripts/etl/build_ut_tiles.sh
+python3 scripts/etl/fetch_nced.py --state UT
+python3 scripts/etl/fetch_padus.py --state UT
+python3 scripts/etl/fetch_blm_grazing.py --state UT
+STATE=UT bash scripts/etl/build_land_tiles.sh
+
+python3 scripts/etl/fetch_mt_water.py --areas-only
+python3 scripts/etl/fetch_mt_water.py
+python3 scripts/etl/fetch_mt_wells.py
+python3 scripts/etl/fetch_mt_parcels.py
+bash scripts/etl/build_mt_tiles.sh
+python3 scripts/etl/fetch_nced.py --state MT
+python3 scripts/etl/fetch_padus.py --state MT
+python3 scripts/etl/fetch_blm_grazing.py --state MT
+STATE=MT bash scripts/etl/build_land_tiles.sh
+```
+
+| Layer | Source count | GeoJSONL | PMTiles | Runtime |
+| --- | ---: | --- | --- | --- |
+| Utah points of diversion | 415,370 | 100–140 MB | 50–90 MB | 30–60 min |
+| Utah irrigation places of use | 67,292 | 80–200 MB | 25–70 MB | 40–90 min |
+| Utah well logs | 96,122 | 20–35 MB | 12–25 MB | 15–30 min |
+| Utah water-right areas | 51 | under 1 MB | (GeoJSON) | under a minute |
+| Utah parcels | 1,602,275 | 4–8 GB | 400 MB–1.2 GB | 4–10 hours, plus 1–3 hours for the LIR join |
+| Montana points of diversion | 600,533 | 180–280 MB | 60–120 MB | 40–90 min |
+| Montana places of use | 1,905,863 | 6–15 GB | 0.5–2 GB | 6–14 hours |
+| Montana administrative basins | 85 | under 1 MB | (GeoJSON) | under a minute |
+| Montana GWIC wells | 332,165 | 60–100 MB | 25–50 MB | 20–40 min |
+| Montana parcels | 921,278 | 3–8 GB | 250 MB–1 GB | 3–8 hours |
+
+National land layers are about the Colorado sizes (easements ~8 MB, grazing ~8 MB, public land ~22 MB of PMTiles). The first state pays for the national download; the second state reuses the cache. About 1–2 hours per state.
+
+`ut-*.pmtiles` and `mt-*.pmtiles` are gitignored. Search files are `public/data/search/ut-p{area}.json` and `mt-p{basin}.json` (Montana basin codes look like `76L`). Link files are `public/data/links/ut-p{area}.json`, `ut-u{area}.json`, `mt-p{basin}.json`, and `mt-u{basin}.json`.
+
+Utah owner names are on the Division's diversion and well-log services. They are copied. Phone numbers are not. The UGRC statewide parcel service and all 29 Land Information Record services have no owner-name column, so a Utah parcel shows parcel id, acres when the LIR has them, county, and the county record link. An owner is shown only if a later source field appears. The irrigation place-of-use service is the statewide polygon layer; a full non-irrigation place-of-use polygon service was not on the public Division endpoint (the small `DWR_POU_VIEW` is a few hundred features).
+
+Montana owner names are the DNRC `OWNERS` field and the cadastral `OwnerName` field. Mailing addresses, phone numbers, emails, and permit contact persons are not copied. GWIC wells link to the site summary and do not carry an owner, a depth, or a static water level on that layer. Hazards and soils have no layer yet; the group stays hidden until one is registered.
+
 From the 2026-12-06 HydroBase extract: 173,309 net-amount rows, 167,449 diversion points (2,367 carry both a cfs rate and an acre-foot volume), 646,307 well permits, and 78 water districts. The irrigated-lands inventory is 66,525 parcels; 66,513 of them list a structure WDID, so the diversion and the place of use are linked. Twelve parcels have no structure id and stay on the map without a link. The Colorado land layers are 7,417 conservation easements, 7,912 PAD-US fee parcels, and 2,402 BLM grazing allotments.
 
 National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID` and `CO`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.

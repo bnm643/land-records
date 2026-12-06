@@ -8,6 +8,7 @@ import json
 import os
 from datetime import datetime, timezone
 
+from extend_registry import extend_registry
 from land_registry import land_entries
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -433,6 +434,7 @@ def main() -> None:
         ],
     }
     add_colorado(registry["layers"], fetched)
+    extend_registry(registry)
     path = os.path.join(PUBLIC, "layers.json")
     prior: dict[str, dict] = {}
     if os.path.exists(path):

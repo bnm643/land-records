@@ -22,6 +22,16 @@
       "state": "NM",
       "names": "hide",
       "terms": "Not loaded. The NMWRRS disclaimer says the data will not be furnished by the recipient to any third party."
+    },
+    {
+      "state": "UT",
+      "names": "show",
+      "terms": "Utah Division of Water Rights publishes owner names on points of diversion and well logs. Those names are shown as published. Phone numbers are not copied. UGRC statewide parcels and Land Information Records do not include an owner-name column. The parcel popup shows an owner only when a source field is present, plus acres, parcel id, county, and the county record link."
+    },
+    {
+      "state": "MT",
+      "names": "show",
+      "terms": "Montana DNRC publishes water-right owner names and the Montana Cadastral publishes parcel owner names. Those names are shown as published. Phone numbers, emails, mailing addresses, and permit contact persons are not copied."
     }
   ],
   "layers": [
@@ -66,7 +76,8 @@
             "line-width": 1.25
           }
         }
-      ]
+      ],
+      "group": "water"
     },
     {
       "id": "id-pou",
@@ -411,7 +422,8 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "water"
     },
     {
       "id": "id-pods",
@@ -512,7 +524,8 @@
             "circle-stroke-color": "#ffffff"
           }
         }
-      ]
+      ],
+      "group": "water"
     },
     {
       "id": "id-wells",
@@ -566,7 +579,8 @@
             "circle-stroke-color": "#ffffff"
           }
         }
-      ]
+      ],
+      "group": "water"
     },
     {
       "id": "co-districts",
@@ -609,7 +623,8 @@
             "line-width": 1.25
           }
         }
-      ]
+      ],
+      "group": "water"
     },
     {
       "id": "co-pou",
@@ -955,7 +970,8 @@
           }
         }
       ],
-      "placeLink": "wdid"
+      "placeLink": "wdid",
+      "group": "water"
     },
     {
       "id": "co-pods",
@@ -1057,7 +1073,8 @@
           }
         }
       ],
-      "placeLink": "wdid"
+      "placeLink": "wdid",
+      "group": "water"
     },
     {
       "id": "co-wells",
@@ -1113,7 +1130,8 @@
         }
       ],
       "placeLink": "none",
-      "ready": true
+      "ready": true,
+      "group": "water"
     },
     {
       "id": "co-public-land",
@@ -1360,7 +1378,8 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "ownership"
     },
     {
       "id": "id-public-land",
@@ -1607,7 +1626,504 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "ownership"
+    },
+    {
+      "id": "mt-public-land",
+      "title": "Montana public land",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey Gap Analysis Project",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": "2025-03-31",
+      "downloaded": "2026-12-06",
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/mt-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": 1442,
+      "bytes": 23667924,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "BLM",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership"
+    },
+    {
+      "id": "ut-public-land",
+      "title": "Utah public land",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey Gap Analysis Project",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": "2025-03-31",
+      "downloaded": "2026-12-06",
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/ut-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": 6544,
+      "bytes": 18854944,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "BLM",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership"
     },
     {
       "id": "co-grazing",
@@ -1730,7 +2246,8 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "grazing"
     },
     {
       "id": "id-grazing",
@@ -1853,7 +2370,256 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "grazing"
+    },
+    {
+      "id": "mt-grazing",
+      "title": "Montana grazing allotments",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": "2026-12-06",
+      "downloaded": "2026-12-06",
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/mt-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": 4661,
+      "bytes": 16652224,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing"
+    },
+    {
+      "id": "ut-grazing",
+      "title": "Utah grazing allotments",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": "2026-12-06",
+      "downloaded": "2026-12-06",
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/ut-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": 1404,
+      "bytes": 11906381,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing"
     },
     {
       "id": "co-easements",
@@ -1972,7 +2738,8 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "grazing"
     },
     {
       "id": "id-easements",
@@ -2091,7 +2858,248 @@
             ]
           }
         }
-      ]
+      ],
+      "group": "grazing"
+    },
+    {
+      "id": "mt-easements",
+      "title": "Montana conservation easements",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": "2022-05-31",
+      "downloaded": "2026-12-06",
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/mt-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": 3065,
+      "bytes": 6584723,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing"
+    },
+    {
+      "id": "ut-easements",
+      "title": "Utah conservation easements",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": "2022-05-31",
+      "downloaded": "2026-12-06",
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/ut-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": 341,
+      "bytes": 637987,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing"
     },
     {
       "id": "id-accounting",
@@ -2114,7 +3122,8 @@
       "bytes": null,
       "defaultOn": false,
       "legend": [],
-      "styles": []
+      "styles": [],
+      "group": "water"
     },
     {
       "id": "usgs-daily",
@@ -2137,7 +3146,1322 @@
       "bytes": null,
       "defaultOn": false,
       "legend": [],
-      "styles": []
+      "styles": [],
+      "group": "water"
+    },
+    {
+      "id": "ut-pods",
+      "title": "Points of diversion",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Points_of_Diversion/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Water Rights",
+      "disclaimer": "Utah Division of Water Rights points of diversion, rebuilt from the Division database. Verify the water right at the linked record. Not a survey.",
+      "names": "show",
+      "namesNote": "Owner is the Division OWNER field, as published. Phone numbers are not copied.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/ut-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": 385530,
+      "bytes": 50780609,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 0.6
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water"
+    },
+    {
+      "id": "ut-pou",
+      "title": "Places of use",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Place_of_Use_Irrigation/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Water Rights",
+      "disclaimer": "Irrigation places of use published by the Division. Other uses are not in this polygon layer. Verify the water right at the linked record.",
+      "names": "show",
+      "namesNote": "These polygons do not carry an owner field. Acres are the published polygon acres.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/ut-pou.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pou",
+      "count": 67290,
+      "bytes": 33283288,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Place of use",
+          "color": "#3fae5a",
+          "shape": "square",
+          "stroke": "#1b7a34",
+          "opacity": 0.2
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#3fae5a",
+            "fill-opacity": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.55,
+                  8,
+                  0.4,
+                  20,
+                  0.28,
+                  80,
+                  0.12
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.18,
+                  8,
+                  0.14,
+                  20,
+                  0.1,
+                  80,
+                  0.05
+                ]
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.5,
+                  8,
+                  0.36,
+                  20,
+                  0.22,
+                  80,
+                  0.1
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.16,
+                  8,
+                  0.12,
+                  20,
+                  0.08,
+                  80,
+                  0.04
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 10,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#14532d",
+              "#1b7a34"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.45
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.8
+              ],
+              15,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.15
+              ]
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.72
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "maxzoom": 10,
+          "filter": [
+            ">=",
+            [
+              "coalesce",
+              [
+                "get",
+                "a"
+              ],
+              0
+            ],
+            20
+          ],
+          "paint": {
+            "line-color": "#1b7a34",
+            "line-width": 1.05,
+            "line-opacity": 0.85,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water"
+    },
+    {
+      "id": "ut-wells",
+      "title": "Well logs",
+      "state": "UT",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Well_Logs/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Water Rights",
+      "disclaimer": "Well logs published by the Division. The link opens the well log. Phone numbers are not copied.",
+      "names": "show",
+      "namesNote": "Owner is the well-log Owner field, as published.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/ut-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": 56275,
+      "bytes": 7541789,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water"
+    },
+    {
+      "id": "mt-pods",
+      "title": "Points of diversion",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://gis.dnrc.mt.gov/arcgis/rest/services/WRD/WRQS/MapServer/1",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Department of Natural Resources and Conservation",
+      "disclaimer": "DNRC Water Rights Query System points of diversion. Verify the water right at the linked record.",
+      "names": "show",
+      "namesNote": "Owner is the DNRC OWNERS field, as published. Phone numbers are not copied.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/mt-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": 600000,
+      "bytes": 113427292,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 0.6
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water"
+    },
+    {
+      "id": "mt-pou",
+      "title": "Places of use",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://gis.dnrc.mt.gov/arcgis/rest/services/WRD/WRQS/MapServer/2",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Department of Natural Resources and Conservation",
+      "disclaimer": "DNRC places of use. Verify the water right at the linked record.",
+      "names": "show",
+      "namesNote": "Owner is the DNRC OWNERS field, as published.",
+      "fetched": "2026-12-02",
+      "tilePath": "/data/tiles/mt-pou.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pou",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Place of use",
+          "color": "#3fae5a",
+          "shape": "square",
+          "stroke": "#1b7a34",
+          "opacity": 0.2
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#3fae5a",
+            "fill-opacity": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.55,
+                  8,
+                  0.4,
+                  20,
+                  0.28,
+                  80,
+                  0.12
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.18,
+                  8,
+                  0.14,
+                  20,
+                  0.1,
+                  80,
+                  0.05
+                ]
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.5,
+                  8,
+                  0.36,
+                  20,
+                  0.22,
+                  80,
+                  0.1
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "a"
+                    ],
+                    0
+                  ],
+                  0,
+                  0.16,
+                  8,
+                  0.12,
+                  20,
+                  0.08,
+                  80,
+                  0.04
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 10,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#14532d",
+              "#1b7a34"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.45
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.8
+              ],
+              15,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.15
+              ]
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.72
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "maxzoom": 10,
+          "filter": [
+            ">=",
+            [
+              "coalesce",
+              [
+                "get",
+                "a"
+              ],
+              0
+            ],
+            20
+          ],
+          "paint": {
+            "line-color": "#1b7a34",
+            "line-width": 1.05,
+            "line-opacity": 0.85,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "ready": false
+    },
+    {
+      "id": "mt-wells",
+      "title": "Wells",
+      "state": "MT",
+      "kind": "vector",
+      "sourceUrl": "https://mbmgmap.mtech.edu/server/rest/services/Water_Resources/GWIC_Database/FeatureServer/13",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Bureau of Mines and Geology",
+      "disclaimer": "GWIC well sites. The link opens the site summary. Contact persons, phone numbers, and emails are not copied.",
+      "names": "show",
+      "namesNote": "GWIC site records do not include an owner field on this layer.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/mt-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": 332165,
+      "bytes": 28341991,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water"
+    },
+    {
+      "id": "ut-areas",
+      "title": "Water right areas",
+      "state": "UT",
+      "kind": "geojson",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Water_Right_Areas/FeatureServer/0",
+      "officialRecord": "https://www.waterrights.utah.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Water Rights",
+      "disclaimer": "Water right area boundaries published by the Division. Office phone numbers are not copied.",
+      "names": "show",
+      "namesNote": "Area names are the Division office names. There is no owner field.",
+      "fetched": "2026-12-02",
+      "tilePath": null,
+      "dataPath": "/data/ut-areas.geojson",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water"
+    },
+    {
+      "id": "mt-basins",
+      "title": "Administrative basins",
+      "state": "MT",
+      "kind": "geojson",
+      "sourceUrl": "https://gis.dnrc.mt.gov/arcgis/rest/services/WRD/WRD_WaterRightAdministrativeBasins/FeatureServer/0",
+      "officialRecord": "https://gis.dnrc.mt.gov/apps/WRQS/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Department of Natural Resources and Conservation",
+      "disclaimer": "DNRC water-right administrative basins. Verify a water right at its linked record.",
+      "names": "show",
+      "namesNote": "Basin names are the DNRC basin names. There is no owner field.",
+      "fetched": "2026-12-02",
+      "tilePath": null,
+      "dataPath": "/data/mt-basins.geojson",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water"
+    },
+    {
+      "id": "ut-parcels",
+      "title": "Parcels",
+      "state": "UT",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://services1.arcgis.com/99lidPhWCzftIe9K/arcgis/rest/services/UtahStatewideParcels/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Geospatial Resource Center",
+      "disclaimer": "UGRC statewide parcels, with county Land Information Record acres and the assessor link where that county publishes them. Owner names are not in the statewide or LIR schema. This is not a survey.",
+      "names": "show",
+      "namesNote": "An owner name is shown only when the source has an owner field. Parcel id, acres, county, and the county record link are the UGRC fields.",
+      "fetched": "2026-12-02",
+      "tilePath": "/data/tiles/ut-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#f8fafc",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#f8fafc",
+            "fill-opacity": 0.06
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": "#f8fafc",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "ready": false
+    },
+    {
+      "id": "mt-parcels",
+      "title": "Parcels",
+      "state": "MT",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://gis.dnrc.mt.gov/arcgis/rest/services/DNRALL/Cadastral/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana State Library and Department of Revenue",
+      "disclaimer": "Montana Cadastral parcels. Owner names are the published OwnerName field. Mailing addresses are not copied. This is not a survey.",
+      "names": "show",
+      "namesNote": "Owner is the cadastral OwnerName field, as published.",
+      "fetched": "2026-12-06",
+      "tilePath": "/data/tiles/mt-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": 887717,
+      "bytes": 234012817,
+      "defaultOn": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#f8fafc",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#f8fafc",
+            "fill-opacity": 0.06
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": "#f8fafc",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "water",
+      "title": "Water",
+      "open": true
+    },
+    {
+      "id": "ownership",
+      "title": "Ownership",
+      "open": false
+    },
+    {
+      "id": "grazing",
+      "title": "Grazing & conservation",
+      "open": false
+    },
+    {
+      "id": "hazards",
+      "title": "Hazards & soils",
+      "open": false
+    },
+    {
+      "id": "imagery",
+      "title": "Imagery",
+      "open": true,
+      "slot": "imagery"
     }
   ]
 }

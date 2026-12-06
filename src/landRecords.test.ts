@@ -56,6 +56,29 @@ describe('landRecordRows', () => {
     ])
   })
 
+  it('shows a parcel the way a property popup does', () => {
+    expect(landRecordRows('parcels', {
+      o: 'Example Owner',
+      ac: 12.4,
+      pid: '00-00-000-001',
+      cty: 'Salt Lake',
+      phone: '801-555-0100',
+      email: 'person@example.com',
+    })).toEqual([
+      { label: 'Owner', value: 'Example Owner' },
+      { label: 'Acres', value: '12.4' },
+      { label: 'Parcel ID', value: '00-00-000-001' },
+      { label: 'County', value: 'Salt Lake' },
+    ])
+  })
+
+  it('omits a parcel owner when the source has none', () => {
+    expect(landRecordRows('parcels', { pid: '00-00-000-001', cty: 'Salt Lake', ac: 0 })).toEqual([
+      { label: 'Parcel ID', value: '00-00-000-001' },
+      { label: 'County', value: 'Salt Lake' },
+    ])
+  })
+
   it('ignores layers that are not land records', () => {
     expect(landRecordRows('pou', { holder: 'State land agency' })).toEqual([])
     expect(isLandSource('easements')).toBe(true)

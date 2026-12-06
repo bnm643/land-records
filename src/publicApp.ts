@@ -8,11 +8,13 @@ import { fetchDailyYear, fetchInstantaneousCfs } from './usgs'
 import { basinFeedPath, eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, rightFeedPath, type ActivityEvent } from './events'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
 import { closestLocated, chooseHit, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
 import {
+  areaKeyOfRight,
   basinOfRight,
   diversionChoices,
   geometryAnchor,
@@ -71,6 +73,7 @@ interface RegistryLayer {
   bytes: number | null
   defaultOn: boolean
   ready?: boolean
+  group?: string
   legend: LegendSwatch[]
   styles: LayerStyle[]
   placeLink?: 'right' | 'wdid' | 'none'
@@ -80,6 +83,7 @@ interface Registry {
   tagline: string
   disclaimer: string
   namePolicy: Array<{ state: string; names: string; terms: string }>
+  groups?: LayerGroupDef[]
   layers: RegistryLayer[]
 }
 interface BasinRow {
@@ -130,6 +134,9 @@ let selectedPou: string | null = null
 interface LandRef { source: string; sourceLayer: string; id: string | number }
 let hoveredLand: LandRef | null = null
 let selectedLand: LandRef | null = null
+let landPopup: maplibregl.Popup | null = null
+let overLandPopup = false
+let landPopupTimer = 0
 let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
 let catalog: Catalog = { labels: {}, states: [] }
@@ -166,17 +173,17 @@ function waterLayer(kind: 'pods' | 'pou' | 'wells'): RegistryLayer | undefined {
   return registry.layers.find(item => item.id === `${statePrefix()}-${kind}` && item.ready !== false)
 }
 
-function layerPublished(layer: RegistryLayer): boolean {
+function layerPublished(layer: { ready?: boolean }): boolean {
   return layer.ready !== false
 }
 
-function selectedArea(): { kind: 'division' | 'district'; n: number } | null {
+function selectedArea(): { kind: 'division' | 'district' | 'code'; n: number; code: string } | null {
   const value = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   if (!value) return null
   const division = /^d(\d+)$/.exec(value)
-  if (division) return { kind: 'division', n: Number(division[1]) }
-  const n = Number(value)
-  return Number.isFinite(n) ? { kind: 'district', n } : null
+  if (division) return { kind: 'division', n: Number(division[1]), code: value }
+  if (/^\d+$/.test(value)) return { kind: 'district', n: Number(value), code: value }
+  return { kind: 'code', n: Number.NaN, code: value }
 }
 
 function basinNumber(): number | null {
@@ -422,7 +429,7 @@ function renderShell(reg: Registry) {
               <span class="tip" role="status"></span>
             </span>
           </details>
-          <h2>Layers</h2>
+          <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
           <div id="layer-toggles"></div>
           <div id="filters-slot">
@@ -455,6 +462,8 @@ function renderShell(reg: Registry) {
               <button type="button" class="basemap-btn active" data-basemap="satellite" aria-pressed="true">Satellite</button>
               <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false">Terrain</button>
             </div>
+          </div>
+          <div id="imagery-slot">
             <div id="imagery-controls">
               <label for="imagery-year">Imagery year <span id="imagery-year-value">Current</span></label>
               <input id="imagery-year" type="range" min="2014" max="2026" value="2026" aria-valuetext="Current imagery" />
@@ -512,67 +521,112 @@ function swatchMark(swatch: LegendSwatch): HTMLSpanElement {
   return mark
 }
 
+function fixtureParcel(): boolean {
+  return new URLSearchParams(location.search).get('fixture') === 'parcel'
+}
+
+function nestId(layerId: string): string {
+  if (layerId.endsWith('-pods')) return 'filters-slot'
+  if (layerId === 'id-accounting') return 'acct-slot'
+  if (layerId === 'usgs-daily') return 'gage-slot'
+  return ''
+}
+
 function renderToggles() {
   const host = $('layer-toggles')
   const parked = $('explore-panel')
-  for (const id of ['filters-slot', 'acct-slot', 'gage-slot']) {
+  const imagery = document.getElementById('imagery-controls')
+  const imagerySlot = document.getElementById('imagery-slot')
+  if (imagery && imagerySlot) imagerySlot.append(imagery)
+  for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot', 'state-empty']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
   host.replaceChildren()
   const selected = selectedStateId()
-  const nests: Record<string, string> = {
-    'id-pods': 'filters-slot',
-    'co-pods': 'filters-slot',
-    'id-accounting': 'acct-slot',
-    'usgs-daily': 'gage-slot',
-  }
+  const groups = visibleGroups(
+    parseGroups(registry.groups),
+    registry.layers,
+    selected,
+    layerMatchesState,
+    layer => layerPublished(layer),
+  )
+  const section = document.createElement('section')
+  section.className = 'layer-groups'
+  section.setAttribute('aria-labelledby', 'layers-heading')
   let water = false
   for (const layer of registry.layers) {
     const shown = layerMatchesState(layer.state, selected) && layerPublished(layer)
-    if (!shown) continue
-    if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells')) water = true
-    const block = document.createElement('div')
-    block.className = 'layer-block'
-    if (layer.kind === 'vector' || layer.kind === 'geojson') {
-      const row = document.createElement('label')
-      row.className = 'layer-item'
-      const input = document.createElement('input')
-      input.type = 'checkbox'
-      input.checked = layer.defaultOn
-      input.dataset.layer = layer.id
-      input.addEventListener('change', () => {
-        for (const [paintId, owner] of paintOf) {
-          if (owner.id !== layer.id || !map.getLayer(paintId)) continue
-          map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
-        }
-        writeHash()
-      })
-      const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
-      const name = document.createElement('span')
-      name.textContent = `${layer.title}${count}`
-      row.append(input)
-      if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
-      row.append(name)
-      block.append(row)
-      if (layer.legend.length > 1) {
-        const extra = document.createElement('div')
-        extra.className = 'swatch-row'
-        for (const swatch of layer.legend) {
-          const item = document.createElement('span')
-          item.className = 'swatch-key'
-          item.append(swatchMark(swatch), document.createTextNode(swatch.label))
-          extra.append(item)
-        }
-        block.append(extra)
-      }
-    }
-    const nest = document.getElementById(nests[layer.id] || '')
-    if (nest) block.append(nest)
-    if (block.childNodes.length) host.append(block)
+    if (shown && (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells'))) water = true
   }
   const empty = document.getElementById('state-empty')
   if (empty) empty.hidden = water || !selected
+  for (const group of groups) {
+    const details = document.createElement('details')
+    details.className = 'layer-group'
+    details.id = `group-${group.id}`
+    const opened = group.open || (fixtureParcel() && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery'))
+    if (opened) details.open = true
+    const summary = document.createElement('summary')
+    summary.textContent = group.title
+    const body = document.createElement('div')
+    body.className = 'layer-group-body'
+    if (group.id === 'water' && empty) body.append(empty)
+    for (const layer of registry.layers) {
+      if ((layer.group || 'water') !== group.id) continue
+      if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+      const block = document.createElement('div')
+      block.className = 'layer-block'
+      if (layer.kind === 'vector' || layer.kind === 'geojson') {
+        const row = document.createElement('label')
+        row.className = 'layer-item'
+        const input = document.createElement('input')
+        input.type = 'checkbox'
+        input.checked = layer.defaultOn
+        input.dataset.layer = layer.id
+        input.addEventListener('change', () => {
+          for (const [paintId, owner] of paintOf) {
+            if (owner.id !== layer.id || !map.getLayer(paintId)) continue
+            map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
+          }
+          writeHash()
+        })
+        const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+        const name = document.createElement('span')
+        name.textContent = `${layer.title}${count}`
+        row.append(input)
+        if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
+        row.append(name)
+        block.append(row)
+        if (layer.legend.length > 1) {
+          const extra = document.createElement('div')
+          extra.className = 'swatch-row'
+          for (const swatch of layer.legend) {
+            const item = document.createElement('span')
+            item.className = 'swatch-key'
+            item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+            extra.append(item)
+          }
+          block.append(extra)
+        }
+      }
+      const nest = document.getElementById(nestId(layer.id))
+      if (nest) block.append(nest)
+      if (block.childNodes.length) body.append(block)
+    }
+    if (group.slot === 'imagery') {
+      const imagery = document.getElementById('imagery-controls')
+      if (imagery) body.append(imagery)
+    }
+    details.append(summary, body)
+    section.append(details)
+  }
+  host.append(section)
+  for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot']) {
+    const slot = document.getElementById(id)
+    if (!slot) continue
+    slot.hidden = slot.parentElement === parked
+  }
   syncLayerVisibility()
 }
 
@@ -675,7 +729,10 @@ async function loadAreas() {
       const option = document.createElement('option')
       option.value = row.id || String(row.b)
       if (row.kind === 'division') option.textContent = row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
-      else option.textContent = row.name ? `${row.b} — ${row.name}` : String(row.b ?? row.id)
+      else {
+        const code = row.b ?? row.id
+        option.textContent = row.name && code != null && String(code) !== row.name ? `${code} — ${row.name}` : (row.name || String(code ?? ''))
+      }
       parent.append(option)
     }
     if (divisions.length || districts.length) {
@@ -715,6 +772,7 @@ function applyFilters() {
     if (style?.filter) parts.push(style.filter)
     if (area?.kind === 'division') parts.push(['==', ['get', 'div'], area.n])
     if (area?.kind === 'district') parts.push(['==', ['get', 'b'], area.n])
+    if (area?.kind === 'code') parts.push(['==', ['to-string', ['get', 'b']], area.code])
     if ((layer.id.endsWith('-pods') || layer.id.endsWith('-pou')) && Number.isFinite(minY) && Number.isFinite(maxY)) {
       parts.push(['any', ['!', ['has', 'y']], ['all', ['>=', ['get', 'y'], minY], ['<=', ['get', 'y'], maxY]]])
     }
@@ -792,7 +850,7 @@ function setPouFlag(id: string | null, key: 'hover' | 'selected', on: boolean) {
 
 function landRef(layer: RegistryLayer, props: Record<string, unknown>, featureId?: unknown): LandRef | null {
   if (!isLandSource(layer.sourceLayer) || !layer.sourceLayer) return null
-  // Land tiles use gid as the feature id and do not keep a gid property.
+  // Land tiles store gid as the feature id and do not keep a gid property.
   const raw = featureId ?? props.gid
   if (raw == null || raw === '') return null
   const id = typeof raw === 'number' || typeof raw === 'string' ? raw : String(raw)
@@ -804,8 +862,11 @@ function sameLand(a: LandRef | null, b: LandRef | null): boolean {
 }
 
 function setLandFlag(ref: LandRef | null, key: 'hover' | 'selected', on: boolean) {
-  if (!ref || !map.getSource(ref.source)) return
-  map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { [key]: on })
+  const source = ref ? map.getSource(ref.source) : undefined
+  if (!ref || !source) return
+  const target: maplibregl.FeatureIdentifier = { source: ref.source, id: ref.id }
+  if (source.type === 'vector') target.sourceLayer = ref.sourceLayer
+  map.setFeatureState(target, { [key]: on })
 }
 
 function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value: string }>) {
@@ -816,6 +877,31 @@ function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value:
     line.append(label, document.createTextNode(row.value))
     host.append(line)
   }
+}
+
+function hideLandPopupSoon() {
+  window.clearTimeout(landPopupTimer)
+  landPopupTimer = window.setTimeout(() => {
+    if (!overLandPopup) landPopup?.remove()
+  }, 250)
+}
+
+function showLandPopup(lngLat: maplibregl.LngLatLike, layer: RegistryLayer, props: Record<string, unknown>) {
+  if (!landPopup) return
+  const host = document.createElement('div')
+  const title = document.createElement('p')
+  const strong = document.createElement('strong')
+  strong.textContent = layer.title
+  title.append(strong)
+  host.append(title)
+  appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.textContent = layer.attribution
+  host.append(cite)
+  window.clearTimeout(landPopupTimer)
+  landPopup.setDOMContent(host).setLngLat(lngLat)
+  if (!landPopup.isOpen()) landPopup.addTo(map)
 }
 
 function smallestPou(features: maplibregl.MapGeoJSONFeature[]): maplibregl.MapGeoJSONFeature | null {
@@ -851,10 +937,7 @@ function visiblePaintIds(layerIds: string[]): string[] {
 function raisePointLayers() {
   const pointPaint = [...paintOf.keys()].filter(id => isPointLayer(paintOf.get(id)?.id))
   const ids = paintStack([
-    'pou-linked-fill',
-    'pou-linked',
-    'co-pou-linked-fill',
-    'co-pou-linked',
+    ...pouLinkLayerIds(),
     'link-casing',
     'link-lines',
     'link-points',
@@ -868,7 +951,12 @@ function raisePointLayers() {
 }
 
 function pouLinkLayerIds(): string[] {
-  return ['pou-linked', 'pou-linked-fill', 'co-pou-linked', 'co-pou-linked-fill'].filter(id => map.getLayer(id))
+  const ids = ['pou-linked', 'pou-linked-fill']
+  for (const layer of registry.layers) {
+    if (!isPouLayer(layer.id) || layer.id === 'id-pou') continue
+    ids.push(`${layer.id}-linked-fill`, `${layer.id}-linked`)
+  }
+  return ids.filter(id => map.getLayer(id))
 }
 
 function setPouLinkFilter(filter: FilterSpecification) {
@@ -933,12 +1021,14 @@ function addLinkLayers() {
   })
   const hidden = noHitFilter()
   const highlight = (sourceId: string, fillId: string, lineId: string) => {
-    if (!map.getSource(sourceId) || map.getLayer(lineId)) return
+    const source = map.getSource(sourceId)
+    if (!source || map.getLayer(lineId)) return
+    const vector = source.type === 'vector' ? { 'source-layer': 'pou' as const } : {}
     map.addLayer({
       id: fillId,
       type: 'fill',
       source: sourceId,
-      'source-layer': 'pou',
+      ...vector,
       filter: hidden,
       paint: { 'fill-color': '#0891b2', 'fill-opacity': 0.18 },
     })
@@ -946,14 +1036,17 @@ function addLinkLayers() {
       id: lineId,
       type: 'line',
       source: sourceId,
-      'source-layer': 'pou',
+      ...vector,
       filter: hidden,
       minzoom: 5,
       paint: { 'line-color': '#0891b2', 'line-width': 2.25, 'line-opacity': 1 },
     })
   }
-  highlight('src-id-pou', 'pou-linked-fill', 'pou-linked')
-  highlight('src-co-pou', 'co-pou-linked-fill', 'co-pou-linked')
+  for (const layer of registry.layers) {
+    if (!isPouLayer(layer.id)) continue
+    if (layer.id === 'id-pou') highlight('src-id-pou', 'pou-linked-fill', 'pou-linked')
+    else highlight(`src-${layer.id}`, `${layer.id}-linked-fill`, `${layer.id}-linked`)
+  }
   raisePointLayers()
 }
 
@@ -983,7 +1076,7 @@ async function loadBasinLinks(prefix: 'p' | 'u', basin: string): Promise<LinkRow
 async function indexesFor(rights: string[], prefix: 'p' | 'u', areas?: string[]): Promise<Map<string, LinkRows>> {
   const basins = areas?.length
     ? [...new Set(areas)]
-    : [...new Set(rights.map(basinOfRight).filter((basin): basin is string => !!basin))]
+    : [...new Set(rights.map(areaKeyOfRight).filter((basin): basin is string => !!basin))]
   const pairs = await Promise.all(basins.map(async basin => [basin, await loadBasinLinks(prefix, basin)] as const))
   return new Map(pairs)
 }
@@ -1025,6 +1118,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   if (!layers.length) return null
   const hits = map.queryRenderedFeatures([point.x, point.y], { layers })
   const polygons: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
+  const parcels: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
   const others: maplibregl.MapGeoJSONFeature[] = []
   for (const feature of hits) {
     const layer = paintOf.get(feature.layer.id)
@@ -1033,16 +1127,21 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
       const raw = feature.properties?.a
       const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
       polygons.push({ item: feature, area })
+    } else if (layer.sourceLayer === 'parcels') {
+      const raw = feature.properties?.ac
+      const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
+      parcels.push({ item: feature, area })
     } else {
       others.push(feature)
     }
   }
-  return chooseHit(null, polygons, others)
+  return chooseHit(null, polygons, []) || chooseHit(null, parcels, []) || chooseHit(null, [], others)
 }
 
 function clearLandHover() {
   if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
   hoveredLand = null
+  hideLandPopupSoon()
 }
 
 function applyHover(point: { x: number; y: number }) {
@@ -1067,7 +1166,26 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
     return
   }
-  const landIds = [...paintOf.keys()].filter(id => isLandSource(paintOf.get(id)?.sourceLayer) && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none')
+  const parcelIds = [...paintOf.keys()].filter(id => paintOf.get(id)?.sourceLayer === 'parcels' && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none')
+  const parcelHits = parcelIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: parcelIds }) : []
+  const parcelHit = chooseHit(null, parcelHits.map(feature => {
+    const raw = feature.properties?.ac
+    const area = raw == null || raw === '' || !Number.isFinite(Number(raw)) ? Number.POSITIVE_INFINITY : Number(raw)
+    return { item: feature, area }
+  }), [])
+  if (parcelHit) {
+    const parcelLayer = paintOf.get(parcelHit.layer.id)
+    if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
+    hoveredLand = parcelLayer ? landRef(parcelLayer, parcelHit.properties as Record<string, unknown>, parcelHit.id) : null
+    if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
+    if (parcelLayer) showLandPopup(map.unproject([point.x, point.y]), parcelLayer, parcelHit.properties as Record<string, unknown>)
+    map.getCanvas().style.cursor = 'pointer'
+    return
+  }
+  const landIds = [...paintOf.keys()].filter(id => {
+    const source = paintOf.get(id)?.sourceLayer
+    return isLandSource(source) && source !== 'parcels' && map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
   const landHits = landIds.length ? map.queryRenderedFeatures([point.x, point.y], { layers: landIds }) : []
   const landHit = landHits[0]
   const landLayer = landHit ? paintOf.get(landHit.layer.id) : undefined
@@ -1078,8 +1196,10 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
   }
   if (landLayer && landHit) {
+    landPopup?.remove()
     map.getCanvas().style.cursor = 'pointer'
   } else {
+    hideLandPopupSoon()
     map.getCanvas().style.cursor = ''
   }
 }
@@ -1394,6 +1514,7 @@ function openDetails(
   heading.textContent = layer.title
   const host = $('details-content')
   host.replaceChildren()
+  landPopup?.remove()
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
@@ -1546,6 +1667,24 @@ function buildMap() {
     },
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  landPopup = new maplibregl.Popup({
+    closeButton: false,
+    closeOnClick: false,
+    maxWidth: '16rem',
+    className: 'record-popup',
+    anchor: 'bottom',
+    offset: 12,
+  })
+  landPopup.on('open', () => {
+    const el = landPopup?.getElement()
+    if (!el || el.dataset.bound) return
+    el.dataset.bound = '1'
+    el.addEventListener('mouseenter', () => { overLandPopup = true })
+    el.addEventListener('mouseleave', () => {
+      overLandPopup = false
+      hideLandPopupSoon()
+    })
+  })
   map.on('load', () => {
     mapLive = true
     const drawOrder = [
@@ -1554,7 +1693,14 @@ function buildMap() {
     ]
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue
-      if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
+      const fixtureLayer = fixtureParcel() && layer.id === 'ut-parcels'
+      if (fixtureLayer) {
+        map.addSource(`src-${layer.id}`, {
+          type: 'geojson',
+          data: '/data/fixtures/parcel.geojson',
+          promoteId: 'gid',
+        })
+      } else if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
         // Land archives already encode gid as the feature id and omit the gid property,
         // so promoting a missing gid would wipe the id and break hover.
         const promoteId = isPouLayer(layer.id) ? { pou: 'gid' } : null
@@ -1580,7 +1726,7 @@ function buildMap() {
           ...(style.minzoom != null ? { minzoom: style.minzoom } : {}),
           ...(style.maxzoom != null ? { maxzoom: style.maxzoom } : {}),
           ...(style.filter ? { filter: style.filter } : {}),
-          ...(layer.sourceLayer ? { 'source-layer': layer.sourceLayer } : {}),
+          ...(layer.sourceLayer && !(fixtureParcel() && layer.id === 'ut-parcels') ? { 'source-layer': layer.sourceLayer } : {}),
         }
         map.addLayer(spec as maplibregl.LayerSpecification)
       })
@@ -1612,6 +1758,7 @@ function buildMap() {
       hoveredPou = null
       if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
       hoveredLand = null
+      hideLandPopupSoon()
       map.getCanvas().style.cursor = ''
     })
   })
@@ -1725,8 +1872,10 @@ async function runSearch(raw: string) {
     return
   }
   const parsed = parseWaterRight(query)
-  if (parsed) {
-    const rows = await loadIndex('p', parsed.basin)
+  const montana = !parsed ? areaKeyOfRight(query) : null
+  if (parsed || (montana && /[A-Za-z]/.test(montana))) {
+    const area = parsed ? parsed.basin : montana || ''
+    const rows = await loadIndex('p', area)
     const needle = query.replace(/\s/g, '').toUpperCase()
     const hits = rows.filter(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
     const podsId = waterLayer('pods')?.id || 'id-pods'
@@ -1745,10 +1894,12 @@ async function runSearch(raw: string) {
     }
   }
   const basin = basinNumber()
-  if (basin != null) {
+  const areaCode = selectedArea()
+  const indexKey = basin != null ? String(basin) : areaCode?.kind === 'code' ? areaCode.code : null
+  if (indexKey) {
     const [pods, wells] = await Promise.all([
-      loadIndex('p', String(basin)),
-      waterLayer('wells') ? loadIndex('w', String(basin)) : Promise.resolve([] as SearchHit[]),
+      loadIndex('p', indexKey),
+      waterLayer('wells') ? loadIndex('w', indexKey) : Promise.resolve([] as SearchHit[]),
     ])
     const podHits = pods.filter(row => (row.o || '').toLowerCase().includes(needle) || (row.wr || '').toLowerCase().includes(needle))
     if (podHits.length) {
@@ -1760,7 +1911,7 @@ async function runSearch(raw: string) {
   }
   const note = items.length
     ? ''
-    : basin == null
+    : indexKey == null
       ? 'Choose an area to search by owner name. A water-right number, area, or place searches the whole state.'
       : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
   renderResults(items, note)
@@ -2282,11 +2433,41 @@ function wire() {
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+    landPopup?.remove()
     closeDetails()
   })
   syncSheet()
+  if (fixtureParcel() && window.matchMedia('(max-width: 768px)').matches) {
+    document.body.classList.add('sheet-expanded')
+    document.body.classList.remove('sheet-collapsed')
+    $('sheet-handle').setAttribute('aria-expanded', 'true')
+  }
   window.addEventListener('resize', syncSheet)
   window.addEventListener('hashchange', () => { void applyShare(parseShare(location.hash)) })
+}
+
+async function openFixtureParcel() {
+  if (!fixtureParcel()) return
+  const layer = registry.layers.find(item => item.id === 'ut-parcels')
+  if (!layer) return
+  const res = await fetch('/data/fixtures/parcel.geojson')
+  if (!res.ok) return
+  const data = await res.json() as { features?: Array<{ properties?: Record<string, unknown>; geometry?: maplibregl.GeoJSONFeature['geometry'] }> }
+  const feature = data.features?.[0]
+  const props = feature?.properties
+  if (!props) return
+  const lon = -111.888
+  const lat = 40.777
+  const narrow = window.matchMedia('(max-width: 768px)').matches
+  map.jumpTo({
+    center: [lon, lat],
+    zoom: 15,
+    padding: narrow
+      ? { top: 64, bottom: Math.round(window.innerHeight * 0.62) }
+      : { top: 24, bottom: 24, left: 300, right: 360 },
+  })
+  if (!narrow) openDetails(layer, props, { geometry: feature?.geometry || null })
+  showLandPopup([lon, lat], layer, props)
 }
 
 async function main() {
@@ -2298,6 +2479,13 @@ async function main() {
   catalog = parseCatalog(await statesRes.json())
   renderShell(registry)
   fillStates()
+  if (fixtureParcel()) {
+    const utah = stateById(catalog, 'UT')
+    if (utah) {
+      activeState = utah
+      ;($('state') as HTMLSelectElement).value = 'UT'
+    }
+  }
   renderToggles()
   renderAbout()
   wire()
@@ -2306,6 +2494,7 @@ async function main() {
   await mapReady
   void loadImageryYears()
   await applyShare(parseShare(location.hash))
+  await openFixtureParcel()
   await loadActivity()
   await loadAccounting()
 }
