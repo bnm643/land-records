@@ -2,6 +2,10 @@
 
 **Live map:** [land-records.pages.dev](https://land-records.pages.dev)
 
+![A selected place of use with a line to its point of diversion](docs/pou-to-pod.png)
+
+Click a place of use to see the water right and where it's diverted.
+
 A multi-state map of public land and water records. It finds a published record and opens it at the agency.
 
 ## Run
