@@ -66,3 +66,6 @@ public/feeds/
 
 # Nightly collector state and incoming logs (kept on the collect host)
 /scripts/etl/event-collectors/state/
+
+# Built by scripts/etl/write_owner_index.py; deployed, not committed.
+public/data/search/owners/

@@ -13,6 +13,8 @@ import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears
 import { PLACES } from './places'
 import { closestLocated, chooseHit, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
+import { ownerMatches } from './ownerName'
+import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './statewideOwnerSearch'
 import {
   areaKeyOfRight,
   basinOfRight,
@@ -120,6 +122,7 @@ const protocol = new Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
 
 const searchCache = new Map<string, Promise<SearchHit[]>>()
+const ownerShardCache = new Map<string, Promise<OwnerSearchHit[]>>()
 const EMPTY_LINKS: LinkFeatureCollection = { type: 'FeatureCollection', features: [] }
 type LinkRows = Record<string, Array<{ lon: number; lat: number; o?: string }>>
 const podLinkCache = new Map<string, Promise<LinkRows>>()
@@ -404,6 +407,7 @@ function renderShell(reg: Registry) {
           <search>
             <label for="q">Search records</label>
             <input id="q" type="search" placeholder="Water right, owner, area, or place" autocomplete="off" />
+            <p id="search-hint" class="fine">Search a water-right number, an owner name, an area, or a place. Numbers, names, and places search the whole state. Choose a basin to narrow an owner search.</p>
           </search>
           <div id="search-results" hidden></div>
           <div class="picker-row">
@@ -1903,24 +1907,51 @@ async function runSearch(raw: string) {
   const basin = basinNumber()
   const areaCode = selectedArea()
   const indexKey = basin != null ? String(basin) : areaCode?.kind === 'code' ? areaCode.code : null
+  // Places and areas first, then owner records, so the list appears quickly.
+  renderResults(items, '')
+  const podsId = waterLayer('pods')?.id || 'id-pods'
+  const wellsId = waterLayer('wells')?.id || 'id-wells'
+  let truncated = false
   if (indexKey) {
     const [pods, wells] = await Promise.all([
       loadIndex('p', indexKey),
       waterLayer('wells') ? loadIndex('w', indexKey) : Promise.resolve([] as SearchHit[]),
     ])
-    const podHits = pods.filter(row => (row.o || '').toLowerCase().includes(needle) || (row.wr || '').toLowerCase().includes(needle))
+    const podHits = pods.filter(row => ownerMatches(row.o || '', query) || (row.wr || '').toLowerCase().includes(needle))
     if (podHits.length) {
-      for (const hit of podHits.slice(0, 12)) items.push({ kind: 'record', layerId: waterLayer('pods')?.id || 'id-pods', hit })
+      truncated = podHits.length > OWNER_SEARCH_CAP
+      for (const hit of podHits.slice(0, OWNER_SEARCH_CAP)) items.push({ kind: 'record', layerId: podsId, hit })
     } else {
-      const wellHits = wells.filter(row => (row.o || '').toLowerCase().includes(needle) || (row.id || '').includes(query))
-      for (const hit of wellHits.slice(0, 12)) items.push({ kind: 'record', layerId: waterLayer('wells')?.id || 'id-wells', hit })
+      const wellHits = wells.filter(row => ownerMatches(row.o || '', query) || (row.id || '').includes(query))
+      truncated = wellHits.length > OWNER_SEARCH_CAP
+      for (const hit of wellHits.slice(0, OWNER_SEARCH_CAP)) items.push({ kind: 'record', layerId: wellsId, hit })
     }
+  } else {
+    const loadShard = (path: string): Promise<OwnerSearchHit[]> => {
+      let pending = ownerShardCache.get(path)
+      if (!pending) {
+        pending = fetch(path).then(async res => res.ok ? await res.json() as OwnerSearchHit[] : [])
+        ownerShardCache.set(path, pending)
+      }
+      return pending
+    }
+    let found = await searchOwnersStatewide(statePrefix(), query, loadShard, 'p')
+    let layerId = podsId
+    if (!found.hits.length && waterLayer('wells')) {
+      found = await searchOwnersStatewide(statePrefix(), query, loadShard, 'w')
+      layerId = wellsId
+    }
+    truncated = found.truncated
+    for (const hit of found.hits) items.push({ kind: 'record', layerId, hit })
   }
-  const note = items.length
-    ? ''
-    : indexKey == null
-      ? 'Choose an area to search by owner name. A water-right number, area, or place searches the whole state.'
-      : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
+  const hasRecord = items.some(item => item.kind === 'record')
+  const note = truncated
+    ? 'Showing the first matches. Choose a basin to see every owner match in that basin.'
+    : hasRecord || items.length
+      ? ''
+      : indexKey == null
+        ? 'No matching record in this state.'
+        : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
   renderResults(items, note)
 }
 
