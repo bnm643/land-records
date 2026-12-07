@@ -1,11 +1,15 @@
 /** What's here: every layer feature at one point, plus the nearest stream and canal. */
 
 import { canalFacts } from './canals'
+import { safeHttpsUrl } from './huntAccess'
 
 export type SpotGroup =
   | 'water'
   | 'parcel'
   | 'public'
+  | 'hunt'
+  | 'manager'
+  | 'access'
   | 'grazing'
   | 'easement'
   | 'survey'
@@ -26,12 +30,16 @@ export interface SpotRow {
   heading: string
   label: string
   detail: string
+  href?: string
 }
 
 const HEADING: Record<SpotGroup, string> = {
   water: 'Water',
   parcel: 'Parcel',
   public: 'Public land',
+  hunt: 'Hunt unit',
+  manager: 'Land manager',
+  access: 'Public access',
   grazing: 'Grazing',
   easement: 'Easement',
   survey: 'Public land survey',
@@ -53,6 +61,9 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'soils' || id.endsWith('-soils') || id === 'ssurgo-soils') return 'soil'
   if (source === 'streams' || source === 'waterbodies' || id === 'nhd-streams' || id === 'nhd-waterbodies') return 'stream'
   if (source === 'canals' || id === 'nhd-canals') return 'canal'
+  if (source === 'hunt' || id === 'id-gmu' || id === 'co-gmu' || id === 'mt-hunt' || id === 'ut-gmu') return 'hunt'
+  if (source === 'manager' || id === 'blm-sma') return 'manager'
+  if (source === 'access' || id === 'id-access' || id === 'co-trust' || id === 'mt-block') return 'access'
   if (source === 'parcels' || id.endsWith('-parcels')) return 'parcel'
   if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
   if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
@@ -86,6 +97,30 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
     return {
       label: facts.named ? facts.name : `Unnamed ${facts.type.toLowerCase()}`,
       detail: `${facts.type} · ${facts.source}`,
+    }
+  }
+  if (group === 'hunt') {
+    const unit = text(props.unit || props.label)
+    const name = text(props.name)
+    const agency = text(props.agency)
+    return {
+      label: unit ? `Unit ${unit}` : (name || title),
+      detail: [name && name !== unit ? name : '', agency].filter(Boolean).join(' · '),
+    }
+  }
+  if (group === 'manager') {
+    const manager = text(props.manager || props.label)
+    const name = text(props.name)
+    return {
+      label: manager || title,
+      detail: [name, text(props.program)].filter(Boolean).join(' · '),
+    }
+  }
+  if (group === 'access') {
+    const name = text(props.name || props.label)
+    return {
+      label: name || title,
+      detail: [text(props.program), text(props.agency)].filter(Boolean).join(' · '),
     }
   }
   if (group === 'parcel') {
@@ -152,9 +187,10 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
       : `${group}|${feature.layerId}|${label}|${detail}`
     if (seen.has(key)) continue
     seen.add(key)
-    rows.push({ group, heading: HEADING[group], label, detail })
+    const href = safeHttpsUrl(feature.properties.href)
+    rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 
@@ -187,6 +223,15 @@ function spotLine(row: SpotRow): HTMLParagraphElement {
   label.textContent = row.label
   line.append(label)
   if (row.detail) line.append(document.createTextNode(` — ${row.detail}`))
+  if (row.href) {
+    line.append(document.createTextNode(' '))
+    const link = document.createElement('a')
+    link.href = row.href
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = row.group === 'hunt' ? 'Unit page' : 'Rules'
+    line.append(link)
+  }
   return line
 }
 

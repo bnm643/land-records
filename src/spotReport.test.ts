@@ -81,6 +81,30 @@ describe('spot report', () => {
     expect(rows[3]).toMatchObject({ label: 'Unnamed pipeline', detail: 'Pipeline · U.S. Geological Survey, NHDPlus HR' })
   })
 
+  it('adds the hunt unit and the land manager', () => {
+    const rows = spotRows([
+      {
+        layerId: 'id-gmu',
+        title: 'Game management units',
+        sourceLayer: 'hunt',
+        properties: {
+          unit: '50',
+          agency: 'Idaho Fish and Game',
+          href: 'https://idfg.idaho.gov/node/76920',
+        },
+      },
+      {
+        layerId: 'blm-sma',
+        title: 'Surface management',
+        sourceLayer: 'manager',
+        properties: { manager: 'Private', program: 'Surface Management Agency' },
+      },
+    ])
+    expect(rows.map(row => row.heading)).toEqual(['Hunt unit', 'Land manager'])
+    expect(rows[0]).toMatchObject({ label: 'Unit 50', detail: 'Idaho Fish and Game', href: 'https://idfg.idaho.gov/node/76920' })
+    expect(rows[1]).toMatchObject({ label: 'Private', detail: 'Surface Management Agency' })
+  })
+
   it('includes the section line in the spot report', () => {
     const rows = spotRows([{
       layerId: 'plss-grid',

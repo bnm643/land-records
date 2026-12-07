@@ -65,6 +65,17 @@ import {
   nearestCanal,
 } from './canals'
 import {
+  accessDetailRows,
+  featuresFromEsri,
+  isAccessSource,
+  outlineOffsetDegrees,
+  pointQueryUrl,
+  polygonsInView,
+  recordFromPayload,
+  safeHttpsUrl,
+  viewQueryUrl,
+} from './huntAccess'
+import {
   esriToGeoJSON,
   femaIdentifyUrl,
   hydroQueryUrl,
@@ -742,6 +753,7 @@ function renderToggles() {
     summary.textContent = group.title
     const body = document.createElement('div')
     body.className = 'layer-group-body'
+    const accessHinted = new Set<string>()
     if (group.id === 'water' && empty) body.append(empty)
     for (const layer of registry.layers) {
       if ((layer.group || 'water') !== group.id) continue
@@ -780,7 +792,10 @@ function renderToggles() {
           }
           writeHash()
           syncSlopeLegend()
-          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals') void refreshViewportLayers()
+          syncAccessLegend()
+          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access') {
+            void refreshViewportLayers()
+          }
         })
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
         const name = document.createElement('span')
@@ -806,6 +821,17 @@ function renderToggles() {
           hint.textContent = 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
           block.append(hint)
         }
+        if ((layer.sourceLayer === 'hunt' || layer.sourceLayer === 'access' || layer.sourceLayer === 'manager') && !accessHinted.has(layer.sourceLayer)) {
+          accessHinted.add(layer.sourceLayer)
+          const hint = document.createElement('p')
+          hint.className = 'fine'
+          hint.textContent = layer.sourceLayer === 'hunt'
+            ? 'Outlines for this view. Unit numbers appear as you zoom in.'
+            : layer.sourceLayer === 'access'
+              ? 'Colored areas for this view, from about zoom 7.'
+              : 'BLM, Forest Service, state, and private. The fill is the BLM surface map.'
+          block.append(hint)
+        }
       }
       const nest = document.getElementById(nestId(layer.id))
       if (nest) block.append(nest)
@@ -820,6 +846,7 @@ function renderToggles() {
   }
   host.append(section)
   mountSlopeLegend()
+  mountAccessLegend()
   for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
     if (!slot) continue
@@ -839,6 +866,7 @@ function syncLayerVisibility() {
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
   syncSlopeLegend()
+  syncAccessLegend()
 }
 
 function syncSlopeLegend() {
@@ -848,6 +876,42 @@ function syncSlopeLegend() {
   const group = document.getElementById('group-terrain')
   const open = group instanceof HTMLDetailsElement && group.open
   legend.hidden = !(input?.checked || open)
+}
+
+function syncAccessLegend() {
+  const legend = document.getElementById('access-legend')
+  if (!(legend instanceof HTMLElement)) return
+  const input = document.querySelector<HTMLInputElement>('input[data-layer="blm-sma"]')
+  legend.hidden = !input?.checked
+}
+
+/** Land-manager colors on the map. Hidden until that layer is on. */
+function mountAccessLegend() {
+  const wrap = document.getElementById('map-wrap')
+  const layer = registry.layers.find(item => item.id === 'blm-sma')
+  const existing = document.getElementById('access-legend')
+  if (!wrap || !layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) {
+    existing?.remove()
+    return
+  }
+  const figure = existing instanceof HTMLElement ? existing : document.createElement('figure')
+  figure.id = 'access-legend'
+  figure.className = 'access-legend'
+  figure.replaceChildren()
+  const caption = document.createElement('figcaption')
+  caption.textContent = 'Land manager'
+  const list = document.createElement('ul')
+  for (const swatch of layer.legend) {
+    const item = document.createElement('li')
+    item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+    list.append(item)
+  }
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = 'BLM surface map'
+  figure.append(caption, list, note)
+  if (!figure.isConnected) wrap.append(figure)
+  syncAccessLegend()
 }
 
 /** Small slope ramp on the map. Hidden until Terrain is open or Slope is on. */
@@ -1014,7 +1078,7 @@ function applyFilters() {
     const parts: FilterSpecification[] = []
     const style = layer.styles.find((_item, index) => paintId.endsWith(`--${index}`))
     if (stage2Fixture()) parts.push(['==', ['get', 'layer'], layer.id])
-    if (isLandSource(layer.sourceLayer) || layer.sourceLayer === 'canals') {
+    if (isLandSource(layer.sourceLayer) || layer.sourceLayer === 'canals' || isAccessSource(layer.sourceLayer)) {
       if (style?.filter) parts.push(style.filter)
       map.setFilter(paintId, (parts.length ? ['all', ...parts] : null) as FilterSpecification | null)
       continue
@@ -1383,6 +1447,39 @@ async function refreshViewportLayers() {
       }
       continue
     }
+    if (layer.service.dataset === 'hunt' || layer.service.dataset === 'access') {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const span = Math.max(Math.abs(east - west), Math.abs(north - south))
+      const kind = layer.service.dataset === 'access' ? 'access' : 'hunt'
+      const enabled = !!input?.checked && polygonsInView(kind, map.getZoom(), span)
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      viewportAbort.get(layer.id)?.abort()
+      if (!enabled) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const url = viewQueryUrl(layer.id, west, south, east, north, outlineOffsetDegrees(map.getZoom()))
+      if (!url) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const signal = nextViewportSignal(layer.id, 12000)
+      try {
+        const res = await fetch(url, { signal })
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        const collection = featuresFromEsri(layer.id, await res.json())
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData(collection)
+      } catch {
+        /* keep the last view */
+      }
+      continue
+    }
     const minzoom = layer.service.minzoom ?? 9
     if (map.getZoom() < minzoom || wide) {
       source.setData(emptyCollection())
@@ -1617,6 +1714,27 @@ async function openSpotReport(lat: number, lng: number) {
           properties: { plss: label },
         })
       }
+    }
+    const placeLayers = registry.layers.filter(item =>
+      item.ready !== false
+      && (item.service?.dataset === 'hunt' || item.service?.dataset === 'access' || item.id === 'blm-sma')
+      && layerMatchesState(item.state, selectedStateId()))
+    const places = await Promise.allSettled(placeLayers.map(async item => {
+      const url = pointQueryUrl(item.id, lng, lat)
+      if (!url) return null
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+      if (!res.ok) return null
+      const record = recordFromPayload(item.id, await res.json())
+      if (!record) return null
+      return {
+        layerId: item.id,
+        title: item.title,
+        sourceLayer: item.sourceLayer,
+        properties: { ...record },
+      }
+    }))
+    for (const place of places) {
+      if (place.status === 'fulfilled' && place.value) collected.push(place.value)
     }
   }
     fillSpotReport(host, status, spotRows(collected))
@@ -2075,7 +2193,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   const layers = [...paintOf.keys()].filter(id => {
     if (id.endsWith('--raster')) return false
     const layer = paintOf.get(id)
-    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || !map.getLayer(id)) return false
+    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || isAccessSource(layer.sourceLayer) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
   const hits = layers.length ? map.queryRenderedFeatures([point.x, point.y], { layers }) : []
@@ -2099,7 +2217,33 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   return hitBeforeCanal(
     chooseHit(null, polygons, []) || chooseHit(null, parcels, []) || chooseHit(null, [], others),
     canalAt(point),
-  )
+  ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
+}
+
+async function identifyManager(lng: number, lat: number): Promise<boolean> {
+  const layer = registry.layers.find(item => item.id === 'blm-sma')
+  const url = pointQueryUrl('blm-sma', lng, lat)
+  if (!layer || !url) return false
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) return false
+    const record = recordFromPayload('blm-sma', await res.json())
+    if (!record) return false
+    openDetails(layer, { ...record }, { place: { lon: lng, lat } })
+    return true
+  } catch {
+    return false
+  }
+}
+
+function outlinedAt(point: { x: number; y: number }, sourceLayer: 'hunt' | 'access'): maplibregl.MapGeoJSONFeature | null {
+  const layers = [...paintOf.keys()].filter(id => {
+    const layer = paintOf.get(id)
+    return layer?.sourceLayer === sourceLayer && !!map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  if (!layers.length) return null
+  const hits = map.queryRenderedFeatures([point.x, point.y], { layers })
+  return hits.find(feature => feature.layer.type === 'fill') || hits[0] || null
 }
 
 function canalAt(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
@@ -2202,7 +2346,7 @@ function applyHover(point: { x: number; y: number }) {
     map.getCanvas().style.cursor = 'pointer'
   } else {
     hideLandPopupSoon()
-    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) ? 'pointer' : ''
+    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt') ? 'pointer' : ''
   }
 }
 
@@ -2569,13 +2713,26 @@ function openDetails(
     host.append(line)
   }
   if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
+  if (isAccessSource(layer.sourceLayer)) {
+    appendRecordRows(host, accessDetailRows(props))
+    const rules = safeHttpsUrl(props.href)
+    const agencyPage = officialRecordUrl(layer.officialRecord, props)
+    if (rules && rules !== agencyPage) {
+      const link = document.createElement('a')
+      link.href = rules
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = layer.sourceLayer === 'hunt' ? 'Unit page' : 'Rules'
+      host.append(link)
+    }
+  }
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
   }
   const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
-    if (isLandSource(layer.sourceLayer) || shown.has(key)) return
+    if (isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || shown.has(key)) return
     if (layer.names === 'hide' && key === 'o') return
     if (key === 'wr' && props.wrs) return
     if (key === 'y' && props.pd) return
@@ -2643,7 +2800,7 @@ function openDetails(
     link.href = href
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
-    link.textContent = 'Official record'
+    link.textContent = layer.sourceLayer === 'access' || layer.sourceLayer === 'manager' ? 'Rules' : 'Official record'
     host.append(link)
   }
   openSpot = null
@@ -2805,7 +2962,9 @@ function buildMap() {
           source: `src-${layer.id}`,
           layout: { visibility: layer.defaultOn ? 'visible' : 'none' },
           ...(layer.service.opacity != null ? { paint: { 'raster-opacity': layer.service.opacity } } : {}),
-          ...(layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
+          ...(layer.service.minzoom != null
+            ? { minzoom: layer.service.minzoom }
+            : layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
         })
         continue
       } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
@@ -2933,7 +3092,7 @@ function buildMap() {
       map.getCanvas().style.cursor = ''
     })
   })
-  map.on('click', (event) => {
+  map.on('click', async (event) => {
     lastMapPoint = { lat: event.lngLat.lat, lng: event.lngLat.lng }
     if (($('area-watch') as HTMLDialogElement).open) {
       renderAreaWatch()
@@ -2951,6 +3110,11 @@ function buildMap() {
     const hit = pickFeature(event.point)
     if (!hit) {
       lastPouPickPoint = null
+      const manager = document.querySelector<HTMLInputElement>('input[data-layer="blm-sma"]')
+      if (manager?.checked) {
+        const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
+        if (opened) return
+      }
       void openSpotReport(event.lngLat.lat, event.lngLat.lng)
       return
     }

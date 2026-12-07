@@ -37,6 +37,9 @@ Terrain adds a USGS 3D Elevation Program hillshade and an optional slope layer. 
 | Hillshade | USGS National Map shaded relief, from the 3D Elevation Program | Cached tiles for the view, drawn under the other layers. Off until Terrain is turned on |
 | Slope | USGS 3DEP Elevation ImageServer, Slope Map | Raster tiles for the view. Off until Slope is turned on |
 | Elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer |
+| Game management units | Idaho Fish and Game Hunting MapServer layer 3; Colorado Parks and Wildlife CPWAdminData feature 6; Montana Fish, Wildlife & Parks hunting districts layer 11 (deer, elk, and mountain lion); Utah Division of Wildlife Resources mule deer wildlife management units | Outlines and unit numbers for the current view, from about zoom 5. Off until Hunting & access is turned on. What's here asks for the unit at the point even when the layer is off |
+| Public access | Idaho Fish and Game Access Yes! (active areas); Colorado Parks and Wildlife state trust lands (`PropType` STL); Montana Fish, Wildlife & Parks Block Management | Colored areas for the current view, from about zoom 7. Off until the layer is turned on |
+| Surface management | Bureau of Land Management Surface Management Agency cached map, including private land | Colored tiles for who manages the surface: BLM, Forest Service, state, or private. A click asks the map service for the manager. What's here asks even when the layer is off |
 
 A full national copy is large: the FEMA flood-hazard layer is several gigabytes to tens of gigabytes, gSSURGO soils are on the order of 60 GB, and NHDPlus HR is tens to hundreds of gigabytes. No command on the build machine is required for these four. The map asks the service. Existing state extracts still use the commands in [scripts/etl/README.md](scripts/etl/README.md).
 
@@ -55,6 +58,9 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Published accounting | The state water agency, where a workbook is published |
 | Streamflow | U.S. Geological Survey |
 | Hillshade, slope, and point elevation | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
+| Hunting units | Idaho Fish and Game; Colorado Parks and Wildlife; Montana Fish, Wildlife & Parks; Utah Division of Wildlife Resources. Each agency publishes the layer for public use. A unit line is not the legal description |
+| Public access areas | Idaho Fish and Game Access Yes!; Colorado Parks and Wildlife State Trust Lands; Montana Fish, Wildlife & Parks Block Management. A polygon is not permission to enter |
+| Surface management | Bureau of Land Management (public domain). Surface manager only. It is not a survey and it is not the mineral estate |
 
 A water-right popup shows diversion rate in cubic feet per second and annual volume in acre-feet. Place-of-use polygons do not carry those fields. The map joins them from `public/data/links/q{area}.json`.
 

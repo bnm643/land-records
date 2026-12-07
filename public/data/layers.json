@@ -5953,7 +5953,525 @@
         "opacity": 0.42,
         "stack": "under"
       }
-    }
+    },
+      {
+        "id": "id-gmu",
+        "title": "Game management units",
+        "state": "ID",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Hunting/MapServer",
+        "officialRecord": "https://idfg.idaho.gov/hunt",
+        "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Idaho Fish and Game",
+        "disclaimer": "Game management units are requested for the current view. The boundary follows the published unit. The legal description in the hunting regulations controls. A line on this map is not the legal description.",
+        "names": "hide",
+        "namesNote": "Labels are unit numbers. Owner and contact names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "hunt",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "Unit",
+            "color": "#9a3412",
+            "shape": "outline"
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 5,
+            "paint": {
+              "fill-color": "#9a3412",
+              "fill-opacity": 0.01
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 5,
+            "paint": {
+              "line-color": "#9a3412",
+              "line-width": 2.25,
+              "line-opacity": 0.95
+            }
+          },
+          {
+            "type": "symbol",
+            "minzoom": 8,
+            "layout": {
+              "text-field": [
+                "get",
+                "label"
+              ],
+              "text-font": [
+                "Noto Sans Regular"
+              ],
+              "text-size": 13,
+              "text-padding": 2,
+              "text-optional": true
+            },
+            "paint": {
+              "text-color": "#7c2d12",
+              "text-halo-color": "#ffffff",
+              "text-halo-width": 1.5
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "hunt",
+          "minzoom": 5
+        }
+      },
+      {
+        "id": "co-gmu",
+        "title": "Game management units",
+        "state": "CO",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/6",
+        "officialRecord": "https://cpw.state.co.us/hunting/big-game",
+        "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Colorado Parks and Wildlife",
+        "disclaimer": "Big game game management units are requested for the current view. The service does not publish a page for each unit. A line on this map is not the legal description in the regulations.",
+        "names": "hide",
+        "namesNote": "Labels are unit numbers. Owner names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "hunt",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "Unit",
+            "color": "#9a3412",
+            "shape": "outline"
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 5,
+            "paint": {
+              "fill-color": "#9a3412",
+              "fill-opacity": 0.01
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 5,
+            "paint": {
+              "line-color": "#9a3412",
+              "line-width": 2.25,
+              "line-opacity": 0.95
+            }
+          },
+          {
+            "type": "symbol",
+            "minzoom": 8,
+            "layout": {
+              "text-field": [
+                "get",
+                "label"
+              ],
+              "text-font": [
+                "Noto Sans Regular"
+              ],
+              "text-size": 13,
+              "text-padding": 2,
+              "text-optional": true
+            },
+            "paint": {
+              "text-color": "#7c2d12",
+              "text-halo-color": "#ffffff",
+              "text-halo-width": 1.5
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "hunt",
+          "minzoom": 5
+        }
+      },
+      {
+        "id": "mt-hunt",
+        "title": "Hunting districts",
+        "state": "MT",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/admbnd/huntingDistricts/MapServer/11",
+        "officialRecord": "https://fwp.mt.gov/hunt/regulations",
+        "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Montana Fish, Wildlife & Parks",
+        "disclaimer": "These outlines are the deer, elk, and mountain lion hunting districts for the current view. Other species use other districts. A line on this map is not the legal description in the regulations.",
+        "names": "hide",
+        "namesNote": "Labels are district numbers. Owner names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "hunt",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "District",
+            "color": "#9a3412",
+            "shape": "outline"
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 5,
+            "paint": {
+              "fill-color": "#9a3412",
+              "fill-opacity": 0.01
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 5,
+            "paint": {
+              "line-color": "#9a3412",
+              "line-width": 2.25,
+              "line-opacity": 0.95
+            }
+          },
+          {
+            "type": "symbol",
+            "minzoom": 8,
+            "layout": {
+              "text-field": [
+                "get",
+                "label"
+              ],
+              "text-font": [
+                "Noto Sans Regular"
+              ],
+              "text-size": 13,
+              "text-padding": 2,
+              "text-optional": true
+            },
+            "paint": {
+              "text-color": "#7c2d12",
+              "text-halo-color": "#ffffff",
+              "text-halo-width": 1.5
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "hunt",
+          "minzoom": 5
+        }
+      },
+      {
+        "id": "ut-gmu",
+        "title": "Mule deer units",
+        "state": "UT",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/WMUs/FeatureServer/0",
+        "officialRecord": "https://wildlife.utah.gov/maps",
+        "license": "Utah Division of Wildlife Resources, Utah DNR Online Maps. The publisher provided no special restrictions and no warranty. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Utah Division of Wildlife Resources",
+        "disclaimer": "These outlines are mule deer wildlife management units for the current view. They are not the unit for every species, and a line on this map is not a permit.",
+        "names": "hide",
+        "namesNote": "Labels are unit numbers and published unit names. Owner names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "hunt",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "Unit",
+            "color": "#9a3412",
+            "shape": "outline"
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 5,
+            "paint": {
+              "fill-color": "#9a3412",
+              "fill-opacity": 0.01
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 5,
+            "paint": {
+              "line-color": "#9a3412",
+              "line-width": 2.25,
+              "line-opacity": 0.95
+            }
+          },
+          {
+            "type": "symbol",
+            "minzoom": 8,
+            "layout": {
+              "text-field": [
+                "get",
+                "label"
+              ],
+              "text-font": [
+                "Noto Sans Regular"
+              ],
+              "text-size": 13,
+              "text-padding": 2,
+              "text-optional": true
+            },
+            "paint": {
+              "text-color": "#7c2d12",
+              "text-halo-color": "#ffffff",
+              "text-halo-width": 1.5
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "hunt",
+          "minzoom": 5
+        }
+      },
+      {
+        "id": "blm-sma",
+        "title": "Surface management",
+        "state": "ID,CO,UT,MT",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer",
+        "officialRecord": "https://www.blm.gov/services/geospatial",
+        "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Bureau of Land Management, Surface Management Agency",
+        "disclaimer": "The fill is the BLM Surface Management Agency map, including private land. It shows who manages the surface. It is not a survey and it is not the mineral estate. A click reads the agency code at that point.",
+        "names": "hide",
+        "namesNote": "The label is the managing agency. Owner names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "manager",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "BLM",
+            "color": "#fee67a",
+            "shape": "square",
+            "opacity": 0.85
+          },
+          {
+            "label": "U.S. Forest Service",
+            "color": "#cceac6",
+            "shape": "square",
+            "opacity": 0.85
+          },
+          {
+            "label": "State",
+            "color": "#b3e3ef",
+            "shape": "square",
+            "opacity": 0.85
+          },
+          {
+            "label": "Private",
+            "color": "#ffffff",
+            "shape": "square",
+            "opacity": 1,
+            "stroke": "#64748b"
+          }
+        ],
+        "styles": [],
+        "service": {
+          "mode": "raster",
+          "tiles": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer/tile/{z}/{y}/{x}",
+          "opacity": 0.55,
+          "minzoom": 4,
+          "stack": "under"
+        }
+      },
+      {
+        "id": "id-access",
+        "title": "Access Yes!",
+        "state": "ID",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/Access/MapServer/1",
+        "officialRecord": "https://idfg.idaho.gov/yes",
+        "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Idaho Fish and Game, Access Yes!",
+        "disclaimer": "Active Access Yes! areas are requested for the current view. Enrollment changes. A polygon is not permission to enter. Follow the rules for that area.",
+        "names": "hide",
+        "namesNote": "The label is the published area name. Contact names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "access",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "Access Yes!",
+            "color": "#0f766e",
+            "shape": "square",
+            "opacity": 0.35
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 7,
+            "paint": {
+              "fill-color": "#0f766e",
+              "fill-opacity": 0.32
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 7,
+            "paint": {
+              "line-color": "#0f766e",
+              "line-width": 1.5,
+              "line-opacity": 0.9
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "access",
+          "minzoom": 7,
+          "stack": "under"
+        }
+      },
+      {
+        "id": "co-trust",
+        "title": "State trust land access",
+        "state": "CO",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/5",
+        "officialRecord": "https://cpw.state.co.us/stl-finder",
+        "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Colorado Parks and Wildlife",
+        "disclaimer": "These areas are state trust land enrolled for public hunting and fishing. Other state trust land is closed. A polygon is not a permit. Follow the rules for that property.",
+        "names": "hide",
+        "namesNote": "The label is the published property name. Contact names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "access",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "State trust land access",
+            "color": "#7c3aed",
+            "shape": "square",
+            "opacity": 0.35
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 7,
+            "paint": {
+              "fill-color": "#7c3aed",
+              "fill-opacity": 0.32
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 7,
+            "paint": {
+              "line-color": "#7c3aed",
+              "line-width": 1.5,
+              "line-opacity": 0.9
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "access",
+          "minzoom": 7,
+          "stack": "under"
+        }
+      },
+      {
+        "id": "mt-block",
+        "title": "Block Management",
+        "state": "MT",
+        "kind": "service",
+        "group": "hunting",
+        "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/hpNewBMA_MIL/MapServer/5",
+        "officialRecord": "https://fwp.mt.gov/hunt/access/blockmanagement",
+        "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
+        "attribution": "Montana Fish, Wildlife & Parks, Block Management",
+        "disclaimer": "Block Management areas are requested for the current view. Rules differ by area. A polygon is not a permit. Follow the permission type published for that area.",
+        "names": "hide",
+        "namesNote": "The label is the published area name. Landowner names are not copied.",
+        "fetched": null,
+        "tilePath": null,
+        "dataPath": null,
+        "sourceLayer": "access",
+        "count": null,
+        "bytes": null,
+        "defaultOn": false,
+        "ready": true,
+        "legend": [
+          {
+            "label": "Block Management",
+            "color": "#be185d",
+            "shape": "square",
+            "opacity": 0.35
+          }
+        ],
+        "styles": [
+          {
+            "type": "fill",
+            "minzoom": 7,
+            "paint": {
+              "fill-color": "#be185d",
+              "fill-opacity": 0.32
+            }
+          },
+          {
+            "type": "line",
+            "minzoom": 7,
+            "paint": {
+              "line-color": "#be185d",
+              "line-width": 1.5,
+              "line-opacity": 0.9
+            }
+          }
+        ],
+        "service": {
+          "mode": "viewport",
+          "dataset": "access",
+          "minzoom": 7,
+          "stack": "under"
+        }
+      }
   ],
   "groups": [
     {
@@ -5979,6 +6497,11 @@
     {
       "id": "reference",
       "title": "Land & reference",
+      "open": false
+    },
+    {
+      "id": "hunting",
+      "title": "Hunting & access",
       "open": false
     },
     {
