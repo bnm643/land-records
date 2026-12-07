@@ -5,7 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
 import type { FilterSpecification, Map as MlMap } from 'maplibre-gl'
 import { fetchDailyYear, fetchInstantaneousCfs } from './usgs'
-import { basinFeedPath, eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, rightFeedPath, type ActivityEvent } from './events'
+import { eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, type ActivityEvent } from './events'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
@@ -75,7 +75,16 @@ import {
   parseSoilText,
   ssurgoInfoUrl,
 } from './serviceLayers'
-import { elevationLine, fetchElevationFeet } from './elevation'
+import { elevationLine, fetchElevationFeet, handleMapError } from './elevation'
+import {
+  changeLabel,
+  feedPath,
+  filterChanges,
+  parseCatalog as parseChangeCatalog,
+  type ChangeCatalog,
+  type ChangeItem,
+  type FeedQuery,
+} from './areaFeed'
 import {
   affectNote,
   hucFeatures,
@@ -87,15 +96,13 @@ import {
   type HucRecord,
 } from './watershed'
 import {
+  STAR_KEY,
   WATCH_KEY,
   emptyWatch,
-  eventsForItem,
-  isNewSince,
   isStarred,
-  loadWatch,
+  loadStarred,
   saveWatch,
   toggleStar,
-  unseenCount,
   type WatchItem,
   type WatchStore,
 } from './browserWatch'
@@ -232,7 +239,9 @@ let suppressHash = false
 let openSpot: { lat: number; lng: number } | null = null
 let elevationToken = 0
 let pin: PinnedPlace | null = null
-let watchStore: WatchStore = emptyWatch()
+let starStore: WatchStore = emptyWatch()
+let changesCatalog: ChangeCatalog | null = null
+let lastMapPoint: { lat: number; lng: number } | null = null
 const viewportToken = new Map<string, number>()
 const viewportAbort = new Map<string, AbortController>()
 
@@ -486,7 +495,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="copy-view" class="header-btn">Copy link</button>
           <span class="tip" role="status"></span>
         </span>
-        <button type="button" id="watchlist-btn" class="header-btn" title="Rights and spots you saved in this browser">My watched rights</button>
+        <button type="button" id="watchlist-btn" class="header-btn">Starred</button>
         <button type="button" id="support-btn" class="header-btn">Support this map</button>
       </div>
     </header>
@@ -514,6 +523,7 @@ function renderShell(reg: Registry) {
             <label for="area" id="area-label">Area</label>
             <select id="area"><option value="">All areas</option></select>
           </div>
+          <button type="button" id="area-watch-btn" class="header-btn">Watch an area</button>
           <details id="activity-panel" hidden>
             <summary>Activity</summary>
             <p id="activity-example" class="fine" hidden>Example notices, not agency records.</p>
@@ -526,10 +536,7 @@ function renderShell(reg: Registry) {
             <div id="activity-chips" role="group" aria-label="Notice type"></div>
             <div id="activity-list"></div>
             <p id="activity-none" class="fine" hidden>No notices in this window.</p>
-            <span class="copy">
-              <button type="button" id="watch-basin" class="header-btn">Watch</button>
-              <span class="tip" role="status"></span>
-            </span>
+            <button type="button" id="watch-basin" class="header-btn">Watch this area</button>
           </details>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
@@ -599,9 +606,61 @@ function renderShell(reg: Registry) {
       <div id="support-body" class="fine">Loading…</div>
       <form method="dialog"><button type="submit" class="header-btn" autofocus>Close</button></form>
     </dialog>
+    <dialog id="area-watch" aria-labelledby="area-watch-title">
+      <h1 id="area-watch-title">Watch an area</h1>
+      <p class="fine">New filings in a basin, a district, or a radius. Saved as a feed address you can subscribe to. No account and no email.</p>
+      <form>
+        <fieldset>
+          <legend>Area</legend>
+          <label><input type="radio" name="watch-mode" value="named" checked /> Basin or district</label>
+          <label><input type="radio" name="watch-mode" value="radius" /> Radius around a point</label>
+        </fieldset>
+        <div id="watch-named">
+          <label for="area-watch-state">State</label>
+          <select id="area-watch-state"></select>
+          <label for="area-watch-area">Basin or district</label>
+          <select id="area-watch-area"></select>
+        </div>
+        <fieldset id="watch-radius" hidden>
+          <legend>Radius</legend>
+          <div class="radius-choices">
+            <label><input type="radio" name="watch-miles" value="1" /> 1 mi</label>
+            <label><input type="radio" name="watch-miles" value="3" checked /> 3 mi</label>
+            <label><input type="radio" name="watch-miles" value="5" /> 5 mi</label>
+            <label><input type="radio" name="watch-miles" value="10" /> 10 mi</label>
+          </div>
+          <p id="watch-point" class="fine">Click the map to set the point. The list stays open.</p>
+        </fieldset>
+        <label for="watch-days">Window</label>
+        <select id="watch-days">
+          <option value="30">30 days</option>
+          <option value="90" selected>90 days</option>
+          <option value="180">180 days</option>
+        </select>
+        <h2>What's new here</h2>
+        <p id="whats-new-count" class="fine"></p>
+        <ul id="whats-new"></ul>
+        <p id="watch-coverage" class="fine"></p>
+        <h2>Feed</h2>
+        <p class="fine">Subscribe in any feed reader. The address is the whole subscription.</p>
+        <p><a id="watch-feed-atom" href="/api/feed">Atom</a> · <a id="watch-feed-rss" href="/api/feed?format=rss">RSS</a></p>
+        <p><code id="watch-feed-url"></code></p>
+        <span class="copy">
+          <button type="button" id="copy-feed" class="header-btn">Copy feed URL</button>
+          <span class="tip" role="status"></span>
+        </span>
+        <button type="button" id="area-watch-close" class="header-btn">Close</button>
+      </form>
+    </dialog>
   `
   lightDismiss($('about-dialog') as HTMLDialogElement)
   lightDismiss($('support-dialog') as HTMLDialogElement)
+  const areaDialog = $('area-watch') as HTMLDialogElement
+  areaDialog.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    event.stopPropagation()
+    areaDialog.close()
+  })
 }
 
 function syncSheet() {
@@ -1567,14 +1626,14 @@ async function openSpotReport(lat: number, lng: number) {
       status.hidden = true
     }
   }
-  appendWatch(host, {
+  appendStar(host, {
     kind: 'spot',
     id: formatSpot(lat, lng),
     label: `Spot ${formatSpot(lat, lng)}`,
     added: new Date().toISOString().slice(0, 10),
     lat,
     lng,
-  }, '')
+  })
   writeHash()
 }
 
@@ -1760,79 +1819,67 @@ async function focusLinkedRight(wr: string) {
     section.append(affect)
   }
   host.append(section)
-  appendWatch(host, {
+  appendStar(host, {
     kind: 'right',
     id: wr,
     label: wr,
     added: new Date().toISOString().slice(0, 10),
-  }, rightFeedPath(wr))
+  })
   $('details').classList.add('open')
   writeHash()
 }
 
-function openWatchlist() {
-  const previous = watchStore.seenAt
+function openStarred() {
   openSpot = null
   selection = null
-  $('details-heading').textContent = 'My watched rights'
+  $('details-heading').textContent = 'Starred'
   const host = $('details-content')
   host.replaceChildren()
   const intro = document.createElement('p')
   intro.className = 'fine'
-  intro.textContent = 'These are saved in this browser only. We will flag new filings when you come back.'
+  intro.textContent = 'Saved in this browser only. Starring does not send alerts. To follow new filings, watch an area.'
   host.append(intro)
-  if (!watchStore.items.length) {
+  if (!starStore.items.length) {
     const empty = document.createElement('p')
-    empty.textContent = 'Use Watch this right on a record to save it here, in this browser. New filings are flagged the next time you open this list.'
+    empty.textContent = 'Use Star on a right or a place. Open jumps back to it. Unstar removes it.'
     host.append(empty)
   }
-  for (const item of watchStore.items) {
+  for (const item of starStore.items) {
     const block = document.createElement('section')
     block.className = 'spot-group'
     const title = document.createElement('h3')
     title.textContent = item.kind === 'right' ? `Water right ${item.label}` : item.label
-    const count = unseenCount(item, activityEvents, previous)
-    if (count) {
-      const badge = document.createElement('span')
-      badge.className = 'watch-badge'
-      badge.textContent = `${count} new`
-      title.append(document.createTextNode(' '), badge)
-    }
     block.append(title)
-    const matched = eventsForItem(item, activityEvents)
-    if (!matched.length) {
-      const none = document.createElement('p')
-      none.className = 'fine'
-      none.textContent = 'No matching notices in the loaded activity.'
-      block.append(none)
-    }
-    for (const event of matched) {
-      const row = document.createElement('p')
-      if (isNewSince(event, previous)) {
-        const badge = document.createElement('span')
-        badge.className = 'watch-badge'
-        badge.textContent = 'New'
-        row.append(badge, document.createTextNode(' '))
-      }
-      row.append(document.createTextNode(`${event.filed} · ${event.summary || event.record_id}`))
-      block.append(row)
-    }
+    const row = document.createElement('p')
+    const open = document.createElement('button')
+    open.type = 'button'
+    open.className = 'header-btn'
+    open.textContent = 'Open'
+    open.addEventListener('click', () => { void openStarredItem(item) })
     const remove = document.createElement('button')
     remove.type = 'button'
-    remove.className = 'text-link'
-    remove.textContent = 'Remove'
+    remove.className = 'header-btn'
+    remove.textContent = 'Unstar'
     remove.addEventListener('click', () => {
-      watchStore = toggleStar(watchStore, item)
-      persistWatch()
-      openWatchlist()
+      starStore = toggleStar(starStore, item)
+      persistStars()
+      openStarred()
     })
-    block.append(remove)
+    row.append(open, document.createTextNode(' '), remove)
+    block.append(row)
     host.append(block)
   }
-  watchStore = { ...watchStore, seenAt: new Date().toISOString().slice(0, 10) }
-  persistWatch()
   $('details').classList.add('open')
   writeHash()
+}
+
+async function openStarredItem(item: WatchItem) {
+  if (item.kind === 'spot' && item.lat != null && item.lng != null) {
+    map.flyTo({ center: [item.lng, item.lat], zoom: Math.max(map.getZoom(), 12) })
+    await openSpotReport(item.lat, item.lng)
+    return
+  }
+  await focusLinkedRight(item.id)
 }
 
 async function openStage2() {
@@ -1847,15 +1894,15 @@ async function openStage2() {
   }
   map.jumpTo({ center: [-116.202, 43.615], zoom: 13 })
   const panel = new URLSearchParams(location.search).get('panel')
-  if (panel === 'watch') {
-    watchStore = {
+  if (panel === 'watch' || panel === 'starred') {
+    starStore = {
       items: [
         { kind: 'right', id: '34-600', label: '34-600', added: '2026-11-01' },
         { kind: 'spot', id: '43.61500,-116.20200', label: 'Spot 43.61500,-116.20200', added: '2026-11-01', lat: 43.615, lng: -116.202 },
       ],
-      seenAt: '2026-11-01',
+      seenAt: '',
     }
-    openWatchlist()
+    openStarred()
     return
   }
   if (panel === 'right') {
@@ -2611,12 +2658,12 @@ function openDetails(
   }
   const watchId = props.wr == null || props.wr === '' ? '' : String(props.wr)
   if (watchId) {
-    appendWatch(host, {
+    appendStar(host, {
       kind: 'right',
       id: watchId,
       label: watchId,
       added: new Date().toISOString().slice(0, 10),
-    }, rightFeedPath(watchId))
+    })
   }
   const copyWrap = document.createElement('span')
   copyWrap.className = 'copy'
@@ -2702,6 +2749,7 @@ function buildMap() {
       ],
     },
   })
+  map.on('error', event => handleMapError(event))
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
   landPopup = new maplibregl.Popup({
     closeButton: false,
@@ -2886,6 +2934,11 @@ function buildMap() {
     })
   })
   map.on('click', (event) => {
+    lastMapPoint = { lat: event.lngLat.lat, lng: event.lngLat.lng }
+    if (($('area-watch') as HTMLDialogElement).open) {
+      renderAreaWatch()
+      return
+    }
     if (map.getLayer('events-points')) {
       const notices = map.queryRenderedFeatures(event.point, { layers: ['events-points'] })
       const noticeId = notices[0]?.properties?.id
@@ -3365,53 +3418,205 @@ async function loadSupport() {
   }
 }
 
-function persistWatch() {
-  try { localStorage.setItem(WATCH_KEY, saveWatch(watchStore)) } catch { /* private mode */ }
+async function loadChanges() {
+  try {
+    const res = await fetch('/data/changes/recent.json')
+    if (!res.ok) return
+    changesCatalog = parseChangeCatalog(await res.json())
+  } catch {
+    changesCatalog = null
+  }
 }
 
-function appendWatch(host: HTMLElement, item: WatchItem, path: string) {
-  const wrap = document.createElement('span')
-  wrap.className = 'copy'
+function watchMode(): 'named' | 'radius' {
+  const picked = document.querySelector<HTMLInputElement>('input[name="watch-mode"]:checked')
+  return picked?.value === 'radius' ? 'radius' : 'named'
+}
+
+function watchMiles(): number {
+  const picked = document.querySelector<HTMLInputElement>('input[name="watch-miles"]:checked')
+  const miles = Number(picked?.value || 3)
+  return miles === 1 || miles === 5 || miles === 10 ? miles : 3
+}
+
+function currentFeedQuery(): FeedQuery {
+  const cap = changesCatalog?.windowDays || 180
+  const pickedDays = Number(($('watch-days') as HTMLSelectElement).value) || 90
+  const days = Math.min(Math.max(pickedDays, 1), cap)
+  if (watchMode() === 'radius') {
+    const point = lastMapPoint
+    return {
+      state: '',
+      basin: '',
+      district: '',
+      division: '',
+      lat: point?.lat ?? null,
+      lon: point?.lng ?? null,
+      miles: point ? watchMiles() : null,
+      days,
+      format: 'atom',
+    }
+  }
+  const state = ($('area-watch-state') as HTMLSelectElement).value
+  const area = $('area-watch-area') as HTMLSelectElement
+  const option = area.selectedOptions[0]
+  const kind = option?.dataset.kind || ''
+  const value = area.value
+  if (kind === 'division') {
+    return {
+      state,
+      basin: '',
+      district: '',
+      division: String(option?.dataset.div || value.replace(/^d/i, '')),
+      lat: null,
+      lon: null,
+      miles: null,
+      days,
+      format: 'atom',
+    }
+  }
+  if (state === 'CO') {
+    return { state, basin: '', district: value, division: '', lat: null, lon: null, miles: null, days, format: 'atom' }
+  }
+  return { state, basin: value, district: '', division: '', lat: null, lon: null, miles: null, days, format: 'atom' }
+}
+
+async function fillWatchAreas(stateId: string) {
+  const select = $('area-watch-area') as HTMLSelectElement
+  const previous = select.value
+  select.replaceChildren()
+  const state = stateById(catalog, stateId)
+  if (!state?.areasPath) return
+  const res = await fetch(state.areasPath)
+  if (!res.ok) return
+  const data = await res.json() as { basins?: BasinRow[]; areas?: BasinRow[] }
+  for (const row of data.areas || data.basins || []) {
+    const option = document.createElement('option')
+    option.value = row.id || String(row.b ?? '')
+    const code = row.b ?? row.id
+    if (row.kind === 'division') option.textContent = row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
+    else option.textContent = row.name && code != null && String(code) !== row.name ? `${code} — ${row.name}` : (row.name || String(code ?? ''))
+    if (row.kind) option.dataset.kind = row.kind
+    if (row.div != null) option.dataset.div = String(row.div)
+    select.append(option)
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous
+}
+
+function renderAreaWatch() {
+  const radius = watchMode() === 'radius'
+  $('watch-named').hidden = radius
+  $('watch-radius').hidden = !radius
+  const point = lastMapPoint
+  $('watch-point').textContent = point
+    ? `Point ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}. Click the map to move it.`
+    : 'Click the map to set the point. The list stays open.'
+  const cap = changesCatalog?.windowDays || 180
+  const daysSelect = $('watch-days') as HTMLSelectElement
+  for (const option of daysSelect.options) option.disabled = Number(option.value) > cap
+  if (Number(daysSelect.value) > cap) daysSelect.value = String(Math.min(90, cap))
+  const query = currentFeedQuery()
+  const today = changesCatalog?.through || new Date().toISOString().slice(0, 10)
+  const matched = query.lat == null && radius
+    ? []
+    : filterChanges(changesCatalog?.items || [], query, today)
+  const list = $('whats-new')
+  list.replaceChildren()
+  const shown = matched.slice(0, 40)
+  for (const item of shown) list.append(changeRow(item))
+  const count = $('whats-new-count')
+  if (!changesCatalog) count.textContent = 'No changes index is published.'
+  else if (radius && !point) count.textContent = 'Click the map to choose the point.'
+  else if (!matched.length) count.textContent = `Nothing dated in the last ${query.days} days. The index covers ${changesCatalog.since} to ${changesCatalog.through}.`
+  else count.textContent = `${matched.length.toLocaleString('en-US')} in the last ${query.days} days. Showing ${shown.length}.`
+  const notes = (changesCatalog?.coverage || []).filter(note => radius || !query.state || note.state === query.state)
+  $('watch-coverage').textContent = notes.map(note => `${note.state} — ${note.topic}: ${note.signal}`).join(' ')
+  if (radius && !point) {
+    $('watch-feed-url').textContent = 'Set a point to get a feed address.'
+    return
+  }
+  const atom = new URL(feedPath({ ...query, format: 'atom' }), location.origin).href
+  const rss = new URL(feedPath({ ...query, format: 'rss' }), location.origin).href
+  ;($('watch-feed-atom') as HTMLAnchorElement).href = atom
+  ;($('watch-feed-rss') as HTMLAnchorElement).href = rss
+  $('watch-feed-url').textContent = atom
+}
+
+function changeRow(item: ChangeItem): HTMLLIElement {
+  const li = document.createElement('li')
+  const title = document.createElement('p')
+  title.textContent = `${item.date} · ${changeLabel(item.kind)} · ${item.record}`
+  li.append(title)
+  if (item.summary) {
+    const summary = document.createElement('p')
+    summary.className = 'fine'
+    summary.textContent = item.summary
+    li.append(summary)
+  }
+  if (item.basis) {
+    const basis = document.createElement('p')
+    basis.className = 'fine'
+    basis.textContent = item.basis
+    li.append(basis)
+  }
+  if (item.url) {
+    const link = document.createElement('a')
+    link.href = item.url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = 'Source'
+    li.append(link)
+  }
+  return li
+}
+
+async function openAreaWatch() {
+  const stateSelect = $('area-watch-state') as HTMLSelectElement
+  if (!stateSelect.options.length) {
+    for (const item of catalog.states) {
+      const option = document.createElement('option')
+      option.value = item.id
+      option.textContent = item.name
+      stateSelect.append(option)
+    }
+  }
+  if (activeState) stateSelect.value = activeState.id
+  await fillWatchAreas(stateSelect.value)
+  const mapArea = ($('area') as HTMLSelectElement).value
+  const areaSelect = $('area-watch-area') as HTMLSelectElement
+  if (mapArea && [...areaSelect.options].some(option => option.value === mapArea)) areaSelect.value = mapArea
+  if (!lastMapPoint && map) {
+    const center = map.getCenter()
+    lastMapPoint = { lat: center.lat, lng: center.lng }
+  }
+  renderAreaWatch()
+  const dialog = $('area-watch') as HTMLDialogElement
+  if (!dialog.open) dialog.show()
+  stateSelect.focus()
+}
+
+function persistStars() {
+  try { localStorage.setItem(STAR_KEY, saveWatch(starStore)) } catch { /* private mode */ }
+}
+
+function appendStar(host: HTMLElement, item: WatchItem) {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'header-btn'
+  button.className = 'header-btn star-toggle'
   const paint = () => {
-    const on = isStarred(watchStore, item.kind, item.id)
-    const isRight = item.kind === 'right'
-    button.textContent = on
-      ? (isRight ? 'Watching this right' : 'Watching this spot')
-      : (isRight ? 'Watch this right' : 'Watch this spot')
+    const on = isStarred(starStore, item.kind, item.id)
+    button.textContent = 'Star'
     button.setAttribute('aria-pressed', on ? 'true' : 'false')
-    const tip = isRight
-      ? (on
-        ? 'This right is on your watchlist in this browser. We will flag new filings when you come back. Click to remove it.'
-        : 'Save this right to your watchlist in this browser; we will flag new filings next visit.')
-      : (on
-        ? 'This spot is on your watchlist in this browser. We will flag new filings when you come back. Click to remove it.'
-        : 'Save this spot to your watchlist in this browser; we will flag new filings next visit.')
-    button.title = tip
-    button.setAttribute('aria-label', tip)
+    button.setAttribute('aria-label', item.kind === 'right' ? 'Star this right' : 'Star this place')
   }
   paint()
   button.addEventListener('click', () => {
     const added = item.added || new Date().toISOString().slice(0, 10)
-    watchStore = toggleStar(watchStore, { ...item, added })
-    persistWatch()
+    starStore = toggleStar(starStore, { ...item, added })
+    persistStars()
     paint()
   })
-  wrap.append(button)
-  if (path) {
-    const rss = document.createElement('button')
-    rss.type = 'button'
-    rss.className = 'text-link'
-    rss.textContent = 'RSS'
-    const tip = document.createElement('span')
-    tip.className = 'tip'
-    tip.setAttribute('role', 'status')
-    rss.addEventListener('click', () => { void copyText(rss, new URL(path, location.origin).href) })
-    wrap.append(rss, tip)
-  }
-  host.append(wrap)
+  host.append(button)
 }
 
 function visibleActivity(type = activityType): ActivityEvent[] {
@@ -3508,10 +3713,9 @@ function renderActivity() {
     host.append(row)
   }
   $('activity-none').hidden = rows.length > 0
-  const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   const watch = $('watch-basin') as HTMLButtonElement
-  watch.textContent = 'Watch'
-  watch.onclick = () => { void copyText(watch, new URL(basinFeedPath(basin), location.origin).href) }
+  watch.textContent = 'Watch this area'
+  watch.onclick = () => openAreaWatch()
   syncActivityLayer()
 }
 
@@ -3565,12 +3769,12 @@ function openActivity(event: ActivityEvent) {
       host.append(official)
     }
   }
-  appendWatch(host, {
+  appendStar(host, {
     kind: 'right',
     id: event.record_id,
     label: event.record_id,
     added: new Date().toISOString().slice(0, 10),
-  }, rightFeedPath(event.record_id))
+  })
   $('details').classList.add('open')
   writeHash()
   if (event.lat != null && event.lon != null) {
@@ -3612,7 +3816,23 @@ function wire() {
     ($('support-dialog') as HTMLDialogElement).showModal()
     void loadSupport()
   })
-  $('watchlist-btn').addEventListener('click', () => openWatchlist())
+  $('watchlist-btn').addEventListener('click', () => openStarred())
+  $('area-watch-btn').addEventListener('click', () => openAreaWatch())
+  $('area-watch-close').addEventListener('click', () => ($('area-watch') as HTMLDialogElement).close())
+  $('copy-feed').addEventListener('click', () => {
+    const href = $('watch-feed-url').textContent || ''
+    if (!href.startsWith('http')) return
+    void copyText($('copy-feed') as HTMLButtonElement, href)
+  })
+  $('area-watch').addEventListener('change', event => {
+    const target = event.target
+    if (target instanceof HTMLSelectElement && target.id === 'area-watch-state') {
+      void fillWatchAreas(target.value).then(() => renderAreaWatch())
+      return
+    }
+    renderAreaWatch()
+  })
+  $('area-watch').addEventListener('submit', event => event.preventDefault())
   $('report-spot').addEventListener('click', () => {
     const center = map.getCenter()
     void openSpotReport(center.lat, center.lng)
@@ -3730,10 +3950,15 @@ async function main() {
   }
   try {
     pin = loadPin(localStorage.getItem(PIN_KEY))
-    watchStore = loadWatch(localStorage.getItem(WATCH_KEY))
+    const loaded = loadStarred(localStorage.getItem(STAR_KEY), localStorage.getItem(WATCH_KEY))
+    starStore = loaded.store
+    if (loaded.migrated) {
+      localStorage.setItem(STAR_KEY, saveWatch(starStore))
+      localStorage.removeItem(WATCH_KEY)
+    }
   } catch {
     pin = null
-    watchStore = emptyWatch()
+    starStore = emptyWatch()
   }
   renderToggles()
   renderAbout()
@@ -3745,7 +3970,9 @@ async function main() {
   await applyShare(parseShare(location.hash))
   await openFixtureParcel()
   await loadActivity()
+  await loadChanges()
   await openStage2()
+  if (new URLSearchParams(location.search).get('panel') === 'area') openAreaWatch()
   await loadAccounting()
 }
 

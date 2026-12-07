@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import {
+  feedPath,
+  filterChanges,
+  handleFeed,
+  itemInRadius,
+  parseCatalog,
+  parseFeedQuery,
+  type ChangeItem,
+} from './areaFeed'
+
+const well: ChangeItem = {
+  id: 'well-1',
+  kind: 'new_well',
+  state: 'ID',
+  area: '34',
+  date: '2026-11-20',
+  record: '490001',
+  status: '',
+  summary: 'New well 490001 in basin 34.',
+  url: 'https://example.test/well',
+  basis: 'IDWR construction date',
+  lat: 43.62,
+  lon: -113.3,
+}
+
+const transfer: ChangeItem = {
+  id: 'tr-1',
+  kind: 'transfer',
+  state: 'ID',
+  area: '61',
+  date: '2026-10-14',
+  record: '90145',
+  status: 'Pending',
+  summary: 'Transfer application 90145 in basin 61.',
+  url: 'https://example.test/transfer',
+  basis: 'IDWR transfer received date',
+  lat: 42.6,
+  lon: -114.2,
+  pts: [[-114.2, 42.6], [-114.0, 42.7]],
+}
+
+const permit: ChangeItem = {
+  id: 'co-1',
+  kind: 'permit',
+  state: 'CO',
+  area: '2',
+  div: 1,
+  date: '2026-09-16',
+  record: '39-GX',
+  status: 'Permit issued',
+  summary: 'Well permit 39-GX.',
+  url: '',
+  basis: 'CDSS permit issued action date',
+  lat: 39.84,
+  lon: -104.99,
+}
+
+describe('area feed', () => {
+  const today = '2026-12-06'
+
+  it('keeps a basin and a radius on the dated filings', () => {
+    const basin = filterChanges([well, transfer, permit], {
+      state: 'ID', basin: '34', district: '', division: '', lat: null, lon: null, miles: null, days: 90, format: 'atom',
+    }, today)
+    expect(basin.map(item => item.id)).toEqual(['well-1'])
+    const near = filterChanges([well, transfer], {
+      state: '', basin: '', district: '', division: '', lat: 42.7, lon: -114.0, miles: 10, days: 180, format: 'atom',
+    }, today)
+    expect(near.map(item => item.id)).toEqual(['tr-1'])
+    expect(itemInRadius(transfer, 42.7, -114.0, 10)).toBe(true)
+    expect(itemInRadius(well, 42.7, -114.0, 10)).toBe(false)
+  })
+
+  it('builds a subscribable URL and rejects a half-specified radius', () => {
+    expect(feedPath({
+      state: 'ID', basin: '34', district: '', division: '', lat: null, lon: null, miles: null, days: 90, format: 'atom',
+    })).toBe('/api/feed?state=ID&basin=34&days=90')
+    expect(feedPath({
+      state: '', basin: '', district: '', division: '', lat: 43.615, lon: -116.202, miles: 5, days: 90, format: 'rss',
+    })).toBe('/api/feed?lat=43.615&lon=-116.202&r=5&days=90&format=rss')
+    const bad = parseFeedQuery(new URLSearchParams('lat=43&lon=-116'), 180)
+    expect('error' in bad).toBe(true)
+    const miles = parseFeedQuery(new URLSearchParams('lat=43.6&lon=-116.2&r=3'), 180)
+    expect('query' in miles && miles.query.miles).toBe(3)
+    expect('query' in miles && miles.query.state).toBe('')
+  })
+
+  it('renders Atom without dropping the date basis, and RSS when asked', () => {
+    const catalog = parseCatalog({
+      generated: '2026-12-06',
+      since: '2026-06-09',
+      through: '2026-12-06',
+      windowDays: 180,
+      coverage: [],
+      items: [well, { ...well, kind: 'not-a-kind' }],
+    })
+    expect(catalog?.items).toHaveLength(1)
+    const atom = handleFeed(new URL('https://land-records.pages.dev/api/feed?state=ID&basin=34&days=90'), catalog, today)
+    expect(atom.status).toBe(200)
+    expect(atom.contentType).toContain('atom+xml')
+    expect(atom.body).toContain('New well')
+    expect(atom.body).toContain('Date basis: IDWR construction date.')
+    expect(atom.body).not.toContain('date..')
+    expect(atom.body).not.toContain('not-a-kind')
+    const rss = handleFeed(new URL('https://land-records.pages.dev/api/feed?lat=43.62&lon=-113.3&r=5&format=rss'), catalog, today)
+    expect(rss.contentType).toContain('rss+xml')
+    expect(rss.body).toContain('<rss version="2.0">')
+    expect(rss.body).toContain('490001')
+  })
+})

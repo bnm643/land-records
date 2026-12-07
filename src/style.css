@@ -1608,7 +1608,10 @@ body.public-viewer .site-link-sep {
   body.public-viewer .chip,
   body.public-viewer .text-link,
   body.public-viewer input[type="range"],
-  body.public-viewer .basemap-btn {
+  body.public-viewer .basemap-btn,
+  body.public-viewer .star-toggle,
+  body.public-viewer #area-watch .header-btn,
+  body.public-viewer #area-watch-btn {
     min-block-size: 2.75rem;
   }
 }
@@ -1642,6 +1645,49 @@ dialog::backdrop {
 }
 dialog:modal {
   overscroll-behavior: contain;
+}
+#area-watch[open] {
+  z-index: 1600;
+  max-width: min(40rem, calc(100vw - 1.5rem));
+}
+#area-watch fieldset {
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  margin: 0.5rem 0;
+}
+#area-watch label,
+#area-watch select {
+  display: block;
+  margin: 0.35rem 0;
+}
+#area-watch .radius-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+#area-watch .radius-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+#whats-new {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#whats-new li {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+#whats-new p {
+  margin: 0.15rem 0;
+}
+#watch-feed-url {
+  overflow-wrap: anywhere;
+}
+.star-toggle[aria-pressed="true"] {
+  border-color: #b45309;
+  background: #fef3c7;
 }
 @media (max-width: 768px) {
   body.public-viewer {

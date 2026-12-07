@@ -19,7 +19,7 @@ npm run build
 
 ## Using the map
 
-Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Activity, when a feed is published, lists notices for the selected area. Agency text, dates, and terms are under About & sources.
+Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Activity, when a feed is published, lists notices for the selected area. Star a right or a place to keep it in the Starred list in this browser. Watch an area — a basin, a district, or a radius of 1, 3, 5, or 10 miles — and subscribe to its Atom or RSS feed at `/api/feed`. No account and no email. What counts as new is a dated filing where the public source has one: Idaho application listing dates, well construction dates, and transfer received dates; Colorado well-permit action dates; Montana application issue dates. Idaho permits are dated by priority date because that service has no issue date. Colorado decreed-right transfers and Utah filings are not in the feed, and the picker says so. Agency text, dates, and terms are under About & sources.
 
 A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
 

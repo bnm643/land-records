@@ -2,6 +2,33 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import { handleFeed, parseCatalog } from './src/areaFeed.ts'
+
+/** Serve /api/feed in `npm run dev` the same way the Pages function does. */
+function devAreaFeedPlugin(): Plugin {
+  return {
+    name: 'dev-area-feed',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const raw = req.url || '/'
+        const pathOnly = raw.split('?')[0]
+        if (pathOnly !== '/api/feed') {
+          next()
+          return
+        }
+        const file = path.resolve(server.config.root, 'public/data/changes/recent.json')
+        const catalog = fs.existsSync(file) ? parseCatalog(JSON.parse(fs.readFileSync(file, 'utf8'))) : null
+        const host = req.headers.host || 'localhost'
+        const result = handleFeed(new URL(raw, `http://${host}`), catalog)
+        res.statusCode = result.status
+        res.setHeader('Content-Type', result.contentType)
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(result.body)
+      })
+    },
+  }
+}
 
 /** Serve private/watchlist.json at /watchlist.local.json in `npm run dev` only — never copied to dist/. */
 function devWatchlistPlugin(): Plugin {
@@ -61,6 +88,7 @@ function omitPrivateExtracts(): Plugin {
 export default defineConfig({
   plugins: [
     tailwindcss(),
+    devAreaFeedPlugin(),
     devWatchlistPlugin(),
     omitPrivateExtracts(),
   ],

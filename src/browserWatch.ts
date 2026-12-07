@@ -1,4 +1,4 @@
-/** Watchlist kept in the browser. The RSS feed stays a secondary link. */
+/** Starred rights and places kept in this browser. Area alerts are a separate feed. */
 
 export interface WatchItem {
   kind: 'right' | 'spot'
@@ -25,7 +25,9 @@ export interface WatchEvent {
   lon?: number | null
 }
 
+/** Legacy key. Entries are copied into {@link STAR_KEY} once. */
 export const WATCH_KEY = 'land-records-watch'
+export const STAR_KEY = 'land-records-starred'
 const SPOT_KM = 8
 
 export function emptyWatch(): WatchStore {
@@ -56,6 +58,16 @@ export function loadWatch(raw: string | null): WatchStore {
 
 export function saveWatch(store: WatchStore): string {
   return JSON.stringify(store)
+}
+
+/** Prefer the Starred list. When it is missing, copy the old watchlist and drop its seen-date. */
+export function loadStarred(starredRaw: string | null, legacyRaw: string | null): { store: WatchStore, migrated: boolean } {
+  if (starredRaw) return { store: loadWatch(starredRaw), migrated: false }
+  if (legacyRaw) {
+    const legacy = loadWatch(legacyRaw)
+    return { store: { items: legacy.items, seenAt: '' }, migrated: true }
+  }
+  return { store: emptyWatch(), migrated: false }
 }
 
 export function isStarred(store: WatchStore, kind: WatchItem['kind'], id: string): boolean {

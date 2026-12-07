@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventsForItem, isNewSince, loadWatch, saveWatch, toggleStar, unseenCount, type WatchItem } from './browserWatch'
+import { eventsForItem, isNewSince, loadStarred, loadWatch, saveWatch, toggleStar, unseenCount, type WatchItem } from './browserWatch'
 
 const right: WatchItem = { kind: 'right', id: '34-600', label: '34-600', added: '2026-11-01' }
 const spot: WatchItem = { kind: 'spot', id: '43.61500,-116.20200', label: 'Spot', added: '2026-11-01', lat: 43.615, lng: -116.202 }
@@ -18,5 +18,16 @@ describe('browser watchlist', () => {
     expect(unseenCount(right, events, '2026-11-01')).toBe(2)
     expect(isNewSince(events[1], '2026-11-01')).toBe(false)
     expect(unseenCount(right, events, '')).toBe(3)
+  })
+
+  it('copies a legacy watchlist into Starred and leaves a saved Starred list alone', () => {
+    const legacy = saveWatch({ items: [right, spot], seenAt: '2026-11-01' })
+    const moved = loadStarred(null, legacy)
+    expect(moved.migrated).toBe(true)
+    expect(moved.store.items).toEqual([right, spot])
+    expect(moved.store.seenAt).toBe('')
+    const kept = loadStarred(saveWatch({ items: [spot], seenAt: '' }), legacy)
+    expect(kept.migrated).toBe(false)
+    expect(kept.store.items).toEqual([spot])
   })
 })

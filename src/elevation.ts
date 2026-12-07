@@ -42,6 +42,32 @@ export function elevationLine(feet: number): string {
   return `Elevation: ${feet} ft (USGS 3DEP)`
 }
 
+export const SLOPE_SOURCE_ID = 'src-usgs-slope'
+
+export interface TileErrorLike {
+  sourceId?: string
+  error?: { message?: string }
+  source?: { tiles?: string[] }
+}
+
+/** True when a raster tile failure belongs to the 3DEP slope layer. */
+export function isSlopeTileError(event: TileErrorLike): boolean {
+  if (event.sourceId === SLOPE_SOURCE_ID) return true
+  const tiles = (event.source?.tiles || []).join(' ')
+  if (tiles.includes('Slope%20Map') || tiles.includes('Slope Map')) return true
+  const message = event.error?.message || ''
+  return message.includes('Slope%20Map') || message.includes('Slope Map')
+}
+
+/**
+ * MapLibre prints an error event that nobody handled. Listening swallows that
+ * default log, so slope failures are skipped and every other error is reported.
+ */
+export function handleMapError(event: TileErrorLike, report: (error: unknown) => void = error => console.error(error)): void {
+  if (isSlopeTileError(event)) return
+  if (event.error) report(event.error)
+}
+
 async function requestElevationFeet(lng: number, lat: number, signal?: AbortSignal): Promise<number | null> {
   const deadline = AbortSignal.timeout(ELEVATION_TIMEOUT_MS)
   const combined = signal ? AbortSignal.any([signal, deadline]) : deadline

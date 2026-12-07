@@ -101,6 +101,12 @@ python3 -m unittest discover -s scripts/etl -p 'test_land_layers.py'
 
 Activity notices are a separate step. `build_events.py` reads JSON Lines that match `docs/events-contract.md` and writes `public/data/events/` plus `public/feeds/`. Those directories are gitignored.
 
+Area feeds read `public/data/changes/recent.json`, built from free dated filings (no names):
+
+```bash
+node scripts/etl/build_changes.mjs
+```
+
 # ETL / Data Processing for Basin 34 Water Transparency (Phase 0)
 
 This folder contains scripts and instructions to produce the versioned, basin-filtered GeoJSON files committed to `public/data/`.

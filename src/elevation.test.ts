@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ELEVATION_TIMEOUT_MS,
   HILLSHADE_TILES,
+  SLOPE_SOURCE_ID,
   SLOPE_TILES,
   elevationLine,
   elevationQueryUrl,
   fetchElevationFeet,
+  handleMapError,
+  isSlopeTileError,
   parseElevationFeet,
 } from './elevation'
 
@@ -79,5 +82,15 @@ describe('USGS 3DEP elevation', () => {
     expect(about).toContain('3D Elevation Program')
     const legend = slope?.legend as Array<{ label: string }>
     expect(legend.map(item => item.label)).toEqual(['Low', 'Moderate', 'Steep'])
+  })
+
+  it('skips a failed slope tile and still reports other map errors', () => {
+    expect(isSlopeTileError({ sourceId: SLOPE_SOURCE_ID })).toBe(true)
+    expect(isSlopeTileError({ error: { message: `Failed ${SLOPE_TILES}` } })).toBe(true)
+    expect(isSlopeTileError({ sourceId: 'src-usgs-hillshade', error: { message: 'tile failed' } })).toBe(false)
+    const reported: unknown[] = []
+    handleMapError({ sourceId: SLOPE_SOURCE_ID, error: { message: 'slope tile failed' } }, error => reported.push(error))
+    handleMapError({ sourceId: 'satellite', error: { message: 'imagery failed' } }, error => reported.push(error))
+    expect(reported).toEqual([{ message: 'imagery failed' }])
   })
 })
