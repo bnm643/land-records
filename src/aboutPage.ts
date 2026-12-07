@@ -1,0 +1,386 @@
+/** Reference copy for the About dialog.
+ * Counts, dates, and dataset links come from the layer registry.
+ * Extra links are the services named in the map code and the ETL scripts.
+ */
+
+export interface AboutLayerRef {
+  id: string
+  title: string
+  state?: string | null
+  sourceUrl?: string
+  attribution?: string
+  fetched?: string | null
+  downloaded?: string | null
+  version?: string | null
+  count?: number | null
+  ready?: boolean
+}
+
+export interface AboutSection {
+  title: string
+  paragraphs: string[]
+}
+
+export interface AboutSource {
+  publisher: string
+  dataset: string
+  href: string
+}
+
+export interface AboutDocument {
+  intro: string[]
+  sections: AboutSection[]
+  sources: AboutSource[]
+}
+
+const STATE_NAME: Record<string, string> = {
+  ID: 'Idaho',
+  CO: 'Colorado',
+  UT: 'Utah',
+  MT: 'Montana',
+}
+
+/** Services used by the viewer or the ETL that are not rows in the layer registry. */
+const EXTRA_SOURCES: AboutSource[] = [
+  {
+    publisher: 'Esri',
+    dataset: 'World Imagery',
+    href: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',
+  },
+  {
+    publisher: 'Esri',
+    dataset: 'World Imagery Wayback',
+    href: 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer',
+  },
+  {
+    publisher: 'Esri',
+    dataset: 'World Topo Map',
+    href: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer',
+  },
+  {
+    publisher: 'OpenStreetMap',
+    dataset: 'OpenStreetMap',
+    href: 'https://www.openstreetmap.org/copyright',
+  },
+  {
+    publisher: 'OpenET',
+    dataset: 'OpenET Ensemble',
+    href: 'https://openet-api.org/raster/timeseries/polygon',
+  },
+  {
+    publisher: 'U.S. Geological Survey',
+    dataset: 'Elevation Point Query Service',
+    href: 'https://epqs.nationalmap.gov/v1/json',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'New water-right transfers workbook',
+    href: 'https://research.idwr.idaho.gov/apps/waterrights/querynewtransfers/Home/DownloadExcel',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'Appropriation application points',
+    href: 'https://gis.idwr.idaho.gov/hosting/rest/services/Allocation/AppropriationApplicationPods/FeatureServer/0',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'Appropriation permit points',
+    href: 'https://gis.idwr.idaho.gov/hosting/rest/services/Allocation/AppropriationPermitPods/FeatureServer/0',
+  },
+  {
+    publisher: 'Colorado Division of Water Resources',
+    dataset: 'Well permit action history',
+    href: 'https://dwr.state.co.us/Rest/GET/api/v2/wellpermits/wellpermitactionhistory/',
+  },
+  {
+    publisher: 'Montana Department of Natural Resources and Conservation',
+    dataset: 'Water right points of diversion',
+    href: 'https://gis.dnrc.mt.gov/arcgis/rest/services/WRD/WRQS/MapServer/1',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'Water rights accounting history',
+    href: 'https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History',
+  },
+]
+
+function byId(layers: AboutLayerRef[], id: string): AboutLayerRef | undefined {
+  return layers.find(layer => layer.id === id && layer.ready !== false)
+}
+
+function cleanUrl(raw: string | null | undefined): string {
+  const href = (raw || '').trim()
+  if (!/^https:\/\//.test(href) || href.includes('{')) return ''
+  return href
+}
+
+function datasetLabel(layer: AboutLayerRef): string {
+  const version = layer.version?.replace(/\.$/, '').trim() || ''
+  const state = layer.state && !layer.state.includes(',') && layer.state !== 'US'
+    ? STATE_NAME[layer.state] || layer.state
+    : ''
+  const titled = state ? `${layer.title} (${state})` : layer.title
+  if (!version) return titled
+  if (version.toLowerCase().includes(layer.title.toLowerCase())) return version
+  return `${titled}. ${version}`
+}
+
+function copySentence(layers: AboutLayerRef[], ids: string[], noun: string): string {
+  const parts: string[] = []
+  for (const id of ids) {
+    const layer = byId(layers, id)
+    if (!layer) continue
+    const state = STATE_NAME[layer.state || ''] || layer.state || id
+    const count = layer.count == null ? '' : `, ${layer.count.toLocaleString('en-US')} ${noun}`
+    const fetched = layer.fetched ? `, fetched ${layer.fetched}` : ''
+    const downloaded = layer.downloaded && layer.downloaded !== layer.fetched
+      ? `, downloaded ${layer.downloaded}`
+      : ''
+    parts.push(`${state}${count}${fetched}${downloaded}`)
+  }
+  return parts.length ? `${parts.join('. ')}.` : ''
+}
+
+function section(title: string, paragraphs: Array<string | undefined>): AboutSection {
+  return { title, paragraphs: paragraphs.filter((item): item is string => Boolean(item && item.trim())) }
+}
+
+function versionSentence(layers: AboutLayerRef[], ids: string[]): string {
+  const versions = [...new Set(ids.map(id => byId(layers, id)?.version?.replace(/\.$/, '').trim()).filter((item): item is string => Boolean(item)))]
+  return versions.length ? `Dataset: ${versions.join('; ')}.` : ''
+}
+
+export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
+  const intro = [
+    'This map is a free viewer of public land and water records for western states.',
+    'The published states are Idaho, Colorado, Utah, and Montana.',
+    'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
+    'The area menu limits the map to one basin or district. The codes are the numbers the state publishes.',
+  ]
+
+  const sections: AboutSection[] = [
+    section('Map styles', [
+      'Satellite is the default style. It uses Esri World Imagery.',
+      'The Imagery control in the layer menu selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
+      'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
+      'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
+    ]),
+    section('Points of diversion', [
+      'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
+      'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts on.',
+      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods'], 'points'),
+      'Idaho points come from the IDWR WaterRightPods service. Appropriation applications and permits are separate IDWR services. Those services feed the filings list and are omitted from this layer.',
+      'Colorado points are HydroBase net amounts. The diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule, in acre-feet.',
+    ]),
+    section('Places of use', [
+      'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
+      'Click a polygon to open the water right. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
+      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou'], 'places'),
+      'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
+      'Utah places of use are the Division of Water Rights irrigation place-of-use service. A statewide non-irrigation place-of-use polygon service was absent from the public Division endpoint.',
+    ]),
+    section('Wells', [
+      'Wells are a separate layer from water-right points. The layer starts off.',
+      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells'], 'wells'),
+      'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
+      'Colorado wells are well permits. Contact names are omitted.',
+      'Utah wells are well logs. Montana wells are Montana Bureau of Mines and Geology GWIC sites. The GWIC layer used here has no owner, depth, or static water level.',
+    ]),
+    section('Administrative areas', [
+      'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
+      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins'], 'areas'),
+      'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas.',
+    ]),
+    section('Transfers and filings', [
+      'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
+      'What\'s here lists Idaho transfer applications within 5 miles. The place is the current right\'s existing point of diversion or place of use.',
+      'The filings list also uses Idaho appropriation-application points, Idaho appropriation-permit points, Idaho well construction dates, Colorado well-permit action history, and Montana application issue dates. The collectors are written to run nightly at 06:15 America/Boise.',
+      'Idaho permits in the feed use the priority date. That permit service has no separate issue date. Idaho ownership changes have no dated field on the water-right point service.',
+      'Colorado decreed-right transfers are absent from the feed. The free net-amount and transaction endpoints do not publish water-court change cases.',
+      'Montana transfers are absent from the feed. The diversion service has no transfer date, and GWIC wells have no construction date.',
+      'Utah filings are absent from the feed. Points of diversion store priority as text, and well logs have no construction date.',
+    ]),
+    section('Parcels', [
+      'Parcels are published for Utah and Montana. The layer starts on in those states.',
+      copySentence(layers, ['ut-parcels', 'mt-parcels'], 'parcels'),
+      'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
+      'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
+    ]),
+    section('Public land', [
+      'Public land is the fee-manager layer of PAD-US, the U.S. Geological Survey Protected Areas Database. The layer starts off.',
+      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land'], 'polygons'),
+      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land']),
+    ]),
+    section('Grazing allotments', [
+      'Grazing allotments are Bureau of Land Management allotment polygons. The layer starts off.',
+      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing'], 'allotments'),
+      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing']),
+    ]),
+    section('Conservation easements', [
+      'Conservation easements are the National Conservation Easement Database complete dataset. The layer starts off.',
+      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements'], 'easements'),
+      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements']),
+      'Withheld records and records marked no-download are excluded.',
+    ]),
+    section('Land managers', [
+      'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in Map style, next to Satellite, Streets, and Topo map.',
+      'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
+      'Coverage is Idaho, Colorado, Utah, and Montana. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
+    ]),
+    section('Hunting units', [
+      'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
+      'Idaho uses Idaho Fish and Game game management units. Colorado uses Colorado Parks and Wildlife game management units. Montana uses Montana Fish, Wildlife & Parks hunting districts for deer, elk, and mountain lion. Utah uses Utah Division of Wildlife Resources mule deer wildlife management units.',
+      'The line is the boundary in the agency service. The hunting regulations carry the legal description of the unit.',
+    ]),
+    section('Public access', [
+      'Public access areas are colored for the current view, from about zoom 7. The layer starts off.',
+      'Idaho is Access Yes!, the Idaho Fish and Game private-land hunting access program. Colorado is state trust land, the Colorado Parks and Wildlife features with property type STL. Montana is Block Management.',
+      'Enrollment changes. The area links to the agency rules for entry.',
+    ]),
+    section('Sage-grouse habitat', [
+      'Sage-grouse habitat is greater sage-grouse habitat on Bureau of Land Management and Forest Service land, from the February 2026 habitat management areas. The layer starts off.',
+      copySentence(layers, ['id-sage-grouse', 'co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse'], 'polygons'),
+      versionSentence(layers, ['id-sage-grouse', 'co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse']),
+      'The classes drawn are priority habitat, general habitat, and important habitat. Important habitat connects priority areas in Idaho. Other classes in that service are omitted: LCHMA, CHMA, LMHMA, SCHMA, OHMA, SHMA, and Anthro Mountain.',
+    ]),
+    section('Winter range', [
+      'Winter range is where the mapped species gathers in a typical winter, from the wildlife agency polygon. The layer starts off.',
+      'Colorado, Montana, and Utah each have mule deer, elk, pronghorn, and moose. Utah keeps the seasons winter and winter/spring. Montana publishes the pronghorn layer as antelope winter range. Colorado pronghorn on this map is winter range. Severe winter range and winter concentration are separate Colorado layers and are omitted.',
+      copySentence(layers, [
+        'co-winter-mule-deer', 'co-winter-elk', 'co-winter-pronghorn', 'co-winter-moose',
+        'mt-winter-mule-deer', 'mt-winter-elk', 'mt-winter-pronghorn', 'mt-winter-moose',
+        'ut-winter-mule-deer', 'ut-winter-elk', 'ut-winter-pronghorn', 'ut-winter-moose',
+      ], 'polygons'),
+      'Idaho winter range is absent. The Idaho Fish and Game seasonal-range service that includes winter range requires a token, so an anonymous download is unavailable. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
+    ]),
+    section('Streams, waterbodies, and canals', [
+      'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. The layers start off.',
+      'Streams and waterbodies draw from about zoom 9, and only while the view is about half a degree across or smaller. Canal and ditch lines draw from zoom 11. Dashed lines are canals and ditches. Dotted lines are pipelines. Names appear as you zoom in.',
+    ]),
+    section('Stream gauges', [
+      'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts off. The site page opens from the gauge record.',
+    ]),
+    section('Flood zones', [
+      'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and an identify call at a clicked point. The layer starts off. This site does not store a national copy.',
+    ]),
+    section('Soils', [
+      'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access WMS for the current view. A click can request the map-unit name. The layer starts off. This site does not store a national copy.',
+    ]),
+    section('Township and section', [
+      'Township and section lines are the Bureau of Land Management CadNSDI Public Land Survey System. Township lines draw from about zoom 9. Section lines and numbers draw from about zoom 12. The layer starts off.',
+    ]),
+    section('Elevation', [
+      'Shaded terrain and slope are the U.S. Geological Survey 3D Elevation Program. Both start off. Shaded terrain is the National Map shaded-relief service. Slope is the 3DEP slope map for the current view.',
+      'What\'s here requests elevation in feet from the Elevation Point Query Service. The line is omitted when that service does not answer. This map does not host the elevation tiles or a point cloud.',
+    ]),
+    section('Estimated plant water use', [
+      'A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year. The result is in inches and acre-feet.',
+      'The request runs after Show estimated water use is pressed, and only when this site has an OpenET data key. The button is omitted when the key is unset.',
+    ]),
+    section('Names', [
+      'Idaho shows owner and right-holder names as IDWR published them.',
+      'Colorado shows structure names on water-right net amounts. Well-permit contact names are omitted.',
+      'Utah shows owner names on points of diversion and well logs. Phone numbers are omitted.',
+      'Montana shows water-right owner names from the Department of Natural Resources and Conservation and parcel owner names from the cadastral layer. Phone numbers, emails, mailing addresses, and permit contact persons are omitted.',
+      'Washington and New Mexico are not loaded. Washington Department of Ecology terms restrict commercial use. The New Mexico Water Rights Reporting System terms say the recipient will not furnish the data to any third party.',
+    ]),
+    section('Published accounting', [
+      'The record panel can show published accounting for Idaho water districts included in the accounting index. Measured history comes from IDWR WaterServices. The index stores each district page.',
+    ]),
+  ]
+
+  return { intro, sections, sources: sourceList(layers) }
+}
+
+export function sourceList(layers: AboutLayerRef[]): AboutSource[] {
+  const grouped = new Map<string, AboutLayerRef[]>()
+  for (const layer of layers) {
+    if (layer.ready === false) continue
+    const href = cleanUrl(layer.sourceUrl)
+    if (!href) continue
+    const rows = grouped.get(href) || []
+    rows.push(layer)
+    grouped.set(href, rows)
+  }
+  const sources: AboutSource[] = []
+  for (const [href, rows] of grouped) {
+    const publisher = rows.find(row => row.attribution?.trim())?.attribution?.trim() || 'Publisher'
+    const labels = rows.length === 1
+      ? [datasetLabel(rows[0])]
+      : [...new Set(rows.map(row => row.version?.replace(/\.$/, '').trim() || datasetLabel(row)))]
+    sources.push({ publisher, dataset: labels.join('; '), href })
+  }
+  const seen = new Set(sources.map(source => source.href))
+  for (const extra of EXTRA_SOURCES) {
+    if (seen.has(extra.href)) continue
+    seen.add(extra.href)
+    sources.push(extra)
+  }
+  sources.sort((a, b) => a.publisher.localeCompare(b.publisher) || a.dataset.localeCompare(b.dataset))
+  return sources
+}
+
+export function aboutPlainText(doc: AboutDocument): string {
+  const parts = [...doc.intro]
+  for (const block of doc.sections) {
+    parts.push(block.title, ...block.paragraphs)
+  }
+  parts.push('Sources')
+  for (const source of doc.sources) {
+    parts.push(`${source.publisher} ${source.dataset} ${source.href}`)
+  }
+  return parts.join('\n')
+}
+
+export function fillAbout(host: HTMLElement, doc: AboutDocument): void {
+  host.replaceChildren()
+  for (const text of doc.intro) {
+    const paragraph = document.createElement('p')
+    paragraph.textContent = text
+    host.append(paragraph)
+  }
+  for (const block of doc.sections) {
+    const sectionEl = document.createElement('section')
+    const heading = document.createElement('h2')
+    heading.textContent = block.title
+    sectionEl.append(heading)
+    for (const text of block.paragraphs) {
+      const paragraph = document.createElement('p')
+      paragraph.textContent = text
+      sectionEl.append(paragraph)
+    }
+    host.append(sectionEl)
+  }
+  const sources = document.createElement('section')
+  sources.setAttribute('aria-labelledby', 'about-sources-heading')
+  const heading = document.createElement('h2')
+  heading.id = 'about-sources-heading'
+  heading.textContent = 'Sources'
+  sources.append(heading)
+  const lead = document.createElement('p')
+  lead.textContent = 'Each link is the dataset service, download, or publisher page named in the layer registry, the map code, or the ETL scripts.'
+  sources.append(lead)
+  const byPublisher = new Map<string, AboutSource[]>()
+  for (const source of doc.sources) {
+    const rows = byPublisher.get(source.publisher) || []
+    rows.push(source)
+    byPublisher.set(source.publisher, rows)
+  }
+  for (const [publisher, rows] of byPublisher) {
+    const name = document.createElement('h3')
+    name.textContent = publisher
+    const list = document.createElement('ul')
+    for (const source of rows) {
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = source.href
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = source.dataset
+      item.append(link)
+      list.append(item)
+    }
+    sources.append(name, list)
+  }
+  host.append(sources)
+}

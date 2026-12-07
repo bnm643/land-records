@@ -1731,6 +1731,28 @@ dialog h2 {
   font-size: 0.95rem;
   margin: 0.75rem 0 0.2rem;
 }
+#about-dialog[open] {
+  max-width: min(40rem, calc(100vw - 1.5rem));
+  max-height: min(85dvh, 44rem);
+}
+#about-layers p,
+#about-layers li {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 0.35rem 0;
+}
+#about-layers ul {
+  margin: 0.15rem 0 0.65rem;
+  padding-inline-start: 1.15rem;
+}
+#about-layers a {
+  overflow-wrap: anywhere;
+}
+#about-dialog h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0.7rem 0 0.1rem;
+}
 dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
   overflow: hidden;

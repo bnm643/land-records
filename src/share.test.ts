@@ -25,6 +25,11 @@ describe('share hash', () => {
     })
   })
 
+  it('round-trips the land-managers map style', () => {
+    const hash = serializeShare({ base: 'managers' })
+    expect(parseShare(hash)).toEqual({ base: 'managers' })
+  })
+
   it('ignores a hash marker and unknown basemap', () => {
     expect(parseShare('#base=hybrid&lat=nope')).toEqual({})
   })

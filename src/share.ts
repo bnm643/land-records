@@ -1,6 +1,6 @@
 /** Hash state for a shareable map view. Parsed with URLSearchParams after stripping `#`. */
 
-export type BasemapId = 'streets' | 'satellite' | 'terrain'
+export type BasemapId = 'streets' | 'satellite' | 'terrain' | 'managers'
 
 export interface ShareState {
   lat?: number
@@ -15,7 +15,7 @@ export interface ShareState {
   spot?: string
 }
 
-const BASES = new Set<BasemapId>(['streets', 'satellite', 'terrain'])
+const BASES = new Set<BasemapId>(['streets', 'satellite', 'terrain', 'managers'])
 
 export function parseShare(hash: string): ShareState {
   const query = hash.startsWith('#') ? hash.slice(1) : hash
@@ -33,7 +33,7 @@ export function parseShare(hash: string): ShareState {
   }
   if (Number.isFinite(zoom)) state.z = zoom
   const base = params.get('base')
-  if (base === 'streets' || base === 'satellite' || base === 'terrain') state.base = base
+  if (base === 'streets' || base === 'satellite' || base === 'terrain' || base === 'managers') state.base = base
   const layers = params.get('layers')
   if (layers === '-') state.layers = []
   else if (layers) state.layers = layers.split(',').map(item => item.trim()).filter(Boolean)

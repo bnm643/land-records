@@ -15,7 +15,8 @@ import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
 import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
-import { isLandSource, landRecordRows, layerAsOf } from './landRecords'
+import { isLandSource, landRecordRows } from './landRecords'
+import { aboutDocument, fillAbout } from './aboutPage'
 import { ownerMatches } from './ownerName'
 import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './statewideOwnerSearch'
 import {
@@ -44,7 +45,7 @@ import { officialRecordUrl } from './recordLink'
 import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
 import { parseWaterRight } from './wrLinks'
-import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
+import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import { wildlifeAtPoint } from './wildlifeHabitat'
 import {
@@ -259,7 +260,9 @@ let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
 let catalog: Catalog = { labels: {}, states: [] }
 let activeState: CatalogState | null = null
-let waterFetched = ''
+const MANAGER_LAYER_ID = 'blm-sma'
+/** An older share link turned the surface-management layer on over another style. */
+let managerOverlay = false
 let activityEvents: ActivityEvent[] = []
 let selectedTransferId = ''
 let activityExample = false
@@ -419,8 +422,25 @@ function selectionKey(layer: RegistryLayer, props: Record<string, unknown>): str
 function currentBasemap(): BasemapId {
   const active = document.querySelector<HTMLButtonElement>('.basemap-btn.active')
   const id = active?.dataset.basemap
-  if (id === 'streets' || id === 'terrain') return id
+  if (id === 'streets' || id === 'terrain' || id === 'managers') return id
   return 'satellite'
+}
+
+function managersShown(): boolean {
+  return currentBasemap() === 'managers' || managerOverlay
+}
+
+function syncManagerRaster() {
+  if (!map) return
+  const layer = registry.layers.find(item => item.id === MANAGER_LAYER_ID)
+  const allowed = !!layer && layerMatchesState(layer.state, selectedStateId())
+  const base = currentBasemap() === 'managers'
+  const on = allowed && (base || managerOverlay)
+  for (const [paintId, owner] of paintOf) {
+    if (owner.id !== MANAGER_LAYER_ID || !map.getLayer(paintId)) continue
+    map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
+    if (on) map.setPaintProperty(paintId, 'raster-opacity', base ? 1 : 0.55)
+  }
 }
 
 function writeHash() {
@@ -430,6 +450,9 @@ function writeHash() {
     .filter(input => input.checked)
     .map(input => input.dataset.layer || '')
     .filter(Boolean)
+  if (managerOverlay && currentBasemap() !== 'managers' && !layers.includes(MANAGER_LAYER_ID)) {
+    layers.push(MANAGER_LAYER_ID)
+  }
   const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
   const hash = serializeShare({
     lat: center.lat,
@@ -447,7 +470,8 @@ function writeHash() {
 
 function setBasemap(which: string) {
   if (!map.getLayer('basemap-terrain')) return
-  const id: BasemapId = which === 'streets' || which === 'terrain' ? which : 'satellite'
+  const id: BasemapId = which === 'streets' || which === 'terrain' || which === 'managers' ? which : 'satellite'
+  managerOverlay = false
   map.setLayoutProperty('basemap-satellite', 'visibility', id === 'satellite' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-osm', 'visibility', id === 'streets' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-terrain', 'visibility', id === 'terrain' ? 'visible' : 'none')
@@ -455,6 +479,8 @@ function setBasemap(which: string) {
     item.classList.toggle('active', item.dataset.basemap === id)
     item.setAttribute('aria-pressed', item.dataset.basemap === id ? 'true' : 'false')
   })
+  syncManagerRaster()
+  syncAccessLegend()
   const imagery = document.getElementById('imagery-controls')
   if (imagery) imagery.hidden = id !== 'satellite'
 }
@@ -598,6 +624,7 @@ function renderShell(reg: Registry) {
               <button type="button" class="basemap-btn" data-basemap="streets" aria-pressed="false">Streets</button>
               <button type="button" class="basemap-btn active" data-basemap="satellite" aria-pressed="true">Satellite</button>
               <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false" title="Roads, contours, and place names." aria-description="Roads, contours, and place names.">Topo map</button>
+              <button type="button" class="basemap-btn" data-basemap="managers" aria-pressed="false">Land managers</button>
             </div>
           </div>
           <div id="imagery-slot">
@@ -816,6 +843,7 @@ function renderToggles() {
     for (const layer of registry.layers) {
       if ((layer.group || 'water') !== group.id) continue
       if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+      if (layer.id === MANAGER_LAYER_ID) continue
       const block = document.createElement('div')
       block.className = 'layer-block'
       if (layer.sourceLayer === 'plss') {
@@ -978,6 +1006,10 @@ function syncLayerVisibility() {
   const selected = selectedStateId()
   for (const [paintId, layer] of paintOf) {
     if (!map.getLayer(paintId)) continue
+    if (layer.id === MANAGER_LAYER_ID) {
+      syncManagerRaster()
+      continue
+    }
     const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
     const allowed = layerMatchesState(layer.state, selected)
     const on = allowed && (input ? input.checked : layer.defaultOn)
@@ -999,8 +1031,7 @@ function syncSlopeLegend() {
 function syncAccessLegend() {
   const legend = document.getElementById('access-legend')
   if (!(legend instanceof HTMLElement)) return
-  const input = document.querySelector<HTMLInputElement>('input[data-layer="blm-sma"]')
-  legend.hidden = !input?.checked
+  legend.hidden = !managersShown()
 }
 
 /** Land-manager colors on the map. Hidden until that layer is on. */
@@ -1063,82 +1094,8 @@ function mountSlopeLegend() {
   syncSlopeLegend()
 }
 
-function splitSourceLine(text: string): { body: string; source: string } {
-  const marker = ' Source: '
-  const at = text.lastIndexOf(marker)
-  if (at < 0) return { body: text.trim(), source: '' }
-  return { body: text.slice(0, at).trim(), source: text.slice(at + marker.length).trim() }
-}
-
 function renderAbout() {
-  const host = $('about-layers')
-  host.replaceChildren()
-  const lead = document.createElement('p')
-  lead.textContent = registry.disclaimer
-  host.append(lead)
-  const openet = document.createElement('p')
-  openet.className = 'fine'
-  openet.textContent = 'Estimated water use by plants is available from Show estimated water use on a place of use, when this site has a data key. It is a satellite estimate for the latest full calendar year, in inches and acre-feet. It is not the amount on the water right. When the key is unset, that button is omitted.'
-  host.append(openet)
-  const elevation = document.createElement('p')
-  elevation.className = 'fine'
-  elevation.textContent = 'Shaded terrain, slope, and the elevation line in What\'s here are the U.S. Geological Survey 3D Elevation Program (public domain). This map does not host elevation tiles or point clouds.'
-  host.append(elevation)
-  const filterNote = document.createElement('p')
-  filterNote.textContent = 'The area menu filters the map to one basin or district. Codes are the numbers the state publishes.'
-  host.append(filterNote)
-  const colorado = document.createElement('p')
-  colorado.textContent = COLORADO_PLACE_OF_USE
-  host.append(colorado)
-  if (waterFetched) {
-    const fetched = document.createElement('p')
-    fetched.className = 'fine'
-    fetched.textContent = `Water records fetched ${waterFetched}.`
-    host.append(fetched)
-  }
-  for (const row of registry.namePolicy) {
-    const policy = document.createElement('p')
-    policy.className = 'fine'
-    const named = stateById(catalog, row.state)
-    const terms = splitSourceLine(row.terms)
-    policy.textContent = `${named?.agency || row.state}. ${terms.body}`
-    host.append(policy)
-    if (terms.source) {
-      const source = document.createElement('p')
-      source.className = 'fine'
-      source.textContent = `Source: ${terms.source}`
-      host.append(source)
-    }
-  }
-  for (const layer of registry.layers) {
-    if (!layerPublished(layer)) continue
-    const block = document.createElement('section')
-    const title = document.createElement('h2')
-    title.textContent = layer.title
-    const body = document.createElement('p')
-    body.className = 'fine'
-    const count = layer.count == null ? '' : ` ${layer.count.toLocaleString('en-US')} records.`
-    const version = layer.version ? ` ${layer.version.replace(/\.$/, '')}.` : ''
-    const downloaded = layer.downloaded ? ` Downloaded ${layer.downloaded}.` : ''
-    const disclaimer = splitSourceLine(layer.disclaimer)
-    const names = splitSourceLine(layer.names === 'hide' ? layer.namesNote : '')
-    body.textContent = `${layerAsOf(layer)}${version}${downloaded} ${layer.license} ${disclaimer.body}${count} ${names.body}`.replace(/\s+/g, ' ').trim()
-    const link = document.createElement('a')
-    link.href = layer.sourceUrl
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    link.textContent = 'Agency source'
-    block.append(title, body)
-    const sources = [disclaimer.source, names.source].filter(Boolean)
-    if (sources.length) {
-      const source = document.createElement('p')
-      source.className = 'fine'
-      source.textContent = `Source: ${sources.join('. ')}`
-      block.append(source)
-    }
-    block.append(link)
-    host.append(block)
-  }
+  fillAbout($('about-layers'), aboutDocument(registry.layers))
 }
 
 function fillStates() {
@@ -1194,7 +1151,6 @@ async function loadAreas() {
     if (!res.ok) return
     const data = await res.json() as { basins?: BasinRow[]; areas?: BasinRow[]; fetched?: string }
     basinRows = data.areas || data.basins || []
-    waterFetched = data.fetched || waterFetched
     renderAbout()
     const divisions = basinRows.filter(row => row.kind === 'division')
     const districts = basinRows.filter(row => row.kind === 'district')
@@ -3507,8 +3463,7 @@ function buildMap() {
     const hit = pickFeature(event.point)
     if (!hit) {
       lastPouPickPoint = null
-      const manager = document.querySelector<HTMLInputElement>('input[data-layer="blm-sma"]')
-      if (manager?.checked) {
+      if (managersShown()) {
         const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
         if (opened) return
       }
@@ -3759,6 +3714,8 @@ async function applyShare(state: ShareState) {
           map.setLayoutProperty(paintId, 'visibility', visible ? 'visible' : 'none')
         }
       }
+      if (on.has(MANAGER_LAYER_ID) && state.base && state.base !== 'managers') managerOverlay = true
+      else if (on.has(MANAGER_LAYER_ID) && currentBasemap() !== 'managers') setBasemap('managers')
       syncLayerVisibility()
       syncGroupMasters()
     }
