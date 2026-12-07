@@ -271,6 +271,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Elevation', [
       'Shaded terrain and slope are the U.S. Geological Survey 3D Elevation Program. Both start off. Shaded terrain is the National Map shaded-relief service. Slope is the 3DEP slope map for the current view.',
+      'Plant hardiness zones are half-zones from the 2023 USDA Plant Hardiness Zone Map, prepared by the PRISM Climate Group at Oregon State University for the USDA Agricultural Research Service. The layer covers Idaho, Colorado, Utah, and Montana and starts off. The temperature is the 1991–2020 average annual extreme minimum. Boundaries on this map are simplified, and the colors are a colorblind-safe ramp. The legend on the map carries the redistribution note for that simplified display.',
       'What\'s here requests elevation in feet from the Elevation Point Query Service. The line is omitted when that service does not answer.',
     ]),
     section('Estimated plant water use', [

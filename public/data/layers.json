@@ -5981,6 +5981,154 @@
         "stack": "under"
       }
     },
+    {
+      "id": "usda-phzm",
+      "title": "Plant hardiness zones",
+      "state": "US",
+      "kind": "geojson",
+      "lazy": true,
+      "group": "terrain",
+      "sourceUrl": "https://prism.oregonstate.edu/phzm/",
+      "officialRecord": "https://planthardiness.ars.usda.gov/",
+      "license": "Oregon State University retains ownership of the 2023 USDA Plant Hardiness Zone Map GIS datasets under a Specific Cooperative Agreement with the U.S. Department of Agriculture. The datasets may be freely reproduced and redistributed. An unaltered map must display the USDA-ARS and OSU logos. This layer is clipped, simplified, and recolored, so those logos are omitted and the map states that it is not the official USDA Plant Hardiness Zone Map. Terms retrieved 2026-12-07 from https://prism.oregonstate.edu/phzm/.",
+      "attribution": "USDA Agricultural Research Service and PRISM Climate Group, Oregon State University",
+      "disclaimer": "Half-zones from the 2023 USDA Plant Hardiness Zone Map (1991\u20132020 average annual extreme minimum temperature), clipped to Idaho, Colorado, Utah, and Montana. Simplified view. This is not the official USDA Plant Hardiness Zone Map.",
+      "names": "hide",
+      "namesNote": "Plant hardiness zones have no owner field.",
+      "fetched": "2026-12-07",
+      "version": "2023 USDA Plant Hardiness Zone Map",
+      "tilePath": null,
+      "dataPath": "/data/phzm-2023.geojson",
+      "sourceLayer": null,
+      "count": 14,
+      "bytes": 810005,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "3a",
+          "color": "#002051",
+          "shape": "square"
+        },
+        {
+          "label": "3b",
+          "color": "#042e67",
+          "shape": "square"
+        },
+        {
+          "label": "4a",
+          "color": "#1b3c6e",
+          "shape": "square"
+        },
+        {
+          "label": "4b",
+          "color": "#364a6e",
+          "shape": "square"
+        },
+        {
+          "label": "5a",
+          "color": "#4f586e",
+          "shape": "square"
+        },
+        {
+          "label": "5b",
+          "color": "#65666f",
+          "shape": "square"
+        },
+        {
+          "label": "6a",
+          "color": "#777473",
+          "shape": "square"
+        },
+        {
+          "label": "6b",
+          "color": "#878376",
+          "shape": "square"
+        },
+        {
+          "label": "7a",
+          "color": "#989278",
+          "shape": "square"
+        },
+        {
+          "label": "7b",
+          "color": "#aba276",
+          "shape": "square"
+        },
+        {
+          "label": "8a",
+          "color": "#c1b36e",
+          "shape": "square"
+        },
+        {
+          "label": "8b",
+          "color": "#d9c461",
+          "shape": "square"
+        },
+        {
+          "label": "9a",
+          "color": "#f0d752",
+          "shape": "square"
+        },
+        {
+          "label": "9b",
+          "color": "#fdea45",
+          "shape": "square"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "zone"
+              ],
+              "3a",
+              "#002051",
+              "3b",
+              "#042e67",
+              "4a",
+              "#1b3c6e",
+              "4b",
+              "#364a6e",
+              "5a",
+              "#4f586e",
+              "5b",
+              "#65666f",
+              "6a",
+              "#777473",
+              "6b",
+              "#878376",
+              "7a",
+              "#989278",
+              "7b",
+              "#aba276",
+              "8a",
+              "#c1b36e",
+              "8b",
+              "#d9c461",
+              "9a",
+              "#f0d752",
+              "9b",
+              "#fdea45",
+              "#fdea45"
+            ],
+            "fill-opacity": 0.62
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#1c1917",
+            "line-width": 0.6,
+            "line-opacity": 0.35
+          }
+        }
+      ]
+    },
       {
         "id": "id-gmu",
         "title": "Game management units",

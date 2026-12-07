@@ -48,6 +48,12 @@ import { parseShare, serializeShare, type BasemapId, type ShareState } from './s
 import { parseWaterRight } from './wrLinks'
 import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
+import {
+  HARDINESS_ATTRIBUTION,
+  HARDINESS_DISCLAIMER,
+  HARDINESS_LAYER_ID,
+  hardinessCopy,
+} from './hardiness'
 import { wildlifeAtPoint } from './wildlifeHabitat'
 import {
   PLSS_FONT,
@@ -211,6 +217,8 @@ interface RegistryLayer {
   legend: LegendSwatch[]
   styles: LayerStyle[]
   placeLink?: 'right' | 'wdid' | 'none'
+  /** Fetch the geometry only after the layer is turned on. */
+  lazy?: boolean
 }
 interface Registry {
   name: string
@@ -273,6 +281,8 @@ let hoveredLand: LandRef | null = null
 let selectedLand: LandRef | null = null
 let hoveredAccess: AccessRef | null = null
 let landPopup: maplibregl.Popup | null = null
+let zonePopupZone: string | null = null
+let hardinessLoad: Promise<boolean> | null = null
 let overLandPopup = false
 let landPopupTimer = 0
 let selection: { layer: string; key: string } | null = null
@@ -793,6 +803,7 @@ function huntingCheckboxLabel(layer: RegistryLayer): string | null {
 function layerSourceLine(layer: RegistryLayer): string {
   if (layer.sourceLayer === 'sagegrouse') return 'Source: Bureau of Land Management'
   if (layer.sourceLayer === 'winter' && layer.attribution) return `Source: ${layer.attribution}`
+  if (layer.id === HARDINESS_LAYER_ID) return `Source: ${HARDINESS_ATTRIBUTION}`
   return ''
 }
 
@@ -805,6 +816,7 @@ function layerHint(layer: RegistryLayer): string {
   if (layer.id === 'nfhl-flood') return 'Flood maps from the Federal Emergency Management Agency.'
   if (layer.id === 'ssurgo-soils') return 'Soil types from the U.S. Department of Agriculture.'
   if (layer.id === 'usgs-hillshade') return 'Shading that shows ridges and canyons.'
+  if (layer.id === HARDINESS_LAYER_ID) return 'Average annual extreme minimum temperature, by half-zone. The zones load when this is turned on.'
   if (layer.sourceLayer === 'canals') return 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
   if (layer.id === GAUGE_LAYER_ID) return 'Stream gauges in this view, from about zoom 7. Data from the U.S. Geological Survey.'
   if (layer.sourceLayer === 'hunt') return 'Hunting unit outlines. The unit number shows as you zoom in.'
@@ -899,6 +911,7 @@ function renderToggles() {
           setLayerVisible(layer.id, input.checked)
           writeHash()
           syncSlopeLegend()
+          syncHardinessLegend()
           syncAccessLegend()
           syncGroupMaster(group.id)
           if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
@@ -964,6 +977,7 @@ function renderToggles() {
   }
   host.append(section)
   mountSlopeLegend()
+  mountHardinessLegend()
   mountAccessLegend()
   for (const id of ['filters-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
@@ -976,6 +990,10 @@ function renderToggles() {
 
 function setLayerVisible(layerId: string, on: boolean) {
   if (!map) return
+  if (layerId === HARDINESS_LAYER_ID) {
+    syncHardinessLayer()
+    return
+  }
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
@@ -1014,6 +1032,7 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
     }
     writeHash()
     syncSlopeLegend()
+    syncHardinessLegend()
     syncAccessLegend()
     syncGroupMaster(groupId)
     void refreshViewportLayers()
@@ -1040,6 +1059,7 @@ function syncLayerVisibility() {
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
   syncSlopeLegend()
+  syncHardinessLayer()
   syncAccessLegend()
 }
 
@@ -1116,6 +1136,187 @@ function mountSlopeLegend() {
   figure.append(caption, list, note)
   if (!figure.isConnected) wrap.append(figure)
   syncSlopeLegend()
+}
+
+function syncHardinessLegend() {
+  const legend = document.getElementById('zone-legend')
+  if (!(legend instanceof HTMLElement)) return
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${HARDINESS_LAYER_ID}"]`)
+  legend.hidden = !input?.checked
+}
+
+/** Half-zone ramp on the map. Hidden until Plant hardiness zones is turned on. */
+function mountHardinessLegend() {
+  const wrap = document.getElementById('map-wrap')
+  const layer = registry.layers.find(item => item.id === HARDINESS_LAYER_ID)
+  const existing = document.getElementById('zone-legend')
+  if (!wrap || !layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) {
+    existing?.remove()
+    return
+  }
+  const figure = existing instanceof HTMLElement ? existing : document.createElement('figure')
+  figure.id = 'zone-legend'
+  figure.className = 'zone-legend'
+  figure.replaceChildren()
+  const caption = document.createElement('figcaption')
+  caption.textContent = 'Plant hardiness'
+  const list = document.createElement('ul')
+  for (const swatch of layer.legend) {
+    const item = document.createElement('li')
+    item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+    list.append(item)
+  }
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = HARDINESS_DISCLAIMER
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.textContent = HARDINESS_ATTRIBUTION
+  figure.append(caption, list, note, cite)
+  if (!figure.isConnected) wrap.append(figure)
+  syncHardinessLegend()
+}
+
+function hardinessChecked(): boolean {
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${HARDINESS_LAYER_ID}"]`)
+  return !!input?.checked
+}
+
+function firstDataLayerId(): string | undefined {
+  for (const layer of map.getStyle()?.layers || []) {
+    if (layer.id.startsWith('basemap-')) continue
+    if (layer.type === 'raster') continue
+    if (layer.id.startsWith(`${HARDINESS_LAYER_ID}--`)) continue
+    return layer.id
+  }
+  return undefined
+}
+
+/** Fetch and draw the zone polygons the first time the toggle is on. */
+function mountHardiness(): Promise<boolean> {
+  const layer = registry.layers.find(item => item.id === HARDINESS_LAYER_ID)
+  if (!layer?.dataPath || !map) return Promise.resolve(false)
+  const sourceId = `src-${layer.id}`
+  if (map.getSource(sourceId)) return Promise.resolve(true)
+  if (!hardinessLoad) {
+    hardinessLoad = (async () => {
+      try {
+        const res = await fetch(layer.dataPath || '', { priority: 'high' })
+        if (!res.ok) return false
+        const data = await res.json()
+        if (!map.getSource(sourceId)) {
+          map.addSource(sourceId, {
+            type: 'geojson',
+            data,
+            attribution: layer.attribution,
+          })
+        }
+        const before = firstDataLayerId()
+        const visible = hardinessChecked()
+        layer.styles.forEach((style, index) => {
+          const paintId = `${layer.id}--${index}`
+          if (map.getLayer(paintId)) return
+          paintOf.set(paintId, layer)
+          const spec = {
+            id: paintId,
+            type: style.type,
+            source: sourceId,
+            paint: style.paint,
+            layout: { ...(style.layout || {}), visibility: visible ? 'visible' : 'none' },
+            ...(style.minzoom != null ? { minzoom: style.minzoom } : {}),
+            ...(style.maxzoom != null ? { maxzoom: style.maxzoom } : {}),
+            ...(style.filter ? { filter: style.filter } : {}),
+          }
+          if (before) map.addLayer(spec as maplibregl.LayerSpecification, before)
+          else map.addLayer(spec as maplibregl.LayerSpecification)
+        })
+        return true
+      } catch {
+        hardinessLoad = null
+        return false
+      }
+    })()
+  }
+  return hardinessLoad
+}
+
+function syncHardinessLayer() {
+  if (!mapLive) return
+  syncHardinessLegend()
+  if (!hardinessChecked()) {
+    hideZonePopup()
+    for (const [paintId, owner] of paintOf) {
+      if (owner.id !== HARDINESS_LAYER_ID || !map.getLayer(paintId)) continue
+      map.setLayoutProperty(paintId, 'visibility', 'none')
+    }
+    return
+  }
+  void mountHardiness().then(ok => {
+    if (!ok) {
+      const note = document.querySelector('#zone-legend .fine')
+      if (note && hardinessChecked()) note.textContent = `The zones did not load. ${HARDINESS_DISCLAIMER}`
+      return
+    }
+    const on = hardinessChecked()
+    for (const [paintId, owner] of paintOf) {
+      if (owner.id !== HARDINESS_LAYER_ID || !map.getLayer(paintId)) continue
+      map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
+    }
+    if (!on) hideZonePopup()
+  })
+}
+
+function hideZonePopup() {
+  if (!zonePopupZone) return
+  zonePopupZone = null
+  landPopup?.remove()
+}
+
+function zoneFillAt(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
+  const ids = [...paintOf.keys()].filter(id => {
+    return paintOf.get(id)?.id === HARDINESS_LAYER_ID
+      && map.getLayer(id)?.type === 'fill'
+      && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  if (!ids.length) return null
+  return map.queryRenderedFeatures([point.x, point.y], { layers: ids })[0] || null
+}
+
+function showZoneHover(point: { x: number; y: number }): boolean {
+  if ($('details').classList.contains('open')) {
+    hideZonePopup()
+    return false
+  }
+  const hit = zoneFillAt(point)
+  const copy = hardinessCopy(hit?.properties?.zone)
+  if (!copy || !landPopup) {
+    hideZonePopup()
+    return false
+  }
+  const lngLat = map.unproject([point.x, point.y])
+  if (zonePopupZone === copy.zone && landPopup.isOpen()) {
+    landPopup.setLngLat(lngLat)
+    return true
+  }
+  zonePopupZone = copy.zone
+  const host = document.createElement('div')
+  const title = document.createElement('p')
+  const strong = document.createElement('strong')
+  strong.textContent = `Zone ${copy.zone}`
+  title.append(strong)
+  host.append(title)
+  appendRecordRows(host, copy.rows.filter(row => row.label !== 'Zone'))
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = copy.disclaimer
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.textContent = copy.attribution
+  host.append(note, cite)
+  window.clearTimeout(landPopupTimer)
+  landPopup.setDOMContent(host).setLngLat(lngLat)
+  if (!landPopup.isOpen()) landPopup.addTo(map)
+  return true
 }
 
 function renderAbout() {
@@ -2769,6 +2970,7 @@ function clearLandHover() {
 
 function applyHover(point: { x: number; y: number }) {
   if (topPoint(point)) {
+    hideZonePopup()
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
     hoveredPou = null
     clearLandHover()
@@ -2784,6 +2986,7 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', true)
   }
   if (hoveredPou) {
+    hideZonePopup()
     clearLandHover()
     clearAccessHover()
     map.getCanvas().style.cursor = 'pointer'
@@ -2797,6 +3000,7 @@ function applyHover(point: { x: number; y: number }) {
     return { item: feature, area }
   }), [])
   if (parcelHit) {
+    hideZonePopup()
     const parcelLayer = paintOf.get(parcelHit.layer.id)
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
     hoveredLand = parcelLayer ? landRef(parcelLayer, parcelHit.properties as Record<string, unknown>, parcelHit.id) : null
@@ -2821,13 +3025,24 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
   }
   if (landLayer && landHit) {
+    hideZonePopup()
     clearAccessHover()
     landPopup?.remove()
     map.getCanvas().style.cursor = 'pointer'
   } else {
-    hideLandPopupSoon()
     const accessHit = hoverAccessAt(point)
-    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) || accessHit ? 'pointer' : ''
+    const busy = plssHit(point) || canalAt(point) || accessHit
+    if (busy) {
+      hideZonePopup()
+      hideLandPopupSoon()
+      map.getCanvas().style.cursor = 'pointer'
+    } else if (showZoneHover(point)) {
+      map.getCanvas().style.cursor = 'pointer'
+    } else {
+      hideZonePopup()
+      hideLandPopupSoon()
+      map.getCanvas().style.cursor = ''
+    }
   }
 }
 
@@ -3189,6 +3404,15 @@ function openDetails(
   const host = $('details-content')
   host.replaceChildren()
   landPopup?.remove()
+  zonePopupZone = null
+  if (layer.id === HARDINESS_LAYER_ID) {
+    const copy = hardinessCopy(props.zone)
+    if (copy) appendRecordRows(host, copy.rows)
+    const note = document.createElement('p')
+    note.className = 'fine'
+    note.textContent = copy?.disclaimer || layer.disclaimer
+    host.append(note)
+  }
   if (layer.sourceLayer === 'plss') {
     const line = document.createElement('p')
     line.textContent = String(props.plss || props.label || layer.title)
@@ -3408,6 +3632,7 @@ function buildMap() {
     ]
     for (const layer of drawOrder) {
       if (!layerPublished(layer)) continue
+      if (layer.lazy) continue
       const fixtureLayer = fixtureParcel() && layer.id === 'ut-parcels'
       const stage2Layer = stage2Fixture() && (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service')
       let vectorSource = true
@@ -3566,6 +3791,7 @@ function buildMap() {
       if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
       hoveredLand = null
       clearAccessHover()
+      hideZonePopup()
       hideLandPopupSoon()
       map.getCanvas().style.cursor = ''
     })
@@ -3627,6 +3853,14 @@ function buildMap() {
         void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
         $('details').classList.add('open')
       }
+      return
+    }
+    if (layer.id === HARDINESS_LAYER_ID) {
+      openDetails(layer, hit.properties as Record<string, unknown>, {
+        geometry: hit.geometry,
+        id: hit.id,
+        place: { lon: event.lngLat.lng, lat: event.lngLat.lat },
+      })
       return
     }
     openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
@@ -4610,6 +4844,7 @@ function wire() {
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+    zonePopupZone = null
     landPopup?.remove()
     closeDetails()
   })
