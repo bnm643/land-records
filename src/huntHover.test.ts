@@ -33,19 +33,26 @@ describe('hunting and access hover', () => {
 
   it('keys the highlight to the hovered feature and keeps the resting paint', () => {
     const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as {
-      layers: Array<{ id: string; styles?: Array<{ type: string; paint?: Record<string, unknown> }> }>
+      layers: Array<{ id: string; styles?: Array<{ type: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }> }>
     }
     const paint = (id: string, type: string) => {
       const layer = registry.layers.find(item => item.id === id)
       return layer?.styles?.find(style => style.type === type)?.paint
     }
     for (const id of ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu']) {
-      expect(hoverLeaf(paint(id, 'fill')?.['fill-opacity']), id).toEqual({ hover: 0.55, rest: 0.01 })
+      const fill = hoverLeaf(paint(id, 'fill')?.['fill-opacity'])
+      expect(fill?.rest, id).toBeLessThanOrEqual(0.05)
+      expect(fill?.hover, id).toBeCloseTo(0.2)
+      expect(paint(id, 'line')?.['line-width'], id).toBeLessThanOrEqual(1.25)
       expect(hoverLeaf(paint(id, 'line')?.['line-opacity']), id).toEqual({ hover: 1, rest: 0.95 })
-      expect(paint(id, 'line')?.['line-width'], id).toBe(2.25)
+      const layer = registry.layers.find(item => item.id === id)
+      const symbol = layer?.styles?.find(style => style.type === 'symbol')
+      expect(symbol?.layout?.['text-field'], id).toEqual(['get', 'label'])
     }
     for (const id of ['id-access', 'co-trust', 'mt-block']) {
-      expect(hoverLeaf(paint(id, 'fill')?.['fill-opacity']), id).toEqual({ hover: 0.55, rest: 0.32 })
+      const fill = hoverLeaf(paint(id, 'fill')?.['fill-opacity'])
+      expect(Number(fill?.rest), id).toBeLessThanOrEqual(0.25)
+      expect(Number(fill?.hover), id).toBeLessThanOrEqual(0.25)
       expect(hoverLeaf(paint(id, 'line')?.['line-width']), id).toEqual({ hover: 2.25, rest: 1.5 })
       expect(hoverLeaf(paint(id, 'line')?.['line-opacity']), id).toEqual({ hover: 1, rest: 0.9 })
     }

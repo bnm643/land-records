@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { parseShare } from './share'
 import {
   accessDetailRows,
   featuresFromEsri,
@@ -161,6 +162,23 @@ describe('hunting units and public access', () => {
       expect(layer?.sourceUrl, id).toMatch(/^https:\/\//)
       expect(layer?.license, id).toBeTruthy()
       expect(layer?.attribution, id).toBeTruthy()
+    }
+  })
+
+  it('leaves every hunting and access layer off on a fresh load with no hash', () => {
+    const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as {
+      layers: Array<{ id: string; group?: string; defaultOn?: boolean }>
+    }
+    const hunting = registry.layers.filter(layer => layer.group === 'hunting')
+    expect(hunting.map(layer => layer.id).sort()).toEqual([
+      'blm-sma', 'co-gmu', 'co-trust', 'id-access', 'id-gmu', 'mt-block', 'mt-hunt', 'ut-gmu',
+    ])
+    const share = parseShare('')
+    expect(share.layers).toBeUndefined()
+    expect(parseShare('#').layers).toBeUndefined()
+    for (const layer of hunting) {
+      const on = share.layers ? share.layers.includes(layer.id) : layer.defaultOn === true
+      expect(on, layer.id).toBe(false)
     }
   })
 })
