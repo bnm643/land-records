@@ -42,7 +42,7 @@ describe('hunting and access hover', () => {
     for (const id of ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu']) {
       const fill = hoverLeaf(paint(id, 'fill')?.['fill-opacity'])
       expect(fill?.rest, id).toBeLessThanOrEqual(0.05)
-      expect(fill?.hover, id).toBeCloseTo(0.2)
+      expect(fill?.hover, id).toBe(fill?.rest)
       expect(paint(id, 'line')?.['line-width'], id).toBeLessThanOrEqual(1.25)
       expect(hoverLeaf(paint(id, 'line')?.['line-opacity']), id).toEqual({ hover: 1, rest: 0.95 })
       const layer = registry.layers.find(item => item.id === id)
