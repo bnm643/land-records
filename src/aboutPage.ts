@@ -177,7 +177,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Click a polygon to open the water right. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
       copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou'], 'places'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
-      'Utah places of use are the Division of Water Rights irrigation place-of-use service. A statewide non-irrigation place-of-use polygon service was absent from the public Division endpoint.',
+      'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
     ]),
     section('Wells', [
       'Wells are a separate layer from water-right points. The layer starts off.',
@@ -194,7 +194,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Transfers and filings', [
       'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
       'What\'s here lists Idaho transfer applications within 5 miles. The place is the current right\'s existing point of diversion or place of use.',
-      'The filings list also uses Idaho appropriation-application points, Idaho appropriation-permit points, Idaho well construction dates, Colorado well-permit action history, and Montana application issue dates. The collectors are written to run nightly at 06:15 America/Boise.',
+      'The filings list also uses Idaho appropriation-application points, Idaho appropriation-permit points, Idaho well construction dates, Colorado well-permit action history, and Montana application issue dates.',
       'Idaho permits in the feed use the priority date. That permit service has no separate issue date. Idaho ownership changes have no dated field on the water-right point service.',
       'Colorado decreed-right transfers are absent from the feed. The free net-amount and transaction endpoints do not publish water-court change cases.',
       'Montana transfers are absent from the feed. The diversion service has no transfer date, and GWIC wells have no construction date.',
@@ -251,7 +251,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
         'mt-winter-mule-deer', 'mt-winter-elk', 'mt-winter-pronghorn', 'mt-winter-moose',
         'ut-winter-mule-deer', 'ut-winter-elk', 'ut-winter-pronghorn', 'ut-winter-moose',
       ], 'polygons'),
-      'Idaho winter range is absent. The Idaho Fish and Game seasonal-range service that includes winter range requires a token, so an anonymous download is unavailable. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
+      'Idaho winter range is absent. The Idaho Fish and Game seasonal-range download is limited to signed-in agency users. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
     ]),
     section('Streams, waterbodies, and canals', [
       'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. The layers start off.',
@@ -261,21 +261,21 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts off. The site page opens from the gauge record.',
     ]),
     section('Flood zones', [
-      'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and an identify call at a clicked point. The layer starts off. This site does not store a national copy.',
+      'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and the zone at a clicked point. The layer starts off.',
     ]),
     section('Soils', [
-      'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access WMS for the current view. A click can request the map-unit name. The layer starts off. This site does not store a national copy.',
+      'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access service for the current view. A click can request the map-unit name. The layer starts off.',
     ]),
     section('Township and section', [
       'Township and section lines are the Bureau of Land Management CadNSDI Public Land Survey System. Township lines draw from about zoom 9. Section lines and numbers draw from about zoom 12. The layer starts off.',
     ]),
     section('Elevation', [
       'Shaded terrain and slope are the U.S. Geological Survey 3D Elevation Program. Both start off. Shaded terrain is the National Map shaded-relief service. Slope is the 3DEP slope map for the current view.',
-      'What\'s here requests elevation in feet from the Elevation Point Query Service. The line is omitted when that service does not answer. This map does not host the elevation tiles or a point cloud.',
+      'What\'s here requests elevation in feet from the Elevation Point Query Service. The line is omitted when that service does not answer.',
     ]),
     section('Estimated plant water use', [
       'A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year. The result is in inches and acre-feet.',
-      'The request runs after Show estimated water use is pressed, and only when this site has an OpenET data key. The button is omitted when the key is unset.',
+      'Show estimated water use sends that request.',
     ]),
     section('Names', [
       'Idaho shows owner and right-holder names as IDWR published them.',
@@ -358,7 +358,7 @@ export function fillAbout(host: HTMLElement, doc: AboutDocument): void {
   heading.textContent = 'Sources'
   sources.append(heading)
   const lead = document.createElement('p')
-  lead.textContent = 'Each link is the dataset service, download, or publisher page named in the layer registry, the map code, or the ETL scripts.'
+  lead.textContent = 'Each link is the publisher page or the dataset service for that layer.'
   sources.append(lead)
   const byPublisher = new Map<string, AboutSource[]>()
   for (const source of doc.sources) {

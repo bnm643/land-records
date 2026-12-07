@@ -41,7 +41,7 @@ describe('about reference copy', () => {
 
   it('states the Idaho winter-range gap and the Idaho-only transfer feed', () => {
     expect(text).toContain('Idaho winter range is absent')
-    expect(text).toContain('requires a token')
+    expect(text).toContain('signed-in agency users')
     expect(text).toContain('Transfer applications are listed for Idaho')
     expect(text).toContain('Colorado decreed-right transfers are absent')
     expect(text).toContain('Montana transfers are absent')

@@ -559,7 +559,7 @@ function renderShell(reg: Registry) {
           <span class="tip" role="status"></span>
         </span>
         <button type="button" id="watchlist-btn" class="header-btn" title="Saved in this browser. Does not send alerts." aria-description="Saved in this browser. Does not send alerts.">Starred</button>
-        <button type="button" id="support-btn" class="header-btn" title="Ways to help pay for this map." aria-description="Ways to help pay for this map.">Support this map</button>
+        <button type="button" id="support-btn" class="header-btn" title="Payment addresses for this map." aria-description="Payment addresses for this map.">Support this map</button>
       </div>
     </header>
     <main>
@@ -571,14 +571,14 @@ function renderShell(reg: Registry) {
         <section id="explore-panel">
           <search>
             <label for="q">Search records</label>
-            <input id="q" type="search" placeholder="Water right, owner, area, or place" autocomplete="off" />
-            <p id="search-hint" class="fine">Search a water-right number, an owner name, an area, or a place. Numbers, names, and places search the whole state. Choose a basin to narrow an owner search.</p>
+            <p id="search-hint" class="fine">A number, a name, or a place searches the whole state. Choose a basin to limit an owner search.</p>
+            <input id="q" type="search" placeholder="Water right, owner, area, or place" autocomplete="off" aria-describedby="search-hint" />
           </search>
           <div id="search-results" hidden></div>
           <div class="tool-row">
             <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
           </div>
-          <p id="pin-help" class="fine">Pins the center of the map. It does not use your location.</p>
+          <p id="pin-help" class="fine">Uses the center of the map. Device location stays off.</p>
           <p id="pin-note" class="fine" hidden></p>
           <div class="picker-row">
             <label for="state">State</label>
@@ -587,11 +587,11 @@ function renderShell(reg: Registry) {
             <select id="area"><option value="">All areas</option></select>
           </div>
           <p class="fine">The number is the state's basin or water-district code.</p>
-          <button type="button" id="area-watch-btn" class="header-btn" title="Follow new filings in a basin, a district, or a circle on the map. No account." aria-description="Follow new filings in a basin, a district, or a circle on the map. No account.">Watch an area</button>
+          <button type="button" id="area-watch-btn" class="header-btn" title="New filings in a basin, a district, or a radius." aria-description="New filings in a basin, a district, or a radius.">Watch an area</button>
           <details id="activity-panel" hidden>
             <summary>Recent filings</summary>
             <p class="fine">New applications, permits, and other water-right notices for the area you picked.</p>
-            <p id="activity-example" class="fine" hidden>Example notices, not agency records.</p>
+            <p id="activity-example" class="fine" hidden>Sample notices. An agency did not issue them.</p>
             <label for="activity-days">How far back</label>
             <select id="activity-days">
               <option value="30">30 days</option>
@@ -657,13 +657,13 @@ function renderShell(reg: Registry) {
     </dialog>
     <dialog id="support-dialog" closedby="any" aria-labelledby="support-title">
       <h1 id="support-title">Support this map</h1>
-      <p>Public payment addresses for this map.</p>
+      <p>Payment addresses.</p>
       <div id="support-body" class="fine">Loading…</div>
       <form method="dialog"><button type="submit" class="header-btn" autofocus>Close</button></form>
     </dialog>
     <dialog id="area-watch" aria-labelledby="area-watch-title">
       <h1 id="area-watch-title">Watch an area</h1>
-      <p class="fine">New filings in a basin, a district, or a radius. Saved as a subscription address. No account and no email.</p>
+      <p class="fine">New filings in a basin, a district, or a radius. The subscription is a feed address.</p>
       <form>
         <fieldset>
           <legend>Area</legend>
@@ -788,7 +788,7 @@ function layerHint(layer: RegistryLayer): string {
   if (layer.id === 'usgs-hillshade') return 'Shading that shows ridges and canyons.'
   if (layer.sourceLayer === 'canals') return 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
   if (layer.id === GAUGE_LAYER_ID) return 'Stream gauges in this view, from about zoom 7. Data from the U.S. Geological Survey.'
-  if (layer.sourceLayer === 'hunt') return `${layer.title}. Hunting unit outlines. The unit number shows as you zoom in.`
+  if (layer.sourceLayer === 'hunt') return 'Hunting unit outlines. The unit number shows as you zoom in.'
   if (layer.sourceLayer === 'sagegrouse') return 'Greater sage-grouse habitat on Bureau of Land Management and Forest Service land. Priority is the strongest habitat. General is seasonal or year-round habitat outside priority areas. Important habitat connects priority areas in Idaho.'
   if (layer.sourceLayer === 'winter') return 'Where this species gathers in a typical winter. The line is the wildlife agency map. It is not a hunting regulation.'
   if (layer.id === 'id-access') return 'Access Yes!. Idaho Fish and Game private-land hunting access.'
@@ -4347,7 +4347,7 @@ function openActivity(event: ActivityEvent) {
   if (event.example) {
     const note = document.createElement('p')
     note.className = 'fine'
-    note.textContent = 'Example notice, not an agency record.'
+    note.textContent = 'Sample notice. An agency did not issue it.'
     host.append(note)
   }
   const source = document.createElement('a')
