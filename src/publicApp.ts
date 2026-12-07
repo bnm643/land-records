@@ -348,6 +348,12 @@ function labelFor(key: string): string {
   return fieldLabel(catalog, key)
 }
 
+/** Hover tooltip plus the same sentence for assistive tech. The visible label stays the name. */
+function noteControl(el: HTMLElement, text: string) {
+  el.title = text
+  el.setAttribute('aria-description', text)
+}
+
 function formatField(key: string, value: unknown): string {
   if (activeState?.id === 'CO' && (key === 'b' || key === 'div')) {
     const n = Number(value)
@@ -510,18 +516,18 @@ function renderShell(reg: Registry) {
       </div>
       <div class="header-actions">
         <span class="copy">
-          <button type="button" id="copy-view" class="header-btn">Copy link</button>
+          <button type="button" id="copy-view" class="header-btn" title="Copy a link that reopens this map view." aria-description="Copy a link that reopens this map view.">Copy link</button>
           <span class="tip" role="status"></span>
         </span>
-        <button type="button" id="watchlist-btn" class="header-btn">Starred</button>
-        <button type="button" id="support-btn" class="header-btn">Support this map</button>
+        <button type="button" id="watchlist-btn" class="header-btn" title="Saved in this browser. Does not send alerts." aria-description="Saved in this browser. Does not send alerts.">Starred</button>
+        <button type="button" id="support-btn" class="header-btn" title="Ways to help pay for this map." aria-description="Ways to help pay for this map.">Support this map</button>
       </div>
     </header>
     <main>
       <aside id="sidebar">
         <button type="button" id="sheet-handle" class="sheet-handle" aria-expanded="false" aria-controls="sidebar">
           <span class="sheet-handle-bar" aria-hidden="true"></span>
-          <span class="sheet-handle-label">Tools</span>
+          <span class="sheet-handle-label">Show tools</span>
         </button>
         <section id="explore-panel">
           <search>
@@ -531,9 +537,9 @@ function renderShell(reg: Registry) {
           </search>
           <div id="search-results" hidden></div>
           <div class="tool-row">
-            <button type="button" id="report-spot" class="header-btn">Report this spot</button>
-            <button type="button" id="pin-place" class="header-btn">Pin my place</button>
+            <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
           </div>
+          <p id="pin-help" class="fine">Pins the center of the map. It does not use your location.</p>
           <p id="pin-note" class="fine" hidden></p>
           <div class="picker-row">
             <label for="state">State</label>
@@ -541,11 +547,13 @@ function renderShell(reg: Registry) {
             <label for="area" id="area-label">Area</label>
             <select id="area"><option value="">All areas</option></select>
           </div>
-          <button type="button" id="area-watch-btn" class="header-btn">Watch an area</button>
+          <p class="fine">The number is the state's basin or water-district code.</p>
+          <button type="button" id="area-watch-btn" class="header-btn" title="Follow new filings in a basin, a district, or a circle on the map. No account." aria-description="Follow new filings in a basin, a district, or a circle on the map. No account.">Watch an area</button>
           <details id="activity-panel" hidden>
-            <summary>Activity</summary>
+            <summary>Recent filings</summary>
+            <p class="fine">New applications, permits, and other water-right notices for the area you picked.</p>
             <p id="activity-example" class="fine" hidden>Example notices, not agency records.</p>
-            <label for="activity-days">Window</label>
+            <label for="activity-days">How far back</label>
             <select id="activity-days">
               <option value="30">30 days</option>
               <option value="90" selected>90 days</option>
@@ -553,7 +561,7 @@ function renderShell(reg: Registry) {
             </select>
             <div id="activity-chips" role="group" aria-label="Notice type"></div>
             <div id="activity-list"></div>
-            <p id="activity-none" class="fine" hidden>No notices in this window.</p>
+            <p id="activity-none" class="fine" hidden>No notices in this period.</p>
             <button type="button" id="watch-basin" class="header-btn">Watch this area</button>
           </details>
           <h2 id="layers-heading">Layers</h2>
@@ -563,16 +571,17 @@ function renderShell(reg: Registry) {
             <details>
               <summary>Filters</summary>
               <label><input type="checkbox" id="filter-gw" checked /> Groundwater</label>
-              <label><input type="checkbox" id="filter-sw" checked /> Surface</label>
-              <label>Years <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
+              <label><input type="checkbox" id="filter-sw" checked /> Surface water</label>
+              <label>Priority year <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
+              <p class="fine">The year the water right was established.</p>
             </details>
           </div>
           <div class="basemap-control">
-            <span id="basemap-label">Basemap</span>
+            <span id="basemap-label">Map style</span>
             <div id="basemap-switcher" role="group" aria-labelledby="basemap-label">
               <button type="button" class="basemap-btn" data-basemap="streets" aria-pressed="false">Streets</button>
               <button type="button" class="basemap-btn active" data-basemap="satellite" aria-pressed="true">Satellite</button>
-              <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false">Terrain</button>
+              <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false" title="Roads, contours, and place names." aria-description="Roads, contours, and place names.">Topo map</button>
             </div>
           </div>
           <div id="imagery-slot">
@@ -611,7 +620,7 @@ function renderShell(reg: Registry) {
     </dialog>
     <dialog id="area-watch" aria-labelledby="area-watch-title">
       <h1 id="area-watch-title">Watch an area</h1>
-      <p class="fine">New filings in a basin, a district, or a radius. Saved as a feed address you can subscribe to. No account and no email.</p>
+      <p class="fine">New filings in a basin, a district, or a radius. Saved as a subscription address. No account and no email.</p>
       <form>
         <fieldset>
           <legend>Area</legend>
@@ -634,7 +643,7 @@ function renderShell(reg: Registry) {
           </div>
           <p id="watch-point" class="fine">Click the map to set the point. The list stays open.</p>
         </fieldset>
-        <label for="watch-days">Window</label>
+        <label for="watch-days">How far back</label>
         <select id="watch-days">
           <option value="30">30 days</option>
           <option value="90" selected>90 days</option>
@@ -644,12 +653,12 @@ function renderShell(reg: Registry) {
         <p id="whats-new-count" class="fine"></p>
         <ul id="whats-new"></ul>
         <p id="watch-coverage" class="fine"></p>
-        <h2>Feed</h2>
-        <p class="fine">Subscribe in any feed reader. The address is the whole subscription.</p>
+        <h2>Subscription</h2>
+        <p class="fine">Subscribe in a feed reader. Atom and RSS are the two address formats. The address is the whole subscription.</p>
         <p><a id="watch-feed-atom" href="/api/feed">Atom</a> · <a id="watch-feed-rss" href="/api/feed?format=rss">RSS</a></p>
         <p><code id="watch-feed-url"></code></p>
         <span class="copy">
-          <button type="button" id="copy-feed" class="header-btn">Copy feed URL</button>
+          <button type="button" id="copy-feed" class="header-btn" title="Copy the subscription address." aria-description="Copy the subscription address.">Copy subscription link</button>
           <span class="tip" role="status"></span>
         </span>
         <button type="button" id="area-watch-close" class="header-btn">Close</button>
@@ -670,7 +679,11 @@ function syncSheet() {
   const narrow = window.matchMedia('(max-width: 768px)').matches
   if (!narrow) document.body.classList.remove('sheet-collapsed', 'sheet-expanded')
   else if (!document.body.classList.contains('sheet-expanded')) document.body.classList.add('sheet-collapsed')
-  $('sheet-handle').setAttribute('aria-expanded', document.body.classList.contains('sheet-expanded') ? 'true' : 'false')
+  const handle = $('sheet-handle')
+  const open = document.body.classList.contains('sheet-expanded')
+  handle.setAttribute('aria-expanded', open ? 'true' : 'false')
+  const label = handle.querySelector('.sheet-handle-label')
+  if (label) label.textContent = open ? 'Hide tools' : 'Show tools'
 }
 
 function swatchMark(swatch: LegendSwatch): HTMLSpanElement {
@@ -699,6 +712,25 @@ const STAGE2_ON = new Set(['id-pou', 'id-pods', 'nfhl-flood', 'ssurgo-soils', 'n
 
 function nestId(layerId: string): string {
   if (layerId.endsWith('-pods')) return 'filters-slot'
+  return ''
+}
+
+function layerHint(layer: RegistryLayer): string {
+  if (layer.id.endsWith('-pou')) return 'Land a water right is allowed to cover.'
+  if (layer.id.endsWith('-pods')) return 'Where that right takes water from a stream, ditch, or well.'
+  if (layer.id.endsWith('-basins')) return 'Boundaries the state uses to administer water.'
+  if (layer.id.endsWith('-public-land')) return 'BLM is the Bureau of Land Management.'
+  if (layer.id.endsWith('-easements')) return 'A recorded agreement that limits development on the land.'
+  if (layer.id === 'nfhl-flood') return 'Flood maps from the Federal Emergency Management Agency.'
+  if (layer.id === 'ssurgo-soils') return 'Soil types from the U.S. Department of Agriculture.'
+  if (layer.id === 'usgs-hillshade') return 'Shading that shows ridges and canyons.'
+  if (layer.sourceLayer === 'canals') return 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
+  if (layer.id === GAUGE_LAYER_ID) return 'Stream gauges in this view, from about zoom 7. Data from the U.S. Geological Survey.'
+  if (layer.sourceLayer === 'hunt') return 'Hunting unit outlines. The unit number shows as you zoom in.'
+  if (layer.id === 'id-access') return 'Idaho Fish and Game private-land hunting access.'
+  if (layer.id === 'co-trust') return 'Colorado state land open for public hunting and fishing.'
+  if (layer.id === 'mt-block') return "Montana's private-land hunting access."
+  if (layer.sourceLayer === 'manager') return 'Who manages the land: Bureau of Land Management, Forest Service, state, or private.'
   return ''
 }
 
@@ -743,7 +775,6 @@ function renderToggles() {
     summary.textContent = group.title
     const body = document.createElement('div')
     body.className = 'layer-group-body'
-    const accessHinted = new Set<string>()
     if (group.id === 'water' && empty) body.append(empty)
     for (const layer of registry.layers) {
       if ((layer.group || 'water') !== group.id) continue
@@ -803,27 +834,11 @@ function renderToggles() {
           }
           block.append(extra)
         }
-        if (layer.sourceLayer === 'canals') {
+        const hintText = layerHint(layer)
+        if (hintText) {
           const hint = document.createElement('p')
           hint.className = 'fine'
-          hint.textContent = 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
-          block.append(hint)
-        }
-        if (layer.id === GAUGE_LAYER_ID) {
-          const hint = document.createElement('p')
-          hint.className = 'fine'
-          hint.textContent = 'Active USGS stream gages in this view, from about zoom 7.'
-          block.append(hint)
-        }
-        if ((layer.sourceLayer === 'hunt' || layer.sourceLayer === 'access' || layer.sourceLayer === 'manager') && !accessHinted.has(layer.sourceLayer)) {
-          accessHinted.add(layer.sourceLayer)
-          const hint = document.createElement('p')
-          hint.className = 'fine'
-          hint.textContent = layer.sourceLayer === 'hunt'
-            ? 'Outlines for this view. Unit numbers appear as you zoom in.'
-            : layer.sourceLayer === 'access'
-              ? 'Colored areas for this view, from about zoom 7.'
-              : 'BLM, Forest Service, state, and private. The fill is the BLM surface map.'
+          hint.textContent = hintText
           block.append(hint)
         }
       }
@@ -896,7 +911,8 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
     void refreshViewportLayers()
   })
   const name = document.createElement('span')
-  name.textContent = 'All layers'
+  name.textContent = 'All in this group'
+  noteControl(input, 'Turn every layer in this group on or off.')
   row.append(input, name)
   body.prepend(row)
 }
@@ -954,7 +970,7 @@ function mountAccessLegend() {
   }
   const note = document.createElement('p')
   note.className = 'fine'
-  note.textContent = 'BLM surface map'
+  note.textContent = 'Bureau of Land Management'
   figure.append(caption, list, note)
   if (!figure.isConnected) wrap.append(figure)
   syncAccessLegend()
@@ -983,7 +999,7 @@ function mountSlopeLegend() {
   }
   const note = document.createElement('p')
   note.className = 'fine'
-  note.textContent = 'USGS 3DEP'
+  note.textContent = 'U.S. Geological Survey'
   figure.append(caption, list, note)
   if (!figure.isConnected) wrap.append(figure)
   syncSlopeLegend()
@@ -997,14 +1013,14 @@ function renderAbout() {
   host.append(lead)
   const openet = document.createElement('p')
   openet.className = 'fine'
-  openet.textContent = 'OpenET Ensemble annual evapotranspiration is available from Show water use on a place of use when the site has an OpenET key. It is the sum of monthly mean ET for the latest complete calendar year, in inches and acre-feet. OpenET is not a water-right volume. When the key is unset, that line is omitted.'
+  openet.textContent = 'Estimated water use by plants is available from Show estimated water use on a place of use, when this site has a data key. It is a satellite estimate for the latest full calendar year, in inches and acre-feet. It is not the amount on the water right. When the key is unset, that button is omitted.'
   host.append(openet)
   const elevation = document.createElement('p')
   elevation.className = 'fine'
-  elevation.textContent = 'Hillshade, slope, and the elevation line in What\'s here are the U.S. Geological Survey 3D Elevation Program (public domain). This map does not host elevation tiles or point clouds.'
+  elevation.textContent = 'Shaded terrain, slope, and the elevation line in What\'s here are the U.S. Geological Survey 3D Elevation Program (public domain). This map does not host elevation tiles or point clouds.'
   host.append(elevation)
   const filterNote = document.createElement('p')
-  filterNote.textContent = 'The area number is the statewide filter. District codes are shown as published.'
+  filterNote.textContent = 'The area menu filters the map to one basin or district. Codes are the numbers the state publishes.'
   host.append(filterNote)
   const colorado = document.createElement('p')
   colorado.textContent = COLORADO_PLACE_OF_USE
@@ -1414,7 +1430,7 @@ function drawPin() {
     note.textContent = pin ? `Pinned ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : ''
   }
   const button = document.getElementById('pin-place')
-  if (button) button.textContent = pin ? 'Clear pin' : 'Pin my place'
+  if (button) button.textContent = pin ? 'Clear pin' : 'Pin map center'
 }
 
 function togglePin() {
@@ -1840,7 +1856,7 @@ async function openSpotReport(lat: number, lng: number) {
       if (label) {
         collected.push({
           layerId: 'plss-grid',
-          title: 'PLSS sections',
+          title: 'Township and section',
           sourceLayer: 'plss',
           properties: { plss: label },
         })
@@ -2105,11 +2121,13 @@ function openStarred() {
     open.type = 'button'
     open.className = 'header-btn'
     open.textContent = 'Open'
+    open.setAttribute('aria-label', `Open ${item.label}`)
     open.addEventListener('click', () => { void openStarredItem(item) })
     const remove = document.createElement('button')
     remove.type = 'button'
     remove.className = 'header-btn'
     remove.textContent = 'Unstar'
+    remove.setAttribute('aria-label', `Unstar ${item.label}`)
     remove.addEventListener('click', () => {
       starStore = toggleStar(starStore, item)
       persistStars()
@@ -2613,8 +2631,8 @@ async function fillPouLinks(
     status.hidden = false
     status.textContent = placeSourceMessage({ state: activeState?.id || '', rights, wells })
       || (mode === 'wdid'
-        ? 'This place has no structure id to trace.'
-        : 'This place has no water right number to trace.')
+      ? 'This place has no structure number to follow.'
+      : 'This place has no water right number to follow.')
     return
   }
   const areas = mode === 'wdid' ? areasForStructures(rights) : undefined
@@ -2641,8 +2659,8 @@ async function fillPouLinks(
     pods,
     anchors,
     mode === 'wdid'
-      ? 'No diversion points for these structures are in the extract.'
-      : 'No diversion points for these water rights are in the extract.',
+      ? 'No diversion points for these structures are in the data on this map.'
+      : 'No diversion points for these water rights are in the data on this map.',
     note,
     mode === 'wdid' ? 'wdid' : 'right',
   )
@@ -2653,7 +2671,7 @@ function showPlaceList(
   status: HTMLElement,
   places: PouLink[],
   pod: PodLink | null,
-  empty = 'No places of use for this water right are in the extract. Fields in view are outlined when the tiles include them.',
+  empty = 'No mapped land for this water right is on this map yet. Fields in view are outlined.',
 ) {
   const shown = places.slice(0, 40)
   const extra = places.length - shown.length
@@ -2687,7 +2705,7 @@ function showPlaceList(
   if (extra > 0) {
     const more = document.createElement('p')
     more.className = 'fine'
-    more.textContent = `Showing 40 of ${places.length} irrigated parcels. The rest are outlined on the map.`
+    more.textContent = `Showing 40 of ${places.length} irrigated fields. The rest are outlined on the map.`
     list.append(more)
   }
 }
@@ -2705,8 +2723,8 @@ async function fillPodLinks(
     : (props.wr == null ? '' : String(props.wr).trim())
   if (!wr) {
     status.textContent = mode === 'wdid'
-      ? 'This diversion has no structure id to trace.'
-      : 'This diversion has no water right number to trace.'
+      ? 'This diversion has no structure number to follow.'
+      : 'This diversion has no water right number to follow.'
     return
   }
   const rights = [wr]
@@ -2725,8 +2743,8 @@ async function fillPodLinks(
   if (token !== linkToken) return
   setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
   const empty = mode === 'wdid'
-    ? 'CDSS does not list an irrigated parcel for this structure.'
-    : 'No places of use for this water right are in the extract. Fields in view are outlined when the tiles include them.'
+    ? 'Colorado does not list irrigated land for this diversion.'
+    : 'No mapped land for this water right is on this map yet. Fields in view are outlined.'
   showPlaceList(list, status, places, pod, empty)
 }
 
@@ -2744,7 +2762,7 @@ function refreshLinkedPlaces() {
 function sourceName(layer: RegistryLayer): string {
   const named = stateById(catalog, layer.state)
   const water = layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells') || layer.id.endsWith('-basins') || layer.id.endsWith('-districts') || layer.id.endsWith('-accounting')
-  if (named && water) return named.source
+  if (named && water) return named.agency
   return layer.attribution
 }
 
@@ -2808,7 +2826,7 @@ function appendAlsoHere(
     line.className = 'fine'
     const count = items.length
     line.append(document.createTextNode(
-      count === 1 ? `Also here: 1 ${kind} place of use` : `Also here: ${count} ${kind} places of use`,
+      count === 1 ? `Also here: 1 ${kind} area` : `Also here: ${count} ${kind} areas`,
     ))
     for (const item of items) {
       line.append(document.createTextNode(' · '))
@@ -2861,6 +2879,7 @@ function openDetails(
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
       link.textContent = layer.sourceLayer === 'hunt' ? 'Unit page' : 'Rules'
+      if (layer.sourceLayer !== 'hunt') noteControl(link, 'Rules for entering this area.')
       host.append(link)
     }
   }
@@ -2899,14 +2918,14 @@ function openDetails(
     block.className = 'link-block'
     const title = document.createElement('h3')
     title.id = 'link-heading'
-    title.textContent = onPlace ? 'Source diversions' : 'Places of use'
+    title.textContent = onPlace ? 'Where the water is taken' : 'Where the water is used'
     const note = document.createElement('p')
     note.className = 'fine'
     note.textContent = onPlace
       ? placeOfUseLinkNote(mode === 'wdid' ? 'wdid' : 'right', false)
       : (mode === 'wdid'
-        ? 'Lines connect this diversion to irrigated parcels that list its structure.'
-        : 'Lines connect this diversion to its places of use.')
+        ? 'Lines connect this diversion to the irrigated land that lists it.'
+        : 'Lines connect this diversion to the land it may water.')
     const status = document.createElement('p')
     status.className = 'fine'
     status.textContent = 'Looking up linked records…'
@@ -2940,6 +2959,7 @@ function openDetails(
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     link.textContent = layer.sourceLayer === 'access' || layer.sourceLayer === 'manager' ? 'Rules' : 'Official record'
+    if (link.textContent === 'Rules') noteControl(link, 'Rules for entering this area.')
     host.append(link)
   }
   openSpot = null
@@ -2967,6 +2987,7 @@ function openDetails(
   copyBtn.type = 'button'
   copyBtn.className = 'header-btn'
   copyBtn.textContent = 'Copy link'
+  noteControl(copyBtn, 'Copy a link that reopens this map view.')
   const tip = document.createElement('span')
   tip.className = 'tip'
   tip.setAttribute('role', 'status')
@@ -3560,7 +3581,7 @@ function fillDistrictBody(out: HTMLElement, dist: AcctDistrict) {
     p.textContent =
       `Storage workbook ${dist.workbook.season.start} to ${dist.workbook.season.end}. ` +
       `Latest published day ${latest.date || '—'}: decree date ${latest.decreeDate || '—'}, ` +
-      `percent filled ${latest.percentFilled ?? '—'}, inflow ${latest.inflowCfs ?? '—'} cfs. ` +
+      `percent filled ${latest.percentFilled ?? '—'}, inflow ${latest.inflowCfs ?? '—'} cubic feet per second. ` +
       dist.workbook.note
     out.append(p)
   } else {
@@ -3597,7 +3618,7 @@ function fillDistrictBody(out: HTMLElement, dist: AcctDistrict) {
       const last = site.days[site.days.length - 1]
       const li = document.createElement('li')
       li.textContent = last
-        ? `${site.name} (${id}): ${last[1] ?? '—'} cfs on ${last[0]}`
+        ? `${site.name} (${id}): ${last[1] ?? '—'} cubic feet per second on ${last[0]}`
         : `${site.name} (${id})`
       list.append(li)
     }
@@ -3717,9 +3738,9 @@ async function loadGaugeReadout(out: HTMLElement, site: string, token: number) {
     out.replaceChildren()
     const p = document.createElement('p')
     if (latest) {
-      p.textContent = `Latest ${latest.cfs} cfs at ${latest.dateTime}${latest.qualifiers ? ` (${latest.qualifiers})` : ''}.`
+      p.textContent = `Latest flow: ${latest.cfs} cubic feet per second at ${latest.dateTime}${latest.qualifiers ? ` (${latest.qualifiers})` : ''}.`
     } else {
-      p.textContent = 'No latest continuous discharge value.'
+      p.textContent = 'No recent flow reading.'
     }
     out.append(p)
     const recent = [...days].sort((a, b) => a.date.localeCompare(b.date)).slice(-5)
@@ -3727,13 +3748,13 @@ async function loadGaugeReadout(out: HTMLElement, site: string, token: number) {
       const list = document.createElement('ul')
       for (const day of recent) {
         const li = document.createElement('li')
-        li.textContent = `${day.date}: ${day.cfs} cfs`
+        li.textContent = `${day.date}: ${day.cfs} cubic feet per second`
         list.append(li)
       }
       out.append(list)
     } else {
       const empty = document.createElement('p')
-      empty.textContent = 'No recent daily mean for this year.'
+      empty.textContent = 'No daily flow readings for this year.'
       out.append(empty)
     }
     if (layer) {
@@ -3749,7 +3770,7 @@ async function loadGaugeReadout(out: HTMLElement, site: string, token: number) {
     }
   } catch (error) {
     if (token !== panelToken || !out.isConnected) return
-    out.textContent = error instanceof Error ? error.message : 'USGS request failed.'
+    out.textContent = error instanceof Error ? error.message : 'The stream gauge reading could not be loaded.'
   }
 }
 
@@ -3994,9 +4015,13 @@ function appendStar(host: HTMLElement, item: WatchItem) {
   button.className = 'header-btn star-toggle'
   const paint = () => {
     const on = isStarred(starStore, item.kind, item.id)
-    button.textContent = 'Star'
+    const what = item.kind === 'right' ? 'this right' : 'this place'
+    button.textContent = on ? 'Unstar' : 'Star'
     button.setAttribute('aria-pressed', on ? 'true' : 'false')
-    button.setAttribute('aria-label', item.kind === 'right' ? 'Star this right' : 'Star this place')
+    button.setAttribute('aria-label', on ? `Unstar ${what}` : `Star ${what}`)
+    noteControl(button, on
+      ? 'Saved in this browser. This does not send alerts.'
+      : 'Save in this browser. This does not send alerts.')
   }
   paint()
   button.addEventListener('click', () => {
@@ -4222,17 +4247,16 @@ function wire() {
     renderAreaWatch()
   })
   $('area-watch').addEventListener('submit', event => event.preventDefault())
-  $('report-spot').addEventListener('click', () => {
-    const center = map.getCenter()
-    void openSpotReport(center.lat, center.lng)
-  })
   $('pin-place').addEventListener('click', () => togglePin())
   $('close-details').addEventListener('click', closeDetails)
   $('sheet-handle').addEventListener('click', () => {
     const open = document.body.classList.toggle('sheet-expanded')
     const narrow = window.matchMedia('(max-width: 768px)').matches
     document.body.classList.toggle('sheet-collapsed', narrow && !open)
-    $('sheet-handle').setAttribute('aria-expanded', open ? 'true' : 'false')
+    const handle = $('sheet-handle')
+    handle.setAttribute('aria-expanded', open ? 'true' : 'false')
+    const label = handle.querySelector('.sheet-handle-label')
+    if (label) label.textContent = open ? 'Hide tools' : 'Show tools'
   })
   document.querySelectorAll<HTMLButtonElement>('[data-basemap]').forEach(button => {
     button.addEventListener('click', () => {

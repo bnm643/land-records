@@ -41,7 +41,7 @@ describe('PLSS layer row', () => {
     const sectionHint = block.querySelector<HTMLElement>('[data-plss-hint="section"]')
     const townshipHint = block.querySelector<HTMLElement>('[data-plss-hint="township"]')
     expect(sectionHint?.hidden).toBe(false)
-    expect(sectionHint?.textContent).toBe('zoom in to see')
+    expect(sectionHint?.textContent).toBe('Zoom in to see these lines.')
     expect(townshipHint?.hidden).toBe(true)
     expect(section?.disabled).toBe(false)
     section?.click()

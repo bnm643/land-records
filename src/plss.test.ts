@@ -60,7 +60,7 @@ describe('PLSS labels', () => {
     expect(plssLevelsToLoad(10, 0.4, { township: true, section: true })).toEqual(['township'])
     expect(plssLevelsToLoad(13, 0.4, { township: true, section: true })).toEqual(['township', 'section'])
     expect(plssLevelsToLoad(13, 0.4, { township: false, section: true })).toEqual(['section'])
-    expect(plssPartHint('section', 10, 0.4, true, true)).toBe('zoom in to see')
+    expect(plssPartHint('section', 10, 0.4, true, true)).toBe('Zoom in to see these lines.')
     expect(plssPartHint('section', 13, 0.4, true, true)).toBe('')
   })
 

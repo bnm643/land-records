@@ -32,7 +32,7 @@ describe('USGS 3DEP elevation', () => {
     expect(parseElevationFeet({ value: 6082.213588915605, resolution: 1 })).toBe(6082)
     expect(parseElevationFeet({ value: '6082.6' })).toBe(6083)
     expect(parseElevationFeet({ value: -282.2 })).toBe(-282)
-    expect(elevationLine(6082)).toBe('Elevation: 6082 ft (USGS 3DEP)')
+    expect(elevationLine(6082)).toBe('Elevation: 6082 ft (U.S. Geological Survey)')
   })
 
   it('omits missing and sentinel elevations', () => {

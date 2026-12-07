@@ -86,7 +86,7 @@ describe('OpenET annual evapotranspiration', () => {
     ], planned.plan)
     expect(result.inches).toBeCloseTo(10)
     expect(result.acreFeet).toBeCloseTo(80 * 10 / 12)
-    expect(formatEt(result)).toBe('2025 evapotranspiration (2 months): 10.0 inches, 66.7 acre-feet. Field mean from OpenET Ensemble.')
+    expect(formatEt(result)).toBe('2025 estimated water use by plants (2 months): 10.0 inches, 66.7 acre-feet, averaged over the field. Not the amount on the water right.')
     expect(formatEt({ available: false, reason: 'unconfigured' })).toBe('')
   })
 

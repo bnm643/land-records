@@ -13,4 +13,4 @@ export function placeSourceMessage(input: { state: string; rights: string[]; wel
 }
 
 export const COLORADO_PLACE_OF_USE =
-  'Colorado places of use are irrigated land only (CDSS Irrigated Lands), not every right.'
+  'Colorado places of use are irrigated land only, from the state irrigated-lands map, not every water right.'

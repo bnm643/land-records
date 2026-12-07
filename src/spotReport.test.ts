@@ -67,18 +67,18 @@ describe('spot report', () => {
         layerId: 'nhd-canals',
         title: 'Canals and ditches',
         sourceLayer: 'canals',
-        properties: { name: 'K Canal', kind: 'canal', type: 'Canal', source: 'U.S. Geological Survey, NHDPlus HR' },
+        properties: { name: 'K Canal', kind: 'canal', type: 'Canal', source: 'U.S. Geological Survey' },
       },
       {
         layerId: 'nhd-canals',
         title: 'Canals and ditches',
         sourceLayer: 'canals',
-        properties: { kind: 'pipeline', type: 'Pipeline', source: 'U.S. Geological Survey, NHDPlus HR' },
+        properties: { kind: 'pipeline', type: 'Pipeline', source: 'U.S. Geological Survey' },
       },
     ])
     expect(rows.map(row => row.heading)).toEqual(['Water', 'Nearest stream', 'Nearby canal', 'Nearby canal'])
-    expect(rows[2]).toMatchObject({ label: 'K Canal', detail: 'Canal · U.S. Geological Survey, NHDPlus HR' })
-    expect(rows[3]).toMatchObject({ label: 'Unnamed pipeline', detail: 'Pipeline · U.S. Geological Survey, NHDPlus HR' })
+    expect(rows[2]).toMatchObject({ label: 'K Canal', detail: 'Canal · U.S. Geological Survey' })
+    expect(rows[3]).toMatchObject({ label: 'Unnamed pipeline', detail: 'Pipeline · U.S. Geological Survey' })
   })
 
   it('adds the hunt unit and the land manager', () => {
@@ -102,7 +102,7 @@ describe('spot report', () => {
     ])
     expect(rows.map(row => row.heading)).toEqual(['Hunt unit', 'Land manager'])
     expect(rows[0]).toMatchObject({ label: 'Unit 50', detail: 'Idaho Fish and Game', href: 'https://idfg.idaho.gov/node/76920' })
-    expect(rows[1]).toMatchObject({ label: 'Private', detail: 'Surface Management Agency' })
+    expect(rows[1]).toMatchObject({ label: 'Private', detail: 'Bureau of Land Management map' })
   })
 
   it('includes the section line in the spot report', () => {
@@ -116,7 +116,7 @@ describe('spot report', () => {
       group: 'survey',
       heading: 'Public land survey',
       label: 'T3N R37E Sec 14, Boise Meridian',
-      detail: 'BLM CadNSDI',
+      detail: 'Bureau of Land Management survey',
     }])
   })
 

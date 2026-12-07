@@ -122,7 +122,7 @@ describe('place and diversion linkage', () => {
 
   it('describes rings instead of connector lines when a place has more than 15 diversions', () => {
     expect(placeOfUseLinkNote('right', false)).toBe('Lines connect this place to the diversion points that supply it.')
-    expect(placeOfUseLinkNote('wdid', false)).toBe('Lines connect this place to the structures listed on the parcel.')
+    expect(placeOfUseLinkNote('wdid', false)).toBe('Lines connect this place to the diversion points listed for it.')
     expect(placeOfUseLinkNote('right', true)).toBe("Rings mark this place's diversion points.")
     expect(placeOfUseLinkNote('wdid', true)).toBe("Rings mark this place's diversion points.")
   })

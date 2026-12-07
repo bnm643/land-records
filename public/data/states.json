@@ -10,7 +10,7 @@
     "div": "Division",
     "src": "Source",
     "st": "Status",
-    "cfs": "Diversion rate (cfs)",
+    "cfs": "Diversion rate (cubic feet per second)",
     "af": "Annual volume (acre-feet)",
     "dv": "Diversion type",
     "u": "Use",
@@ -20,7 +20,7 @@
     "ac": "Acres",
     "dep": "Depth (ft)",
     "swl": "Static water level at construction (ft)",
-    "gpm": "Production",
+    "gpm": "Pumping rate (gallons per minute)",
     "cty": "County",
     "pid": "Parcel ID"
   },

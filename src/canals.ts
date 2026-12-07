@@ -9,7 +9,7 @@ export const CANAL_MIN_ZOOM = 11
 export const CANAL_MAX_SPAN = 1.2
 /** A canal vertex farther than this is not "nearby" on a spot report. */
 export const CANAL_NEAR_DEGREES = 0.006
-export const CANAL_SOURCE = 'U.S. Geological Survey, NHDPlus HR'
+export const CANAL_SOURCE = 'U.S. Geological Survey'
 export const CANAL_STRUCTURE_SOURCE = 'Colorado Division of Water Resources'
 
 const CONVEYANCE = /\b(canals?|ditch(?:es)?|laterals?|pipelines?|siphons?|penstocks?|aqueducts?)\b/i

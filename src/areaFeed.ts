@@ -215,13 +215,13 @@ export function escapeXml(value: string): string {
 
 function feedTitle(query: FeedQuery): string {
   if (query.lat != null && query.miles != null) {
-    return `New water activity within ${query.miles} mi`
+    return `New water filings within ${query.miles} mi`
   }
-  if (query.division) return `New water activity in Colorado division ${query.division}`
-  if (query.district) return `New water activity in Colorado district ${query.district}`
-  if (query.basin) return `New water activity in ${query.state || 'ID'} basin ${query.basin}`
-  if (query.state) return `New water activity in ${query.state}`
-  return 'New water activity'
+  if (query.division) return `New water filings in Colorado division ${query.division}`
+  if (query.district) return `New water filings in Colorado district ${query.district}`
+  if (query.basin) return `New water filings in ${query.state || 'ID'} basin ${query.basin}`
+  if (query.state) return `New water filings in ${query.state}`
+  return 'New water filings'
 }
 
 function sentence(value: string): string {
@@ -260,7 +260,7 @@ export function renderAtom(items: ChangeItem[], query: FeedQuery, selfUrl: strin
   <id>${escapeXml(selfUrl)}</id>
   <updated>${escapeXml(newest)}T00:00:00Z</updated>
   <link rel="self" href="${escapeXml(selfUrl)}"/>
-  <subtitle>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Window ${query.days} days.</subtitle>${entries}
+  <subtitle>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Past ${query.days} days.</subtitle>${entries}
 </feed>
 `
 }
@@ -287,7 +287,7 @@ export function renderRss(items: ChangeItem[], query: FeedQuery, selfUrl: string
   <channel>
     <title>${escapeXml(feedTitle(query))}</title>
     <link>${escapeXml(selfUrl)}</link>
-    <description>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Window ${query.days} days.</description>${rows}
+    <description>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Past ${query.days} days.</description>${rows}
   </channel>
 </rss>
 `

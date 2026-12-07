@@ -1203,6 +1203,12 @@ body.public-viewer .fine {
   color: var(--text-muted);
   margin: 0.35rem 0;
 }
+body.public-viewer :is(h1, h2, h3, summary) {
+  text-wrap: balance;
+}
+body.public-viewer :is(p, .fine) {
+  text-wrap: pretty;
+}
 body.public-viewer search {
   display: flex;
   flex-direction: column;

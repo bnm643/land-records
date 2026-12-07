@@ -70,7 +70,7 @@ export function plssPartHint(
     township: part === 'township',
     section: part === 'section',
   })
-  return loaded.includes(part) ? '' : 'zoom in to see'
+  return loaded.includes(part) ? '' : 'Zoom in to see these lines.'
 }
 
 function text(value: unknown): string {

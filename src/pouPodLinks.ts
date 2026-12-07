@@ -303,7 +303,7 @@ export function omitDiversionLines(count: number): boolean {
 /** Place-of-use panel sentence. Ring mode has no connector lines. */
 export function placeOfUseLinkNote(mode: 'right' | 'wdid', rings: boolean): string {
   if (rings) return "Rings mark this place's diversion points."
-  if (mode === 'wdid') return 'Lines connect this place to the structures listed on the parcel.'
+  if (mode === 'wdid') return 'Lines connect this place to the diversion points listed for it.'
   return 'Lines connect this place to the diversion points that supply it.'
 }
 

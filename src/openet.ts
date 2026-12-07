@@ -242,7 +242,7 @@ export function completeOpenEt(payload: unknown, plan: OpenEtPlan): OpenEtResult
   }
 }
 
-export const OPENET_BUTTON = 'Show water use (OpenET)'
+export const OPENET_BUTTON = 'Show estimated water use'
 export const OPENET_BUSY = 'Water use lookups are busy today, try tomorrow.'
 export const OPENET_DAILY_LIMIT_DEFAULT = 50
 export const OPENET_IP_DAILY_LIMIT = 10
@@ -274,7 +274,7 @@ export function openEtCacheKey(placeId: string | null | undefined, year: number)
 export function openEtMessage(result: OpenEtResult): string {
   if (result.available) return formatEt(result)
   if (result.reason === 'busy') return OPENET_BUSY
-  if (result.reason === 'upstream' || result.reason === 'empty') return 'Evapotranspiration could not be loaded from OpenET.'
+  if (result.reason === 'upstream' || result.reason === 'empty') return 'Estimated water use could not be loaded.'
   return ''
 }
 
@@ -378,7 +378,6 @@ export function formatEt(result: OpenEtResult): string {
   const inches = `${result.inches.toFixed(1)} inches`
   const volume = result.acreFeet == null ? '' : `, ${result.acreFeet.toFixed(1)} acre-feet`
   const partial = result.months != null && result.months < 10 ? ` (${result.months} months)` : ''
-  const how = result.method === 'field' ? 'Field mean' : 'Point sample'
-  const source = result.source || OPENET_SOURCE
-  return `${result.year} evapotranspiration${partial}: ${inches}${volume}. ${how} from ${source}.`
+  const how = result.method === 'field' ? 'averaged over the field' : 'sampled at one point'
+  return `${result.year} estimated water use by plants${partial}: ${inches}${volume}, ${how}. Not the amount on the water right.`
 }

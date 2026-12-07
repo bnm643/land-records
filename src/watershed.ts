@@ -9,7 +9,7 @@ export interface HucRecord {
 export type WatershedRelation = 'same' | 'upstream' | 'downstream' | 'unrelated' | 'unknown'
 
 const AFFECT =
-  'May affect you. Your pinned place is in the same HUC12 as this right, or this right is downstream of your pin on the published watershed network. This is map context from the Watershed Boundary Dataset. It is not a determination of injury, priority, or any legal effect.'
+  'May affect you. Your pinned place is in the same watershed as this right, or this right is downstream of your pin. This is map context from the national watershed map. It is not a determination of injury, priority, or any legal effect.'
 
 export function hucFromAttributes(attrs: Record<string, unknown> | null | undefined): HucRecord | null {
   if (!attrs) return null
@@ -82,10 +82,10 @@ export function relateWatershed(
 
 export function relationSentence(relation: WatershedRelation, hucName = ''): string {
   const named = hucName ? ` (${hucName})` : ''
-  if (relation === 'same') return `This right is in the same HUC12 as your pinned place${named}.`
+  if (relation === 'same') return `This right is in the same watershed as your pinned place${named}.`
   if (relation === 'upstream') return `This right is upstream of your pinned place${named}.`
   if (relation === 'downstream') return `This right is downstream of your pinned place${named}.`
-  if (relation === 'unrelated') return 'This right is not on the published downstream path from your pinned place within 12 HUC12 steps.'
+  if (relation === 'unrelated') return 'This right is not on the downstream path from your pinned place within 12 watershed steps.'
   return 'Pin a place to see whether this right is upstream or downstream of it.'
 }
 
@@ -96,6 +96,6 @@ export function affectNote(relation: WatershedRelation): string | null {
 }
 
 export function hucTitle(record: HucRecord | null): string {
-  if (!record) return 'No HUC12 was returned for this point.'
-  return record.name ? `${record.name} · HUC12 ${record.code}` : `HUC12 ${record.code}`
+  if (!record) return 'No watershed name was returned for this point.'
+  return record.name ? `${record.name} · watershed ${record.code}` : `Watershed ${record.code}`
 }

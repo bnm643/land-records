@@ -7,6 +7,6 @@ describe('Colorado place of use', () => {
     expect(placeSourceMessage({ state: 'CO', rights: [], wells: [] })).toBe('No source listed in state data')
     expect(placeSourceMessage({ state: 'CO', rights: [], wells: ['339016'] })).toBeNull()
     expect(placeSourceMessage({ state: 'ID', rights: [], wells: [] })).toBeNull()
-    expect(COLORADO_PLACE_OF_USE).toBe('Colorado places of use are irrigated land only (CDSS Irrigated Lands), not every right.')
+    expect(COLORADO_PLACE_OF_USE).toBe('Colorado places of use are irrigated land only, from the state irrigated-lands map, not every water right.')
   })
 })

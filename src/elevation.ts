@@ -39,7 +39,7 @@ export function parseElevationFeet(payload: unknown): number | null {
 }
 
 export function elevationLine(feet: number): string {
-  return `Elevation: ${feet} ft (USGS 3DEP)`
+  return `Elevation: ${feet} ft (U.S. Geological Survey)`
 }
 
 export const SLOPE_SOURCE_ID = 'src-usgs-slope'

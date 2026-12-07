@@ -111,9 +111,11 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'manager') {
     const manager = text(props.manager || props.label)
     const name = text(props.name)
+    const program = text(props.program)
+    const plain = program === 'Surface Management Agency' ? 'Bureau of Land Management map' : program
     return {
       label: manager || title,
-      detail: [name, text(props.program)].filter(Boolean).join(' · '),
+      detail: [name, plain].filter(Boolean).join(' · '),
     }
   }
   if (group === 'access') {
@@ -142,7 +144,7 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
     return { label: text(props.name) || title, detail: text(props.holder) }
   }
   if (group === 'survey') {
-    return { label: text(props.plss || props.label) || title, detail: 'BLM CadNSDI' }
+    return { label: text(props.plss || props.label) || title, detail: 'Bureau of Land Management survey' }
   }
   const right = text(props.wr || props.wrs || props.sid || props.id)
   const source = text(props.src)
