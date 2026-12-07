@@ -105,6 +105,37 @@ describe('spot report', () => {
     expect(rows[1]).toMatchObject({ label: 'Private', detail: 'Bureau of Land Management map' })
   })
 
+  it('names sage-grouse habitat and winter range at the point', () => {
+    const rows = spotRows([
+      {
+        layerId: 'id-sage-grouse',
+        title: 'Sage-grouse habitat',
+        sourceLayer: 'sagegrouse',
+        properties: { label: 'Priority habitat', agency: 'Bureau of Land Management' },
+      },
+      {
+        layerId: 'ut-winter-elk',
+        title: 'Elk winter range',
+        sourceLayer: 'winter',
+        properties: { species: 'Elk', value: 'Crucial', agency: 'Utah Division of Wildlife Resources' },
+      },
+    ])
+    expect(rows).toEqual([
+      {
+        group: 'sage',
+        heading: 'Sage-grouse habitat',
+        label: 'Priority habitat',
+        detail: 'Bureau of Land Management',
+      },
+      {
+        group: 'winter',
+        heading: 'Winter range',
+        label: 'Elk',
+        detail: 'Crucial · Utah Division of Wildlife Resources',
+      },
+    ])
+  })
+
   it('includes the section line in the spot report', () => {
     const rows = spotRows([{
       layerId: 'plss-grid',

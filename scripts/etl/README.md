@@ -95,6 +95,14 @@ STATE=ID bash scripts/etl/build_land_tiles.sh   # rebuild tiles from GeoJSONL, n
 python3 -m unittest discover -s scripts/etl -p 'test_land_layers.py'
 ```
 
+Sage-grouse habitat and big-game winter range are a separate step. The script downloads free, redistributable polygons, clips sage-grouse habitat to each state, and writes PMTiles. Archives are gitignored. `scripts/etl/wildlife_reasons.json` records the source, license, feature count, and any state that was left out.
+
+```bash
+python3 scripts/etl/fetch_wildlife_habitat.py
+```
+
+Do not pass these layers through `write_layer_registry.py`. That script rebuilds `layers.json` from the water and land extracts. This script only inserts the wildlife rows.
+
 `id-pou.pmtiles` is larger than the Pages per-file limit and is gitignored. `VITE_TILE_BASE` prefixes every tile path, so the deploy uploads all three archives to R2. See `scripts/deploy/CLOUDFLARE.md`.
 
 `build_tiles.sh` runs `dedupe_pou.py` before the places-of-use tiles so identical field shapes become one feature.

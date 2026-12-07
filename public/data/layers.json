@@ -6889,7 +6889,1672 @@
           "minzoom": 7,
           "stack": "under"
         }
-      }
+      },
+    {
+      "id": "id-sage-grouse",
+      "title": "Sage-grouse habitat",
+      "state": "ID",
+      "kind": "vector",
+      "group": "sage-grouse",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "officialRecord": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+      "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "Idaho priority, general, and important habitat from the February 2026 plans. The outline is the plan boundary. A line on this map is not a legal boundary. Source: https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "Labels are priority, general, and important habitat. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "BLM greater sage-grouse habitat management areas, February 2026",
+      "tilePath": "/data/tiles/id-sage-grouse.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "sagegrouse",
+      "count": 323,
+      "bytes": 1382180,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Priority habitat",
+          "color": "#6d28d9",
+          "shape": "outline"
+        },
+        {
+          "label": "General habitat",
+          "color": "#3f6212",
+          "shape": "outline"
+        },
+        {
+          "label": "Important habitat",
+          "color": "#0f766e",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-sage-grouse",
+      "title": "Sage-grouse habitat",
+      "state": "CO",
+      "kind": "vector",
+      "group": "sage-grouse",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "officialRecord": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+      "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "Northwest Colorado priority and general habitat. Linkage connectivity habitat is published and is not drawn. The outline is the plan boundary. A line on this map is not a legal boundary. Source: https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "Labels are priority, general, and important habitat. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "BLM greater sage-grouse habitat management areas, February 2026",
+      "tilePath": "/data/tiles/co-sage-grouse.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "sagegrouse",
+      "count": 2,
+      "bytes": 2240588,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Priority habitat",
+          "color": "#6d28d9",
+          "shape": "outline"
+        },
+        {
+          "label": "General habitat",
+          "color": "#3f6212",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mt-sage-grouse",
+      "title": "Sage-grouse habitat",
+      "state": "MT",
+      "kind": "vector",
+      "group": "sage-grouse",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "officialRecord": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+      "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "Montana priority and general habitat, clipped to the state line. Connectivity, Little Missouri, and South Carter habitat are published and are not drawn. The outline is the plan boundary. A line on this map is not a legal boundary. Source: https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "Labels are priority, general, and important habitat. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "BLM greater sage-grouse habitat management areas, February 2026",
+      "tilePath": "/data/tiles/mt-sage-grouse.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "sagegrouse",
+      "count": 2,
+      "bytes": 1079614,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Priority habitat",
+          "color": "#6d28d9",
+          "shape": "outline"
+        },
+        {
+          "label": "General habitat",
+          "color": "#3f6212",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ut-sage-grouse",
+      "title": "Sage-grouse habitat",
+      "state": "UT",
+      "kind": "vector",
+      "group": "sage-grouse",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "officialRecord": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+      "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "Utah priority and general habitat. The outline is the plan boundary. A line on this map is not a legal boundary. Source: https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "Labels are priority, general, and important habitat. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "BLM greater sage-grouse habitat management areas, February 2026",
+      "tilePath": "/data/tiles/ut-sage-grouse.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "sagegrouse",
+      "count": 86,
+      "bytes": 469176,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Priority habitat",
+          "color": "#6d28d9",
+          "shape": "outline"
+        },
+        {
+          "label": "General habitat",
+          "color": "#3f6212",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "cls"
+              ],
+              "phma",
+              "#6d28d9",
+              "ghma",
+              "#3f6212",
+              "ihma",
+              "#0f766e",
+              "#3f6212"
+            ],
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-winter-mule-deer",
+      "title": "Mule deer winter range",
+      "state": "CO",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/105",
+      "officialRecord": "https://geodata-cpw.hub.arcgis.com/",
+      "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/105",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Colorado Parks and Wildlife winter range",
+      "tilePath": "/data/tiles/co-winter-mule-deer.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 88,
+      "bytes": 964991,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#b45309",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#b45309",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-winter-elk",
+      "title": "Elk winter range",
+      "state": "CO",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/43",
+      "officialRecord": "https://geodata-cpw.hub.arcgis.com/",
+      "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/43",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Colorado Parks and Wildlife winter range",
+      "tilePath": "/data/tiles/co-winter-elk.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 50,
+      "bytes": 664760,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#1d4ed8",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#1d4ed8",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#1d4ed8",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-winter-pronghorn",
+      "title": "Pronghorn winter range",
+      "state": "CO",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/122",
+      "officialRecord": "https://geodata-cpw.hub.arcgis.com/",
+      "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "Winter range only. Severe winter range and winter concentration are separate published layers and are not drawn. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/122",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Colorado Parks and Wildlife winter range",
+      "tilePath": "/data/tiles/co-winter-pronghorn.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 73,
+      "bytes": 380129,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#a16207",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#a16207",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-winter-moose",
+      "title": "Moose winter range",
+      "state": "CO",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/84",
+      "officialRecord": "https://geodata-cpw.hub.arcgis.com/",
+      "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/84",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Colorado Parks and Wildlife winter range",
+      "tilePath": "/data/tiles/co-winter-moose.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 91,
+      "bytes": 334147,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#475569",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#475569",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#475569",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mt-winter-mule-deer",
+      "title": "Mule deer winter range",
+      "state": "MT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/21",
+      "officialRecord": "https://gis-mtfwp.hub.arcgis.com/",
+      "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "Areas where this species tends to concentrate from December through April. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/21",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Montana Fish, Wildlife & Parks winter range",
+      "tilePath": "/data/tiles/mt-winter-mule-deer.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 187,
+      "bytes": 1206257,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#b45309",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#b45309",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mt-winter-elk",
+      "title": "Elk winter range",
+      "state": "MT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/11",
+      "officialRecord": "https://gis-mtfwp.hub.arcgis.com/",
+      "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/11",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Montana Fish, Wildlife & Parks winter range",
+      "tilePath": "/data/tiles/mt-winter-elk.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 134,
+      "bytes": 674348,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#1d4ed8",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#1d4ed8",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#1d4ed8",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mt-winter-pronghorn",
+      "title": "Pronghorn winter range",
+      "state": "MT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/1",
+      "officialRecord": "https://gis-mtfwp.hub.arcgis.com/",
+      "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "Montana publishes this layer as antelope winter range. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/1",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Montana Fish, Wildlife & Parks winter range",
+      "tilePath": "/data/tiles/mt-winter-pronghorn.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 106,
+      "bytes": 470390,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#a16207",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#a16207",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mt-winter-moose",
+      "title": "Moose winter range",
+      "state": "MT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/14",
+      "officialRecord": "https://gis-mtfwp.hub.arcgis.com/",
+      "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/14",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Montana Fish, Wildlife & Parks winter range",
+      "tilePath": "/data/tiles/mt-winter-moose.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 134,
+      "bytes": 373043,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#475569",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#475569",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#475569",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ut-winter-mule-deer",
+      "title": "Mule deer winter range",
+      "state": "UT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Mule_Deer_Habitat/FeatureServer/0",
+      "officialRecord": "https://dwr-data-utahdnr.hub.arcgis.com/",
+      "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "Winter and winter/spring habitat. Year-long, summer, and transition habitat are not drawn. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Mule_Deer_Habitat/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Utah Division of Wildlife Resources winter range",
+      "tilePath": "/data/tiles/ut-winter-mule-deer.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 222,
+      "bytes": 1210402,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#b45309",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#b45309",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ut-winter-elk",
+      "title": "Elk winter range",
+      "state": "UT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Elk_Habitat/FeatureServer/0",
+      "officialRecord": "https://dwr-data-utahdnr.hub.arcgis.com/",
+      "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "Winter and winter/spring habitat. Year-long, summer, and transition habitat are not drawn. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Elk_Habitat/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Utah Division of Wildlife Resources winter range",
+      "tilePath": "/data/tiles/ut-winter-elk.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 138,
+      "bytes": 726263,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#1d4ed8",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#1d4ed8",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#1d4ed8",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ut-winter-pronghorn",
+      "title": "Pronghorn winter range",
+      "state": "UT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Pronghorn_Habitat/FeatureServer/0",
+      "officialRecord": "https://dwr-data-utahdnr.hub.arcgis.com/",
+      "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "Winter habitat. Year-long and summer habitat are not drawn. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Pronghorn_Habitat/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Utah Division of Wildlife Resources winter range",
+      "tilePath": "/data/tiles/ut-winter-pronghorn.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 3,
+      "bytes": 16953,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#a16207",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#a16207",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ut-winter-moose",
+      "title": "Moose winter range",
+      "state": "UT",
+      "kind": "vector",
+      "group": "winter-range",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Moose_Habitat/FeatureServer/0",
+      "officialRecord": "https://dwr-data-utahdnr.hub.arcgis.com/",
+      "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "Winter habitat. Year-long and summer habitat are not drawn. The outline is the published winter range. A line on this map is not a hunting regulation. Source: https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Moose_Habitat/FeatureServer/0",
+      "names": "hide",
+      "namesNote": "The label is the species. Owner names are not copied.",
+      "fetched": "2026-12-07",
+      "downloaded": "2026-12-07",
+      "version": "Utah Division of Wildlife Resources winter range",
+      "tilePath": "/data/tiles/ut-winter-moose.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "winter",
+      "count": 24,
+      "bytes": 188126,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Winter range",
+          "color": "#475569",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#475569",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.08,
+              0.08
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#475569",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.9,
+              0.9
+            ]
+          }
+        }
+      ]
+    }
   ],
   "groups": [
     {
@@ -6927,7 +8592,17 @@
       "title": "Elevation",
       "open": false
     },
+        {
+      "id": "sage-grouse",
+      "title": "Sage-grouse habitat",
+      "open": false
+    },
     {
+      "id": "winter-range",
+      "title": "Winter range",
+      "open": false
+    },
+{
       "id": "imagery",
       "title": "Imagery",
       "open": true,

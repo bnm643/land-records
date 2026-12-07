@@ -8,6 +8,8 @@ export type SpotGroup =
   | 'parcel'
   | 'public'
   | 'hunt'
+  | 'sage'
+  | 'winter'
   | 'manager'
   | 'access'
   | 'grazing'
@@ -38,6 +40,8 @@ const HEADING: Record<SpotGroup, string> = {
   parcel: 'Parcel',
   public: 'Public land',
   hunt: 'Hunt unit',
+  sage: 'Sage-grouse habitat',
+  winter: 'Winter range',
   manager: 'Land manager',
   access: 'Public access',
   grazing: 'Grazing',
@@ -62,6 +66,8 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'streams' || source === 'waterbodies' || id === 'nhd-streams' || id === 'nhd-waterbodies') return 'stream'
   if (source === 'canals' || id === 'nhd-canals') return 'canal'
   if (source === 'hunt' || id === 'id-gmu' || id === 'co-gmu' || id === 'mt-hunt' || id === 'ut-gmu') return 'hunt'
+  if (source === 'sagegrouse' || id.endsWith('-sage-grouse')) return 'sage'
+  if (source === 'winter' || id.includes('-winter-')) return 'winter'
   if (source === 'manager' || id === 'blm-sma') return 'manager'
   if (source === 'access' || id === 'id-access' || id === 'co-trust' || id === 'mt-block') return 'access'
   if (source === 'parcels' || id.endsWith('-parcels')) return 'parcel'
@@ -106,6 +112,19 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
     return {
       label: unit ? `Unit ${unit}` : (name || title),
       detail: [name && name !== unit ? name : '', agency].filter(Boolean).join(' · '),
+    }
+  }
+  if (group === 'sage') {
+    return {
+      label: text(props.label) || title,
+      detail: text(props.agency) || 'Bureau of Land Management',
+    }
+  }
+  if (group === 'winter') {
+    const value = text(props.value)
+    return {
+      label: text(props.species) || title,
+      detail: [value, text(props.agency)].filter(Boolean).join(' · '),
     }
   }
   if (group === 'manager') {
@@ -192,7 +211,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     const href = safeHttpsUrl(feature.properties.href)
     rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 

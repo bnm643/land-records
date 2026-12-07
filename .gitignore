@@ -58,6 +58,8 @@ public/data/tiles/mt-*.pmtiles
 public/data/tiles/*-easements.pmtiles
 public/data/tiles/*-public-land.pmtiles
 public/data/tiles/*-grazing.pmtiles
+public/data/tiles/*-sage-grouse.pmtiles
+public/data/tiles/*-winter-*.pmtiles
 public/data/land-meta.lock
 
 # Activity logs and feeds. Produced by scripts/etl/build_events.py.

@@ -1,0 +1,385 @@
+{
+  "fetched": "2026-12-07",
+  "sageGrouseSource": {
+    "name": "BLM National Western US greater sage-grouse habitat management areas, February 2026",
+    "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+    "page": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+    "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+    "publisher": "Bureau of Land Management"
+  },
+  "omittedHabitatClasses": [
+    {
+      "code": "LCHMA",
+      "reason": "Colorado linkage connectivity habitat. Not priority, general, or important habitat."
+    },
+    {
+      "code": "CHMA",
+      "reason": "Montana and Dakotas connectivity habitat. Not priority, general, or important habitat."
+    },
+    {
+      "code": "LMHMA",
+      "reason": "Little Missouri habitat on the Montana and North Dakota line. Not priority, general, or important habitat."
+    },
+    {
+      "code": "SCHMA",
+      "reason": "South Carter habitat in Montana. Not priority, general, or important habitat."
+    },
+    {
+      "code": "OHMA",
+      "reason": "Nevada and northeastern California other habitat. Outside these four states."
+    },
+    {
+      "code": "SHMA",
+      "reason": "Wyoming stewardship habitat. Outside these four states."
+    },
+    {
+      "code": "Anthro Mtn",
+      "reason": "Anthro Mountain in Utah is managed as neither priority nor general habitat."
+    }
+  ],
+  "states": {
+    "ID": {
+      "name": "Idaho",
+      "sageGrouse": {
+        "status": "included",
+        "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+        "page": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+        "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+        "featureCount": 323,
+        "classes": {
+          "ghma": 321,
+          "ihma": 1,
+          "phma": 1
+        },
+        "note": "Idaho priority, general, and important habitat from the February 2026 plans.",
+        "bytes": 1382180
+      },
+      "winterRange": {
+        "Mule deer": {
+          "status": "gap",
+          "agency": "Idaho Fish and Game",
+          "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Wildlife",
+          "license": "",
+          "reason": "Not downloaded. The Idaho Fish and Game seasonal-range map service that includes winter range requires a token, so an anonymous download is not available. The public Mule Deer, Elk, and Pronghorn feature services are migration corridors and stopovers, not winter range. No public moose winter-range service was found.",
+          "featureCount": 0
+        },
+        "Elk": {
+          "status": "gap",
+          "agency": "Idaho Fish and Game",
+          "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Wildlife",
+          "license": "",
+          "reason": "Not downloaded. The Idaho Fish and Game seasonal-range map service that includes winter range requires a token, so an anonymous download is not available. The public Mule Deer, Elk, and Pronghorn feature services are migration corridors and stopovers, not winter range. No public moose winter-range service was found.",
+          "featureCount": 0
+        },
+        "Pronghorn": {
+          "status": "gap",
+          "agency": "Idaho Fish and Game",
+          "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Wildlife",
+          "license": "",
+          "reason": "Not downloaded. The Idaho Fish and Game seasonal-range map service that includes winter range requires a token, so an anonymous download is not available. The public Mule Deer, Elk, and Pronghorn feature services are migration corridors and stopovers, not winter range. No public moose winter-range service was found.",
+          "featureCount": 0
+        },
+        "Moose": {
+          "status": "gap",
+          "agency": "Idaho Fish and Game",
+          "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Wildlife",
+          "license": "",
+          "reason": "Not downloaded. The Idaho Fish and Game seasonal-range map service that includes winter range requires a token, so an anonymous download is not available. The public Mule Deer, Elk, and Pronghorn feature services are migration corridors and stopovers, not winter range. No public moose winter-range service was found.",
+          "featureCount": 0
+        }
+      }
+    },
+    "CO": {
+      "name": "Colorado",
+      "sageGrouse": {
+        "status": "included",
+        "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+        "page": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+        "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+        "featureCount": 2,
+        "classes": {
+          "ghma": 1,
+          "phma": 1
+        },
+        "note": "Northwest Colorado priority and general habitat. Linkage connectivity habitat is published and is not drawn.",
+        "bytes": 2240588
+      },
+      "winterRange": {
+        "Mule deer": {
+          "status": "included",
+          "agency": "Colorado Parks and Wildlife",
+          "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/105",
+          "page": "https://geodata-cpw.hub.arcgis.com/",
+          "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 88,
+          "note": "",
+          "bytes": 964991
+        },
+        "Elk": {
+          "status": "included",
+          "agency": "Colorado Parks and Wildlife",
+          "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/43",
+          "page": "https://geodata-cpw.hub.arcgis.com/",
+          "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 50,
+          "note": "",
+          "bytes": 664760
+        },
+        "Pronghorn": {
+          "status": "included",
+          "agency": "Colorado Parks and Wildlife",
+          "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/122",
+          "page": "https://geodata-cpw.hub.arcgis.com/",
+          "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 73,
+          "note": "Winter range only. Severe winter range and winter concentration are separate published layers and are not drawn.",
+          "bytes": 380129
+        },
+        "Moose": {
+          "status": "included",
+          "agency": "Colorado Parks and Wildlife",
+          "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/84",
+          "page": "https://geodata-cpw.hub.arcgis.com/",
+          "license": "Copyright Colorado Parks and Wildlife. The agency publishes this feature service and a shapefile for public distribution. The license does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 91,
+          "note": "",
+          "bytes": 334147
+        }
+      }
+    },
+    "MT": {
+      "name": "Montana",
+      "sageGrouse": {
+        "status": "included",
+        "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+        "page": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+        "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+        "featureCount": 2,
+        "classes": {
+          "ghma": 1,
+          "phma": 1
+        },
+        "note": "Montana priority and general habitat, clipped to the state line. Connectivity, Little Missouri, and South Carter habitat are published and are not drawn.",
+        "bytes": 1079614
+      },
+      "winterRange": {
+        "Mule deer": {
+          "status": "included",
+          "agency": "Montana Fish, Wildlife & Parks",
+          "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/21",
+          "page": "https://gis-mtfwp.hub.arcgis.com/",
+          "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 187,
+          "note": "Areas where this species tends to concentrate from December through April.",
+          "bytes": 1206257
+        },
+        "Elk": {
+          "status": "included",
+          "agency": "Montana Fish, Wildlife & Parks",
+          "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/11",
+          "page": "https://gis-mtfwp.hub.arcgis.com/",
+          "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 134,
+          "note": "",
+          "bytes": 674348
+        },
+        "Pronghorn": {
+          "status": "included",
+          "agency": "Montana Fish, Wildlife & Parks",
+          "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/1",
+          "page": "https://gis-mtfwp.hub.arcgis.com/",
+          "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 106,
+          "note": "Montana publishes this layer as antelope winter range.",
+          "bytes": 470390
+        },
+        "Moose": {
+          "status": "included",
+          "agency": "Montana Fish, Wildlife & Parks",
+          "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/bigGameDistribution/MapServer/14",
+          "page": "https://gis-mtfwp.hub.arcgis.com/",
+          "license": "Copyright Montana Fish, Wildlife & Parks. The public map service has no access constraint in the layer metadata and does not forbid redistribution. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 134,
+          "note": "",
+          "bytes": 373043
+        }
+      }
+    },
+    "UT": {
+      "name": "Utah",
+      "sageGrouse": {
+        "status": "included",
+        "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_WesternUS_GRSG_ROD_HabitatMgmtAreas_Feb_2026/FeatureServer/0",
+        "page": "https://www.arcgis.com/home/item.html?id=e017fcce947f4451ae049aa07383932d",
+        "license": "U.S. government work compiled by the Bureau of Land Management. Free to use with attribution. This project does not sell these records. These polygons are not a survey or a legal boundary.",
+        "featureCount": 86,
+        "classes": {
+          "ghma": 85,
+          "phma": 1
+        },
+        "note": "Utah priority and general habitat.",
+        "bytes": 469176
+      },
+      "winterRange": {
+        "Mule deer": {
+          "status": "included",
+          "agency": "Utah Division of Wildlife Resources",
+          "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Mule_Deer_Habitat/FeatureServer/0",
+          "page": "https://dwr-data-utahdnr.hub.arcgis.com/",
+          "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 222,
+          "note": "Winter and winter/spring habitat. Year-long, summer, and transition habitat are not drawn.",
+          "bytes": 1210402
+        },
+        "Elk": {
+          "status": "included",
+          "agency": "Utah Division of Wildlife Resources",
+          "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Elk_Habitat/FeatureServer/0",
+          "page": "https://dwr-data-utahdnr.hub.arcgis.com/",
+          "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 138,
+          "note": "Winter and winter/spring habitat. Year-long, summer, and transition habitat are not drawn.",
+          "bytes": 726263
+        },
+        "Pronghorn": {
+          "status": "included",
+          "agency": "Utah Division of Wildlife Resources",
+          "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Pronghorn_Habitat/FeatureServer/0",
+          "page": "https://dwr-data-utahdnr.hub.arcgis.com/",
+          "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 3,
+          "note": "Winter habitat. Year-long and summer habitat are not drawn.",
+          "bytes": 16953
+        },
+        "Moose": {
+          "status": "included",
+          "agency": "Utah Division of Wildlife Resources",
+          "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_Moose_Habitat/FeatureServer/0",
+          "page": "https://dwr-data-utahdnr.hub.arcgis.com/",
+          "license": "Utah Division of Wildlife Resources publishes this feature service with no license restriction and no warranty. Free to view with attribution. This project does not sell these records.",
+          "featureCount": 24,
+          "note": "Winter habitat. Year-long and summer habitat are not drawn.",
+          "bytes": 188126
+        }
+      }
+    }
+  },
+  "omittedFeatures": [
+    {
+      "code": "CHMA",
+      "eis": "MTDK_CH_ROD",
+      "state": "MT"
+    },
+    {
+      "code": "LMHMA",
+      "eis": "MTDK_LMH_ROD",
+      "state": "MT"
+    },
+    {
+      "code": "SCHMA",
+      "eis": "MTDK_SCH_ROD",
+      "state": "MT"
+    },
+    {
+      "code": "OHMA",
+      "eis": "NVCA_OH_ROD",
+      "state": ""
+    },
+    {
+      "code": "LCHMA",
+      "eis": "NWCO_LCH_ROD",
+      "state": "CO"
+    },
+    {
+      "code": "SHMA",
+      "eis": "Wyoming_SH_ROD",
+      "state": ""
+    }
+  ],
+  "samples": [
+    {
+      "id": "id-sage-grouse",
+      "lat": 42.07555,
+      "lng": -113.74844,
+      "label": "General habitat"
+    },
+    {
+      "id": "co-sage-grouse",
+      "lat": 40.87094,
+      "lng": -108.59946,
+      "label": "General habitat"
+    },
+    {
+      "id": "mt-sage-grouse",
+      "lat": 47.1685,
+      "lng": -107.0301,
+      "label": "General habitat"
+    },
+    {
+      "id": "ut-sage-grouse",
+      "lat": 37.31902,
+      "lng": -112.39732,
+      "label": "General habitat"
+    },
+    {
+      "id": "co-winter-mule-deer",
+      "lat": 39.11867,
+      "lng": -105.76065
+    },
+    {
+      "id": "co-winter-elk",
+      "lat": 37.52988,
+      "lng": -107.73087
+    },
+    {
+      "id": "co-winter-pronghorn",
+      "lat": 37.46572,
+      "lng": -105.38051
+    },
+    {
+      "id": "co-winter-moose",
+      "lat": 37.89503,
+      "lng": -107.05961
+    },
+    {
+      "id": "mt-winter-mule-deer",
+      "lat": 44.9363,
+      "lng": -113.17239
+    },
+    {
+      "id": "mt-winter-elk",
+      "lat": 44.65032,
+      "lng": -111.59882
+    },
+    {
+      "id": "mt-winter-pronghorn",
+      "lat": 45.27637,
+      "lng": -104.0701
+    },
+    {
+      "id": "mt-winter-moose",
+      "lat": 45.24018,
+      "lng": -110.75029
+    },
+    {
+      "id": "ut-winter-mule-deer",
+      "lat": 37.60822,
+      "lng": -109.7803
+    },
+    {
+      "id": "ut-winter-elk",
+      "lat": 37.60783,
+      "lng": -109.78157
+    },
+    {
+      "id": "ut-winter-pronghorn",
+      "lat": 38.02174,
+      "lng": -112.00167
+    },
+    {
+      "id": "ut-winter-moose",
+      "lat": 39.47994,
+      "lng": -111.08328
+    }
+  ]
+}

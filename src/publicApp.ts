@@ -46,6 +46,7 @@ import { parseShare, serializeShare, type BasemapId, type ShareState } from './s
 import { parseWaterRight } from './wrLinks'
 import { COLORADO_PLACE_OF_USE, placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
+import { wildlifeAtPoint } from './wildlifeHabitat'
 import {
   PLSS_FONT,
   PLSS_GLYPHS,
@@ -743,6 +744,12 @@ function huntingCheckboxLabel(layer: RegistryLayer): string | null {
   return null
 }
 
+function layerSourceLine(layer: RegistryLayer): string {
+  if (layer.sourceLayer === 'sagegrouse') return 'Source: Bureau of Land Management'
+  if (layer.sourceLayer === 'winter' && layer.attribution) return `Source: ${layer.attribution}`
+  return ''
+}
+
 function layerHint(layer: RegistryLayer): string {
   if (layer.id.endsWith('-pou')) return 'Land a water right is allowed to cover.'
   if (layer.id.endsWith('-pods')) return 'Where that right takes water from a stream, ditch, or well.'
@@ -755,6 +762,8 @@ function layerHint(layer: RegistryLayer): string {
   if (layer.sourceLayer === 'canals') return 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
   if (layer.id === GAUGE_LAYER_ID) return 'Stream gauges in this view, from about zoom 7. Data from the U.S. Geological Survey.'
   if (layer.sourceLayer === 'hunt') return `${layer.title}. Hunting unit outlines. The unit number shows as you zoom in.`
+  if (layer.sourceLayer === 'sagegrouse') return 'Greater sage-grouse habitat on Bureau of Land Management and Forest Service land. Priority is the strongest habitat. General is seasonal or year-round habitat outside priority areas. Important habitat connects priority areas in Idaho.'
+  if (layer.sourceLayer === 'winter') return 'Where this species gathers in a typical winter. The line is the wildlife agency map. It is not a hunting regulation.'
   if (layer.id === 'id-access') return 'Access Yes!. Idaho Fish and Game private-land hunting access.'
   if (layer.id === 'co-trust') return 'State trust land access. Colorado state land open for public hunting and fishing.'
   if (layer.id === 'mt-block') return "Block Management. Montana's private-land hunting access."
@@ -880,6 +889,13 @@ function renderToggles() {
           hint.className = 'fine'
           hint.textContent = hintText
           block.append(hint)
+        }
+        const sourceText = layerSourceLine(layer)
+        if (sourceText) {
+          const source = document.createElement('p')
+          source.className = 'fine'
+          source.textContent = sourceText
+          block.append(source)
         }
       }
       const nest = document.getElementById(nestId(layer.id))
@@ -2110,6 +2126,7 @@ async function openSpotReport(lat: number, lng: number) {
     for (const place of places) {
       if (place.status === 'fulfilled' && place.value) collected.push(place.value)
     }
+    collected.push(...await wildlifeAtPoint(selectedStateId(), lng, lat))
   }
     fillSpotReport(host, status, spotRows(collected))
   } catch {

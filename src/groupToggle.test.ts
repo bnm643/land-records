@@ -15,7 +15,7 @@ describe('group master toggle', () => {
     expect(groupCheckDom('mixed')).toEqual({ checked: false, indeterminate: true })
   })
 
-  it('covers water, hunting, and terrain with the same control', () => {
-    expect(MASTER_GROUPS).toEqual(['water', 'hunting', 'terrain'])
+  it('covers water, hunting, terrain, sage-grouse, and winter range with the same control', () => {
+    expect(MASTER_GROUPS).toEqual(['water', 'hunting', 'terrain', 'sage-grouse', 'winter-range'])
   })
 })

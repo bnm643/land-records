@@ -1,6 +1,6 @@
 /** Fields and source lines for the national land layers. */
 
-export const LAND_SOURCE_LAYERS = new Set(['easements', 'publicland', 'grazing', 'parcels'])
+export const LAND_SOURCE_LAYERS = new Set(['easements', 'publicland', 'grazing', 'parcels', 'sagegrouse', 'winter'])
 
 export function isLandSource(sourceLayer: string | null | undefined): boolean {
   return LAND_SOURCE_LAYERS.has(sourceLayer || '')
@@ -36,6 +36,15 @@ const FIELDS: Record<string, Array<[string, string]>> = {
     ['ac', 'Acres'],
     ['pid', 'Parcel ID'],
     ['cty', 'County'],
+  ],
+  sagegrouse: [
+    ['label', 'Habitat'],
+    ['agency', 'Source'],
+  ],
+  winter: [
+    ['species', 'Species'],
+    ['value', 'Habitat value'],
+    ['agency', 'Source'],
   ],
 }
 
