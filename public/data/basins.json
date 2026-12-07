@@ -5,19 +5,22 @@
       "b": 1,
       "pods": 1681,
       "pou": 990,
-      "wells": 0
+      "wells": 0,
+      "name": "Snake River from the Wyoming border to Milner Dam"
     },
     {
       "b": 2,
       "pods": 1415,
       "pou": 1060,
-      "wells": 5
+      "wells": 5,
+      "name": "Milner Dam to where the Snake River leaves Idaho into Oregon"
     },
     {
       "b": 3,
       "pods": 352,
       "pou": 267,
-      "wells": 0
+      "wells": 0,
+      "name": "where the Snake re-enters Idaho to where it leaves the state at Lewiston"
     },
     {
       "b": 11,

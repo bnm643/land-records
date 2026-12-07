@@ -3,7 +3,7 @@
   "areas": [
     {
       "id": "1",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Western Moab Vicinity",
       "b": 1,
       "bounds": [
         [
@@ -18,7 +18,7 @@
     },
     {
       "id": "5",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Moab Vicinity",
       "b": 5,
       "bounds": [
         [
@@ -33,7 +33,7 @@
     },
     {
       "id": "9",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "San Juan River",
       "b": 9,
       "bounds": [
         [
@@ -48,7 +48,7 @@
     },
     {
       "id": "11",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Snake River Tributaries",
       "b": 11,
       "bounds": [
         [
@@ -63,7 +63,7 @@
     },
     {
       "id": "13",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Great Salt Lake Desert",
       "b": 13,
       "bounds": [
         [
@@ -78,7 +78,7 @@
     },
     {
       "id": "14",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Pine Valley",
       "b": 14,
       "bounds": [
         [
@@ -93,7 +93,7 @@
     },
     {
       "id": "15",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Tooele and Rush Valleys",
       "b": 15,
       "bounds": [
         [
@@ -108,7 +108,7 @@
     },
     {
       "id": "16",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Southern Great Salt Lake Desert, Skull Valley, and Dugway Valley",
       "b": 16,
       "bounds": [
         [
@@ -123,7 +123,7 @@
     },
     {
       "id": "17",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Deep Creek",
       "b": 17,
       "bounds": [
         [
@@ -138,7 +138,7 @@
     },
     {
       "id": "18",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Snake Valley",
       "b": 18,
       "bounds": [
         [
@@ -153,7 +153,7 @@
     },
     {
       "id": "19",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Hamlin Valley",
       "b": 19,
       "bounds": [
         [
@@ -168,7 +168,7 @@
     },
     {
       "id": "21",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Upper Bear River",
       "b": 21,
       "bounds": [
         [
@@ -183,7 +183,7 @@
     },
     {
       "id": "21",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Upper Bear River",
       "b": 21,
       "bounds": [
         [
@@ -198,7 +198,7 @@
     },
     {
       "id": "23",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Bear River/rich County",
       "b": 23,
       "bounds": [
         [
@@ -213,7 +213,7 @@
     },
     {
       "id": "25",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Bear River/cache Valley",
       "b": 25,
       "bounds": [
         [
@@ -228,7 +228,7 @@
     },
     {
       "id": "29",
-      "name": "Northern Regional Office (LOGAN)",
+      "name": "Bear River/box Elder County",
       "b": 29,
       "bounds": [
         [
@@ -243,7 +243,7 @@
     },
     {
       "id": "31",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Davis County",
       "b": 31,
       "bounds": [
         [
@@ -258,7 +258,7 @@
     },
     {
       "id": "35",
-      "name": "Weber River/Western Regional Office (SLC)",
+      "name": "Weber and Ogden Rivers",
       "b": 35,
       "bounds": [
         [
@@ -273,7 +273,7 @@
     },
     {
       "id": "41",
-      "name": "Eastern Regional Office (VERNAL)",
+      "name": "North Slope of the Uinta Mountains",
       "b": 41,
       "bounds": [
         [
@@ -288,7 +288,7 @@
     },
     {
       "id": "43",
-      "name": "Eastern Regional Office (VERNAL)",
+      "name": "Duchesne and Strawberry Rivers",
       "b": 43,
       "bounds": [
         [
@@ -303,7 +303,7 @@
     },
     {
       "id": "45",
-      "name": "Eastern Regional Office (VERNAL)",
+      "name": "Ashley Creek and Brush Creek",
       "b": 45,
       "bounds": [
         [
@@ -318,7 +318,7 @@
     },
     {
       "id": "47",
-      "name": "Eastern Regional Office (VERNAL)",
+      "name": "Pleasant Valley and Pariette Draw",
       "b": 47,
       "bounds": [
         [
@@ -333,7 +333,7 @@
     },
     {
       "id": "49",
-      "name": "Eastern Regional Office (VERNAL)",
+      "name": "Southeast Uinta Basin",
       "b": 49,
       "bounds": [
         [
@@ -348,7 +348,7 @@
     },
     {
       "id": "51",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Utah and Indianola Valleys",
       "b": 51,
       "bounds": [
         [
@@ -363,7 +363,7 @@
     },
     {
       "id": "53",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Goshen and Northern Juab Valleys",
       "b": 53,
       "bounds": [
         [
@@ -378,7 +378,7 @@
     },
     {
       "id": "54",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Cedar Valley",
       "b": 54,
       "bounds": [
         [
@@ -393,7 +393,7 @@
     },
     {
       "id": "55",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Northern Utah Valley and Provo River",
       "b": 55,
       "bounds": [
         [
@@ -408,7 +408,7 @@
     },
     {
       "id": "57",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Eastern Salt Lake Valley",
       "b": 57,
       "bounds": [
         [
@@ -423,7 +423,7 @@
     },
     {
       "id": "59",
-      "name": "Utah Lake/Jordan River Regional Office (SLC)",
+      "name": "Western Salt Lake Valley",
       "b": 59,
       "bounds": [
         [
@@ -438,7 +438,7 @@
     },
     {
       "id": "61",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Upper Sevier River",
       "b": 61,
       "bounds": [
         [
@@ -453,7 +453,7 @@
     },
     {
       "id": "63",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Central Sevier River",
       "b": 63,
       "bounds": [
         [
@@ -468,7 +468,7 @@
     },
     {
       "id": "65",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Sanpitch River",
       "b": 65,
       "bounds": [
         [
@@ -483,7 +483,7 @@
     },
     {
       "id": "66",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Lower Sevier River",
       "b": 66,
       "bounds": [
         [
@@ -498,7 +498,7 @@
     },
     {
       "id": "67",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Pahvant Valley",
       "b": 67,
       "bounds": [
         [
@@ -513,7 +513,7 @@
     },
     {
       "id": "68",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Sevier Desert",
       "b": 68,
       "bounds": [
         [
@@ -528,7 +528,7 @@
     },
     {
       "id": "69",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Wah Wah Valley and Sevier Lake Area",
       "b": 69,
       "bounds": [
         [
@@ -543,7 +543,7 @@
     },
     {
       "id": "71",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Escalante Valley",
       "b": 71,
       "bounds": [
         [
@@ -558,7 +558,7 @@
     },
     {
       "id": "73",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Cedar City Valley",
       "b": 73,
       "bounds": [
         [
@@ -573,7 +573,7 @@
     },
     {
       "id": "75",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Parowan Valley",
       "b": 75,
       "bounds": [
         [
@@ -588,7 +588,7 @@
     },
     {
       "id": "77",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Beaver Valley",
       "b": 77,
       "bounds": [
         [
@@ -603,7 +603,7 @@
     },
     {
       "id": "81",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Virgin River",
       "b": 81,
       "bounds": [
         [
@@ -618,7 +618,7 @@
     },
     {
       "id": "85",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Kanab and Johnson Creeks",
       "b": 85,
       "bounds": [
         [
@@ -633,7 +633,7 @@
     },
     {
       "id": "89",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Paria River",
       "b": 89,
       "bounds": [
         [
@@ -648,7 +648,7 @@
     },
     {
       "id": "90",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Nine Mile Creek",
       "b": 90,
       "bounds": [
         [
@@ -663,7 +663,7 @@
     },
     {
       "id": "91",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Price River",
       "b": 91,
       "bounds": [
         [
@@ -678,7 +678,7 @@
     },
     {
       "id": "92",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Lower Green River",
       "b": 92,
       "bounds": [
         [
@@ -693,7 +693,7 @@
     },
     {
       "id": "93",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "San Rafael River",
       "b": 93,
       "bounds": [
         [
@@ -708,7 +708,7 @@
     },
     {
       "id": "94",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "Muddy Creek",
       "b": 94,
       "bounds": [
         [
@@ -723,7 +723,7 @@
     },
     {
       "id": "95",
-      "name": "Sevier River/Southern Regional Office (RICHFIELD)",
+      "name": "Fremont River",
       "b": 95,
       "bounds": [
         [
@@ -738,7 +738,7 @@
     },
     {
       "id": "97",
-      "name": "Southwestern Regional Office (CEDAR CITY)",
+      "name": "Escalante River",
       "b": 97,
       "bounds": [
         [
@@ -753,7 +753,7 @@
     },
     {
       "id": "99",
-      "name": "Southeastern Regional Office (PRICE)",
+      "name": "White Canyon",
       "b": 99,
       "bounds": [
         [

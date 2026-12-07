@@ -59,7 +59,7 @@ describe('USGS 3DEP elevation', () => {
       layers: Array<Record<string, unknown>>
     }
     expect(registry.groups.find(group => group.id === 'terrain')).toMatchObject({
-      title: 'Terrain',
+      title: 'Elevation',
       open: false,
     })
     const hillshade = registry.layers.find(layer => layer.id === 'usgs-hillshade')

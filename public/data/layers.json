@@ -11,7 +11,7 @@
     {
       "state": "CO",
       "names": "show",
-      "terms": "CDSS HydroBase publishes structure names on water-right net amounts. Those names are shown as published. Well-permit contact names are not copied."
+      "terms": "Structure names on water-right net amounts are shown as published. Well-permit contact names are not copied. Source: CDSS HydroBase."
     },
     {
       "state": "WA",
@@ -759,7 +759,7 @@
       "officialRecord": "https://dwr.state.co.us/Tools/WaterRights",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Colorado Division of Water Resources",
-      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record.",
+      "disclaimer": "Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Source: HydroBase, Colorado Division of Water Resources.",
       "names": "show",
       "namesNote": "District names are the CDSS water-district names, as published.",
       "fetched": "2026-12-02",
@@ -804,7 +804,7 @@
       "officialRecord": "{doc}",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Colorado Division of Water Resources",
-      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Colorado places of use are irrigated land only, from the state irrigated-lands map, not every water right.",
+      "disclaimer": "Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Colorado places of use are irrigated land only, from the state irrigated-lands map, not every water right. Source: HydroBase, Colorado Division of Water Resources.",
       "names": "show",
       "namesNote": "Crop type and acres are the Division irrigated-lands inventory, as published.",
       "fetched": "2026-12-02",
@@ -1258,7 +1258,7 @@
       "officialRecord": "{doc}",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Colorado Division of Water Resources",
-      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule in acre-feet.",
+      "disclaimer": "Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. Diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule in acre-feet. Source: HydroBase, Colorado Division of Water Resources.",
       "names": "show",
       "namesNote": "Owner is the CDSS structure name, as published. Permit contact names are not copied.",
       "fetched": "2026-12-02",
@@ -1420,7 +1420,7 @@
       "officialRecord": "{doc}",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Colorado Division of Water Resources",
-      "disclaimer": "Colorado Division of Water Resources publishes HydroBase through the CDSS REST service. Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. This layer is well permits, not decreed water rights. Contact names are not copied.",
+      "disclaimer": "Net amounts are the current decreed status after court actions. Irrigated parcels are the Division irrigated-lands inventory. Verify them against the official record. This layer is well permits, not decreed water rights. Contact names are not copied. Source: HydroBase, Colorado Division of Water Resources.",
       "names": "show",
       "namesNote": "Well permit numbers and status are the CDSS fields, as published. Permit contact names are not copied.",
       "fetched": "2026-12-06",
@@ -1492,7 +1492,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "BLM",
+          "label": "Bureau of Land Management",
           "color": "#c4a35a",
           "shape": "square",
           "stroke": "#c4a35a",
@@ -1740,7 +1740,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "BLM",
+          "label": "Bureau of Land Management",
           "color": "#c4a35a",
           "shape": "square",
           "stroke": "#c4a35a",
@@ -1988,7 +1988,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "BLM",
+          "label": "Bureau of Land Management",
           "color": "#c4a35a",
           "shape": "square",
           "stroke": "#c4a35a",
@@ -2236,7 +2236,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "BLM",
+          "label": "Bureau of Land Management",
           "color": "#c4a35a",
           "shape": "square",
           "stroke": "#c4a35a",
@@ -5489,7 +5489,7 @@
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Streams are NHDPlus HR flowlines for the current view. The national geodatabase is not downloaded.",
+      "disclaimer": "Streams for the current view. The national geodatabase is not downloaded. Source: NHDPlus HR.",
       "namesNote": "Stream names are the GNIS name on the flowline, as published.",
       "sourceLayer": "streams",
       "legend": [
@@ -5604,7 +5604,7 @@
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Waterbodies are NHDPlus HR polygons for the current view. The national geodatabase is not downloaded.",
+      "disclaimer": "Waterbodies for the current view. The national geodatabase is not downloaded. Source: NHDPlus HR.",
       "namesNote": "Waterbody names are the GNIS name, as published.",
       "sourceLayer": "waterbodies",
       "legend": [
@@ -5728,8 +5728,8 @@
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Canals, ditches, and pipelines are NHDPlus HR flowlines for the current view from about zoom 11 (canal/ditch FCodes 33600–33603 and pipeline FType 428). The national geodatabase is not downloaded. A line on this map is not a water right.",
-      "namesNote": "Line names are the USGS Geographic Names Information System name when NHDPlus HR publishes one. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
+      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600–33603 and pipeline FType 428).",
+      "namesNote": "Line names are the USGS Geographic Names Information System name when one is published. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
       "sourceLayer": "canals",
       "legend": [
         {
@@ -5814,7 +5814,7 @@
       "officialRecord": "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer",
       "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
       "attribution": "Bureau of Land Management",
-      "disclaimer": "Township and range lines are requested for the current view from about zoom 9. Section lines and section numbers are requested from about zoom 12. The national CadNSDI dataset is not downloaded. A click reads the section as published, for example T3N R37E Sec 14, Boise Meridian. Labels use Noto Sans (SIL Open Font License).",
+      "disclaimer": "Township and range lines are requested for the current view from about zoom 9. Section lines and section numbers are requested from about zoom 12. A click reads the section as published, for example T3N R37E Sec 14, Boise Meridian. Labels use Noto Sans (SIL Open Font License). The national dataset is not downloaded. Source: CadNSDI.",
       "names": "hide",
       "namesNote": "Section labels are survey numbers, not owner names.",
       "fetched": null,
@@ -6484,7 +6484,7 @@
         "ready": true,
         "legend": [
           {
-            "label": "BLM",
+            "label": "Bureau of Land Management",
             "color": "#fee67a",
             "shape": "square",
             "opacity": 0.85
@@ -6924,7 +6924,7 @@
     },
     {
       "id": "terrain",
-      "title": "Terrain",
+      "title": "Elevation",
       "open": false
     },
     {

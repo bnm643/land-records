@@ -562,7 +562,6 @@ function renderShell(reg: Registry) {
             <div id="activity-chips" role="group" aria-label="Notice type"></div>
             <div id="activity-list"></div>
             <p id="activity-none" class="fine" hidden>No notices in this period.</p>
-            <button type="button" id="watch-basin" class="header-btn">Watch this area</button>
           </details>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
@@ -572,7 +571,11 @@ function renderShell(reg: Registry) {
               <summary>Filters</summary>
               <label><input type="checkbox" id="filter-gw" checked /> Groundwater</label>
               <label><input type="checkbox" id="filter-sw" checked /> Surface water</label>
-              <label>Priority year <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
+              <fieldset class="year-range">
+                <legend>Priority year</legend>
+                <label for="year-min">From <input id="year-min" type="number" inputmode="numeric" value="1800" min="1800" max="2100" /></label>
+                <label for="year-max">To <input id="year-max" type="number" inputmode="numeric" value="2026" min="1800" max="2100" /></label>
+              </fieldset>
               <p class="fine">The year the water right was established.</p>
             </details>
           </div>
@@ -654,9 +657,10 @@ function renderShell(reg: Registry) {
         <ul id="whats-new"></ul>
         <p id="watch-coverage" class="fine"></p>
         <h2>Subscription</h2>
-        <p class="fine">Subscribe in a feed reader. Atom and RSS are the two address formats. The address is the whole subscription.</p>
-        <p><a id="watch-feed-atom" href="/api/feed">Atom</a> · <a id="watch-feed-rss" href="/api/feed?format=rss">RSS</a></p>
+        <p class="fine">Subscribe in a feed reader. The address is the whole subscription.</p>
+        <p><a id="watch-feed-atom" class="header-btn" href="/api/feed">Subscribe</a></p>
         <p><code id="watch-feed-url"></code></p>
+        <p class="fine"><a id="watch-feed-rss" href="/api/feed?format=rss">RSS address</a></p>
         <span class="copy">
           <button type="button" id="copy-feed" class="header-btn" title="Copy the subscription address." aria-description="Copy the subscription address.">Copy subscription link</button>
           <span class="tip" role="status"></span>
@@ -715,6 +719,18 @@ function nestId(layerId: string): string {
   return ''
 }
 
+function layerSubLabel(layer: RegistryLayer): string {
+  if (layer.id.endsWith('-pou')) return 'where water may be used'
+  if (layer.id.endsWith('-pods')) return 'where water is taken'
+  return ''
+}
+
+/** Unit and access checkboxes use a short label. The registry title stays the official program name. */
+function huntingCheckboxLabel(layer: RegistryLayer): string | null {
+  if (layer.sourceLayer === 'hunt' || layer.sourceLayer === 'access') return 'Hunting units'
+  return null
+}
+
 function layerHint(layer: RegistryLayer): string {
   if (layer.id.endsWith('-pou')) return 'Land a water right is allowed to cover.'
   if (layer.id.endsWith('-pods')) return 'Where that right takes water from a stream, ditch, or well.'
@@ -726,10 +742,10 @@ function layerHint(layer: RegistryLayer): string {
   if (layer.id === 'usgs-hillshade') return 'Shading that shows ridges and canyons.'
   if (layer.sourceLayer === 'canals') return 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
   if (layer.id === GAUGE_LAYER_ID) return 'Stream gauges in this view, from about zoom 7. Data from the U.S. Geological Survey.'
-  if (layer.sourceLayer === 'hunt') return 'Hunting unit outlines. The unit number shows as you zoom in.'
-  if (layer.id === 'id-access') return 'Idaho Fish and Game private-land hunting access.'
-  if (layer.id === 'co-trust') return 'Colorado state land open for public hunting and fishing.'
-  if (layer.id === 'mt-block') return "Montana's private-land hunting access."
+  if (layer.sourceLayer === 'hunt') return `${layer.title}. Hunting unit outlines. The unit number shows as you zoom in.`
+  if (layer.id === 'id-access') return 'Access Yes!. Idaho Fish and Game private-land hunting access.'
+  if (layer.id === 'co-trust') return 'State trust land access. Colorado state land open for public hunting and fishing.'
+  if (layer.id === 'mt-block') return "Block Management. Montana's private-land hunting access."
   if (layer.sourceLayer === 'manager') return 'Who manages the land: Bureau of Land Management, Forest Service, state, or private.'
   return ''
 }
@@ -817,8 +833,18 @@ function renderToggles() {
           }
         })
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+        const short = huntingCheckboxLabel(layer)
         const name = document.createElement('span')
-        name.textContent = `${layer.title}${count}`
+        name.className = 'layer-name'
+        name.textContent = `${short || layer.title}${count}`
+        if (short) noteControl(input, layer.title)
+        const subText = layerSubLabel(layer)
+        if (subText) {
+          const sub = document.createElement('span')
+          sub.className = 'layer-sublabel'
+          sub.textContent = subText
+          name.append(sub)
+        }
         row.append(input)
         if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
         row.append(name)
@@ -829,7 +855,9 @@ function renderToggles() {
           for (const swatch of layer.legend) {
             const item = document.createElement('span')
             item.className = 'swatch-key'
-            item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+            const swatchName = document.createElement('span')
+            swatchName.textContent = swatch.label
+            item.append(swatchMark(swatch), swatchName)
             extra.append(item)
           }
           block.append(extra)
@@ -965,7 +993,9 @@ function mountAccessLegend() {
   const list = document.createElement('ul')
   for (const swatch of layer.legend) {
     const item = document.createElement('li')
-    item.append(swatchMark(swatch), document.createTextNode(swatch.label))
+    const swatchName = document.createElement('span')
+    swatchName.textContent = swatch.label
+    item.append(swatchMark(swatch), swatchName)
     list.append(item)
   }
   const note = document.createElement('p')
@@ -976,7 +1006,7 @@ function mountAccessLegend() {
   syncAccessLegend()
 }
 
-/** Small slope ramp on the map. Hidden until Terrain is open or Slope is on. */
+/** Small slope ramp on the map. Hidden until Elevation is open or Slope is on. */
 function mountSlopeLegend() {
   const wrap = document.getElementById('map-wrap')
   const layer = registry.layers.find(item => item.id === 'usgs-slope')
@@ -1003,6 +1033,13 @@ function mountSlopeLegend() {
   figure.append(caption, list, note)
   if (!figure.isConnected) wrap.append(figure)
   syncSlopeLegend()
+}
+
+function splitSourceLine(text: string): { body: string; source: string } {
+  const marker = ' Source: '
+  const at = text.lastIndexOf(marker)
+  if (at < 0) return { body: text.trim(), source: '' }
+  return { body: text.slice(0, at).trim(), source: text.slice(at + marker.length).trim() }
 }
 
 function renderAbout() {
@@ -1035,8 +1072,15 @@ function renderAbout() {
     const policy = document.createElement('p')
     policy.className = 'fine'
     const named = stateById(catalog, row.state)
-    policy.textContent = `${named?.agency || row.state}. ${row.terms}`
+    const terms = splitSourceLine(row.terms)
+    policy.textContent = `${named?.agency || row.state}. ${terms.body}`
     host.append(policy)
+    if (terms.source) {
+      const source = document.createElement('p')
+      source.className = 'fine'
+      source.textContent = `Source: ${terms.source}`
+      host.append(source)
+    }
   }
   for (const layer of registry.layers) {
     if (!layerPublished(layer)) continue
@@ -1048,13 +1092,23 @@ function renderAbout() {
     const count = layer.count == null ? '' : ` ${layer.count.toLocaleString('en-US')} records.`
     const version = layer.version ? ` ${layer.version.replace(/\.$/, '')}.` : ''
     const downloaded = layer.downloaded ? ` Downloaded ${layer.downloaded}.` : ''
-    body.textContent = `${layerAsOf(layer)}${version}${downloaded} ${layer.license} ${layer.disclaimer}${count} ${layer.names === 'hide' ? layer.namesNote : ''}`
+    const disclaimer = splitSourceLine(layer.disclaimer)
+    const names = splitSourceLine(layer.names === 'hide' ? layer.namesNote : '')
+    body.textContent = `${layerAsOf(layer)}${version}${downloaded} ${layer.license} ${disclaimer.body}${count} ${names.body}`.replace(/\s+/g, ' ').trim()
     const link = document.createElement('a')
     link.href = layer.sourceUrl
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     link.textContent = 'Agency source'
-    block.append(title, body, link)
+    block.append(title, body)
+    const sources = [disclaimer.source, names.source].filter(Boolean)
+    if (sources.length) {
+      const source = document.createElement('p')
+      source.className = 'fine'
+      source.textContent = `Source: ${sources.join('. ')}`
+      block.append(source)
+    }
+    block.append(link)
     host.append(block)
   }
 }
@@ -1073,6 +1127,24 @@ function fillStates() {
     select.value = initial.id
     activeState = initial
   }
+}
+
+/** Idaho names are the ones the IDWR district index states in prose, plus the
+ *  Snake River stretches published on the Linear Administrative Basins service
+ *  description: https://gis.idwr.idaho.gov/hosting/rest/services/Administrative/LinearAdministrativeBasins/FeatureServer
+ *  Utah names are the headings on the Division of Water Rights policy pages,
+ *  https://waterrights.utah.gov/wrinfo/policy/wrareas/areaNN.asp
+ *  Basins with no published name stay a number. No names are invented.
+ */
+function areaOptionLabel(stateId: string, row: BasinRow): string {
+  if (row.kind === 'division') return row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
+  const code = row.b ?? row.id
+  const codeText = code == null ? '' : String(code)
+  const name = row.name && codeText && codeText !== row.name ? row.name : ''
+  if (stateId === 'ID') return name ? `Basin ${codeText} — ${name}` : `Basin ${codeText}`
+  if (stateId === 'UT') return name ? `Area ${codeText} — ${name}` : `Area ${codeText}`
+  if (name) return `${codeText} — ${name}`
+  return row.name || codeText
 }
 
 async function loadAreas() {
@@ -1102,11 +1174,7 @@ async function loadAreas() {
     const addOption = (parent: HTMLElement, row: BasinRow) => {
       const option = document.createElement('option')
       option.value = row.id || String(row.b)
-      if (row.kind === 'division') option.textContent = row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
-      else {
-        const code = row.b ?? row.id
-        option.textContent = row.name && code != null && String(code) !== row.name ? `${code} — ${row.name}` : (row.name || String(code ?? ''))
-      }
+      option.textContent = areaOptionLabel(activeState?.id || '', row)
       parent.append(option)
     }
     if (divisions.length || districts.length) {
@@ -2981,22 +3049,6 @@ function openDetails(
       added: new Date().toISOString().slice(0, 10),
     })
   }
-  const copyWrap = document.createElement('span')
-  copyWrap.className = 'copy'
-  const copyBtn = document.createElement('button')
-  copyBtn.type = 'button'
-  copyBtn.className = 'header-btn'
-  copyBtn.textContent = 'Copy link'
-  noteControl(copyBtn, 'Copy a link that reopens this map view.')
-  const tip = document.createElement('span')
-  tip.className = 'tip'
-  tip.setAttribute('role', 'status')
-  copyBtn.addEventListener('click', () => {
-    writeHash()
-    void copyText(copyBtn, location.href)
-  })
-  copyWrap.append(copyBtn, tip)
-  host.append(copyWrap)
   const cite = document.createElement('p')
   cite.className = 'fine'
   cite.textContent = sourceName(layer)
@@ -3903,9 +3955,7 @@ async function fillWatchAreas(stateId: string) {
   for (const row of data.areas || data.basins || []) {
     const option = document.createElement('option')
     option.value = row.id || String(row.b ?? '')
-    const code = row.b ?? row.id
-    if (row.kind === 'division') option.textContent = row.name ? `Division ${row.div} — ${row.name}` : `Division ${row.div}`
-    else option.textContent = row.name && code != null && String(code) !== row.name ? `${code} — ${row.name}` : (row.name || String(code ?? ''))
+    option.textContent = areaOptionLabel(stateId, row)
     if (row.kind) option.dataset.kind = row.kind
     if (row.div != null) option.dataset.div = String(row.div)
     select.append(option)
@@ -3942,7 +3992,9 @@ function renderAreaWatch() {
   const notes = (changesCatalog?.coverage || []).filter(note => radius || !query.state || note.state === query.state)
   $('watch-coverage').textContent = notes.map(note => `${note.state} — ${note.topic}: ${note.signal}`).join(' ')
   if (radius && !point) {
-    $('watch-feed-url').textContent = 'Set a point to get a feed address.'
+    $('watch-feed-url').textContent = 'Set a point to get a subscription address.'
+    ;($('watch-feed-atom') as HTMLAnchorElement).removeAttribute('href')
+    ;($('watch-feed-rss') as HTMLAnchorElement).removeAttribute('href')
     return
   }
   const atom = new URL(feedPath({ ...query, format: 'atom' }), location.origin).href
@@ -4127,9 +4179,6 @@ function renderActivity() {
     host.append(row)
   }
   $('activity-none').hidden = rows.length > 0
-  const watch = $('watch-basin') as HTMLButtonElement
-  watch.textContent = 'Watch this area'
-  watch.onclick = () => openAreaWatch()
   syncActivityLayer()
 }
 

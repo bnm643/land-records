@@ -24,7 +24,7 @@ export function defaultState(): AppState {
   }
 }
 
-/** Single mutable app state. UI handlers mutate it, then ask main.ts to re-render. */
+/** Single mutable app state. Callers mutate it, then render from it. */
 export const state: AppState = defaultState()
 
 export function resetState() {
