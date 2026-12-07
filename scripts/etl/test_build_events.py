@@ -90,6 +90,40 @@ class BuildEvents(unittest.TestCase):
         with self.assertRaises(EventError):
             validate_event(event(lat=42.7), "row")
 
+    def test_transfer_fields_reach_the_log_and_the_feed(self):
+        row = event(
+            id="tr-1",
+            type="transfer_application",
+            record_kind="application",
+            record_id="90145",
+            basin="99",
+            filed="2026-10-29",
+            status="Protest deadline 2026-12-21",
+            summary="EXAMPLE transfer",
+            applicant="EXAMPLE WATER CO",
+            current_rights=["99-1001"],
+            cfs=1.5,
+            acre_feet=10,
+            acres=2,
+            protest="2026-12-21",
+            docs_url="https://example.invalid/docs",
+            places=[{"lon": -116.1, "lat": 43.5, "kind": "pod"}],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "in.jsonl"
+            source.write_text(json.dumps(row) + "\n", encoding="utf-8")
+            build(source, root / "events", root / "feeds", "https://land-records.pages.dev")
+            kept = (root / "events" / "all.jsonl").read_text(encoding="utf-8")
+            self.assertIn("EXAMPLE WATER CO", kept)
+            self.assertIn("99-1001", kept)
+            self.assertIn('"cfs":1.5', kept)
+            feed = (root / "feeds" / "idaho.xml").read_text(encoding="utf-8")
+            self.assertIn("Applicant: EXAMPLE WATER CO.", feed)
+            self.assertIn("Protest deadline: 2026-12-21.", feed)
+            self.assertIn("1.5 cfs", feed)
+            self.assertIn("https://example.invalid/docs", feed)
+
     def test_build_writes_nothing_when_a_row_is_invalid(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

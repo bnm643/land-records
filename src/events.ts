@@ -37,6 +37,14 @@ export interface ActivityEvent {
   first_seen: string
   protest?: string
   example?: boolean
+  applicant?: string
+  current_rights?: string[]
+  proposed_rights?: string[]
+  cfs?: number
+  acre_feet?: number
+  acres?: number
+  docs_url?: string
+  places?: Array<{ lon: number; lat: number; kind: 'pod' | 'pou' }>
 }
 
 export interface ActivityFilter {

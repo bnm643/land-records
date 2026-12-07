@@ -87,6 +87,7 @@ export function chooseHit<T>(point: T | null, polygons: AreaHit<T>[], others: T[
 /** 0 polygons, 1 link overlays, 2 diversion, well, and stream-gage points, 3 activity notices. */
 export function stackRank(id: string): number {
   if (id === 'events-points') return 3
+  if (id === 'transfer-highlight-pod') return 2
   if (isPointLayer(id)) return 2
   if (id.startsWith('link-') || id.includes('-linked')) return 1
   return 0

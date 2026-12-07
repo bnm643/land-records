@@ -2,8 +2,9 @@
  * Build public/data/changes/recent.json from free public endpoints.
  *
  * "New" is a dated filing on the source. Where a source has no such date,
- * the coverage notes say so. This script does not copy owner, applicant, or
- * contact names. No paid service and no account.
+ * the coverage notes say so. Owner and contact names are not copied.
+ * Transfer applicant names are copied from the public new-transfers workbook.
+ * No paid service and no account.
  *
  *   node scripts/etl/build_changes.mjs
  *   CHANGES_WINDOW_DAYS=90 node scripts/etl/build_changes.mjs
@@ -107,14 +108,57 @@ function slug(value) {
 
 const items = new Map()
 
+function pointList(row) {
+  const out = []
+  const push = (lon, lat) => {
+    const x = Number(lon)
+    const y = Number(lat)
+    if (!pointOk(x, y) || out.length >= 80) return
+    const pair = [round5(x), round5(y)]
+    if (out.some(item => item[0] === pair[0] && item[1] === pair[1])) return
+    out.push(pair)
+  }
+  if (Array.isArray(row.points)) {
+    for (const pair of row.points) {
+      if (Array.isArray(pair)) push(pair[0], pair[1])
+    }
+  }
+  if (!out.length && row.lon != null && row.lat != null) push(row.lon, row.lat)
+  return out
+}
+
+function transferFields(row) {
+  const extra = {}
+  if (row.applicant) extra.applicant = clip(row.applicant, 200)
+  if (Array.isArray(row.current) && row.current.length) extra.current = row.current.slice(0, 40)
+  if (Array.isArray(row.proposed) && row.proposed.length) extra.proposed = row.proposed.slice(0, 40)
+  const protest = textDay(row.protest)
+  if (protest) extra.protest = protest
+  for (const key of ['cfs', 'acreFeet', 'acres']) {
+    if (typeof row[key] === 'number' && Number.isFinite(row[key])) extra[key] = row[key]
+  }
+  const docs = httpUrl(row.docs)
+  if (docs) extra.docs = docs
+  if (Array.isArray(row.places) && row.places.length) {
+    extra.places = row.places.filter(place => place && (place.kind === 'pod' || place.kind === 'pou') && pointOk(Number(place.lon), Number(place.lat))).slice(0, 80).map(place => ({
+      lon: round5(Number(place.lon)),
+      lat: round5(Number(place.lat)),
+      kind: place.kind,
+    }))
+  }
+  return extra
+}
+
 function addItem(row) {
   const record = slug(row.record)
   const date = row.date
   if (!record || !inWindow(date)) return
   const key = `${row.kind}|${row.state}|${record}|${date}`
-  const point = row.lon != null && row.lat != null && pointOk(row.lon, row.lat)
-    ? [round5(row.lon), round5(row.lat)]
-    : null
+  const listed = Array.isArray(row.points) ? pointList(row) : null
+  const point = listed
+    ? (listed[0] || null)
+    : (row.lon != null && row.lat != null && pointOk(row.lon, row.lat) ? [round5(row.lon), round5(row.lat)] : null)
+  const extra = transferFields(row)
   const existing = items.get(key)
   if (!existing) {
     items.set(key, {
@@ -130,8 +174,22 @@ function addItem(row) {
       url: httpUrl(row.url),
       basis: clip(row.basis, 180),
       ...(point ? { lat: point[1], lon: point[0] } : {}),
-      ...(point ? { pts: [point] } : {}),
+      ...((listed ? listed.length : point) ? { pts: listed || [point] } : {}),
+      ...extra,
     })
+    return
+  }
+  if (listed) {
+    if (!existing.pts) existing.pts = []
+    for (const pair of listed) {
+      if (existing.pts.length >= 80) break
+      if (!existing.pts.some(item => item[0] === pair[0] && item[1] === pair[1])) existing.pts.push(pair)
+    }
+    if (existing.lat == null && existing.pts[0]) {
+      existing.lon = existing.pts[0][0]
+      existing.lat = existing.pts[0][1]
+    }
+    Object.assign(existing, extra)
     return
   }
   if (point && existing.pts.length < 8 && !existing.pts.some(pair => pair[0] === point[0] && pair[1] === point[1])) {
@@ -298,13 +356,7 @@ import json, sys
 sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'scripts/etl/event-collectors/collectors'))})
 from collect_transfers import fetch_transfers
 for row in fetch_transfers(${JSON.stringify(THROUGH)}):
-    print(json.dumps({
-        "record": row.get("record_id") or "",
-        "basin": row.get("basin") or "",
-        "date": row.get("filed") or "",
-        "status": row.get("status") or "",
-        "url": row.get("source_url") or "",
-    }))
+    print(json.dumps(row))
 `
   const run = spawnSync('python3', ['-c', script], { encoding: 'utf8', timeout: 90000 })
   if (run.status !== 0) {
@@ -313,16 +365,27 @@ for row in fetch_transfers(${JSON.stringify(THROUGH)}):
   for (const line of run.stdout.split('\n')) {
     if (!line.trim()) continue
     const row = JSON.parse(line)
+    const places = Array.isArray(row.places) ? row.places : []
     addItem({
       kind: 'transfer',
       state: 'ID',
       area: text(row.basin),
-      date: textDay(row.date),
-      record: text(row.record),
+      date: textDay(row.filed),
+      record: text(row.record_id),
       status: text(row.status),
-      summary: `Transfer application ${text(row.record)} in basin ${text(row.basin)}.`,
-      url: row.url,
-      basis: 'IDWR new-transfers workbook received date. Filer names are not copied.',
+      summary: text(row.summary),
+      url: row.docs_url || row.source_url,
+      basis: 'IDWR new-transfers workbook received date.',
+      applicant: text(row.applicant),
+      current: Array.isArray(row.current_rights) ? row.current_rights : [],
+      proposed: Array.isArray(row.proposed_rights) ? row.proposed_rights : [],
+      protest: text(row.protest),
+      cfs: typeof row.cfs === 'number' ? row.cfs : undefined,
+      acreFeet: typeof row.acre_feet === 'number' ? row.acre_feet : undefined,
+      acres: typeof row.acres === 'number' ? row.acres : undefined,
+      docs: row.docs_url || row.source_url,
+      places,
+      points: places.map(place => [place.lon, place.lat]),
     })
   }
 }
@@ -410,7 +473,7 @@ const coverage = [
   { state: 'ID', topic: 'Permits', signal: 'Priority date on the IDWR permit points. That service does not publish a separate permit-issued date.' },
   { state: 'ID', topic: 'New diversions', signal: 'Priority date on licensed water-right points. A right that reaches license with an older priority date is not listed.' },
   { state: 'ID', topic: 'Wells', signal: 'Construction date. Placeholder dates in the year 9999 are dropped.' },
-  { state: 'ID', topic: 'Transfers', signal: 'Received date on the public new-transfers workbook. Filer names are not copied.' },
+  { state: 'ID', topic: 'Transfers', signal: 'Received date, applicant, amounts, protest deadline, and document link on the public new-transfers workbook. The place is the current right\'s existing diversion or place of use.' },
   { state: 'ID', topic: 'Ownership changes', signal: 'Not published as a dated field on the water-right point service. This repo has no earlier owner snapshot to diff, and owner names are not stored for a later diff.', gap: true },
   { state: 'CO', topic: 'Well permits', signal: 'CDSS well-permit action history: application received, permit issued, and well constructed, by action date. Contact names are not copied.' },
   { state: 'CO', topic: 'Permit ownership', signal: 'CDSS action for a change in owner name or mailing address. The name is not copied.' },

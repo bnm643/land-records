@@ -38,6 +38,21 @@ export interface ChangeItem {
   lon?: number | null
   /** Extra diversion points, [lon, lat]. The first point is lat/lon. */
   pts?: Array<[number, number]>
+  /** Transfer applicant, as published. Other filing kinds omit this. */
+  applicant?: string
+  /** Current water-right numbers on a transfer application. */
+  current?: string[]
+  /** Proposed water-right numbers, when the workbook lists any. */
+  proposed?: string[]
+  /** Protest deadline, YYYY-MM-DD. */
+  protest?: string
+  cfs?: number
+  acreFeet?: number
+  acres?: number
+  /** Related documents link. */
+  docs?: string
+  /** Existing POD and POU points for the current rights. Not drawn until one transfer is selected. */
+  places?: Array<{ lon: number; lat: number; kind: 'pod' | 'pou' }>
 }
 
 export interface CoverageNote {
@@ -230,8 +245,26 @@ function sentence(value: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`
 }
 
+function amountBits(item: ChangeItem): string {
+  const bits: string[] = []
+  if (typeof item.cfs === 'number') bits.push(`${item.cfs} cfs`)
+  if (typeof item.acreFeet === 'number') bits.push(`${item.acreFeet} acre-feet`)
+  if (typeof item.acres === 'number') bits.push(`${item.acres} acres`)
+  return bits.join(', ')
+}
+
 function entryText(item: ChangeItem): string {
-  const bits = [sentence(item.summary), item.status ? `Status: ${sentence(item.status)}` : '', item.basis ? `Date basis: ${sentence(item.basis)}` : '']
+  const amounts = amountBits(item)
+  const bits = [
+    sentence(item.summary),
+    item.applicant ? `Applicant: ${sentence(item.applicant)}` : '',
+    item.status ? `Status: ${sentence(item.status)}` : '',
+    item.protest ? `Protest deadline: ${item.protest}.` : '',
+    amounts ? `${amounts}.` : '',
+    item.current?.length ? `Current rights: ${item.current.join(', ')}.` : '',
+    item.proposed?.length ? `Proposed rights: ${item.proposed.join(', ')}.` : '',
+    item.basis ? `Date basis: ${sentence(item.basis)}` : '',
+  ]
   return bits.filter(Boolean).join(' ')
 }
 
@@ -293,6 +326,50 @@ export function renderRss(items: ChangeItem[], query: FeedQuery, selfUrl: string
 `
 }
 
+function finiteNumber(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return value
+}
+
+function rightList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const out: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const token = item.trim()
+    if (!/^\d{1,3}-[A-Za-z0-9]+$/.test(token) || out.includes(token)) continue
+    out.push(token)
+  }
+  return out.slice(0, 40)
+}
+
+function transferDetails(record: Partial<ChangeItem>): Partial<ChangeItem> {
+  const extra: Partial<ChangeItem> = {}
+  if (typeof record.applicant === 'string' && record.applicant.trim()) extra.applicant = record.applicant.trim()
+  const current = rightList(record.current)
+  if (current.length) extra.current = current
+  const proposed = rightList(record.proposed)
+  if (proposed.length) extra.proposed = proposed
+  if (typeof record.protest === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(record.protest)) extra.protest = record.protest
+  const cfs = finiteNumber(record.cfs)
+  const acreFeet = finiteNumber(record.acreFeet)
+  const acres = finiteNumber(record.acres)
+  if (cfs != null) extra.cfs = cfs
+  if (acreFeet != null) extra.acreFeet = acreFeet
+  if (acres != null) extra.acres = acres
+  if (typeof record.docs === 'string' && /^https?:\/\//.test(record.docs)) extra.docs = record.docs
+  if (Array.isArray(record.places)) {
+    const places = []
+    for (const place of record.places) {
+      if (!place || (place.kind !== 'pod' && place.kind !== 'pou')) continue
+      if (!Number.isFinite(place.lon) || !Number.isFinite(place.lat)) continue
+      places.push({ lon: place.lon, lat: place.lat, kind: place.kind })
+    }
+    if (places.length) extra.places = places.slice(0, 80)
+  }
+  return extra
+}
+
 export function parseCatalog(payload: unknown): ChangeCatalog | null {
   if (!payload || typeof payload !== 'object') return null
   const row = payload as Partial<ChangeCatalog>
@@ -318,6 +395,7 @@ export function parseCatalog(payload: unknown): ChangeCatalog | null {
       ...(typeof record.lat === 'number' ? { lat: record.lat } : {}),
       ...(typeof record.lon === 'number' ? { lon: record.lon } : {}),
       ...(Array.isArray(record.pts) ? { pts: record.pts.filter(pair => Array.isArray(pair) && pair.length >= 2) as Array<[number, number]> } : {}),
+      ...transferDetails(record),
     })
   }
   return {

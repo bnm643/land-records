@@ -101,7 +101,7 @@ python3 -m unittest discover -s scripts/etl -p 'test_land_layers.py'
 
 Activity notices are a separate step. `build_events.py` reads JSON Lines that match `docs/events-contract.md` and writes `public/data/events/` plus `public/feeds/`. Those directories are gitignored.
 
-Area feeds read `public/data/changes/recent.json`, built from free dated filings (no names):
+Area feeds read `public/data/changes/recent.json`, built from free dated filings. Transfer applicant names from the public workbook are included. Other owner and contact names are not:
 
 ```bash
 node scripts/etl/build_changes.mjs

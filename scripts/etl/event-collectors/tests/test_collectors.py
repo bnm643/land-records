@@ -43,6 +43,36 @@ class Transfers(unittest.TestCase):
         self.assertLessEqual(len(ev["summary"]), 280)
         self.assertNotEqual(ev.get("example"), True)
         self.assertEqual(ev["first_seen"], TODAY)
+        self.assertEqual(ev["applicant"], "J R SIMPLOT CO")
+        self.assertEqual(ev["current_rights"], ["61-7088", "61-11747"])
+        self.assertNotIn("proposed_rights", ev)
+        self.assertEqual(ev["protest"], "2026-11-23")
+        self.assertEqual(ev["status"], "Protest deadline 2026-11-23")
+        self.assertEqual(ev["cfs"], 10.14)
+        self.assertEqual(ev["acre_feet"], 2444)
+        self.assertEqual(ev["acres"], 611)
+        self.assertIn("RelatedDocs.asp?TransferNumber=90145", ev["docs_url"])
+        self.assertEqual(ev["docs_url"], ev["source_url"])
+
+    def test_zero_amounts_stay(self):
+        ev = next(e for e in self.rows if e.get("record_id") == "90694")
+        self.assertEqual(ev["acre_feet"], 0)
+        self.assertEqual(ev["acres"], 0)
+        self.assertEqual(ev["cfs"], 1.92)
+        self.assertIn("COYOTE BLUFF", ev["applicant"])
+
+    def test_places_come_from_existing_indexes(self):
+        ev = next(e for e in self.rows if e.get("record_id") == "90145")
+        links = Path(__file__).resolve().parents[4] / "public" / "data" / "links"
+        located = self.mod.attach_places([ev], links)[0]
+        places = located["places"]
+        self.assertTrue(any(place["kind"] == "pod" for place in places))
+        self.assertTrue(any(place["kind"] == "pou" for place in places))
+        self.assertEqual(set(places[0]), {"lon", "lat", "kind"})
+        self.assertAlmostEqual(located["lon"], -116.0026, places=3)
+        self.assertAlmostEqual(located["lat"], 43.03785, places=3)
+        blob = json.dumps(located)
+        self.assertNotIn("SIMPLOT SELF", blob)
 
 
 class Applications(unittest.TestCase):

@@ -124,6 +124,17 @@ import {
 } from './browserWatch'
 import { PIN_KEY, loadPin, savePin, type PinnedPlace } from './pinPlace'
 import { LINKED_EVENT_TYPES, boundsOf, diversionStatus, rightTokens } from './rightFocus'
+import {
+  TRANSFER_EMPTY,
+  TRANSFER_UNAVAILABLE,
+  amountLine,
+  collectTransfers,
+  formatCalendarDate,
+  localToday,
+  protestOpen,
+  transfersNear,
+  type NearbyTransfer,
+} from './transfersNearby'
 
 interface LegendSwatch {
   label: string
@@ -249,6 +260,7 @@ let catalog: Catalog = { labels: {}, states: [] }
 let activeState: CatalogState | null = null
 let waterFetched = ''
 let activityEvents: ActivityEvent[] = []
+let selectedTransferId = ''
 let activityExample = false
 let activityType = ''
 const quantityCache = new Map<string, Promise<Record<string, RightQuantity>>>()
@@ -1438,6 +1450,7 @@ function raisePointLayers() {
     'link-points',
     'link-focus',
     ...pointPaint,
+    'transfer-highlight-pod',
     'events-points',
   ])
   for (const id of ids) {
@@ -1463,12 +1476,19 @@ function setPouLinkFilter(filter: FilterSpecification) {
   }
 }
 
+function clearTransferHighlight() {
+  selectedTransferId = ''
+  const source = map?.getSource('transfer-highlight') as maplibregl.GeoJSONSource | undefined
+  source?.setData(emptyCollection())
+}
+
 function clearLinks() {
   linkToken += 1
   linkRefresh = null
   const source = map?.getSource('links') as maplibregl.GeoJSONSource | undefined
   source?.setData(EMPTY_LINKS)
   for (const id of pouLinkLayerIds()) map.setFilter(id, noHitFilter())
+  clearTransferHighlight()
 }
 
 function setLinkData(data: LinkFeatureCollection) {
@@ -1815,11 +1835,150 @@ async function loadStage2File() {
   return stage2Cache
 }
 
+function ensureTransferHighlightLayer() {
+  if (map.getSource('transfer-highlight')) return
+  map.addSource('transfer-highlight', { type: 'geojson', data: emptyCollection() })
+  map.addLayer({
+    id: 'transfer-highlight-pod',
+    type: 'circle',
+    source: 'transfer-highlight',
+    filter: ['==', ['get', 'kind'], 'pod'],
+    paint: {
+      'circle-radius': 5,
+      'circle-color': '#0f766e',
+      'circle-opacity': 0.85,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#ffffff',
+    },
+  })
+  raisePointLayers()
+}
+
+function showTransferHighlight(item: NearbyTransfer) {
+  clearLinks()
+  selectedTransferId = item.id
+  ensureTransferHighlightLayer()
+  const source = map.getSource('transfer-highlight') as maplibregl.GeoJSONSource | undefined
+  source?.setData({
+    type: 'FeatureCollection',
+    features: item.places.filter(place => place.kind === 'pod').map(place => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [place.lon, place.lat] as [number, number] },
+      properties: { kind: 'pod' },
+    })),
+  })
+  if (item.current.length) setPouLinkFilter(pouMatchFilter(item.current) as FilterSpecification)
+  const bounds = boundsOf(item.places)
+  if (!bounds) return
+  const narrow = window.matchMedia('(max-width: 768px)').matches
+  const sheetOpen = document.body.classList.contains('sheet-expanded')
+  const bottom = narrow ? (sheetOpen ? Math.round(Math.min(window.innerHeight * 0.72, 560)) : 96) : 48
+  map.fitBounds(bounds, {
+    padding: { top: narrow ? 24 : 48, bottom, left: narrow ? 16 : 48, right: narrow ? 16 : 48 },
+    maxZoom: 13,
+  })
+}
+
+function markTransferSelection(id: string) {
+  const section = document.getElementById('transfers-nearby')
+  if (!section) return
+  for (const button of section.querySelectorAll<HTMLButtonElement>('button[data-transfer]')) {
+    button.setAttribute('aria-pressed', button.dataset.transfer === id ? 'true' : 'false')
+  }
+}
+
+function transferLine(text: string, className: string): HTMLSpanElement {
+  const line = document.createElement('span')
+  line.className = className
+  line.textContent = text
+  return line
+}
+
+async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number) {
+  if (!changesCatalog) await loadChanges()
+  if (!host.isConnected || !openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+  if (selectedStateId() !== 'ID') {
+    const note = document.createElement('p')
+    note.className = 'fine'
+    note.textContent = TRANSFER_UNAVAILABLE
+    host.append(note)
+    return
+  }
+  const section = document.createElement('section')
+  section.id = 'transfers-nearby'
+  section.className = 'transfer-nearby'
+  const title = document.createElement('h3')
+  title.textContent = 'Transfers nearby'
+  section.append(title)
+  const nearby = transfersNear(collectTransfers(changesCatalog, activityEvents), lat, lng)
+  if (!nearby.length) {
+    const empty = document.createElement('p')
+    empty.textContent = TRANSFER_EMPTY
+    section.append(empty)
+    host.append(section)
+    return
+  }
+  const today = localToday()
+  const list = document.createElement('ul')
+  for (const item of nearby) {
+    const row = document.createElement('li')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.transfer = item.id
+    button.setAttribute('aria-pressed', 'false')
+    const statusText = item.protest && item.status === `Protest deadline ${item.protest}` ? '' : item.status
+    const label = [
+      formatCalendarDate(item.date),
+      item.applicant,
+      amountLine(item),
+      statusText,
+      item.protest ? `Protest deadline ${formatCalendarDate(item.protest)}` : '',
+    ].filter(Boolean).join(', ')
+    button.setAttribute('aria-label', label)
+    button.append(transferLine(formatCalendarDate(item.date), 'transfer-date'))
+    if (item.applicant) button.append(transferLine(item.applicant, 'transfer-applicant'))
+    const amounts = amountLine(item)
+    if (amounts) button.append(transferLine(amounts, 'transfer-amount'))
+    if (statusText) button.append(transferLine(statusText, 'transfer-status'))
+    button.addEventListener('click', () => {
+      if (selectedTransferId === item.id) {
+        clearLinks()
+        markTransferSelection('')
+        return
+      }
+      showTransferHighlight(item)
+      markTransferSelection(item.id)
+    })
+    row.append(button)
+    if (item.protest) {
+      const deadline = document.createElement('p')
+      const open = protestOpen(item.protest, today)
+      deadline.className = open ? 'protest-open' : 'fine'
+      const lead = document.createElement(open ? 'strong' : 'span')
+      lead.textContent = 'Protest deadline '
+      deadline.append(lead, document.createTextNode(formatCalendarDate(item.protest)))
+      row.append(deadline)
+    }
+    if (/^https?:\/\//.test(item.docs)) {
+      const link = document.createElement('a')
+      link.href = item.docs
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = 'Documents'
+      row.append(link)
+    }
+    list.append(row)
+  }
+  section.append(list)
+  host.append(section)
+}
+
 async function openSpotReport(lat: number, lng: number) {
   const detailToken = ++panelToken
   etToken += 1
   openSpot = { lat, lng }
   selection = null
+  clearLinks()
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
@@ -1959,6 +2118,8 @@ async function openSpotReport(lat: number, lng: number) {
       status.hidden = true
     }
   }
+  await appendTransfersNearby(host, lat, lng)
+  if (!host.isConnected || !openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
   appendStar(host, {
     kind: 'spot',
     id: formatSpot(lat, lng),
@@ -4099,6 +4260,7 @@ function visibleActivity(type = activityType): ActivityEvent[] {
 function syncActivityLayer() {
   if (!map?.isStyleLoaded()) return
   const features = visibleActivity()
+    .filter(event => event.type !== 'transfer_application')
     .filter(event => event.lat != null && event.lon != null)
     .map(event => ({
       type: 'Feature' as const,

@@ -21,6 +21,14 @@ This is a discovery feed of published notices. It is not a legal source of recor
 | `first_seen` | yes | Date this notice was first collected, `YYYY-MM-DD`. |
 | `example` | no | `true` only on the labeled fixture. Real notices omit it. |
 | `protest` | no | Protest deadline, `YYYY-MM-DD`, when the notice publishes one. |
+| `applicant` | no | Applicant name, as published. Transfer applications keep it. Other notices omit it. |
+| `current_rights` | no | Current water-right numbers on a transfer, as published. |
+| `proposed_rights` | no | Proposed water-right numbers, when the workbook lists any. |
+| `cfs`, `acre_feet`, `acres` | no | Totals from the transfer workbook. Zero is kept. Omitted when the cell is empty. |
+| `docs_url` | no | Related-documents link, `http` or `https`. On the new-transfers workbook this is the same link as `source_url`. |
+| `places` | no | Points already on the Idaho POD and POU indexes for `current_rights`. Each item is `lon`, `lat`, and `kind` (`pod` or `pou`). The build does not invent a point when the right is not in those indexes. Owner names on the index are not copied. |
+
+A transfer's `lat` and `lon`, when present, are the first place above (a diversion point when the index has one). The map does not draw these places until a person selects that transfer.
 
 A legal notice and a new application for the same `record_id` are the same filing. `build_events.py` keeps one row, type `new_application`, with the application date in `filed` and the deadline in `protest`.
 

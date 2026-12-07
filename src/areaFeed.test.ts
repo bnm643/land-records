@@ -108,4 +108,34 @@ describe('area feed', () => {
     expect(rss.body).toContain('<rss version="2.0">')
     expect(rss.body).toContain('490001')
   })
+
+  it('keeps transfer facts on the filing and in the feed', () => {
+    const catalog = parseCatalog({
+      generated: '2026-12-06',
+      since: '2026-06-09',
+      through: '2026-12-06',
+      windowDays: 180,
+      coverage: [],
+      items: [{
+        ...transfer,
+        applicant: 'J R SIMPLOT CO',
+        current: ['61-7088'],
+        protest: '2026-12-21',
+        cfs: 10.14,
+        acreFeet: 2444,
+        acres: 611,
+        docs: 'https://example.test/docs',
+        places: [{ lon: -116.0, lat: 43.0, kind: 'pod' }],
+      }],
+    })
+    const item = catalog?.items[0]
+    expect(item?.applicant).toBe('J R SIMPLOT CO')
+    expect(item?.current).toEqual(['61-7088'])
+    expect(item?.places?.[0]?.kind).toBe('pod')
+    const atom = handleFeed(new URL('https://land-records.pages.dev/api/feed?state=ID&basin=61&days=180'), catalog, today)
+    expect(atom.body).toContain('Applicant: J R SIMPLOT CO.')
+    expect(atom.body).toContain('Protest deadline: 2026-12-21.')
+    expect(atom.body).toContain('10.14 cfs, 2444 acre-feet, 611 acres.')
+    expect(atom.body).toContain('Current rights: 61-7088.')
+  })
 })

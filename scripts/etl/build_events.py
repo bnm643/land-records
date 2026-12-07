@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from datetime import date, datetime, timezone
@@ -100,7 +101,81 @@ def validate_event(raw: object, where: str) -> dict:
     protest = raw.get("protest")
     if protest not in (None, ""):
         event["protest"] = parse_day(protest, "protest")
+    copy_transfer_fields(raw, event, where)
     return event
+
+
+def copy_transfer_fields(raw: dict, event: dict, where: str) -> None:
+    """Optional transfer facts. Other event types may omit them."""
+    applicant = raw.get("applicant")
+    if applicant not in (None, ""):
+        if not isinstance(applicant, str):
+            raise EventError(f"{where}: applicant must be text")
+        name = applicant.strip()
+        if not name or len(name) > 200:
+            raise EventError(f"{where}: applicant must be 1–200 characters")
+        event["applicant"] = name
+    for key in ("current_rights", "proposed_rights"):
+        value = raw.get(key)
+        if value in (None, "", []):
+            continue
+        if not isinstance(value, list) or not value or len(value) > 40:
+            raise EventError(f"{where}: {key} must be a short list of water-right numbers")
+        rights = []
+        for item in value:
+            if not isinstance(item, str) or not re.fullmatch(r"\d{1,3}-[A-Za-z0-9]+", item.strip()):
+                raise EventError(f"{where}: {key} has a water-right number this build cannot keep")
+            token = item.strip()
+            if token not in rights:
+                rights.append(token)
+        if rights:
+            event[key] = rights
+    for key in ("cfs", "acre_feet", "acres"):
+        value = raw.get(key)
+        if value in (None, ""):
+            continue
+        if isinstance(value, bool):
+            raise EventError(f"{where}: {key} must be a number")
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as exc:
+            raise EventError(f"{where}: {key} must be a number") from exc
+        if number != number or abs(number) > 1e9:
+            raise EventError(f"{where}: {key} must be a number")
+        event[key] = int(number) if number.is_integer() else number
+    docs = raw.get("docs_url")
+    if docs not in (None, ""):
+        if not isinstance(docs, str) or not (docs.startswith("https://") or docs.startswith("http://")):
+            raise EventError(f"{where}: docs_url must be an http(s) URL")
+        event["docs_url"] = docs.strip()
+    places = raw.get("places")
+    if places in (None, "", []):
+        return
+    if not isinstance(places, list) or len(places) > 80:
+        raise EventError(f"{where}: places must be a short list of pod and pou points")
+    kept = []
+    for item in places:
+        if not isinstance(item, dict):
+            raise EventError(f"{where}: places must be pod and pou points")
+        kind = item.get("kind")
+        if kind not in ("pod", "pou"):
+            raise EventError(f"{where}: places kind must be pod or pou")
+        try:
+            lon, lat = float(item["lon"]), float(item["lat"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise EventError(f"{where}: places lon and lat must be numbers") from exc
+        if isinstance(item.get("lon"), bool) or isinstance(item.get("lat"), bool):
+            raise EventError(f"{where}: places lon and lat must be numbers")
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise EventError(f"{where}: places lon or lat is out of range")
+        point = {"lon": lon, "lat": lat, "kind": kind}
+        if point not in kept:
+            kept.append(point)
+    if kept:
+        event["places"] = kept
+        if "lat" not in event or "lon" not in event:
+            event["lon"] = kept[0]["lon"]
+            event["lat"] = kept[0]["lat"]
 
 
 def load_jsonl(paths: list[Path]) -> tuple[list[dict], list[str]]:
@@ -180,6 +255,43 @@ def safe_token(value: str) -> bool:
     return bool(value) and len(value) <= 80 and all(ch in SAFE_ID for ch in value)
 
 
+def transfer_facts(event: dict) -> str:
+    bits = []
+    if event.get("applicant"):
+        bits.append(f"Applicant: {event['applicant']}.")
+    if event.get("protest"):
+        bits.append(f"Protest deadline: {event['protest']}.")
+    amounts = []
+    if "cfs" in event:
+        amounts.append(f"{event['cfs']} cfs")
+    if "acre_feet" in event:
+        amounts.append(f"{event['acre_feet']} acre-feet")
+    if "acres" in event:
+        amounts.append(f"{event['acres']} acres")
+    if amounts:
+        bits.append(", ".join(amounts) + ".")
+    if event.get("current_rights"):
+        bits.append("Current rights: " + ", ".join(event["current_rights"]) + ".")
+    if event.get("proposed_rights"):
+        bits.append("Proposed rights: " + ", ".join(event["proposed_rights"]) + ".")
+    if event.get("docs_url"):
+        bits.append(f"Documents: {event['docs_url']}.")
+    return " ".join(bits)
+
+
+def locate_transfer_events(events: list[dict]) -> list[dict]:
+    """Fill missing transfer places from the Idaho POD and POU indexes."""
+    links = ROOT / "public" / "data" / "links"
+    if not links.is_dir():
+        return events
+    collectors = ROOT / "scripts" / "etl" / "event-collectors" / "collectors"
+    if str(collectors) not in sys.path:
+        sys.path.insert(0, str(collectors))
+    from collect_transfers import attach_places
+
+    return attach_places(events, links)
+
+
 def atom(events: list[dict], title: str, self_path: str, site: str) -> str:
     self_url = site.rstrip("/") + self_path
     newest = events[0]["filed"] if events else date.today().isoformat()
@@ -196,13 +308,15 @@ def atom(events: list[dict], title: str, self_path: str, site: str) -> str:
     for event in events:
         entry_id = f"urn:land-records:event:{event['id']}"
         label = event["summary"]
+        facts = transfer_facts(event)
+        summary = f"{label} {facts} " if facts else f"{label} "
         parts.extend([
             "<entry>",
             f"<title>{escape(label)}</title>",
             f"<id>{escape(entry_id)}</id>",
             f"<updated>{event['filed']}T00:00:00Z</updated>",
             f'<link rel="alternate" href="{escape(event["source_url"])}"/>',
-            f"<summary>{escape(label)} Status: {escape(event['status'])}. Record {escape(event['record_id'])}.</summary>",
+            f"<summary>{escape(summary)}Status: {escape(event['status'])}. Record {escape(event['record_id'])}.</summary>",
             "</entry>",
         ])
     parts.append("</feed>")
@@ -300,7 +414,7 @@ def build(source: Path, out: Path, feeds: Path, site: str) -> dict:
     events, errors = load_jsonl(paths)
     if errors:
         raise EventError("\n".join(errors))
-    return write_outputs(dedupe(merge_filings(events)), out, feeds, site)
+    return write_outputs(locate_transfer_events(dedupe(merge_filings(events))), out, feeds, site)
 
 
 def main(argv: list[str] | None = None) -> int:

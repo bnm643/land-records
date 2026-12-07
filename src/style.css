@@ -1902,3 +1902,57 @@ body.public-viewer .activity-row .search-hit {
   flex: 1;
   border-bottom: 0;
 }
+.transfer-nearby {
+  margin-top: 0.75rem;
+  overflow-wrap: break-word;
+}
+.transfer-nearby h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  text-wrap: balance;
+}
+.transfer-nearby p {
+  margin: 0.15rem 0 0;
+  text-wrap: pretty;
+}
+.transfer-nearby ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.transfer-nearby li {
+  margin: 0;
+  padding: 0.35rem 0 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+.transfer-nearby button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.transfer-nearby button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.transfer-nearby .transfer-date {
+  font-weight: 600;
+}
+.transfer-nearby .protest-open {
+  font-weight: 700;
+}
+@media (pointer: coarse) {
+  .transfer-nearby button,
+  .transfer-nearby a {
+    min-block-size: 44px;
+  }
+}
