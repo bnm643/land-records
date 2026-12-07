@@ -124,7 +124,7 @@ export function canalQueryUrl(
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
-    outFields: 'gnis_name,fcode,ftype',
+    outFields: 'permanent_identifier,gnis_name,fcode,ftype',
     returnGeometry: 'true',
     outSR: '4326',
     returnM: 'false',
@@ -183,8 +183,10 @@ export function canalsFromEsri(payload: unknown): GeoJSON.FeatureCollection {
     if (!props) continue
     const lines = (feature.geometry?.paths || []).map(cleanPath).filter(line => line.length >= 2)
     if (!lines.length) continue
+    const identifier = canalName(feature.attributes?.permanent_identifier)
     features.push({
       type: 'Feature',
+      ...(identifier ? { id: identifier } : {}),
       properties: { ...props },
       geometry: { type: 'MultiLineString', coordinates: lines },
     })

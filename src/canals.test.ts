@@ -116,7 +116,7 @@ describe('canal and ditch flowlines', () => {
     expect(collection.features[0].geometry).toMatchObject({ coordinates: [-114.45, 42.581] })
   })
 
-  it('registers the layer under Water, off by default, with dashed teal paint', () => {
+  it('registers the layer under Water, on by default, with dashed teal paint', () => {
     const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as {
       layers: Array<Record<string, unknown>>
     }
@@ -125,7 +125,7 @@ describe('canal and ditch flowlines', () => {
       title: 'Canals and ditches',
       group: 'water',
       state: 'ID,CO,UT,MT',
-      defaultOn: false,
+      defaultOn: true,
       sourceLayer: 'canals',
       attribution: CANAL_SOURCE,
     })

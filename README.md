@@ -31,7 +31,7 @@ Terrain adds a USGS 3D Elevation Program hillshade and an optional slope layer. 
 | --- | --- | --- |
 | Flood zones | FEMA National Flood Hazard Layer, MapServer layer 28 | Raster tiles for the view, and an identify call for the clicked point |
 | Soils | NRCS SSURGO WMS, `mapunitpoly` | Raster tiles for the view, and GetFeatureInfo for the clicked point |
-| Streams and waterbodies | USGS NHDPlus HR, flowlines (layer 3) and waterbodies (layer 9) | A view query at zoom 9 and closer, only when the view is about half a degree across or smaller |
+| Streams and waterbodies | USGS NHDPlus HR, flowlines (layer 3) and waterbodies (layer 9) | Tile queries from about zoom 9. Loaded features stay on the map while you pan and zoom |
 | PLSS sections | BLM CadNSDI / National PLSS, township layer 1 and section layer 2 | A view query. Township lines from about zoom 9, section lines and numbers from about zoom 12. Off until Land & reference is turned on |
 | Watershed context | USGS Watershed Boundary Dataset, HUC12 | The HUC at a water right and at a pinned place |
 | Hillshade | USGS National Map shaded relief, from the 3D Elevation Program | Cached tiles for the view, drawn under the other layers. Off until Terrain is turned on |

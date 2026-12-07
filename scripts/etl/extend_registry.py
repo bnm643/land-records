@@ -148,7 +148,7 @@ def extend_registry(registry: dict) -> dict:
             disclaimer="Well logs published by the Division. The link opens the well log. Phone numbers are not copied.",
             namesNote="Owner is the well-log Owner field, as published.",
             tilePath="/data/tiles/ut-wells.pmtiles",
-            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=False,
+            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=True,
         ))
         add(_clone(
             pods, "mt-pods",
@@ -182,7 +182,7 @@ def extend_registry(registry: dict) -> dict:
             disclaimer="GWIC well sites. The link opens the site summary. Contact persons, phone numbers, and emails are not copied.",
             namesNote="GWIC site records do not include an owner field on this layer.",
             tilePath="/data/tiles/mt-wells.pmtiles",
-            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=False,
+            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=True,
         ))
     if basins:
         add(_clone(

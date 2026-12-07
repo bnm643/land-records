@@ -105,6 +105,62 @@ export function hydroQueryUrl(layer: 3 | 9, west: number, south: number, east: n
   return `${NHD_MAP}/${layer}/query?${params.toString()}`
 }
 
+/** Tile query for the map layer. The click lookup stays on hydroQueryUrl. */
+export function hydroTileQueryUrl(layer: 3 | 9, west: number, south: number, east: number, north: number): string {
+  const params = new URLSearchParams({
+    geometry: `${west},${south},${east},${north}`,
+    geometryType: 'esriGeometryEnvelope',
+    inSR: '4326',
+    spatialRel: 'esriSpatialRelIntersects',
+    outFields: 'permanent_identifier,gnis_name,fcode,ftype',
+    returnGeometry: 'true',
+    outSR: '4326',
+    f: 'json',
+    resultRecordCount: '2000',
+  })
+  return `${NHD_MAP}/${layer}/query?${params.toString()}`
+}
+
+export interface HydroTileFeature {
+  type: 'Feature'
+  id?: string
+  properties: Record<string, unknown>
+  geometry: { type: string; coordinates: unknown }
+}
+
+/** Stable id for the cache. Popup properties stay the names and codes the panel already reads. */
+export function hydroTileFeatures(payload: unknown): { features: HydroTileFeature[]; exceeded: boolean } {
+  const raw = asFeatures(payload)
+  const geo = esriToGeoJSON(payload)
+  const features: HydroTileFeature[] = []
+  for (let index = 0; index < geo.features.length; index += 1) {
+    const feature = geo.features[index]
+    const attrs = raw[index]?.attributes || {}
+    const identifier = String(attrs.permanent_identifier ?? attrs.nhdplusid ?? attrs.OBJECTID ?? '').trim()
+    const properties = { ...(feature.properties as Record<string, unknown>) }
+    delete properties.permanent_identifier
+    features.push({
+      type: 'Feature',
+      ...(identifier ? { id: identifier } : {}),
+      properties,
+      geometry: feature.geometry as HydroTileFeature['geometry'],
+    })
+  }
+  return { features, exceeded: esriExceeded(payload) }
+}
+
+export function esriFailed(payload: unknown): boolean {
+  return Boolean(payload && typeof payload === 'object' && (payload as { error?: unknown }).error)
+}
+
+/** Esri stops at maxRecordCount and sets exceededTransferLimit when the envelope was cut off. */
+export function esriExceeded(payload: unknown, cap = 2000): boolean {
+  if (!payload || typeof payload !== 'object') return false
+  const row = payload as { exceededTransferLimit?: boolean; features?: unknown }
+  if (row.exceededTransferLimit) return true
+  return Array.isArray(row.features) && row.features.length >= cap
+}
+
 export function hucQueryUrl(lng: number, lat: number): string {
   const params = new URLSearchParams({
     geometry: `${lng},${lat}`,

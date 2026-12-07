@@ -85,7 +85,7 @@ describe('stream gauges', () => {
     expect(layer).toMatchObject({
       title: 'Stream gauges',
       group: 'water',
-      defaultOn: false,
+      defaultOn: true,
       sourceLayer: 'gauges',
     })
     expect(layer?.styles?.[0]?.minzoom).toBe(GAUGE_MIN_ZOOM)

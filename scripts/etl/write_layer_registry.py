@@ -368,7 +368,7 @@ def main() -> None:
                 "sourceLayer": "wells",
                 "count": stats.get("wells"),
                 "bytes": tile_bytes("id-wells.pmtiles"),
-                "defaultOn": False,
+                "defaultOn": True,
                 "legend": [{"label": "Well", "color": "#8e44ad", "shape": "circle", "stroke": "#ffffff", "small": True}],
                 "styles": [
                     {

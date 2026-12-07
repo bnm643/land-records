@@ -712,7 +712,7 @@
       "sourceLayer": "wells",
       "count": 209760,
       "bytes": 24350049,
-      "defaultOn": false,
+      "defaultOn": true,
       "legend": [
         {
           "label": "Well",
@@ -1429,7 +1429,7 @@
       "sourceLayer": "wells",
       "count": 638818,
       "bytes": 48914181,
-      "defaultOn": false,
+      "defaultOn": true,
       "legend": [
         {
           "label": "Well",
@@ -3456,7 +3456,7 @@
       "sourceLayer": "gauges",
       "count": null,
       "bytes": null,
-      "defaultOn": false,
+      "defaultOn": true,
       "ready": true,
       "legend": [
         {
@@ -4145,7 +4145,7 @@
       "sourceLayer": "wells",
       "count": 56275,
       "bytes": 7541789,
-      "defaultOn": false,
+      "defaultOn": true,
       "legend": [
         {
           "label": "Well",
@@ -4815,7 +4815,7 @@
       "sourceLayer": "wells",
       "count": 332165,
       "bytes": 28341991,
-      "defaultOn": false,
+      "defaultOn": true,
       "legend": [
         {
           "label": "Well",
@@ -5479,7 +5479,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": false,
+      "defaultOn": true,
       "ready": true,
       "id": "nhd-streams",
       "title": "Streams",
@@ -5594,7 +5594,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": false,
+      "defaultOn": true,
       "ready": true,
       "id": "nhd-waterbodies",
       "title": "Waterbodies",
@@ -5718,7 +5718,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": false,
+      "defaultOn": true,
       "ready": true,
       "id": "nhd-canals",
       "title": "Canals and ditches",

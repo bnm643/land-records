@@ -180,7 +180,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
     ]),
     section('Wells', [
-      'Wells are a separate layer from water-right points. The layer starts off.',
+      'Wells are a separate layer from water-right points. The layer starts on.',
       copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells'], 'wells'),
       'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
       'Colorado wells are well permits. Contact names are omitted.',
@@ -254,11 +254,11 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Idaho winter range is absent. The Idaho Fish and Game seasonal-range download is limited to signed-in agency users. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
     ]),
     section('Streams, waterbodies, and canals', [
-      'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. The layers start off.',
-      'Streams and waterbodies draw from about zoom 9, and only while the view is about half a degree across or smaller. Canal and ditch lines draw from zoom 11. Dashed lines are canals and ditches. Dotted lines are pipelines. Names appear as you zoom in.',
+      'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. Loaded features stay put while you move. The layers start on.',
+      'Streams and waterbodies draw from about zoom 9. Canal and ditch lines draw from zoom 11. Dashed lines are canals and ditches. Dotted lines are pipelines. Names appear as you zoom in.',
     ]),
     section('Stream gauges', [
-      'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts off. The site page opens from the gauge record.',
+      'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts on. The site page opens from the gauge record.',
     ]),
     section('Flood zones', [
       'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and the zone at a clicked point. The layer starts off.',

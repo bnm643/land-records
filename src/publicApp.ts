@@ -8,9 +8,10 @@ import { activeStreamSitesUrl, fetchDailyYear, fetchInstantaneousCfs, parseActiv
 import { eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, type ActivityEvent } from './events'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import { layerChecked } from './layerDefaults'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { groupCheckDom, groupCheckState, MASTER_GROUPS } from './groupToggle'
-import { GAUGE_LAYER_ID, gaugeCollection, gaugesInView, intersectView } from './streamGauges'
+import { GAUGE_LAYER_ID, gaugeCollection, intersectView } from './streamGauges'
 import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
@@ -66,7 +67,6 @@ import {
   canalQueryUrl,
   canalStructureFeatures,
   canalsFromEsri,
-  canalsInView,
   nearestCanal,
 } from './canals'
 import {
@@ -83,9 +83,12 @@ import {
   viewQueryUrl,
 } from './huntAccess'
 import {
-  esriToGeoJSON,
+  esriExceeded,
+  esriFailed,
   femaIdentifyUrl,
   hydroQueryUrl,
+  hydroTileFeatures,
+  hydroTileQueryUrl,
   hucByCodeUrl,
   hucQueryUrl,
   nearestHydro,
@@ -93,6 +96,22 @@ import {
   parseSoilText,
   ssurgoInfoUrl,
 } from './serviceLayers'
+import {
+  WATER_TILE_BUDGET,
+  WATER_TILE_BUFFER,
+  WATER_TILE_DEGREES,
+  TILE_SPLIT_DEPTH,
+  TileMemory,
+  featureIdentity,
+  featureSignature,
+  fetchMinZoom,
+  isPersistedWaterLayer,
+  quadrants,
+  shouldPaint,
+  tileDepth,
+  waterRefreshPlan,
+  type GridTile,
+} from './viewportPersist'
 import { elevationLine, fetchElevationFeet, handleMapError } from './elevation'
 import {
   changeLabel,
@@ -798,6 +817,11 @@ function layerHint(layer: RegistryLayer): string {
   return ''
 }
 
+function initialChecked(layer: RegistryLayer): boolean {
+  const fallback = layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id))
+  return layerChecked(fallback, parseShare(location.hash).layers, layer.id)
+}
+
 function renderToggles() {
   const host = $('layer-toggles')
   const parked = $('explore-panel')
@@ -850,7 +874,7 @@ function renderToggles() {
         const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
         mountPlssControls(block, {
           title: `${layer.title}${count}`,
-          checked: layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id)),
+          checked: initialChecked(layer),
           onParent: (checked) => {
             for (const [paintId, owner] of paintOf) {
               if (owner.id !== layer.id || !map?.getLayer(paintId)) continue
@@ -869,7 +893,7 @@ function renderToggles() {
         row.className = 'layer-item'
         const input = document.createElement('input')
         input.type = 'checkbox'
-        input.checked = layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id))
+        input.checked = initialChecked(layer)
         input.dataset.layer = layer.id
         input.addEventListener('change', () => {
           setLayerVisible(layer.id, input.checked)
@@ -1543,13 +1567,198 @@ async function chainFrom(start: HucRecord): Promise<string[]> {
   return walkDownstream(start.code, code => known.get(code) || null)
 }
 
+const waterTiles = new Map<string, TileMemory>()
+const waterSignatures = new Map<string, string>()
+const gaugeMemory = new Map<string, GeoJSON.Feature>()
+let waterTimer = 0
+let waterAbort: AbortController | null = null
+
+function waterMemory(id: string): TileMemory {
+  let memory = waterTiles.get(id)
+  if (!memory) {
+    memory = new TileMemory()
+    waterTiles.set(id, memory)
+  }
+  return memory
+}
+
+function currentViewBounds(): { west: number; south: number; east: number; north: number } | null {
+  if (!map) return null
+  const bounds = map.getBounds()
+  return {
+    west: bounds.getWest(),
+    south: bounds.getSouth(),
+    east: bounds.getEast(),
+    north: bounds.getNorth(),
+  }
+}
+
+function persistedMinZoom(layer: RegistryLayer): number {
+  return fetchMinZoom(layer.styles.map(style => style.minzoom), layer.service?.minzoom)
+}
+
+function persistedWaterOn(layerId: string): boolean {
+  const layer = registry.layers.find(item => item.id === layerId)
+  if (!layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) return false
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layerId}"]`)
+  return input ? input.checked : layer.defaultOn
+}
+
+function paintWater(layerId: string, features: GeoJSON.Feature[]) {
+  const source = map?.getSource(`src-${layerId}`) as maplibregl.GeoJSONSource | undefined
+  if (!source) return
+  const previous = waterSignatures.get(layerId) || ''
+  if (!shouldPaint(previous, features)) return
+  waterSignatures.set(layerId, featureSignature(features))
+  source.setData({ type: 'FeatureCollection', features })
+}
+
+function syncCanalNames(on: boolean) {
+  if (!map?.getLayer('canal-names')) return
+  const show = on && map.getZoom() >= 13
+  const visibility = map.getLayoutProperty('canal-names', 'visibility')
+  const next = show ? 'visible' : 'none'
+  if (visibility !== next) map.setLayoutProperty('canal-names', 'visibility', next)
+  if (show || visibility === 'visible') refreshCanalStructureLabels(show)
+}
+
+function schedulePersistedWater() {
+  if (stage2Fixture()) return
+  window.clearTimeout(waterTimer)
+  waterTimer = window.setTimeout(() => { void refreshPersistedWater() }, 180)
+}
+
+async function fillWaterTiles(
+  layerId: string,
+  zoom: number,
+  signal: AbortSignal,
+  load: (tile: GridTile, request: AbortSignal) => Promise<{ ok: boolean; features: GeoJSON.Feature[]; exceeded: boolean }>,
+) {
+  const layer = registry.layers.find(item => item.id === layerId)
+  const bounds = currentViewBounds()
+  if (!layer || !bounds || !map) return
+  const memory = waterMemory(layerId)
+  const plan = waterRefreshPlan({
+    zoom,
+    minZoom: persistedMinZoom(layer),
+    enabled: true,
+    bounds,
+    tileDegrees: WATER_TILE_DEGREES,
+    bufferTiles: WATER_TILE_BUFFER,
+    memory,
+  })
+  paintWater(layerId, plan.show as GeoJSON.Feature[])
+  const queue = plan.fetch.slice(0, WATER_TILE_BUDGET)
+  let started = 0
+  async function worker() {
+    while (!signal.aborted) {
+      if (started >= WATER_TILE_BUDGET) return
+      const tile = queue.shift()
+      if (!tile) return
+      if (!memory.begin(tile)) continue
+      started += 1
+      try {
+        const request = AbortSignal.any([signal, AbortSignal.timeout(12000)])
+        const result = await load(tile, request)
+        if (!result.ok) continue
+        if (result.exceeded && tileDepth(tile.key) < TILE_SPLIT_DEPTH) {
+          const children = quadrants(tile)
+          memory.storeSplit(tile, children)
+          queue.unshift(...children)
+        } else {
+          memory.storeReady(tile, result.features)
+          const view = currentViewBounds()
+          if (view) {
+            paintWater(layerId, memory.featuresInView(view, WATER_TILE_DEGREES, WATER_TILE_BUFFER) as GeoJSON.Feature[])
+          }
+        }
+      } catch {
+        /* keep features already on the map */
+      } finally {
+        memory.finish(tile.key)
+      }
+    }
+  }
+  const workers = Math.min(4, queue.length)
+  if (workers) await Promise.all(Array.from({ length: workers }, () => worker()))
+}
+
+async function loadHydroTile(layerNumber: 3 | 9, tile: GridTile, signal: AbortSignal) {
+  const res = await fetch(hydroTileQueryUrl(layerNumber, tile.west, tile.south, tile.east, tile.north), { signal })
+  if (!res.ok) return { ok: false, features: [], exceeded: false }
+  const payload = await res.json()
+  if (esriFailed(payload)) return { ok: false, features: [], exceeded: false }
+  const parsed = hydroTileFeatures(payload)
+  return { ok: true, features: parsed.features as GeoJSON.Feature[], exceeded: parsed.exceeded }
+}
+
+async function loadCanalTile(tile: GridTile, signal: AbortSignal) {
+  const res = await fetch(
+    canalQueryUrl(tile.west, tile.south, tile.east, tile.north, canalOffsetDegrees(map?.getZoom() ?? 12)),
+    { signal },
+  )
+  if (!res.ok) return { ok: false, features: [], exceeded: false }
+  const payload = await res.json()
+  if (esriFailed(payload)) return { ok: false, features: [], exceeded: false }
+  return {
+    ok: true,
+    features: canalsFromEsri(payload).features,
+    exceeded: esriExceeded(payload),
+  }
+}
+
+async function fillGauges(signal: AbortSignal) {
+  const layer = registry.layers.find(item => item.id === GAUGE_LAYER_ID)
+  const bounds = currentViewBounds()
+  if (!layer || !bounds || !map) return
+  paintWater(GAUGE_LAYER_ID, [...gaugeMemory.values()])
+  if (map.getZoom() < persistedMinZoom(layer)) return
+  const box = intersectView(bounds, activeState?.bounds)
+  if (!box) return
+  try {
+    const res = await fetch(activeStreamSitesUrl(box.west, box.south, box.east, box.north), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    })
+    if (!res.ok || signal.aborted) return
+    const sites = parseActiveStreamSites(await res.text())
+    if (signal.aborted) return
+    for (const feature of gaugeCollection(sites).features) gaugeMemory.set(featureIdentity(feature), feature)
+    paintWater(GAUGE_LAYER_ID, [...gaugeMemory.values()])
+  } catch {
+    /* keep gauges already loaded */
+  }
+}
+
+async function refreshPersistedWater() {
+  if (stage2Fixture() || !map) return
+  waterAbort?.abort()
+  const controller = new AbortController()
+  waterAbort = controller
+  const signal = controller.signal
+  const zoom = map.getZoom()
+  const jobs: Promise<void>[] = []
+  if (persistedWaterOn('nhd-streams')) {
+    jobs.push(fillWaterTiles('nhd-streams', zoom, signal, (tile, request) => loadHydroTile(3, tile, request)))
+  }
+  if (persistedWaterOn('nhd-waterbodies')) {
+    jobs.push(fillWaterTiles('nhd-waterbodies', zoom, signal, (tile, request) => loadHydroTile(9, tile, request)))
+  }
+  if (persistedWaterOn('nhd-canals')) {
+    jobs.push(fillWaterTiles('nhd-canals', zoom, signal, loadCanalTile))
+  }
+  syncCanalNames(persistedWaterOn('nhd-canals'))
+  if (persistedWaterOn(GAUGE_LAYER_ID)) jobs.push(fillGauges(signal))
+  await Promise.all(jobs)
+  if (!signal.aborted) syncCanalNames(persistedWaterOn('nhd-canals'))
+}
+
 async function refreshViewportLayers() {
   if (stage2Fixture() || !map) return
+  schedulePersistedWater()
   const bounds = map.getBounds()
-  const wide = Math.abs(bounds.getEast() - bounds.getWest()) > 0.5
-    || Math.abs(bounds.getNorth() - bounds.getSouth()) > 0.5
   for (const layer of registry.layers) {
     if (layer.kind !== 'service' || layer.service?.mode !== 'viewport') continue
+    if (isPersistedWaterLayer(layer.id)) continue
     const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
     if (!source) continue
     if (layer.service.dataset === 'plss') {
@@ -1578,73 +1787,6 @@ async function refreshViewportLayers() {
         if (parts.every(part => part == null)) continue
         const features = parts.flatMap(part => part?.features ?? [])
         source.setData({ type: 'FeatureCollection', features } as unknown as GeoJSON.FeatureCollection)
-      } catch {
-        /* keep the last view */
-      }
-      continue
-    }
-    if (layer.service.dataset === 'canals') {
-      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
-      const span = Math.max(Math.abs(east - west), Math.abs(north - south))
-      const enabled = !!input?.checked && canalsInView(map.getZoom(), span)
-      const token = (viewportToken.get(layer.id) || 0) + 1
-      viewportToken.set(layer.id, token)
-      viewportAbort.get(layer.id)?.abort()
-      if (map.getLayer('canal-names')) {
-        map.setLayoutProperty('canal-names', 'visibility', enabled ? 'visible' : 'none')
-      }
-      if (!enabled) {
-        source.setData(emptyCollection())
-        refreshCanalStructureLabels(false)
-        continue
-      }
-      const signal = nextViewportSignal(layer.id, 12000)
-      try {
-        const res = await fetch(
-          canalQueryUrl(west, south, east, north, canalOffsetDegrees(map.getZoom())),
-          { signal },
-        )
-        if (!res.ok || viewportToken.get(layer.id) !== token) continue
-        const collection = canalsFromEsri(await res.json())
-        if (viewportToken.get(layer.id) !== token) continue
-        source.setData(collection as unknown as GeoJSON.FeatureCollection)
-        refreshCanalStructureLabels(true)
-      } catch {
-        /* keep the last view */
-      }
-      continue
-    }
-    if (layer.service.dataset === 'gauges') {
-      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const enabled = !!input?.checked && gaugesInView(map.getZoom())
-      const token = (viewportToken.get(layer.id) || 0) + 1
-      viewportToken.set(layer.id, token)
-      viewportAbort.get(layer.id)?.abort()
-      if (!enabled) {
-        source.setData(emptyCollection())
-        continue
-      }
-      const box = intersectView({
-        west: bounds.getWest(),
-        south: bounds.getSouth(),
-        east: bounds.getEast(),
-        north: bounds.getNorth(),
-      }, activeState?.bounds)
-      if (!box) {
-        source.setData(emptyCollection())
-        continue
-      }
-      const signal = nextViewportSignal(layer.id, 12000)
-      try {
-        const res = await fetch(activeStreamSitesUrl(box.west, box.south, box.east, box.north), { signal })
-        if (!res.ok || viewportToken.get(layer.id) !== token) continue
-        const sites = parseActiveStreamSites(await res.text())
-        if (viewportToken.get(layer.id) !== token) continue
-        source.setData(gaugeCollection(sites))
       } catch {
         /* keep the last view */
       }
@@ -1685,24 +1827,6 @@ async function refreshViewportLayers() {
         /* keep the last view */
       }
       continue
-    }
-    const minzoom = layer.service.minzoom ?? 9
-    if (map.getZoom() < minzoom || wide) {
-      source.setData(emptyCollection())
-      continue
-    }
-    const token = (viewportToken.get(layer.id) || 0) + 1
-    viewportToken.set(layer.id, token)
-    const queryLayer = layer.service.layer === 9 ? 9 : 3
-    try {
-      const res = await fetch(
-        hydroQueryUrl(queryLayer, bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()),
-        { signal: AbortSignal.timeout(10000) },
-      )
-      if (!res.ok || viewportToken.get(layer.id) !== token) continue
-      source.setData(esriToGeoJSON(await res.json()) as unknown as GeoJSON.FeatureCollection)
-    } catch {
-      /* keep the last view */
     }
   }
 }
@@ -3417,6 +3541,7 @@ function buildMap() {
       writeHash()
       void refreshViewportLayers()
     })
+    schedulePersistedWater()
     map.on('idle', () => refreshLinkedPlaces())
     resolveMap()
     let hoverFrame = 0
