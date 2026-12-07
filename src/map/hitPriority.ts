@@ -9,7 +9,7 @@ export const CANAL_HIT_PX = 8
 export function isPointLayer(layerId: string | null | undefined): boolean {
   if (!layerId) return false
   const base = layerId.split('--')[0]
-  return base.endsWith('-pods') || base.endsWith('-wells')
+  return base.endsWith('-pods') || base.endsWith('-wells') || base === 'usgs-gauges'
 }
 
 export function isCanalLayer(layerId: string | null | undefined, sourceLayer?: string | null): boolean {
@@ -84,11 +84,10 @@ export function chooseHit<T>(point: T | null, polygons: AreaHit<T>[], others: T[
   return others[0] ?? null
 }
 
-/** 0 polygons, 1 link overlays, 2 diversion and well points, 3 activity notices. */
+/** 0 polygons, 1 link overlays, 2 diversion, well, and stream-gage points, 3 activity notices. */
 export function stackRank(id: string): number {
   if (id === 'events-points') return 3
-  const base = id.split('--')[0]
-  if (base.endsWith('-pods') || base.endsWith('-wells')) return 2
+  if (isPointLayer(id)) return 2
   if (id.startsWith('link-') || id.includes('-linked')) return 1
   return 0
 }

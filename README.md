@@ -55,8 +55,8 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Grazing allotments | Bureau of Land Management |
 | PLSS township, range, and section | Bureau of Land Management, CadNSDI / National PLSS. Public domain |
 | Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. A place of use asks for it with Show water use. Monthly mean ET for the latest complete calendar year, in inches and acre-feet. Results are cached in `OPENET_KV` by place id and year. Omitted when the key is unset |
-| Published accounting | The state water agency, where a workbook is published |
-| Streamflow | U.S. Geological Survey |
+| Stream gauges | U.S. Geological Survey NWIS active streamflow sites for the current view |
+| Published accounting | Idaho Water District 34, in the details panel when a click is in that district |
 | Hillshade, slope, and point elevation | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
 | Hunting units | Idaho Fish and Game; Colorado Parks and Wildlife; Montana Fish, Wildlife & Parks; Utah Division of Wildlife Resources. Each agency publishes the layer for public use. A unit line is not the legal description |
 | Public access areas | Idaho Fish and Game Access Yes!; Colorado Parks and Wildlife State Trust Lands; Montana Fish, Wildlife & Parks Block Management. A polygon is not permission to enter |

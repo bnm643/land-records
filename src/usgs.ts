@@ -367,6 +367,56 @@ export interface InstantaneousCfs {
   qualifiers: string
 }
 
+export interface ActiveStreamSite {
+  site: string
+  name: string
+  lat: number
+  lon: number
+}
+
+/** NWIS rejects a bbox value with more than 7 digits after the decimal. */
+function bboxCoord(value: number): string {
+  return value.toFixed(6)
+}
+
+/** Active NWIS stream sites that publish discharge (parameter 00060) inside a viewport. */
+export function activeStreamSitesUrl(west: number, south: number, east: number, north: number): string {
+  const params = new URLSearchParams({
+    format: 'rdb',
+    bBox: [west, south, east, north].map(bboxCoord).join(','),
+    siteType: 'ST',
+    siteStatus: 'active',
+    parameterCd: '00060',
+  })
+  return `https://waterservices.usgs.gov/nwis/site/?${params.toString()}`
+}
+
+/** Site-service RDB rows. Comment lines and the column-width row are skipped. */
+export function parseActiveStreamSites(text: string): ActiveStreamSite[] {
+  let header: string[] | null = null
+  const out: ActiveStreamSite[] = []
+  for (const line of text.split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue
+    const cols = line.split('\t')
+    if (!header) {
+      header = cols
+      continue
+    }
+    if (/^\d+[sn]/.test(cols[0] || '')) continue
+    const site = (cols[header.indexOf('site_no')] || '').trim()
+    const lat = Number(cols[header.indexOf('dec_lat_va')])
+    const lon = Number(cols[header.indexOf('dec_long_va')])
+    if (!/^\d{7,}$/.test(site) || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    out.push({
+      site,
+      name: (cols[header.indexOf('station_nm')] || '').trim(),
+      lat,
+      lon,
+    })
+  }
+  return out
+}
+
 const ivCache = new Map<string, { at: number; value: InstantaneousCfs | null }>()
 const IV_TTL_MS = 5 * 60 * 1000
 

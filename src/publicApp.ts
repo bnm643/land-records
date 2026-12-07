@@ -4,11 +4,14 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Protocol } from 'pmtiles'
 import type { FilterSpecification, Map as MlMap } from 'maplibre-gl'
-import { fetchDailyYear, fetchInstantaneousCfs } from './usgs'
+import { activeStreamSitesUrl, fetchDailyYear, fetchInstantaneousCfs, parseActiveStreamSites } from './usgs'
 import { eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, type ActivityEvent } from './events'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
+import { groupCheckDom, groupCheckState, MASTER_GROUPS } from './groupToggle'
+import { GAUGE_LAYER_ID, gaugeCollection, gaugesInView, intersectView } from './streamGauges'
+import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
 import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
@@ -66,7 +69,9 @@ import {
 } from './canals'
 import {
   accessDetailRows,
+  accessFeatureId,
   featuresFromEsri,
+  huntGeoJsonPromoteId,
   isAccessSource,
   outlineOffsetDegrees,
   pointQueryUrl,
@@ -231,8 +236,10 @@ let hoveredPou: string | null = null
 let lastPouPickPoint: { x: number; y: number } | null = null
 let selectedPou: string | null = null
 interface LandRef { source: string; sourceLayer: string; id: string | number }
+interface AccessRef { source: string; id: string | number }
 let hoveredLand: LandRef | null = null
 let selectedLand: LandRef | null = null
+let hoveredAccess: AccessRef | null = null
 let landPopup: maplibregl.Popup | null = null
 let overLandPopup = false
 let landPopupTimer = 0
@@ -560,21 +567,6 @@ function renderShell(reg: Registry) {
               <label>Years <input id="year-min" type="number" value="1800" min="1800" max="2100" /> – <input id="year-max" type="number" value="2026" min="1800" max="2100" /></label>
             </details>
           </div>
-          <div id="acct-slot">
-            <details id="acct-panel">
-              <summary>Published accounting</summary>
-              <div id="acct-body" class="fine">Loading…</div>
-            </details>
-          </div>
-          <div id="gage-slot">
-            <details id="gage-panel">
-              <summary>Streamflow</summary>
-              <label for="gage-site">Site number</label>
-              <input id="gage-site" type="text" inputmode="numeric" autocomplete="off" />
-              <button type="button" id="gage-go" class="header-btn">Show recent daily mean</button>
-              <div id="gage-out" class="fine"></div>
-            </details>
-          </div>
           <div class="basemap-control">
             <span id="basemap-label">Basemap</span>
             <div id="basemap-switcher" role="group" aria-labelledby="basemap-label">
@@ -707,8 +699,6 @@ const STAGE2_ON = new Set(['id-pou', 'id-pods', 'nfhl-flood', 'ssurgo-soils', 'n
 
 function nestId(layerId: string): string {
   if (layerId.endsWith('-pods')) return 'filters-slot'
-  if (layerId === 'id-accounting') return 'acct-slot'
-  if (layerId === 'usgs-daily') return 'gage-slot'
   return ''
 }
 
@@ -718,7 +708,7 @@ function renderToggles() {
   const imagery = document.getElementById('imagery-controls')
   const imagerySlot = document.getElementById('imagery-slot')
   if (imagery && imagerySlot) imagerySlot.append(imagery)
-  for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot', 'state-empty']) {
+  for (const id of ['filters-slot', 'imagery-slot', 'state-empty']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
@@ -786,14 +776,12 @@ function renderToggles() {
         input.checked = layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id))
         input.dataset.layer = layer.id
         input.addEventListener('change', () => {
-          for (const [paintId, owner] of paintOf) {
-            if (owner.id !== layer.id || !map.getLayer(paintId)) continue
-            map.setLayoutProperty(paintId, 'visibility', input.checked ? 'visible' : 'none')
-          }
+          setLayerVisible(layer.id, input.checked)
           writeHash()
           syncSlopeLegend()
           syncAccessLegend()
-          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access') {
+          syncGroupMaster(group.id)
+          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
             void refreshViewportLayers()
           }
         })
@@ -821,6 +809,12 @@ function renderToggles() {
           hint.textContent = 'Dashed lines from zoom 11. Dotted lines are pipelines. Names appear as you zoom in.'
           block.append(hint)
         }
+        if (layer.id === GAUGE_LAYER_ID) {
+          const hint = document.createElement('p')
+          hint.className = 'fine'
+          hint.textContent = 'Active USGS stream gages in this view, from about zoom 7.'
+          block.append(hint)
+        }
         if ((layer.sourceLayer === 'hunt' || layer.sourceLayer === 'access' || layer.sourceLayer === 'manager') && !accessHinted.has(layer.sourceLayer)) {
           accessHinted.add(layer.sourceLayer)
           const hint = document.createElement('p')
@@ -841,18 +835,70 @@ function renderToggles() {
       const imagery = document.getElementById('imagery-controls')
       if (imagery) body.append(imagery)
     }
+    if ((MASTER_GROUPS as readonly string[]).includes(group.id)) mountGroupMaster(group.id, body)
     details.append(summary, body)
     section.append(details)
   }
   host.append(section)
   mountSlopeLegend()
   mountAccessLegend()
-  for (const id of ['filters-slot', 'acct-slot', 'gage-slot', 'imagery-slot']) {
+  for (const id of ['filters-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
     if (!slot) continue
     slot.hidden = slot.parentElement === parked
   }
   syncLayerVisibility()
+  syncGroupMasters()
+}
+
+function setLayerVisible(layerId: string, on: boolean) {
+  if (!map) return
+  for (const [paintId, owner] of paintOf) {
+    if (owner.id !== layerId || !map.getLayer(paintId)) continue
+    map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
+  }
+}
+
+function groupLayerInputs(groupId: string): HTMLInputElement[] {
+  const group = document.getElementById(`group-${groupId}`)
+  if (!group) return []
+  return [...group.querySelectorAll<HTMLInputElement>('input[data-layer]')]
+}
+
+function syncGroupMaster(groupId: string) {
+  const input = document.querySelector<HTMLInputElement>(`input[data-group-toggle="${groupId}"]`)
+  if (!input) return
+  const view = groupCheckDom(groupCheckState(groupLayerInputs(groupId).map(box => box.checked)))
+  input.checked = view.checked
+  input.indeterminate = view.indeterminate
+}
+
+function syncGroupMasters() {
+  for (const id of MASTER_GROUPS) syncGroupMaster(id)
+}
+
+function mountGroupMaster(groupId: string, body: HTMLElement) {
+  const row = document.createElement('label')
+  row.className = 'layer-item'
+  const input = document.createElement('input')
+  input.type = 'checkbox'
+  input.dataset.groupToggle = groupId
+  input.addEventListener('change', () => {
+    const on = input.checked
+    for (const box of groupLayerInputs(groupId)) {
+      box.checked = on
+      setLayerVisible(box.dataset.layer || '', on)
+    }
+    writeHash()
+    syncSlopeLegend()
+    syncAccessLegend()
+    syncGroupMaster(groupId)
+    void refreshViewportLayers()
+  })
+  const name = document.createElement('span')
+  name.textContent = 'All layers'
+  row.append(input, name)
+  body.prepend(row)
 }
 
 function syncLayerVisibility() {
@@ -1183,6 +1229,55 @@ function setLandFlag(ref: LandRef | null, key: 'hover' | 'selected', on: boolean
   map.setFeatureState(target, { [key]: on })
 }
 
+function sameAccess(a: AccessRef | null, b: AccessRef | null): boolean {
+  return !!a && !!b && a.source === b.source && String(a.id) === String(b.id)
+}
+
+function setAccessFlag(ref: AccessRef | null, on: boolean) {
+  const id = accessFeatureId(ref?.id)
+  if (!ref || id == null || !map.getSource(ref.source)) return
+  map.setFeatureState({ source: ref.source, id }, { hover: on })
+}
+
+function clearAccessHover() {
+  if (hoveredAccess) setAccessFlag(hoveredAccess, false)
+  hoveredAccess = null
+}
+
+function clearAccessFeatureState(layerId: string) {
+  const source = `src-${layerId}`
+  if (map.getSource(source)) map.removeFeatureState({ source })
+  if (hoveredAccess?.source === source) hoveredAccess = null
+}
+
+function accessRefFromHit(feature: maplibregl.MapGeoJSONFeature): AccessRef | null {
+  const layer = paintOf.get(feature.layer.id)
+  if (!layer || (layer.sourceLayer !== 'hunt' && layer.sourceLayer !== 'access')) return null
+  const id = accessFeatureId(feature.id)
+  if (id == null) return null
+  return { source: `src-${layer.id}`, id }
+}
+
+/** Hover one hunt or access polygon. A missing id is ignored so the whole layer cannot light up. */
+function hoverAccessAt(point: { x: number; y: number }): boolean {
+  const layers = [...paintOf.keys()].filter(id => {
+    const layer = paintOf.get(id)
+    if (!layer || (layer.sourceLayer !== 'hunt' && layer.sourceLayer !== 'access')) return false
+    if (!map.getLayer(id) || map.getLayoutProperty(id, 'visibility') === 'none') return false
+    return map.getLayer(id)?.type === 'fill'
+  })
+  const hit = layers.length
+    ? map.queryRenderedFeatures([point.x, point.y], { layers }).find(feature => feature.layer.type === 'fill')
+    : undefined
+  const ref = hit ? accessRefFromHit(hit) : null
+  if (!sameAccess(ref, hoveredAccess)) {
+    if (hoveredAccess) setAccessFlag(hoveredAccess, false)
+    hoveredAccess = ref
+    if (hoveredAccess) setAccessFlag(hoveredAccess, true)
+  }
+  return !!ref
+}
+
 function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value: string }>) {
   for (const row of rows) {
     const line = document.createElement('p')
@@ -1447,6 +1542,38 @@ async function refreshViewportLayers() {
       }
       continue
     }
+    if (layer.service.dataset === 'gauges') {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const enabled = !!input?.checked && gaugesInView(map.getZoom())
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      viewportAbort.get(layer.id)?.abort()
+      if (!enabled) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const box = intersectView({
+        west: bounds.getWest(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        north: bounds.getNorth(),
+      }, activeState?.bounds)
+      if (!box) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const signal = nextViewportSignal(layer.id, 12000)
+      try {
+        const res = await fetch(activeStreamSitesUrl(box.west, box.south, box.east, box.north), { signal })
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        const sites = parseActiveStreamSites(await res.text())
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData(gaugeCollection(sites))
+      } catch {
+        /* keep the last view */
+      }
+      continue
+    }
     if (layer.service.dataset === 'hunt' || layer.service.dataset === 'access') {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
       const west = bounds.getWest()
@@ -1460,11 +1587,13 @@ async function refreshViewportLayers() {
       viewportToken.set(layer.id, token)
       viewportAbort.get(layer.id)?.abort()
       if (!enabled) {
+        clearAccessFeatureState(layer.id)
         source.setData(emptyCollection())
         continue
       }
       const url = viewQueryUrl(layer.id, west, south, east, north, outlineOffsetDegrees(map.getZoom()))
       if (!url) {
+        clearAccessFeatureState(layer.id)
         source.setData(emptyCollection())
         continue
       }
@@ -1474,6 +1603,7 @@ async function refreshViewportLayers() {
         if (!res.ok || viewportToken.get(layer.id) !== token) continue
         const collection = featuresFromEsri(layer.id, await res.json())
         if (viewportToken.get(layer.id) !== token) continue
+        clearAccessFeatureState(layer.id)
         source.setData(collection)
       } catch {
         /* keep the last view */
@@ -1602,6 +1732,7 @@ async function loadStage2File() {
 }
 
 async function openSpotReport(lat: number, lng: number) {
+  const detailToken = ++panelToken
   etToken += 1
   openSpot = { lat, lng }
   selection = null
@@ -1752,6 +1883,7 @@ async function openSpotReport(lat: number, lng: number) {
     lat,
     lng,
   })
+  void appendPublishedAccounting(host, detailToken, { lon: lng, lat }, {})
   writeHash()
 }
 
@@ -2169,7 +2301,7 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 }
 
 function activePointLayerIds(): string[] {
-  return [waterLayer('pods')?.id, waterLayer('wells')?.id].filter((id): id is string => !!id)
+  return [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID].filter((id): id is string => !!id)
 }
 
 function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
@@ -2296,6 +2428,7 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
     hoveredPou = null
     clearLandHover()
+    clearAccessHover()
     map.getCanvas().style.cursor = 'pointer'
     return
   }
@@ -2308,6 +2441,7 @@ function applyHover(point: { x: number; y: number }) {
   }
   if (hoveredPou) {
     clearLandHover()
+    clearAccessHover()
     map.getCanvas().style.cursor = 'pointer'
     return
   }
@@ -2323,6 +2457,7 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
     hoveredLand = parcelLayer ? landRef(parcelLayer, parcelHit.properties as Record<string, unknown>, parcelHit.id) : null
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
+    clearAccessHover()
     // Hover only highlights, the same as public land and places of use. Click opens details.
     landPopup?.remove()
     map.getCanvas().style.cursor = 'pointer'
@@ -2342,11 +2477,13 @@ function applyHover(point: { x: number; y: number }) {
     if (hoveredLand) setLandFlag(hoveredLand, 'hover', true)
   }
   if (landLayer && landHit) {
+    clearAccessHover()
     landPopup?.remove()
     map.getCanvas().style.cursor = 'pointer'
   } else {
     hideLandPopupSoon()
-    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt') ? 'pointer' : ''
+    const accessHit = hoverAccessAt(point)
+    map.getCanvas().style.cursor = plssHit(point) || canalAt(point) || accessHit ? 'pointer' : ''
   }
 }
 
@@ -2700,6 +2837,7 @@ function openDetails(
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown } = {},
 ) {
+  const detailToken = ++panelToken
   etToken += 1
   elevationToken += 1
   const heading = $('details-heading')
@@ -2732,7 +2870,7 @@ function openDetails(
   const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
-    if (isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || shown.has(key)) return
+    if (layer.id === GAUGE_LAYER_ID || isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || shown.has(key)) return
     if (layer.names === 'hide' && key === 'o') return
     if (key === 'wr' && props.wrs) return
     if (key === 'y' && props.pd) return
@@ -2747,7 +2885,8 @@ function openDetails(
     row.append(label, document.createTextNode(text))
     host.append(row)
   }
-  for (const key of order) addField(key, props[key])
+  if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
+  else for (const key of order) addField(key, props[key])
   if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
     void fillMissingQuantities(host, props, addField)
   }
@@ -2794,7 +2933,7 @@ function openDetails(
       placeId: placeEtId(layer.id, props, focus.id),
     })
   }
-  const href = officialRecordUrl(layer.officialRecord, props)
+  const href = layer.id === GAUGE_LAYER_ID ? null : officialRecordUrl(layer.officialRecord, props)
   if (href) {
     const link = document.createElement('a')
     link.href = href
@@ -2841,6 +2980,7 @@ function openDetails(
   cite.className = 'fine'
   cite.textContent = sourceName(layer)
   host.append(cite)
+  void appendPublishedAccounting(host, detailToken, focusLonLat(props, focus), props)
   $('details').classList.add('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = isPouLayer(layer.id) ? pouStateId({ id: focus.id, properties: props }) : null
@@ -2968,7 +3108,12 @@ function buildMap() {
         })
         continue
       } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
-        map.addSource(`src-${layer.id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+        const promoteId = huntGeoJsonPromoteId(layer.sourceLayer)
+        map.addSource(`src-${layer.id}`, {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+          ...(promoteId ? { promoteId } : {}),
+        })
         vectorSource = false
       } else if (layer.kind === 'vector' && layer.tilePath && layer.sourceLayer) {
         // Land archives already encode gid as the feature id and omit the gid property,
@@ -3088,6 +3233,7 @@ function buildMap() {
       hoveredPou = null
       if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
       hoveredLand = null
+      clearAccessHover()
       hideLandPopupSoon()
       map.getCanvas().style.cursor = ''
     })
@@ -3141,6 +3287,15 @@ function buildMap() {
       applyFilters()
       fitBasin(basinNumber())
       writeHash()
+      const props = hit.properties as Record<string, unknown>
+      if (showsWd34Accounting({ insideWd34: false, basin: props.b, wr: props.wr })) {
+        const detailToken = ++panelToken
+        $('details-heading').textContent = layer.title
+        const host = $('details-content')
+        host.replaceChildren()
+        void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
+        $('details').classList.add('open')
+      }
       return
     }
     openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
@@ -3354,6 +3509,7 @@ async function applyShare(state: ShareState) {
         }
       }
       syncLayerVisibility()
+      syncGroupMasters()
     }
     if (state.basin) {
       const select = $('area') as HTMLSelectElement
@@ -3384,114 +3540,181 @@ async function applyShare(state: ShareState) {
   }
 }
 
-function renderAccounting(districts: AcctDistrict[]) {
-  const host = $('acct-body')
-  host.replaceChildren()
-  const select = document.createElement('select')
-  select.id = 'acct-district'
-  const blank = document.createElement('option')
-  blank.value = ''
-  blank.textContent = 'Choose a district'
-  select.append(blank)
-  for (const dist of districts) {
-    const option = document.createElement('option')
-    option.value = dist.id
-    option.textContent = `${dist.id} — ${dist.name}`
-    select.append(option)
+let accountingDistricts: AcctDistrict[] | null = null
+let wd34Geometry: { type?: string; coordinates?: unknown } | null | undefined
+let panelToken = 0
+
+function fillDistrictBody(out: HTMLElement, dist: AcctDistrict) {
+  const who = document.createElement('p')
+  who.textContent = `Water District ${dist.id} — ${dist.name}`
+  out.append(who)
+  const page = document.createElement('a')
+  page.href = dist.page
+  page.target = '_blank'
+  page.rel = 'noopener noreferrer'
+  page.textContent = 'District accounting page'
+  out.append(page)
+  if (dist.workbook?.latest) {
+    const p = document.createElement('p')
+    const latest = dist.workbook.latest
+    p.textContent =
+      `Storage workbook ${dist.workbook.season.start} to ${dist.workbook.season.end}. ` +
+      `Latest published day ${latest.date || '—'}: decree date ${latest.decreeDate || '—'}, ` +
+      `percent filled ${latest.percentFilled ?? '—'}, inflow ${latest.inflowCfs ?? '—'} cfs. ` +
+      dist.workbook.note
+    out.append(p)
+  } else {
+    const p = document.createElement('p')
+    p.textContent = 'No storage workbook was reachable for this district.'
+    out.append(p)
   }
-  const out = document.createElement('div')
-  select.addEventListener('change', () => {
-    out.replaceChildren()
-    const dist = districts.find(item => item.id === select.value)
-    if (!dist) return
-    const page = document.createElement('a')
-    page.href = dist.page
-    page.target = '_blank'
-    page.rel = 'noopener noreferrer'
-    page.textContent = 'District accounting page'
-    out.append(page)
-    if (dist.workbook?.latest) {
-      const p = document.createElement('p')
-      const latest = dist.workbook.latest
-      p.textContent =
-        `Storage workbook ${dist.workbook.season.start} to ${dist.workbook.season.end}. ` +
-        `Latest published day ${latest.date || '—'}: decree date ${latest.decreeDate || '—'}, ` +
-        `percent filled ${latest.percentFilled ?? '—'}, inflow ${latest.inflowCfs ?? '—'} cfs. ` +
-        dist.workbook.note
-      out.append(p)
+  const files = document.createElement('ul')
+  for (const file of dist.files) {
+    const li = document.createElement('li')
+    if (file.available) {
+      const a = document.createElement('a')
+      a.href = file.url
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      a.textContent = file.title
+      li.append(a)
     } else {
-      const p = document.createElement('p')
-      p.textContent = 'No storage workbook was reachable for this district.'
-      out.append(p)
+      li.textContent = `${file.title} (HTTP ${file.status ?? '—'})`
     }
-    const files = document.createElement('ul')
-    for (const file of dist.files) {
+    files.append(li)
+  }
+  out.append(files)
+  const hist = document.createElement('p')
+  hist.textContent = `Measured history, irrigation year ${dist.history.year}: ${dist.history.sites} sites. ${dist.history.note}`
+  out.append(hist)
+  void fetch(dist.history.path).then(async (res) => {
+    if (!res.ok || !out.isConnected) return
+    const data = await res.json() as { sites?: Record<string, { name: string; days: Array<[string, number | null]> }> }
+    const sites = Object.entries(data.sites || {}).slice(0, 8)
+    if (!sites.length || !out.isConnected) return
+    const list = document.createElement('ul')
+    for (const [id, site] of sites) {
+      const last = site.days[site.days.length - 1]
       const li = document.createElement('li')
-      if (file.available) {
-        const a = document.createElement('a')
-        a.href = file.url
-        a.target = '_blank'
-        a.rel = 'noopener noreferrer'
-        a.textContent = file.title
-        li.append(a)
-      } else {
-        li.textContent = `${file.title} (HTTP ${file.status ?? '—'})`
-      }
-      files.append(li)
+      li.textContent = last
+        ? `${site.name} (${id}): ${last[1] ?? '—'} cfs on ${last[0]}`
+        : `${site.name} (${id})`
+      list.append(li)
     }
-    out.append(files)
-    const hist = document.createElement('p')
-    hist.textContent = `Measured history, irrigation year ${dist.history.year}: ${dist.history.sites} sites. ${dist.history.note}`
-    out.append(hist)
-    void fetch(dist.history.path).then(async (res) => {
-      if (!res.ok) return
-      const data = await res.json() as { sites?: Record<string, { name: string; days: Array<[string, number | null]> }> }
-      const sites = Object.entries(data.sites || {}).slice(0, 8)
-      if (!sites.length) return
-      const list = document.createElement('ul')
-      for (const [id, site] of sites) {
-        const last = site.days[site.days.length - 1]
-        const li = document.createElement('li')
-        li.textContent = last
-          ? `${site.name} (${id}): ${last[1] ?? '—'} cfs on ${last[0]}`
-          : `${site.name} (${id})`
-        list.append(li)
-      }
-      out.append(list)
-    })
+    out.append(list)
   })
-  host.append(select, out)
 }
 
-async function loadAccounting() {
+async function loadAccountingDistricts(): Promise<AcctDistrict[]> {
+  if (accountingDistricts) return accountingDistricts
   try {
     const res = await fetch('/data/accounting/index.json')
     if (!res.ok) {
-      $('acct-body').textContent = 'Accounting extract is not available.'
-      return
+      accountingDistricts = []
+      return []
     }
-    const data = await res.json() as { districts: AcctDistrict[]; note?: string }
-    renderAccounting(data.districts)
+    const data = await res.json() as { districts?: AcctDistrict[] }
+    accountingDistricts = data.districts || []
   } catch {
-    $('acct-body').textContent = 'Accounting extract is not available.'
+    accountingDistricts = []
   }
+  return accountingDistricts
 }
 
-async function showGage() {
-  const site = (document.getElementById('gage-site') as HTMLInputElement).value.trim()
-  const out = $('gage-out')
-  out.replaceChildren()
-  if (!/^\d{7,}$/.test(site)) {
-    out.textContent = 'Enter a USGS site number.'
+async function loadWd34Geometry(): Promise<{ type?: string; coordinates?: unknown } | null> {
+  if (wd34Geometry !== undefined) return wd34Geometry
+  try {
+    const res = await fetch('/data/id-basins.geojson')
+    if (!res.ok) {
+      wd34Geometry = null
+      return null
+    }
+    const data = await res.json() as { features?: Array<{ properties?: { b?: unknown }; geometry?: { type?: string; coordinates?: unknown } }> }
+    const feature = (data.features || []).find(item => Number(item.properties?.b) === 34)
+    wd34Geometry = feature?.geometry || null
+  } catch {
+    wd34Geometry = null
+  }
+  return wd34Geometry
+}
+
+async function appendPublishedAccounting(
+  host: HTMLElement,
+  token: number,
+  input: { lon: number; lat: number } | null,
+  props: Record<string, unknown>,
+) {
+  const geometry = input ? await loadWd34Geometry() : null
+  if (token !== panelToken || !host.isConnected) return
+  const inside = !!(input && polygonContains(input.lon, input.lat, geometry))
+  if (!showsWd34Accounting({ insideWd34: inside, basin: props.b, wr: props.wr || props.wrs })) return
+  const details = document.createElement('details')
+  const summary = document.createElement('summary')
+  summary.textContent = 'Published accounting'
+  const body = document.createElement('div')
+  body.className = 'fine'
+  details.append(summary, body)
+  host.append(details)
+  const districts = await loadAccountingDistricts()
+  if (token !== panelToken || !body.isConnected) return
+  const dist = districts.find(item => item.id === '34')
+  if (!dist) {
+    body.textContent = 'Accounting extract is not available.'
     return
   }
-  const layer = registry.layers.find(item => item.id === 'usgs-daily')
+  fillDistrictBody(body, dist)
+}
+
+function focusLonLat(
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: { lon: number; lat: number } | null } = {},
+): { lon: number; lat: number } | null {
+  if (focus.place && Number.isFinite(focus.place.lon) && Number.isFinite(focus.place.lat)) return focus.place
+  const anchor = focus.geometry ? geometryAnchor(focus.geometry) : null
+  if (anchor) return anchor
+  const lon = Number(props.lon)
+  const lat = Number(props.lat)
+  if (Number.isFinite(lon) && Number.isFinite(lat)) return { lon, lat }
+  if (lastMapPoint) return { lon: lastMapPoint.lng, lat: lastMapPoint.lat }
+  return null
+}
+
+function appendGaugeDetails(host: HTMLElement, props: Record<string, unknown>, token: number) {
+  const site = String(props.site || props.id || '').trim()
+  const name = String(props.name || '').trim()
+  if (name) {
+    const line = document.createElement('p')
+    const label = document.createElement('strong')
+    label.textContent = 'Name: '
+    line.append(label, document.createTextNode(name))
+    host.append(line)
+  }
+  if (site) {
+    const line = document.createElement('p')
+    const label = document.createElement('strong')
+    label.textContent = 'Site number: '
+    line.append(label, document.createTextNode(site))
+    host.append(line)
+  }
+  const out = document.createElement('div')
+  host.append(out)
+  void loadGaugeReadout(out, site, token)
+}
+
+async function loadGaugeReadout(out: HTMLElement, site: string, token: number) {
+  const layer = registry.layers.find(item => item.id === GAUGE_LAYER_ID)
+  if (!/^\d{7,}$/.test(site)) {
+    out.textContent = 'No site number on this gauge.'
+    return
+  }
   try {
     const year = new Date().getFullYear()
     const [latest, days] = await Promise.all([
       fetchInstantaneousCfs(site).catch(() => null),
       fetchDailyYear(site, year).catch(() => []),
     ])
+    if (token !== panelToken || !out.isConnected) return
+    out.replaceChildren()
     const p = document.createElement('p')
     if (latest) {
       p.textContent = `Latest ${latest.cfs} cfs at ${latest.dateTime}${latest.qualifiers ? ` (${latest.qualifiers})` : ''}.`
@@ -3499,7 +3722,7 @@ async function showGage() {
       p.textContent = 'No latest continuous discharge value.'
     }
     out.append(p)
-    const recent = days.slice(-5)
+    const recent = [...days].sort((a, b) => a.date.localeCompare(b.date)).slice(-5)
     if (recent.length) {
       const list = document.createElement('ul')
       for (const day of recent) {
@@ -3508,6 +3731,10 @@ async function showGage() {
         list.append(li)
       }
       out.append(list)
+    } else {
+      const empty = document.createElement('p')
+      empty.textContent = 'No recent daily mean for this year.'
+      out.append(empty)
     }
     if (layer) {
       const href = officialRecordUrl(layer.officialRecord, { id: site })
@@ -3519,11 +3746,9 @@ async function showGage() {
         link.textContent = 'Official record'
         out.append(link)
       }
-      const cite = document.createElement('p')
-      cite.textContent = `${layer.attribution}. ${layer.disclaimer}`
-      out.append(cite)
     }
   } catch (error) {
+    if (token !== panelToken || !out.isConnected) return
     out.textContent = error instanceof Error ? error.message : 'USGS request failed.'
   }
 }
@@ -4048,7 +4273,6 @@ function wire() {
     const value = (document.getElementById('q') as HTMLInputElement).value
     timer = window.setTimeout(() => { void runSearch(value) }, 200)
   })
-  $('gage-go').addEventListener('click', () => { void showGage() })
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
@@ -4137,7 +4361,6 @@ async function main() {
   await loadChanges()
   await openStage2()
   if (new URLSearchParams(location.search).get('panel') === 'area') openAreaWatch()
-  await loadAccounting()
 }
 
 void main()

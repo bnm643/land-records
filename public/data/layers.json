@@ -3438,53 +3438,80 @@
       "group": "grazing"
     },
     {
-      "id": "id-accounting",
-      "title": "Published accounting",
-      "state": "ID",
-      "kind": "table",
-      "panel": "idwr-accounting",
-      "sourceUrl": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/",
-      "officialRecord": "https://idwr.idaho.gov/wr-administration/water-rights-accounting/",
-      "license": "Free to view with attribution. This project does not sell these records.",
-      "attribution": "Idaho Department of Water Resources",
-      "disclaimer": "Workbook values and WaterServices history are copied as published. History is measured flow, not an allocation. Neither is a determination of who may divert.",
-      "names": "show",
-      "namesNote": "Station names are the accounting-model names, as published.",
-      "fetched": "2026-12-02",
-      "tilePath": null,
-      "dataPath": "/data/accounting/index.json",
-      "sourceLayer": null,
-      "count": 5,
-      "bytes": null,
-      "defaultOn": false,
-      "legend": [],
-      "styles": [],
-      "group": "water",
-      "downloaded": null
-    },
-    {
-      "id": "usgs-daily",
-      "title": "USGS streamflow",
+      "id": "usgs-gauges",
+      "title": "Stream gauges",
       "state": "US",
-      "kind": "live",
-      "panel": "usgs-daily",
-      "sourceUrl": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/daily/items",
-      "officialRecord": "https://waterdata.usgs.gov/monitoring-location/{id}/",
-      "license": "U.S. Geological Survey. No copyright statement in the JSON payload.",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://waterservices.usgs.gov/nwis/site/",
+      "officialRecord": "https://waterdata.usgs.gov/monitoring-location/USGS-{id}/",
+      "license": "U.S. Geological Survey. Public domain. Free to view with attribution. This project does not sell these records.",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Live values from the USGS Water Data OGC API. Provisional values can change.",
+      "disclaimer": "Active NWIS stream sites that publish discharge. Values are requested for the current view and can change.",
       "names": "hide",
       "namesNote": "Gage records are not right-holder names.",
-      "fetched": "2026-12-02",
+      "fetched": null,
       "tilePath": null,
       "dataPath": null,
-      "sourceLayer": null,
+      "sourceLayer": "gauges",
       "count": null,
       "bytes": null,
       "defaultOn": false,
-      "legend": [],
-      "styles": [],
-      "group": "water"
+      "ready": true,
+      "legend": [
+        {
+          "label": "Stream gauge",
+          "color": "#dc2626",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": "#dc2626",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "gauges",
+        "minzoom": 7
+      }
     },
     {
       "id": "ut-pods",
@@ -5988,7 +6015,30 @@
             "minzoom": 5,
             "paint": {
               "fill-color": "#9a3412",
-              "fill-opacity": 0.01
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.01
+              ]
             }
           },
           {
@@ -5997,7 +6047,30 @@
             "paint": {
               "line-color": "#9a3412",
               "line-width": 2.25,
-              "line-opacity": 0.95
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.95
+              ]
             }
           },
           {
@@ -6062,7 +6135,30 @@
             "minzoom": 5,
             "paint": {
               "fill-color": "#9a3412",
-              "fill-opacity": 0.01
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.01
+              ]
             }
           },
           {
@@ -6071,7 +6167,30 @@
             "paint": {
               "line-color": "#9a3412",
               "line-width": 2.25,
-              "line-opacity": 0.95
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.95
+              ]
             }
           },
           {
@@ -6136,7 +6255,30 @@
             "minzoom": 5,
             "paint": {
               "fill-color": "#9a3412",
-              "fill-opacity": 0.01
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.01
+              ]
             }
           },
           {
@@ -6145,7 +6287,30 @@
             "paint": {
               "line-color": "#9a3412",
               "line-width": 2.25,
-              "line-opacity": 0.95
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.95
+              ]
             }
           },
           {
@@ -6210,7 +6375,30 @@
             "minzoom": 5,
             "paint": {
               "fill-color": "#9a3412",
-              "fill-opacity": 0.01
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.01
+              ]
             }
           },
           {
@@ -6219,7 +6407,30 @@
             "paint": {
               "line-color": "#9a3412",
               "line-width": 2.25,
-              "line-opacity": 0.95
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.95
+              ]
             }
           },
           {
@@ -6342,7 +6553,30 @@
             "minzoom": 7,
             "paint": {
               "fill-color": "#0f766e",
-              "fill-opacity": 0.32
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.32
+              ]
             }
           },
           {
@@ -6350,8 +6584,54 @@
             "minzoom": 7,
             "paint": {
               "line-color": "#0f766e",
-              "line-width": 1.5,
-              "line-opacity": 0.9
+              "line-width": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.5
+              ],
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.9
+              ]
             }
           }
         ],
@@ -6397,7 +6677,30 @@
             "minzoom": 7,
             "paint": {
               "fill-color": "#7c3aed",
-              "fill-opacity": 0.32
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.32
+              ]
             }
           },
           {
@@ -6405,8 +6708,54 @@
             "minzoom": 7,
             "paint": {
               "line-color": "#7c3aed",
-              "line-width": 1.5,
-              "line-opacity": 0.9
+              "line-width": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.5
+              ],
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.9
+              ]
             }
           }
         ],
@@ -6452,7 +6801,30 @@
             "minzoom": 7,
             "paint": {
               "fill-color": "#be185d",
-              "fill-opacity": 0.32
+              "fill-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                0.55,
+                0.32
+              ]
             }
           },
           {
@@ -6460,8 +6832,54 @@
             "minzoom": 7,
             "paint": {
               "line-color": "#be185d",
-              "line-width": 1.5,
-              "line-opacity": 0.9
+              "line-width": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.5
+              ],
+              "line-opacity": [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                1,
+                0.9
+              ]
             }
           }
         ],

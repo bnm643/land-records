@@ -133,6 +133,25 @@ const MANAGER_LABEL: Record<string, string> = {
 
 const byId = new Map(SERVICES.map(service => [service.id, service]))
 
+/** Property MapLibre promotes to the feature id. Hover state needs one id per polygon. */
+export const ACCESS_ID_PROP = 'fid'
+
+export function huntGeoJsonPromoteId(sourceLayer: string | null | undefined): string | undefined {
+  if (sourceLayer === 'hunt' || sourceLayer === 'access') return ACCESS_ID_PROP
+  return undefined
+}
+
+/** A feature id safe to pass to setFeatureState. A missing id would highlight every feature. */
+export function accessFeatureId(id: unknown): string | number | null {
+  if (typeof id === 'number') return Number.isFinite(id) ? id : null
+  if (typeof id === 'string' && id.trim()) return id
+  return null
+}
+
+export function accessFid(record: AccessRecord, index: number): string {
+  return `${index + 1}:${record.unit}:${record.label}:${record.name}`
+}
+
 export function isAccessSource(sourceLayer: string | null | undefined): boolean {
   return sourceLayer === 'hunt' || sourceLayer === 'access' || sourceLayer === 'manager'
 }
@@ -445,11 +464,19 @@ export function featuresFromEsri(id: string, payload: unknown): GeoJSON.FeatureC
   const service = byId.get(id)
   const features: GeoJSON.Feature[] = []
   if (!service) return { type: 'FeatureCollection', features }
+  let index = 0
   for (const feature of asFeatures(payload)) {
     const record = recordFromAttributes(service, feature.attributes || {})
     const geometry = geometryFromRings(feature.geometry?.rings)
     if (!record || !geometry) continue
-    features.push({ type: 'Feature', properties: { ...record }, geometry })
+    const fid = accessFid(record, index)
+    index += 1
+    features.push({
+      type: 'Feature',
+      id: fid,
+      properties: { ...record, [ACCESS_ID_PROP]: fid },
+      geometry,
+    })
   }
   return { type: 'FeatureCollection', features }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANAL_HIT_PX, chooseHit, closestLocated, hitBeforeCanal, isCanalLayer, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
+import { CANAL_HIT_PX, chooseHit, closestLocated, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
 
 describe('point hit priority', () => {
   const pou = { id: 'pou' }
@@ -75,5 +75,8 @@ describe('point hit priority', () => {
     expect(stacked.at(-1)).toBe('events-points')
     expect(stackRank('co-pods--0')).toBeGreaterThan(stackRank('co-pou--0'))
     expect(stackRank('co-wells--0')).toBeGreaterThan(stackRank('co-pou-linked'))
+    expect(isPointLayer('usgs-gauges--0')).toBe(true)
+    expect(isPointLayer('id-pods--0')).toBe(true)
+    expect(stackRank('usgs-gauges--0')).toBe(stackRank('id-pods--0'))
   })
 })
