@@ -37,6 +37,7 @@ describe('about reference copy', () => {
     ])
     expect(text).toContain('where water is taken')
     expect(text).toContain('where water may be used')
+    expect(text).toContain("The number is the state's basin or water-district code.")
   })
 
   it('states the Idaho winter-range gap and the Idaho-only transfer feed', () => {

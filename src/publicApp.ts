@@ -606,6 +606,18 @@ function renderShell(reg: Registry) {
           <span class="sheet-handle-label">Show tools</span>
         </button>
         <section id="explore-panel">
+          <div class="picker-row">
+            <div class="picker">
+              <label for="state">State</label>
+              <select id="state"></select>
+            </div>
+            <div class="picker">
+              <label for="area" id="area-label">Area</label>
+              <select id="area" title="The number is the state's basin or water-district code." aria-description="The number is the state's basin or water-district code.">
+                <option value="">All areas</option>
+              </select>
+            </div>
+          </div>
           <search>
             <label for="q">Search records</label>
             <p id="search-hint" class="fine">A number, a name, or a place searches the whole state. Choose a basin to limit an owner search.</p>
@@ -617,13 +629,6 @@ function renderShell(reg: Registry) {
           </div>
           <p id="pin-help" class="fine">Uses the center of the map. Device location stays off.</p>
           <p id="pin-note" class="fine" hidden></p>
-          <div class="picker-row">
-            <label for="state">State</label>
-            <select id="state"></select>
-            <label for="area" id="area-label">Area</label>
-            <select id="area"><option value="">All areas</option></select>
-          </div>
-          <p class="fine">The number is the state's basin or water-district code.</p>
           <button type="button" id="area-watch-btn" class="header-btn" title="New filings in a basin, a district, or a radius." aria-description="New filings in a basin, a district, or a radius.">Watch an area</button>
           <details id="activity-panel" hidden>
             <summary>Recent filings</summary>

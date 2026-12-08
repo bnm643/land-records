@@ -155,7 +155,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     'This map is a free viewer of public land and water records for western states.',
     'The published states are Idaho, Colorado, Utah, and Montana.',
     'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
-    'The area menu limits the map to one basin or district. The codes are the numbers the state publishes.',
+    'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code.',
   ]
 
   const sections: AboutSection[] = [
