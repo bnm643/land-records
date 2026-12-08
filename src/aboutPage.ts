@@ -43,6 +43,11 @@ const STATE_NAME: Record<string, string> = {
 /** Services used by the viewer or the ETL that are not rows in the layer registry. */
 const EXTRA_SOURCES: AboutSource[] = [
   {
+    publisher: 'U.S. Census Bureau',
+    dataset: '2025 Cartographic Boundary File, states, 1:500,000',
+    href: 'https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_500k.zip',
+  },
+  {
     publisher: 'Esri',
     dataset: 'World Imagery',
     href: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',
@@ -164,6 +169,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'The Imagery control in the layer menu selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
       'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
       'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
+      'Each published state is outlined with the U.S. Census Bureau 2025 cartographic boundary. That line is the state edge on Satellite, Streets, Topo map, and Land managers.',
     ]),
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
