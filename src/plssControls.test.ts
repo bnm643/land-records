@@ -22,6 +22,7 @@ describe('PLSS layer row', () => {
     expect(boxes).toHaveLength(3)
     const parent = block.querySelector('label.layer-item:not(.layer-sub)')
     expect(parent?.textContent).toBe('PLSS sections')
+    expect(block.textContent).not.toContain('Section, township')
     expect(parent?.querySelectorAll('input')).toHaveLength(1)
     expect(parent?.querySelector('.legend-swatch')).toBeNull()
     const township = block.querySelector<HTMLInputElement>('input[data-plss-part="township"]')

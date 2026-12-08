@@ -54,6 +54,9 @@ public/data/tiles/id-pou.pmtiles
 public/data/tiles/co-*.pmtiles
 public/data/tiles/ut-*.pmtiles
 public/data/tiles/mt-*.pmtiles
+public/data/tiles/wy-*.pmtiles
+public/data/tiles/or-*.pmtiles
+public/data/tiles/nv-*.pmtiles
 # National land layers. Build with the fetch scripts and upload to R2.
 public/data/tiles/*-easements.pmtiles
 public/data/tiles/*-public-land.pmtiles

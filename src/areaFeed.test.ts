@@ -99,6 +99,7 @@ describe('area feed', () => {
     const atom = handleFeed(new URL('https://land-records.pages.dev/api/feed?state=ID&basin=34&days=90'), catalog, today)
     expect(atom.status).toBe(200)
     expect(atom.contentType).toContain('atom+xml')
+    expect(atom.body).toContain('Area activity in ID basin 34')
     expect(atom.body).toContain('New well')
     expect(atom.body).toContain('Date basis: IDWR construction date.')
     expect(atom.body).not.toContain('date..')
@@ -137,5 +138,92 @@ describe('area feed', () => {
     expect(atom.body).toContain('Protest deadline: 2026-12-21.')
     expect(atom.body).toContain('10.14 cfs, 2444 acre-feet, 611 acres.')
     expect(atom.body).toContain('Current rights: 61-7088.')
+  })
+
+  it('adds a land notice and does not treat an Idaho filing as Colorado', () => {
+    const catalog = parseCatalog({
+      generated: '2026-12-08',
+      since: '2026-06-11',
+      through: '2026-12-08',
+      windowDays: 180,
+      coverage: [],
+      items: [],
+    })
+    const notices = [{
+      id: 'fr-co',
+      state: 'CO',
+      area: '56',
+      div: 6,
+      date: '2026-09-23',
+      type: 'land_order',
+      title: 'Public land order',
+      place: 'Colorado',
+      summary: 'Withdrawal extension.',
+      url: 'https://www.federalregister.gov/documents/example',
+      source: 'Federal Register',
+    }, {
+      id: 'id-63',
+      state: 'ID',
+      area: '63',
+      date: '2026-11-25',
+      type: 'new_application',
+      title: 'Application 63-1',
+      place: 'Basin 63',
+      summary: 'Idaho filing',
+      url: 'https://research.idwr.idaho.gov/apps/example',
+    }]
+    const colorado = handleFeed(
+      new URL('https://land-records.pages.dev/api/feed?state=CO&district=63&days=90'),
+      catalog,
+      today,
+      notices,
+    )
+    expect(colorado.body).toContain('Area activity in Colorado district 63')
+    expect(colorado.body).not.toContain('Application 63-1')
+    expect(colorado.body).not.toContain('Public land order')
+    const division = handleFeed(
+      new URL('https://land-records.pages.dev/api/feed?state=CO&division=6&days=180'),
+      catalog,
+      today,
+      notices,
+    )
+    expect(division.body).toContain('Public land order')
+    expect(division.body).toContain('Federal Register')
+  })
+
+  it('keeps other notices when water-right changes fill the feed', () => {
+    const items = Array.from({ length: 201 }, (_, index) => ({
+      ...permit,
+      id: `co-cap-${index}`,
+      date: '2026-12-06',
+      record: String(index),
+    }))
+    const catalog = parseCatalog({
+      generated: '2026-12-08',
+      since: '2026-06-11',
+      through: '2026-12-06',
+      windowDays: 180,
+      coverage: [],
+      items,
+    })
+    const feed = handleFeed(
+      new URL('https://land-records.pages.dev/api/feed?state=CO&days=180'),
+      catalog,
+      today,
+      [{
+        id: 'fr-co',
+        state: 'CO',
+        area: '',
+        date: '2026-09-23',
+        type: 'land_order',
+        title: 'Public land order',
+        place: 'Colorado',
+        summary: 'Withdrawal extension.',
+        url: 'https://www.federalregister.gov/documents/example',
+        source: 'Federal Register',
+      }],
+    )
+    expect(feed.body).toContain('Public land order')
+    expect(feed.body).toContain('Other notices in this window are included.')
   })
 })

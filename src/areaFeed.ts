@@ -1,4 +1,7 @@
-/** Area activity: dated public filings the map already knows how to talk about. */
+/** Area activity: dated public filings and other notices the map can place. */
+
+import { BROAD_NOTICE_TYPES, filterNotices, noticeLabel } from './activity'
+import type { AreaNotice } from './activity'
 
 export const CHANGE_KINDS = [
   'new_application',
@@ -230,14 +233,37 @@ export function escapeXml(value: string): string {
 
 function feedTitle(query: FeedQuery): string {
   if (query.lat != null && query.miles != null) {
-    return `New water filings within ${query.miles} mi`
+    return `Area activity within ${query.miles} mi`
   }
-  if (query.division) return `New water filings in Colorado division ${query.division}`
-  if (query.district) return `New water filings in Colorado district ${query.district}`
-  if (query.basin) return `New water filings in ${query.state || 'ID'} basin ${query.basin}`
-  if (query.state) return `New water filings in ${query.state}`
-  return 'New water filings'
+  if (query.division) return `Area activity in Colorado division ${query.division}`
+  if (query.district) return `Area activity in Colorado district ${query.district}`
+  if (query.basin) return `Area activity in ${query.state || 'ID'} basin ${query.basin}`
+  if (query.state) return `Area activity in ${query.state}`
+  return 'Area activity'
 }
+
+function noticesForFeed(notices: AreaNotice[], query: FeedQuery, today: string): AreaNotice[] {
+  const matched = filterNotices(
+    notices.filter(notice => BROAD_NOTICE_TYPES.has(notice.type)),
+    {
+      state: query.state,
+      area: query.division ? '' : (query.district || query.basin),
+      division: query.division ? Number(query.division) : null,
+      days: query.days,
+      today,
+    },
+  )
+  if (query.lat == null || query.lon == null || query.miles == null) return matched
+  const lat = query.lat
+  const lon = query.lon
+  const miles = query.miles
+  return matched.filter(notice =>
+    typeof notice.lat === 'number'
+    && typeof notice.lon === 'number'
+    && milesApart(lat, lon, notice.lat, notice.lon) <= miles + 1e-6)
+}
+
+const FEED_SUBTITLE = 'Area activity. Dated public notices and filings. Not a legal source of record. No email.'
 
 function sentence(value: string): string {
   const text = value.trim()
@@ -268,23 +294,77 @@ function entryText(item: ChangeItem): string {
   return bits.filter(Boolean).join(' ')
 }
 
-export function renderAtom(items: ChangeItem[], query: FeedQuery, selfUrl: string, today: string): string {
-  const shown = items.slice(0, FEED_CAP)
-  const newest = shown[0]?.date || today
-  const extra = items.length > shown.length
-    ? ` Showing the ${shown.length} newest of ${items.length}.`
+interface FeedEntry {
+  id: string
+  urn: string
+  date: string
+  title: string
+  url: string
+  category: string
+  text: string
+}
+
+function feedEntries(items: ChangeItem[], notices: AreaNotice[]): FeedEntry[] {
+  const rows: FeedEntry[] = items.map(item => ({
+    id: item.id,
+    urn: `urn:land-records:change:${item.id}`,
+    date: item.date,
+    title: `${item.date} ${changeLabel(item.kind)} ${item.record}`,
+    url: item.url,
+    category: item.kind,
+    text: entryText(item),
+  }))
+  for (const notice of notices) {
+    const bits = [
+      notice.place ? `${notice.place}.` : '',
+      notice.summary,
+      notice.source ? `Source: ${notice.source}.` : '',
+    ].filter(Boolean)
+    rows.push({
+      id: notice.id,
+      urn: `urn:land-records:notice:${notice.id}`,
+      date: notice.date,
+      title: `${notice.date} ${noticeLabel(notice.type)} ${notice.title}`,
+      url: notice.url,
+      category: notice.type,
+      text: bits.join(' '),
+    })
+  }
+  return rows.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+}
+
+function cappedEntries(items: ChangeItem[], notices: AreaNotice[]): { shown: FeedEntry[]; note: string } {
+  const changes = feedEntries(items, [])
+  const extra = feedEntries([], notices)
+  const shown = [...changes.slice(0, FEED_CAP), ...extra]
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+  const note = changes.length > FEED_CAP
+    ? ` Showing the ${FEED_CAP} newest water-right changes of ${changes.length}.${extra.length ? ' Other notices in this window are included.' : ''}`
     : ''
-  const entries = shown.map(item => {
-    const link = item.url
-      ? `\n    <link rel="alternate" href="${escapeXml(item.url)}"/>`
+  return { shown, note }
+}
+
+export function renderAtom(
+  items: ChangeItem[],
+  query: FeedQuery,
+  selfUrl: string,
+  today: string,
+  notices: AreaNotice[] = [],
+): string {
+  const { shown, note } = cappedEntries(items, notices)
+  const newest = shown[0]?.date || today
+  const extra = note
+  const entries = shown.map(row => {
+    const link = row.url
+      ? `\n    <link rel="alternate" href="${escapeXml(row.url)}"/>`
       : ''
     return `
   <entry>
-    <title>${escapeXml(`${item.date} ${changeLabel(item.kind)} ${item.record}`)}</title>
-    <id>urn:land-records:change:${escapeXml(item.id)}</id>
-    <updated>${escapeXml(item.date)}T00:00:00Z</updated>${link}
-    <category term="${escapeXml(item.kind)}"/>
-    <summary>${escapeXml(entryText(item))}</summary>
+    <title>${escapeXml(row.title)}</title>
+    <id>${escapeXml(row.urn)}</id>
+    <updated>${escapeXml(row.date)}T00:00:00Z</updated>${link}
+    <category term="${escapeXml(row.category)}"/>
+    <summary>${escapeXml(row.text)}</summary>
   </entry>`
   }).join('')
   return `<?xml version="1.0" encoding="utf-8"?>
@@ -293,7 +373,7 @@ export function renderAtom(items: ChangeItem[], query: FeedQuery, selfUrl: strin
   <id>${escapeXml(selfUrl)}</id>
   <updated>${escapeXml(newest)}T00:00:00Z</updated>
   <link rel="self" href="${escapeXml(selfUrl)}"/>
-  <subtitle>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Past ${query.days} days.</subtitle>${entries}
+  <subtitle>${escapeXml(FEED_SUBTITLE)}${escapeXml(extra)} Past ${query.days} days.</subtitle>${entries}
 </feed>
 `
 }
@@ -304,23 +384,22 @@ function rssDate(day: string): string {
   return new Date(parsed).toUTCString()
 }
 
-export function renderRss(items: ChangeItem[], query: FeedQuery, selfUrl: string): string {
-  const shown = items.slice(0, FEED_CAP)
-  const extra = items.length > shown.length ? ` Showing the ${shown.length} newest of ${items.length}.` : ''
-  const rows = shown.map(item => `
+export function renderRss(items: ChangeItem[], query: FeedQuery, selfUrl: string, notices: AreaNotice[] = []): string {
+  const { shown, note: extra } = cappedEntries(items, notices)
+  const body = shown.map(row => `
     <item>
-      <title>${escapeXml(`${item.date} ${changeLabel(item.kind)} ${item.record}`)}</title>
-      <link>${escapeXml(item.url || selfUrl)}</link>
-      <guid isPermaLink="false">urn:land-records:change:${escapeXml(item.id)}</guid>
-      <pubDate>${escapeXml(rssDate(item.date))}</pubDate>
-      <description>${escapeXml(entryText(item))}</description>
+      <title>${escapeXml(row.title)}</title>
+      <link>${escapeXml(row.url || selfUrl)}</link>
+      <guid isPermaLink="false">${escapeXml(row.urn)}</guid>
+      <pubDate>${escapeXml(rssDate(row.date))}</pubDate>
+      <description>${escapeXml(row.text)}</description>
     </item>`).join('')
   return `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0">
   <channel>
     <title>${escapeXml(feedTitle(query))}</title>
     <link>${escapeXml(selfUrl)}</link>
-    <description>Public filings already described on this map. Not a legal source of record. No email.${escapeXml(extra)} Past ${query.days} days.</description>${rows}
+    <description>${escapeXml(FEED_SUBTITLE)}${escapeXml(extra)} Past ${query.days} days.</description>${body}
   </channel>
 </rss>
 `
@@ -414,7 +493,7 @@ export interface FeedResult {
   body: string
 }
 
-export function handleFeed(url: URL, catalog: ChangeCatalog | null, today?: string): FeedResult {
+export function handleFeed(url: URL, catalog: ChangeCatalog | null, today?: string, notices: AreaNotice[] = []): FeedResult {
   const windowDays = catalog?.windowDays || 180
   const parsed = parseFeedQuery(url.searchParams, windowDays)
   if ('error' in parsed) {
@@ -422,17 +501,18 @@ export function handleFeed(url: URL, catalog: ChangeCatalog | null, today?: stri
   }
   const day = today || catalog?.through || new Date().toISOString().slice(0, 10)
   const matched = filterChanges(catalog?.items || [], parsed.query, day)
+  const extra = noticesForFeed(notices, parsed.query, day)
   const selfUrl = `${url.origin}${feedPath(parsed.query)}`
   if (parsed.query.format === 'rss') {
     return {
       status: 200,
       contentType: 'application/rss+xml; charset=utf-8',
-      body: renderRss(matched, parsed.query, selfUrl),
+      body: renderRss(matched, parsed.query, selfUrl, extra),
     }
   }
   return {
     status: 200,
     contentType: 'application/atom+xml; charset=utf-8',
-    body: renderAtom(matched, parsed.query, selfUrl, day),
+    body: renderAtom(matched, parsed.query, selfUrl, day, extra),
   }
 }

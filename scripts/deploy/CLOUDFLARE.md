@@ -53,7 +53,7 @@ npx wrangler pages deploy dist --project-name land-records
 
 USGS values are fetched by the browser from `api.waterdata.usgs.gov`. That host already sends `access-control-allow-origin: *`. No Worker is required.
 
-Activity logs are static files. Build them before `npm run build` when there is a collector log. See `docs/events-contract.md`. `functions/feeds/right/[id].js` answers `/feeds/right/<id>.xml` when that static file is not in `dist/`. `wrangler pages deploy dist`, run from the repo root, includes `functions/`. Email alerts are not part of this version.
+Activity logs are static files. Build them before `npm run build` when there is a collector log. See `docs/events-contract.md`. The area-activity catalog is committed under `public/data/activity/` and is separate from the gitignored event log. Rebuild it with `node --experimental-strip-types scripts/etl/build_activity.ts`. See `docs/activity.md`. `functions/feeds/right/[id].js` answers `/feeds/right/<id>.xml` when that static file is not in `dist/`. `wrangler pages deploy dist`, run from the repo root, includes `functions/`. Email alerts are not part of this version.
 
 ## OpenET
 

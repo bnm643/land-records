@@ -124,7 +124,7 @@ describe('canal and ditch flowlines', () => {
     expect(layer).toMatchObject({
       title: 'Canals and ditches',
       group: 'water',
-      state: 'ID,CO,UT,MT',
+      state: 'ID,CO,UT,MT,WY,OR,NV',
       defaultOn: true,
       sourceLayer: 'canals',
       attribution: CANAL_SOURCE,

@@ -32,6 +32,15 @@ ROWS = {
     "mt-pou": "mt/mt-pou.geojsonl",
     "mt-wells": "mt/wells/mt-wells.geojsonl",
     "mt-parcels": "mt/parcels/mt-parcels.geojsonl",
+    "or-pods": "or/or-pods.geojsonl",
+    "or-pou": "or/or-pou.geojsonl",
+    "or-wells": "or/or-wells.geojsonl",
+    "nv-pods": "nv/nv-pods.geojsonl",
+    "nv-pou": "nv/nv-pou.geojsonl",
+    "nv-wells": "nv/nv-wells.geojsonl",
+    "wy-wells": "wy/wy-wells.geojsonl",
+    "wy-springs": "wy/wy-springs.geojsonl",
+    "wy-parcels": "wy/wy-parcels.geojsonl",
 }
 
 
@@ -65,7 +74,7 @@ def main() -> None:
             else:
                 layer.pop("ready", None)
             continue
-        if prefix not in ("ut", "mt") or not layer.get("tilePath"):
+        if prefix not in ("ut", "mt", "wy", "or", "nv") or not layer.get("tilePath"):
             continue
         tile = os.path.join(TILES, os.path.basename(layer["tilePath"]))
         if not os.path.isfile(tile):

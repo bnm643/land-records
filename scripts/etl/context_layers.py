@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from layer_styles import LEGENDS, styles_for
 
-STATES = "ID,CO,UT,MT"
+STATES = "ID,CO,UT,MT,WY,OR,NV"
 TERMS = "Free to view with attribution. This project does not sell these records."
 
 FEMA = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer"

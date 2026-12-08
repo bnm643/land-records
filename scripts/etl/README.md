@@ -82,9 +82,32 @@ Utah owner names are on the Division's diversion and well-log services. They are
 
 Montana owner names are the DNRC `OWNERS` field and the cadastral `OwnerName` field. Mailing addresses, phone numbers, emails, and permit contact persons are not copied. GWIC wells link to the site summary and do not carry an owner, a depth, or a static water level on that layer. Hazards and soils have no layer yet; the group stays hidden until one is registered.
 
+Wyoming, Oregon, and Nevada use the same resumable download. Commands, inputs, outputs, and a proposed collect-host schedule are in `scripts/etl/REFRESH.md`. Nothing in that file is installed as cron.
+
+```bash
+python3 scripts/etl/fetch_or_water.py --areas-only
+python3 scripts/etl/fetch_or_water.py
+bash scripts/etl/build_or_tiles.sh
+
+python3 scripts/etl/fetch_nv_water.py --areas-only
+python3 scripts/etl/fetch_nv_water.py
+bash scripts/etl/build_nv_tiles.sh
+
+python3 scripts/etl/fetch_wy_water.py
+python3 scripts/etl/fetch_wy_parcels.py
+bash scripts/etl/build_wy_tiles.sh
+
+python3 scripts/etl/fetch_nced.py --state OR
+python3 scripts/etl/fetch_padus.py --state OR
+python3 scripts/etl/fetch_blm_grazing.py --state OR
+STATE=OR bash scripts/etl/build_land_tiles.sh
+```
+
+Repeat the land commands with `NV` and `WY`. Oregon and Nevada have no parcel layer: Oregon tax lots are published under county viewing agreements and have no owner-name field, and Nevada county parcel GIS is restricted by NRS 250. Wyoming has no surface-water point or place-of-use service and no official water-division polygon, so those layers are not registered. Spring permits are a separate layer and are not labeled as every point of diversion.
+
 From the 2026-12-06 HydroBase extract: 173,309 net-amount rows, 167,449 diversion points (2,367 carry both a cfs rate and an acre-foot volume), 646,307 well permits, and 78 water districts. The irrigated-lands inventory is 66,525 parcels; 66,513 of them list a structure WDID, so the diversion and the place of use are linked. Twelve parcels have no structure id and stay on the map without a link. The Colorado land layers are 7,417 conservation easements, 7,912 PAD-US fee parcels, and 2,402 BLM grazing allotments.
 
-National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID` and `CO`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
+National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID`, `CO`, `UT`, `MT`, `WY`, `OR`, and `NV`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
 
 ```bash
 python3 -m pip install shapely
@@ -200,3 +223,5 @@ Keep this README + the root README in sync with actual steps and data vintage.
 ## Nightly activity collectors
 
 `event-collectors/` holds IDWR collectors for the public activity log (transfers, new applications, permits, legal notices). They write JSON Lines that match `docs/events-contract.md`. Run them with `scripts/etl/run_nightly_events.sh` on the collect host (recommended: 06:15 America/Boise, not during the 19:45–21:30 data-shop window). The first permit run seeds a seen-id list and emits no historical permits. Do not publish `fixtures/events/example.jsonl`.
+
+Area activity, including those filings and the other dated notices, is built with `node --experimental-strip-types scripts/etl/build_activity.ts`. Run it weekly, and again after the nightly event build. It does not install a cron job. See [docs/activity.md](../../docs/activity.md).

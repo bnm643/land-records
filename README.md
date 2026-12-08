@@ -19,9 +19,24 @@ npm run build
 
 ## Using the map
 
-Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Activity, when a feed is published, lists notices for the selected area. Star a right or a place to keep it in the Starred list in this browser. Watch an area — a basin, a district, or a radius of 1, 3, 5, or 10 miles — and subscribe to its Atom or RSS feed at `/api/feed`. No account and no email. What counts as new is a dated filing where the public source has one: Idaho application listing dates, well construction dates, and transfer received dates; Colorado well-permit action dates; Montana application issue dates. Idaho permits are dated by priority date because that service has no issue date. Colorado decreed-right transfers and Utah filings are not in the feed, and the picker says so. Agency text, dates, and terms are under About & sources.
+Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Area activity opens a feed of dated notices for the state and area you picked. Star a right or a place to keep it in the Starred list in this browser. Watch an area — a basin, a district, or a radius of 1, 3, 5, or 10 miles — and subscribe to its Atom or RSS feed at `/api/feed`. That feed is area activity: the water-right changes plus the other dated notices. No account and no email. What counts as new is a dated filing where the public source has one: Idaho application listing dates, well construction dates, and transfer received dates; Colorado well-permit action dates; Montana application issue dates. Idaho permits are dated by priority date because that service has no issue date. Colorado decreed-right transfers and Utah filings are not in the feed, and the picker says so. Agency text, dates, and terms are under About & sources.
 
 A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
+
+## Area activity
+
+The map button opens the feed. The same notices are static files:
+
+| Path | What it is |
+| --- | --- |
+| `/data/activity/notices.json` | Every notice in the catalog |
+| `/data/activity/ID.json`, `CO.json`, `UT.json`, `MT.json` | One state |
+| `/data/activity/ID.xml` and `ID.rss` (and the same for `CO`, `UT`, `MT`) | Atom and RSS for that state |
+| `/data/activity/all.xml` and `all.rss` | All four states |
+| `/data/activity/index.json` | Those paths |
+| `/api/feed` | The Watch an area subscription, filtered by state, area, or radius |
+
+Refresh with `node --experimental-strip-types scripts/etl/build_activity.ts`. Run it weekly, and again after the nightly IDWR event build. Nothing is scheduled in cron. Sources that were not collected are listed in `notices.json` under `notAdded` and in [docs/activity.md](docs/activity.md).
 
 Flood zones, soils, and streams are drawn from the publishing agency when you turn the layer on or ask what's at a point. The national archives are not downloaded.
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Area activity in CO</title>
+  <id>https://land-records.pages.dev/data/activity/CO.xml</id>
+  <updated>2026-09-23T00:00:00Z</updated>
+  <link rel="self" href="https://land-records.pages.dev/data/activity/CO.xml"/>
+  <subtitle>Area activity. Dated public notices and filings. Not a legal source of record. No email.</subtitle>
+  <entry>
+    <title>2026-09-23 Public land order Public Land Order No. 7971; Extension of Withdrawal of Public Land for the United States Army, Fort Carson-Pi…</title>
+    <id>urn:land-records:notice:fr-2026-19461</id>
+    <updated>2026-09-23T00:00:00Z</updated>
+    <link rel="alternate" href="https://www.federalregister.gov/documents/2026/09/23/2026-19461/public-land-order-no-7971-extension-of-withdrawal-of-public-land-for-the-united-states-army-fort"/>
+    <category term="land_order"/>
+    <summary>Colorado. This Public Land Order (PLO) extends the duration of the withdrawal established by the National Defense Authorization Act for Fiscal Year 1997 and extended by PLO No. 7783 for an additional 15-year period. The withdrawal would otherwise expire on September 22, 2026. The Act… Source: Federal Register.</summary>
+  </entry>
+  <entry>
+    <title>2026-03-16 Mineral lease Oil and gas lease in Weld County</title>
+    <id>urn:land-records:notice:fr-2026-04993</id>
+    <updated>2026-03-16T00:00:00Z</updated>
+    <link rel="alternate" href="https://www.federalregister.gov/documents/2026/03/16/2026-04993/proposed-reinstatement-of-terminated-oil-and-gas-lease-in-weld-county-co"/>
+    <category term="mineral_lease"/>
+    <summary>Weld County. In accordance with the Mineral Leasing Act of 1920 (MLA), Incline Energy, LLC, timely filed with the Bureau of Land Management (BLM) a petition for reinstatement of competitive oil and gas lease, Incline Energy, LLC--COCO105671521 (COC79880) located in Weld County, Colorado.… Source: Federal Register.</summary>
+  </entry>
+  <entry>
+    <title>2026-01-14 Land sale Public land sale in Moffat County</title>
+    <id>urn:land-records:notice:fr-2026-00509</id>
+    <updated>2026-01-14T00:00:00Z</updated>
+    <link rel="alternate" href="https://www.federalregister.gov/documents/2026/01/14/2026-00509/notice-of-realty-action-noncompetitive-direct-sale-of-public-land-in-moffat-county-co"/>
+    <category term="land_sale"/>
+    <summary>Moffat County. The Bureau of Land Management (BLM) is proposing a non- competitive (direct) sale of 2.13 acres of public land in the Little Snake Field Office to Moffat County. The sale would resolve an inadvertent unauthorized use of public land. The sale would be subject to the applicable… Source: Federal Register.</summary>
+  </entry>
+</feed>

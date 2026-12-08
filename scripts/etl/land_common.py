@@ -589,6 +589,11 @@ def merge_meta(entry: dict) -> None:
 
 
 def refresh_registry() -> None:
+    # write_layer_registry.py rebuilds layers.json and drops hunting rows.
+    # Collects set ETL_SKIP_REGISTRY and the caller stamps the rows it built.
+    if os.environ.get("ETL_SKIP_REGISTRY"):
+        print("Skipping write_layer_registry.py (ETL_SKIP_REGISTRY)")
+        return
     subprocess.check_call(["python3", str(ROOT / "scripts" / "etl" / "write_layer_registry.py")])
 
 

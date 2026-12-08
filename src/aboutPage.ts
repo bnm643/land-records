@@ -38,10 +38,18 @@ const STATE_NAME: Record<string, string> = {
   CO: 'Colorado',
   UT: 'Utah',
   MT: 'Montana',
+  WY: 'Wyoming',
+  OR: 'Oregon',
+  NV: 'Nevada',
 }
 
 /** Services used by the viewer or the ETL that are not rows in the layer registry. */
 const EXTRA_SOURCES: AboutSource[] = [
+  {
+    publisher: 'U.S. Census Bureau',
+    dataset: '2025 Cartographic Boundary File, states, 1:500,000',
+    href: 'https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_500k.zip',
+  },
   {
     publisher: 'Esri',
     dataset: 'World Imagery',
@@ -153,7 +161,7 @@ function versionSentence(layers: AboutLayerRef[], ids: string[]): string {
 export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
   const intro = [
     'This map is a free viewer of public land and water records for western states.',
-    'The published states are Idaho, Colorado, Utah, and Montana.',
+    'The published states are Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.',
     'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
     'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code.',
   ]
@@ -164,32 +172,37 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'The Imagery control in the layer menu selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
       'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
       'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
+      'Each published state is outlined with the U.S. Census Bureau 2025 cartographic boundary. That line is the state edge on Satellite, Streets, Topo map, and Land managers.',
     ]),
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
       'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts on.',
-      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods'], 'points'),
+      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods', 'or-pods', 'nv-pods'], 'points'),
       'Idaho points come from the IDWR WaterRightPods service. Appropriation applications and permits are separate IDWR services. Those services feed the filings list and are omitted from this layer.',
       'Colorado points are HydroBase net amounts. The diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule, in acre-feet.',
+      'Oregon points come from the Water Resources Department water-rights service, including municipal rights. Nevada points come from the Division of Water Resources points-of-diversion service.',
+      'Wyoming has no statewide surface point-of-diversion service on this map. Spring permits are a separate layer and stay off until turned on.',
     ]),
     section('Places of use', [
       'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
       'Click a polygon to open the water right. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
-      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou'], 'places'),
+      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou', 'or-pou', 'nv-pou'], 'places'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
       'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
+      'Wyoming has no statewide place-of-use service on this map.',
     ]),
     section('Wells', [
       'Wells are a separate layer from water-right points. The layer starts on.',
-      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells'], 'wells'),
+      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells'], 'wells'),
       'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
       'Colorado wells are well permits. Contact names are omitted.',
       'Utah wells are well logs. Montana wells are Montana Bureau of Mines and Geology GWIC sites. The GWIC layer used here has no owner, depth, or static water level.',
+      'Oregon wells are well reports. Nevada wells are well driller reports. Wyoming wells are groundwater permits from the State Engineer\'s Office.',
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
-      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins'], 'areas'),
-      'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas.',
+      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins'], 'areas'),
+      'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. Wyoming has no official water-division polygon on this map.',
     ]),
     section('Transfers and filings', [
       'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
@@ -201,40 +214,43 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Utah filings are absent from the feed. Points of diversion store priority as text, and well logs have no construction date.',
     ]),
     section('Parcels', [
-      'Parcels are published for Utah and Montana. The layer starts on in those states.',
-      copySentence(layers, ['ut-parcels', 'mt-parcels'], 'parcels'),
+      'Parcels are published for Utah, Montana, and Wyoming. The layer starts on in those states.',
+      copySentence(layers, ['ut-parcels', 'mt-parcels', 'wy-parcels'], 'parcels'),
       'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
       'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
+      'Wyoming parcels are the Office of State Lands and Investments statewide layer. Owner names are shown. Mailing addresses and the situs line are omitted.',
     ]),
     section('Public land', [
       'Public land is the fee-manager layer of PAD-US, the U.S. Geological Survey Protected Areas Database. The layer starts off.',
-      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land'], 'polygons'),
-      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land']),
+      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land'], 'polygons'),
+      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land']),
     ]),
     section('Grazing allotments', [
       'Grazing allotments are Bureau of Land Management allotment polygons. The layer starts off.',
-      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing'], 'allotments'),
-      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing']),
+      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing'], 'allotments'),
+      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing']),
     ]),
     section('Conservation easements', [
       'Conservation easements are the National Conservation Easement Database complete dataset. The layer starts off.',
-      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements'], 'easements'),
-      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements']),
+      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements'], 'easements'),
+      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements']),
       'Withheld records and records marked no-download are excluded.',
     ]),
     section('Land managers', [
       'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in Map style, next to Satellite, Streets, and Topo map.',
       'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
-      'Coverage is Idaho, Colorado, Utah, and Montana. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
+      'Coverage is Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
     ]),
     section('Hunting units', [
       'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
       'Idaho uses Idaho Fish and Game game management units. Colorado uses Colorado Parks and Wildlife game management units. Montana uses Montana Fish, Wildlife & Parks hunting districts for deer, elk, and mountain lion. Utah uses Utah Division of Wildlife Resources mule deer wildlife management units.',
+      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. Oregon wildlife management units are registered. The Oregon service omits the browser access header, so that layer stays blank.',
       'The line is the boundary in the agency service. The hunting regulations carry the legal description of the unit.',
     ]),
     section('Public access', [
       'Public access areas are colored for the current view, from about zoom 7. The layer starts off.',
       'Idaho is Access Yes!, the Idaho Fish and Game private-land hunting access program. Colorado is state trust land, the Colorado Parks and Wildlife features with property type STL. Montana is Block Management.',
+      'Wyoming walk-in hunting and hunter management areas come from the Game and Fish Department. Oregon Access and Habitat areas are registered. That service also omits the browser access header, so the layer stays blank. Nevada has no private-land hunting access layer.',
       'Enrollment changes. The area links to the agency rules for entry.',
     ]),
     section('Sage-grouse habitat', [

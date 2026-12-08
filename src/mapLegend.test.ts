@@ -1,0 +1,173 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { layerMenuTitle, mapLegendSections, sidebarNote, type LegendLayer } from './mapLegend'
+
+const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: LegendLayer[] }
+
+function byId(id: string): LegendLayer {
+  const layer = registry.layers.find(item => item.id === id)
+  if (!layer) throw new Error(`missing ${id}`)
+  return layer
+}
+
+function section(id: string) {
+  const found = mapLegendSections(registry.layers, new Set([id]))[0]
+  if (!found) throw new Error(`no section for ${id}`)
+  return found
+}
+
+describe('on-map legend', () => {
+  it('lists only layers that are on, in registry order', () => {
+    const sections = mapLegendSections(registry.layers, new Set(['id-pods', 'id-pou', 'blm-sma', 'id-wells']))
+    expect(sections.map(item => item.id)).toEqual(['id-pou', 'id-pods', 'id-wells', 'blm-sma'])
+    expect(sections.find(item => item.id === 'id-pou')?.entries.map(entry => entry.label)).toEqual(['Place of use'])
+    expect(sections.find(item => item.id === 'id-pods')?.title).toBe('Points of diversion')
+    expect(sections.find(item => item.id === 'id-pods')?.entries.map(entry => entry.label)).toEqual([
+      'Surface diversion',
+      'Groundwater diversion',
+    ])
+  })
+
+  it('builds the land manager key when that imagery is on', () => {
+    const land = section('blm-sma')
+    expect(land.title).toBe('Land manager')
+    expect(land.single).toBe(false)
+    expect(land.entries.map(entry => entry.label)).toEqual([
+      'Bureau of Land Management',
+      'U.S. Forest Service',
+      'State',
+      'Private',
+    ])
+    expect(land.notes).toEqual(['Bureau of Land Management'])
+    expect(land.entries.map(entry => entry.swatch.color)).toEqual(['#fee67a', '#cceac6', '#b3e3ef', '#ffffff'])
+  })
+
+  it('uses one public-land heading and the same entries in every state', () => {
+    const ids = ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land']
+    const labels = ids.map(id => section(id).entries.map(entry => entry.label))
+    expect(new Set(labels.map(item => item.join('|'))).size).toBe(1)
+    for (const id of ids) {
+      expect(section(id).title).toBe('Public land')
+      expect(layerMenuTitle(byId(id))).toBe('Public land')
+    }
+    expect(labels[0]).toContain('Bureau of Land Management')
+    expect(labels[0]).toContain('Forest Service')
+  })
+
+  it('names each state water boundary and keeps one outline', () => {
+    const ids = ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins']
+    const sections = ids.map(id => section(id))
+    expect(sections.map(item => item.entries[0].label)).toEqual([
+      'Administrative basin',
+      'Water district',
+      'Water right area',
+      'Administrative basin',
+      'Administrative basin',
+      'Administrative basin',
+    ])
+    expect(new Set(sections.map(item => item.entries[0].swatch.color)).size).toBe(1)
+    expect(sections.every(item => item.entries[0].swatch.shape === 'outline')).toBe(true)
+  })
+
+  it('keeps each state hunting category and one outline color', () => {
+    const ids = ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk']
+    const sections = ids.map(id => section(id))
+    expect(sections.map(item => item.entries[0].label)).toEqual([
+      'Game management unit',
+      'Game management unit',
+      'Hunting district',
+      'Mule deer unit',
+      'Wildlife management unit',
+      'Hunt unit',
+      'Elk hunt area',
+    ])
+    expect(new Set(sections.map(item => item.entries[0].swatch.color)).size).toBe(1)
+    expect(sections.every(item => item.entries[0].swatch.shape === 'outline')).toBe(true)
+    expect(layerMenuTitle(byId('mt-hunt'))).toBe('Hunting districts')
+    expect(layerMenuTitle(byId('ut-gmu'))).toBe('Mule deer units')
+  })
+
+  it('keeps access program names and does not invent a Utah access layer', () => {
+    expect(section('id-access').entries[0].label).toBe('Access Yes!')
+    expect(section('co-trust').entries[0].label).toBe('State trust land access')
+    expect(section('mt-block').entries[0].label).toBe('Block Management')
+    expect(section('or-access').entries[0].label).toBe('Access and Habitat')
+    expect(section('wy-walkin').entries[0].label).toBe('Walk-in hunting')
+    expect(section('wy-hma').entries[0].label).toBe('Hunter management area')
+    expect(registry.layers.some(layer => layer.id.startsWith('ut-') && layer.sourceLayer === 'access')).toBe(false)
+    expect(registry.layers.some(layer => layer.id.startsWith('nv-') && layer.sourceLayer === 'access')).toBe(false)
+    const colors = ['id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma'].map(id => section(id).entries[0].swatch.color)
+    expect(new Set(colors).size).toBe(colors.length)
+  })
+
+  it('uses the species name for winter range and the same color in each state', () => {
+    for (const species of ['mule-deer', 'elk', 'pronghorn', 'moose']) {
+      const ids = [`co-winter-${species}`, `mt-winter-${species}`, `ut-winter-${species}`]
+      const sections = ids.map(id => section(id))
+      expect(new Set(sections.map(item => item.entries[0].label)).size).toBe(1)
+      expect(new Set(sections.map(item => item.entries[0].swatch.color)).size).toBe(1)
+      expect(sections[0].entries[0].label).toMatch(/winter range/i)
+    }
+    expect(registry.layers.some(layer => layer.id.startsWith('id-winter'))).toBe(false)
+  })
+
+  it('keeps Idaho important sage-grouse habitat and omits it where a state does not publish it', () => {
+    expect(section('id-sage-grouse').entries.map(entry => entry.label)).toEqual([
+      'Priority habitat',
+      'General habitat',
+      'Important habitat',
+    ])
+    for (const id of ['co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse']) {
+      expect(section(id).entries.map(entry => entry.label)).toEqual(['Priority habitat', 'General habitat'])
+      expect(section(id).title).toBe('Sage-grouse habitat')
+    }
+  })
+
+  it('shares well, grazing, and easement labels', () => {
+    for (const id of ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells']) {
+      expect(layerMenuTitle(byId(id))).toBe('Wells')
+      expect(section(id).entries[0].label).toBe('Well')
+      expect(section(id).entries[0].swatch.color).toBe('#8e44ad')
+    }
+    for (const id of ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing']) {
+      expect(layerMenuTitle(byId(id))).toBe('Grazing allotments')
+    }
+    for (const id of ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements']) {
+      expect(layerMenuTitle(byId(id))).toBe('Conservation easements')
+    }
+  })
+
+  it('leaves definitions out of the legend and out of the sidebar', () => {
+    const pou = section('id-pou')
+    expect(pou.notes).toEqual([])
+    expect(JSON.stringify(pou)).not.toContain('water right is allowed')
+    expect(sidebarNote(byId('id-pou'))).toBe('')
+    expect(sidebarNote(byId('id-pods'))).toBe('')
+    expect(sidebarNote(byId('id-public-land'))).toBe('')
+    expect(sidebarNote(byId('id-easements'))).toBe('')
+    expect(sidebarNote(byId('nfhl-flood'))).toBe('')
+    expect(sidebarNote(byId('ssurgo-soils'))).toBe('')
+    expect(sidebarNote(byId('usgs-hillshade'))).toBe('')
+    expect(sidebarNote(byId('id-sage-grouse'))).toBe('')
+    expect(sidebarNote(byId('co-winter-elk'))).toBe('')
+    expect(sidebarNote(byId('id-access'))).toBe('')
+    expect(sidebarNote(byId('co-trust'))).toBe('')
+    expect(sidebarNote(byId('mt-block'))).toBe('')
+    expect(sidebarNote(byId('usda-phzm'))).toBe('')
+    const canals = section('nhd-canals')
+    expect(canals.notes).toEqual([])
+    expect(canals.entries.map(entry => entry.label)).toEqual(['Canal or ditch', 'Pipeline'])
+    expect(sidebarNote(byId('nhd-canals'))).toBe('Appears from zoom 11. Names appear as you zoom in.')
+    expect(sidebarNote(byId('nhd-canals'))).not.toMatch(/pipeline/i)
+    expect(sidebarNote(byId('usgs-gauges'))).toBe('In this view, from about zoom 7.')
+    expect(sidebarNote(byId('id-gmu'))).toBe('The number shows as you zoom in.')
+    expect(sidebarNote(byId('or-wmu'))).toBe('The number shows as you zoom in.')
+    expect(section('wy-springs').title).toBe('Spring permits')
+    expect(section('wy-springs').title).not.toBe('Points of diversion')
+  })
+
+  it('hides a layer with no key and an empty selection', () => {
+    expect(mapLegendSections(registry.layers, new Set(['plss-grid']))).toEqual([])
+    expect(mapLegendSections(registry.layers, new Set())).toEqual([])
+  })
+})

@@ -1,0 +1,46 @@
+{
+  "state": "CO",
+  "generated": "2026-12-08",
+  "count": 3,
+  "items": [
+    {
+      "id": "fr-2026-00509",
+      "state": "CO",
+      "area": "56",
+      "date": "2026-01-14",
+      "type": "land_sale",
+      "title": "Public land sale in Moffat County",
+      "place": "Moffat County",
+      "summary": "The Bureau of Land Management (BLM) is proposing a non- competitive (direct) sale of 2.13 acres of public land in the Little Snake Field Office to Moffat County. The sale would resolve an inadvertent unauthorized use of public land. The sale would be subject to the applicable…",
+      "url": "https://www.federalregister.gov/documents/2026/01/14/2026-00509/notice-of-realty-action-noncompetitive-direct-sale-of-public-land-in-moffat-county-co",
+      "div": 6,
+      "source": "Federal Register",
+      "lat": 40.73223,
+      "lon": -108.85871
+    },
+    {
+      "id": "fr-2026-19461",
+      "state": "CO",
+      "area": "",
+      "date": "2026-09-23",
+      "type": "land_order",
+      "title": "Public Land Order No. 7971; Extension of Withdrawal of Public Land for the United States Army, Fort Carson-Pi…",
+      "place": "Colorado",
+      "summary": "This Public Land Order (PLO) extends the duration of the withdrawal established by the National Defense Authorization Act for Fiscal Year 1997 and extended by PLO No. 7783 for an additional 15-year period. The withdrawal would otherwise expire on September 22, 2026. The Act…",
+      "url": "https://www.federalregister.gov/documents/2026/09/23/2026-19461/public-land-order-no-7971-extension-of-withdrawal-of-public-land-for-the-united-states-army-fort",
+      "source": "Federal Register"
+    },
+    {
+      "id": "fr-2026-04993",
+      "state": "CO",
+      "area": "",
+      "date": "2026-03-16",
+      "type": "mineral_lease",
+      "title": "Oil and gas lease in Weld County",
+      "place": "Weld County",
+      "summary": "In accordance with the Mineral Leasing Act of 1920 (MLA), Incline Energy, LLC, timely filed with the Bureau of Land Management (BLM) a petition for reinstatement of competitive oil and gas lease, Incline Energy, LLC--COCO105671521 (COC79880) located in Weld County, Colorado.…",
+      "url": "https://www.federalregister.gov/documents/2026/03/16/2026-04993/proposed-reinstatement-of-terminated-oil-and-gas-lease-in-weld-county-co",
+      "source": "Federal Register"
+    }
+  ]
+}

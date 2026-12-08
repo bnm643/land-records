@@ -81,7 +81,8 @@ class BuildEvents(unittest.TestCase):
         kept = merge_filings([app, notice])
         self.assertEqual(len(kept), 1)
         self.assertEqual(kept[0]["type"], "new_application")
-        self.assertEqual(kept[0]["filed"], "2026-03-01")
+        self.assertEqual(kept[0]["filed"], "2026-03-15")
+        self.assertEqual(kept[0]["application_date"], "2026-03-01")
         self.assertEqual(kept[0]["protest"], "2026-04-01")
 
     def test_rejects_a_bad_type_and_a_half_coordinate(self):

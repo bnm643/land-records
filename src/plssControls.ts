@@ -52,12 +52,8 @@ export function mountPlssControls(block: HTMLElement, options: {
   const section = checkboxRow('Section', true, true, options.onPart)
   const sectionInput = section.querySelector('input')
   if (sectionInput) sectionInput.dataset.plssPart = 'section'
-  const about = document.createElement('p')
-  about.className = 'fine'
-  about.textContent = 'Section, township, and range lines.'
   block.append(
     parent,
-    about,
     township,
     hintLine('township'),
     section,

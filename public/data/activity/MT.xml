@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Area activity in MT</title>
+  <id>https://land-records.pages.dev/data/activity/MT.xml</id>
+  <updated>2026-11-27T00:00:00Z</updated>
+  <link rel="self" href="https://land-records.pages.dev/data/activity/MT.xml"/>
+  <subtitle>Area activity. Dated public notices and filings. Not a legal source of record. No email.</subtitle>
+  <entry>
+    <title>2026-11-27 Mineral lease Oil and gas lease in Richland County</title>
+    <id>urn:land-records:notice:fr-2026-24030</id>
+    <updated>2026-11-27T00:00:00Z</updated>
+    <link rel="alternate" href="https://www.federalregister.gov/documents/2026/11/27/2026-24030/proposed-class-ii-reinstatement-of-terminated-oil-and-gas-lease-mtm-111932-richland-county-mt"/>
+    <category term="mineral_lease"/>
+    <summary>Richland County. In accordance with the Mineral Leasing Act of 1920, as amended, Levi Sap Nei Thang LLC filed a timely petition for reinstatement of oil and gas lease MTM 111932 for land in Richland County, Montana. The petition was accompanied by all required rentals and royalties accruing… Source: Federal Register.</summary>
+  </entry>
+</feed>

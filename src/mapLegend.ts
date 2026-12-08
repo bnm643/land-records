@@ -1,0 +1,127 @@
+/** One on-map key. Sidebar notes stay operational; definitions stay on the About page. */
+
+import { CANAL_MIN_ZOOM } from './canals'
+import { HARDINESS_ATTRIBUTION, HARDINESS_DISCLAIMER, HARDINESS_LAYER_ID } from './hardiness'
+import { GAUGE_LAYER_ID, GAUGE_MIN_ZOOM } from './streamGauges'
+
+export interface LegendSwatch {
+  label: string
+  color: string
+  shape?: 'circle' | 'square' | 'outline'
+  stroke?: string
+  opacity?: number
+  small?: boolean
+  mark?: 'dashed' | 'dotted'
+}
+
+export interface LegendLayer {
+  id: string
+  title: string
+  sourceLayer?: string | null
+  legend?: LegendSwatch[]
+}
+
+export interface LegendEntry {
+  label: string
+  swatch: LegendSwatch
+}
+
+export interface LegendSection {
+  id: string
+  title: string
+  entries: LegendEntry[]
+  notes: string[]
+  columns: number
+  /** One key line. The heading would repeat the entry. */
+  single: boolean
+}
+
+const BOUNDARY_LABEL: Record<string, string> = {
+  'co-districts': 'Water district',
+  'ut-areas': 'Water right area',
+}
+
+const HUNT_LABEL: Record<string, string> = {
+  'id-gmu': 'Game management unit',
+  'co-gmu': 'Game management unit',
+  'mt-hunt': 'Hunting district',
+  'ut-gmu': 'Mule deer unit',
+  'or-wmu': 'Wildlife management unit',
+  'nv-hunt': 'Hunt unit',
+  'wy-elk': 'Elk hunt area',
+}
+
+/** Checkbox text. The same kind of layer uses one name in every state. */
+export function layerMenuTitle(layer: LegendLayer): string {
+  if (layer.sourceLayer === 'publicland') return 'Public land'
+  if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
+  if (layer.sourceLayer === 'easements') return 'Conservation easements'
+  if (layer.sourceLayer === 'wells') return 'Wells'
+  return layer.title
+}
+
+/**
+ * A sidebar sentence only when the checkbox cannot say it.
+ * Definitions stay off this list. Zoom and view limits stay on it.
+ */
+export function sidebarNote(layer: LegendLayer): string {
+  if (layer.sourceLayer === 'canals') return `Appears from zoom ${CANAL_MIN_ZOOM}. Names appear as you zoom in.`
+  if (layer.id === GAUGE_LAYER_ID) return `In this view, from about zoom ${GAUGE_MIN_ZOOM}.`
+  if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
+  return ''
+}
+
+function sectionTitle(layer: LegendLayer): string {
+  if (layer.id === 'blm-sma') return 'Land manager'
+  if (layer.id === 'usgs-slope') return 'Slope'
+  if (layer.id === HARDINESS_LAYER_ID) return 'Plant hardiness'
+  if (layer.sourceLayer === 'publicland') return 'Public land'
+  if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
+  if (layer.sourceLayer === 'easements') return 'Conservation easements'
+  if (layer.sourceLayer === 'wells') return 'Wells'
+  if (layer.sourceLayer === 'sagegrouse') return 'Sage-grouse habitat'
+  if (layer.id === 'wy-springs') return 'Spring permits'
+  if (layer.sourceLayer === 'pods') return 'Points of diversion'
+  if (layer.sourceLayer === 'pou') return 'Places of use'
+  if (layer.id === 'co-districts') return 'Water districts'
+  if (layer.id === 'ut-areas') return 'Water right areas'
+  if (layer.id.endsWith('-basins')) return 'Administrative basins'
+  return layerMenuTitle(layer)
+}
+
+function entryLabel(layer: LegendLayer, swatch: LegendSwatch): string {
+  if (BOUNDARY_LABEL[layer.id]) return BOUNDARY_LABEL[layer.id]
+  if (HUNT_LABEL[layer.id]) return HUNT_LABEL[layer.id]
+  if (layer.sourceLayer === 'winter') return layer.title
+  return swatch.label
+}
+
+/** Notes that already lived on the map key, not sidebar definitions. */
+function sectionNotes(layer: LegendLayer): string[] {
+  if (layer.id === 'blm-sma') return ['Bureau of Land Management']
+  if (layer.id === 'usgs-slope') return ['U.S. Geological Survey']
+  if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
+  return []
+}
+
+/** Sections for layers that are on, in registry order. */
+export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySet<string>): LegendSection[] {
+  const sections: LegendSection[] = []
+  for (const layer of layers) {
+    if (!on.has(layer.id)) continue
+    const swatches = layer.legend || []
+    if (!swatches.length) continue
+    const entries = swatches.map(swatch => ({ label: entryLabel(layer, swatch), swatch }))
+    const notes = sectionNotes(layer)
+    const columns = layer.id === HARDINESS_LAYER_ID ? 2 : 1
+    sections.push({
+      id: layer.id,
+      title: sectionTitle(layer),
+      entries,
+      notes,
+      columns,
+      single: entries.length === 1 && notes.length === 0 && columns === 1,
+    })
+  }
+  return sections
+}

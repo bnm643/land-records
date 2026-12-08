@@ -66,9 +66,18 @@ describe('land designation hover paint', () => {
       'mt-easements',
       'mt-grazing',
       'mt-public-land',
+      'nv-easements',
+      'nv-grazing',
+      'nv-public-land',
+      'or-easements',
+      'or-grazing',
+      'or-public-land',
       'ut-easements',
       'ut-grazing',
       'ut-public-land',
+      'wy-easements',
+      'wy-grazing',
+      'wy-public-land',
     ])
     for (const layer of landLayers) {
       const fill = hoverCases(paint(layer, 'fill')['fill-opacity'])

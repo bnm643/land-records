@@ -21,6 +21,7 @@ This is a discovery feed of published notices. It is not a legal source of recor
 | `first_seen` | yes | Date this notice was first collected, `YYYY-MM-DD`. |
 | `example` | no | `true` only on the labeled fixture. Real notices omit it. |
 | `protest` | no | Protest deadline, `YYYY-MM-DD`, when the notice publishes one. |
+| `application_date` | no | Application date, `YYYY-MM-DD`, when a merged row's `filed` date is the later legal-notice date. |
 | `applicant` | no | Applicant name, as published. Transfer applications keep it. Other notices omit it. |
 | `current_rights` | no | Current water-right numbers on a transfer, as published. |
 | `proposed_rights` | no | Proposed water-right numbers, when the workbook lists any. |
@@ -30,7 +31,7 @@ This is a discovery feed of published notices. It is not a legal source of recor
 
 A transfer's `lat` and `lon`, when present, are the first place above (a diversion point when the index has one). The map does not draw these places until a person selects that transfer.
 
-A legal notice and a new application for the same `record_id` are the same filing. `build_events.py` keeps one row, type `new_application`, with the application date in `filed` and the deadline in `protest`.
+A legal notice and a new application for the same `record_id` are the same filing. `build_events.py` keeps one row, type `new_application`. `filed` is the later of the application date and the notice date. When the application date is earlier, it is kept in `application_date`. The notice's deadline is kept in `protest`.
 
 ## Files the build writes
 

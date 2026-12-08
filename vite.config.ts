@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import { parseNoticeCatalog } from './src/activity.ts'
 import { handleFeed, parseCatalog } from './src/areaFeed.ts'
 
 /** Serve /api/feed in `npm run dev` the same way the Pages function does. */
@@ -17,10 +18,13 @@ function devAreaFeedPlugin(): Plugin {
           next()
           return
         }
-        const file = path.resolve(server.config.root, 'public/data/changes/recent.json')
-        const catalog = fs.existsSync(file) ? parseCatalog(JSON.parse(fs.readFileSync(file, 'utf8'))) : null
+        const root = server.config.root
+        const changesFile = path.resolve(root, 'public/data/changes/recent.json')
+        const noticeFile = path.resolve(root, 'public/data/activity/notices.json')
+        const catalog = fs.existsSync(changesFile) ? parseCatalog(JSON.parse(fs.readFileSync(changesFile, 'utf8'))) : null
+        const notices = fs.existsSync(noticeFile) ? parseNoticeCatalog(JSON.parse(fs.readFileSync(noticeFile, 'utf8'))) : []
         const host = req.headers.host || 'localhost'
-        const result = handleFeed(new URL(raw, `http://${host}`), catalog)
+        const result = handleFeed(new URL(raw, `http://${host}`), catalog, undefined, notices)
         res.statusCode = result.status
         res.setHeader('Content-Type', result.contentType)
         res.setHeader('Cache-Control', 'no-store')

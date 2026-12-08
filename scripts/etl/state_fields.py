@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Map Utah and Montana source rows onto the shared land-records fields.
+"""Map state source rows onto the shared land-records fields.
 
 Phone numbers, emails, mailing addresses, and contact-person fields are never
 copied. Owner names are copied only from an owner field the agency publishes.
@@ -440,6 +440,352 @@ def mt_parcel(props: dict) -> dict:
     if doc:
         out["doc"] = doc
     gid = clean(props.get("PARCELID") or props.get("Geocode"))
+    if gid:
+        out["gid"] = gid
+    return out
+
+
+def date_from_epoch(value) -> str:
+    """Priority values published as Unix milliseconds, including dates before 1970."""
+    text = date_from_priority(value)
+    if text:
+        return text
+    num = number(value)
+    if num is None:
+        return ""
+    seconds = num / 1000.0 if abs(num) >= 10_000_000_000 else num
+    from datetime import datetime, timezone
+    try:
+        when = datetime.fromtimestamp(seconds, timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return ""
+    if when.year < 1800 or when.year > 2100:
+        return ""
+    return when.strftime("%Y-%m-%d")
+
+
+def _stamp(out: dict, value) -> None:
+    when = date_from_epoch(value)
+    if not when:
+        return
+    out["pd"] = when
+    out["y"] = int(when[:4])
+
+
+def _join_name(*parts) -> str:
+    kept = []
+    for part in parts:
+        text = scrub_owner_text(clean(part))
+        if text and text not in kept:
+            kept.append(text)
+    return "; ".join(kept)
+
+
+# Published on the NDWR places-of-use service description.
+NV_STATUS = {
+    "ABN": "Abandoned",
+    "ABR": "Abrogated",
+    "APP": "Application",
+    "CAN": "Cancelled",
+    "CER": "Certificate",
+    "CUR": "Curtailed",
+    "DEC": "Decreed",
+    "DEN": "Denied",
+    "EXP": "Expired",
+    "FOR": "Forfeited",
+    "PER": "Permit",
+    "REJ": "Rejected",
+    "REL": "Relinquished",
+    "RES": "Reserved",
+    "RFA": "Ready for action",
+    "RFP": "Ready for action, protested",
+    "RLP": "Relinquish a portion",
+    "RSC": "Rescinded",
+    "RVK": "Revoked",
+    "RVP": "Revocable permit",
+    "SUP": "Superseded",
+    "SUS": "Suspended",
+    "VST": "Vested right",
+    "WDR": "Withdrawn",
+}
+NV_USE = {
+    "COM": "Commercial",
+    "CON": "Construction",
+    "DEC": "As decreed",
+    "DOM": "Domestic",
+    "DWR": "Dewatering",
+    "ENV": "Environmental",
+    "EVP": "Evaporation",
+    "IND": "Industrial",
+    "IRC": "Irrigation, Carey Act",
+    "IRD": "Irrigation, DLE",
+    "IRR": "Irrigation",
+    "MM": "Mining and milling",
+    "MMD": "Mining, milling, and dewatering",
+    "MUN": "Municipal",
+    "OTH": "Other",
+    "PWR": "Power",
+    "QM": "Quasi-municipal",
+    "REC": "Recreational",
+    "STK": "Stockwater",
+    "STO": "Storage",
+    "UKN": "Unknown",
+    "WLD": "Wildlife",
+}
+NV_SOURCE = {
+    "EFF": "Effluent",
+    "GEO": "Geothermal",
+    "LAK": "Lake",
+    "OGW": "Other groundwater",
+    "OSW": "Other surface water",
+    "RES": "Reservoir",
+    "SPR": "Spring",
+    "STO": "Storage",
+    "STR": "Stream",
+    "UG": "Underground",
+}
+
+
+def or_owner(props: dict) -> str:
+    company = clean(props.get("name_company"))
+    person = " ".join(part for part in (clean(props.get("name_first")), clean(props.get("name_last"))) if part)
+    return _join_name(company, person)
+
+
+def or_right(props: dict) -> str:
+    cert = clean(props.get("cert_nbr"))
+    if cert and cert != "0":
+        return f"Cert {cert}"
+    permit = clean(props.get("permit_nbr"))
+    if permit and permit != "0":
+        return f"Permit {clean(props.get('permit_char'))} {permit}".replace("  ", " ").strip()
+    app = clean(props.get("app_nbr"))
+    if app and app != "0":
+        return f"App {clean(props.get('app_char'))} {app}".replace("  ", " ").strip()
+    snp = clean(props.get("snp_id"))
+    return f"WRIS {snp}" if snp else ""
+
+
+def or_pod(props: dict) -> dict:
+    out = {}
+    who = or_owner(props)
+    if who:
+        out["o"] = who
+    wr = or_right(props)
+    if wr:
+        out["wr"] = wr
+    _stamp(out, props.get("priority_date"))
+    rate = positive(props.get("max_rate_cfs")) or positive(props.get("rate_cfs"))
+    if rate is not None:
+        out["cfs"] = rate
+    volume = positive(props.get("max_rate_acre_feet")) or positive(props.get("acre_feet"))
+    if volume is not None:
+        out["af"] = volume
+    source = clean(props.get("source") or props.get("stream_name"))
+    if source:
+        out["src"] = source
+    use = clean(props.get("use_code_description"))
+    if use:
+        out["u"] = use
+    kind = clean(props.get("wr_type"))
+    if kind:
+        out["dv"] = kind
+    doc = http_url(props.get("wris_link"))
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def or_pou(props: dict) -> dict:
+    out = or_pod(props)
+    size = acres(props.get("wris_acres"))
+    if size is not None:
+        out["ac"] = size
+        out["a"] = size
+    return out
+
+
+def or_well(props: dict) -> dict:
+    out = {}
+    who = scrub_owner_text(clean(props.get("owner_name")))
+    if who:
+        out["o"] = who
+    log_id = positive(props.get("wl_id"))
+    if log_id is not None:
+        out["id"] = str(int(log_id))
+    kind = clean(props.get("type_of_log"))
+    if kind:
+        out["dv"] = kind
+    depth = positive(props.get("completed_depth"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("post_static_water_level"))
+    if level is not None:
+        out["swl"] = level
+    rate = positive(props.get("yield_gpm"))
+    if rate is not None:
+        out["gpm"] = rate
+    use = clean(props.get("primary_use"))
+    if use:
+        out["u"] = use
+    county = clean(props.get("location_county"))
+    if county:
+        out["cty"] = county
+    doc = http_url(props.get("well_log_url"))
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def nv_basin_code(value):
+    """Hydrographic basin number. Sub-area ids such as 030A share basin 30."""
+    text = clean(value)
+    digits = []
+    for char in text:
+        if char.isdigit():
+            digits.append(char)
+        else:
+            break
+    if digits:
+        return int("".join(digits))
+    return text or None
+
+
+def nv_pod(props: dict, owners: str = "") -> dict:
+    out = {}
+    who = scrub_owner_text(clean(owners or props.get("owner_name")))
+    if who:
+        out["o"] = who
+    wr = clean(props.get("app"))
+    if wr:
+        out["wr"] = wr
+    code = clean(props.get("app_status")).upper()
+    if code:
+        out["st"] = NV_STATUS.get(code, code)
+    use = clean(props.get("mou")).upper()
+    if use:
+        out["u"] = NV_USE.get(use, use)
+    described = clean(props.get("source_desc"))
+    source = clean(props.get("source")).upper()
+    out["src"] = described or NV_SOURCE.get(source, source)
+    if not out["src"]:
+        out.pop("src", None)
+    _stamp(out, props.get("priority_date"))
+    rate = positive(props.get("diversion_rate"))
+    if rate is not None:
+        out["cfs"] = rate
+    size = acres(props.get("pou_acre_total"))
+    if size is not None:
+        out["ac"] = size
+        out["a"] = size
+    basin = nv_basin_code(props.get("basin") or props.get("BasinID"))
+    if basin not in (None, ""):
+        out["b"] = basin
+    county = clean(props.get("county"))
+    if county:
+        out["cty"] = county
+    doc = http_url(props.get("permit_record") or props.get("WellLogReport"))
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def nv_pou(props: dict, owners: str = "") -> dict:
+    return nv_pod(props, owners)
+
+
+def nv_well(props: dict) -> dict:
+    out = {}
+    who = scrub_owner_text(clean(props.get("OwnerCurrent")))
+    if who:
+        out["o"] = who
+    log_id = clean(props.get("WellLog"))
+    if log_id:
+        out["id"] = log_id
+    kind = clean(props.get("SiteType") or props.get("WorkType"))
+    if kind:
+        out["dv"] = kind
+    depth = positive(props.get("DepthDrilled"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("StaticWaterLevel"))
+    if level is not None:
+        out["swl"] = level
+    rate = positive(props.get("yield"))
+    if rate is not None:
+        out["gpm"] = rate
+    use = clean(props.get("ProposedUse"))
+    if use:
+        out["u"] = use
+    basin = nv_basin_code(props.get("BasinID"))
+    if basin not in (None, ""):
+        out["b"] = basin
+    doc = http_url(props.get("WellLogReport"))
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def wy_people(props: dict) -> str:
+    return _join_name(props.get("company"), " ".join(
+        part for part in (clean(props.get("firstname")), clean(props.get("lastname"))) if part
+    ))
+
+
+def wy_permit(props: dict) -> dict:
+    out = {}
+    who = wy_people(props)
+    if who:
+        out["o"] = who
+    wr = clean(props.get("wr_number")) or clean(props.get("permitnumber"))
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("summarywrstatus"))
+    if status:
+        out["st"] = status
+    _stamp(out, props.get("prioritydate"))
+    use = clean(props.get("uses"))
+    if use:
+        out["u"] = use
+    kind = clean(props.get("facilitytype"))
+    if kind:
+        out["dv"] = kind
+    source = clean(props.get("streamsource") or props.get("supplytype"))
+    if source:
+        out["src"] = source
+    depth = positive(props.get("totaldepth_ft"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("staticwaterlevel_ft"))
+    if level is not None:
+        out["swl"] = level
+    rate = positive(props.get("appropriation_gpm"))
+    if rate is not None:
+        out["gpm"] = rate
+    cfs = positive(props.get("diversioncapacityheadgate_cfs"))
+    if cfs is not None:
+        out["cfs"] = cfs
+    volume = positive(props.get("total_capacity_afyr"))
+    if volume is not None:
+        out["af"] = volume
+    return out
+
+
+def wy_parcel(props: dict) -> dict:
+    out = {}
+    who = _join_name(props.get("ownername1"), props.get("ownername2"))
+    if who:
+        out["o"] = who
+    pid = clean(props.get("parcelnb"))
+    if pid:
+        out["pid"] = pid
+    county = clean(props.get("jurisdicti"))
+    if county:
+        out["cty"] = county
+    size = acres(props.get("landgrossa"))
+    if size is not None:
+        out["ac"] = size
+    gid = clean(props.get("OBJECTID") or props.get("objectid") or pid)
     if gid:
         out["gid"] = gid
     return out

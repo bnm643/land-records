@@ -1,0 +1,38 @@
+{
+  "generated": "2026-12-08",
+  "windowDays": 365,
+  "json": "/data/activity/notices.json",
+  "atom": "/data/activity/all.xml",
+  "rss": "/data/activity/all.rss",
+  "states": {
+    "ID": {
+      "json": "/data/activity/ID.json",
+      "atom": "/data/activity/ID.xml",
+      "rss": "/data/activity/ID.rss"
+    },
+    "CO": {
+      "json": "/data/activity/CO.json",
+      "atom": "/data/activity/CO.xml",
+      "rss": "/data/activity/CO.rss"
+    },
+    "UT": {
+      "json": "/data/activity/UT.json",
+      "atom": "/data/activity/UT.xml",
+      "rss": "/data/activity/UT.rss"
+    },
+    "MT": {
+      "json": "/data/activity/MT.json",
+      "atom": "/data/activity/MT.xml",
+      "rss": "/data/activity/MT.rss"
+    }
+  },
+  "notAdded": [
+    "County tax sales and tax-deed notices",
+    "Colorado State Land Board auctions",
+    "Idaho Department of Lands auctions",
+    "Montana DNRC trust-land sales",
+    "GSA surplus auctions",
+    "Forest Service timber sales",
+    "Utah Trust Lands parcel results"
+  ]
+}

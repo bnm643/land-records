@@ -146,6 +146,17 @@ describe('hunting units and public access', () => {
     expect(collection.features[0].geometry.type).toBe('Polygon')
   })
 
+  it('keeps published Nevada unit labels and Wyoming area names', () => {
+    expect(recordFromPayload('nv-hunt', {
+      features: [{ attributes: { display_name: '051', is_open: 'false', is_active: 'true' } }],
+    })).toMatchObject({ unit: '051', label: '051', note: 'Closed' })
+    const walk = recordFromPayload('wy-walkin', {
+      features: [{ attributes: { WIH_Name: 'Example Walk-in', WIA_NO: '12', Species: 'Elk', AccessDates: 'Sep 1 – Oct 31', Acres: 400, COORD: 'Pokallus' } }],
+    })
+    expect(walk).toMatchObject({ name: 'Example Walk-in', label: 'Example Walk-in', unit: '12' })
+    expect(JSON.stringify(walk)).not.toContain('Pokallus')
+  })
+
   it('registers the hunting group off by default, with a source for each layer', () => {
     const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as {
       groups: Array<{ id: string; title: string; open?: boolean }>
@@ -155,7 +166,10 @@ describe('hunting units and public access', () => {
       title: 'Hunting & access',
       open: false,
     })
-    const ids = ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'blm-sma', 'id-access', 'co-trust', 'mt-block']
+    const ids = [
+      'id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk',
+      'blm-sma', 'id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
+    ]
     for (const id of ids) {
       const layer = registry.layers.find(item => item.id === id)
       expect(layer, id).toMatchObject({ group: 'hunting', defaultOn: false })
@@ -171,7 +185,8 @@ describe('hunting units and public access', () => {
     }
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
-      'blm-sma', 'co-gmu', 'co-trust', 'id-access', 'id-gmu', 'mt-block', 'mt-hunt', 'ut-gmu',
+      'blm-sma', 'co-gmu', 'co-trust', 'id-access', 'id-gmu', 'mt-block', 'mt-hunt',
+      'nv-hunt', 'or-access', 'or-wmu', 'ut-gmu', 'wy-elk', 'wy-hma', 'wy-walkin',
     ])
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

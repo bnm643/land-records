@@ -57,8 +57,12 @@ describe('shared kind paint', () => {
       'co-districts', 'co-easements', 'co-grazing', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
       'id-basins', 'id-easements', 'id-grazing', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
-      'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies', 'ssurgo-soils',
+      'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies',
+      'nv-basins', 'nv-easements', 'nv-grazing', 'nv-pods', 'nv-pou', 'nv-public-land', 'nv-wells',
+      'or-basins', 'or-easements', 'or-grazing', 'or-pods', 'or-pou', 'or-public-land', 'or-wells',
+      'ssurgo-soils',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
+      'wy-easements', 'wy-grazing', 'wy-parcels', 'wy-public-land', 'wy-springs', 'wy-wells',
     ])
   })
 

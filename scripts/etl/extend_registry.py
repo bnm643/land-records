@@ -23,7 +23,10 @@ GROUPS = [
     {"id": "grazing", "title": "Grazing & conservation", "open": False},
     {"id": "hazards", "title": "Hazards & soils", "open": False},
     {"id": "reference", "title": "Land & reference", "open": False},
-    {"id": "terrain", "title": "Terrain", "open": False},
+    {"id": "hunting", "title": "Hunting & access", "open": False},
+    {"id": "terrain", "title": "Elevation", "open": False},
+    {"id": "sage-grouse", "title": "Sage-grouse habitat", "open": False},
+    {"id": "winter-range", "title": "Winter range", "open": False},
     {"id": "imagery", "title": "Imagery", "open": True, "slot": "imagery"},
 ]
 
@@ -41,7 +44,12 @@ MT_NOTE = (
 )
 
 def group_for(layer: dict) -> str:
+    current = layer.get("group")
+    if current in {"hunting", "sage-grouse", "winter-range", "imagery"}:
+        return current
     source = layer.get("sourceLayer") or ""
+    if source in {"hunt", "access", "manager"}:
+        return "hunting"
     layer_id = layer.get("id") or ""
     if source == "parcels" or layer_id.endswith("-parcels"):
         return "ownership"
@@ -241,6 +249,8 @@ def extend_registry(registry: dict) -> dict:
                 bytes=None,
                 downloaded=None,
             ))
+    from register_wy_or_nv import apply
+    apply(registry)
     for layer in layers:
         layer["group"] = group_for(layer)
     return registry

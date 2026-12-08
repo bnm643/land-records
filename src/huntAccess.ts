@@ -101,6 +101,64 @@ const SERVICES: ServiceDef[] = [
     cap: '800',
   },
   {
+    id: 'or-wmu',
+    kind: 'hunt',
+    query: 'https://nrimp.dfw.state.or.us/arcgis/rest/services/ODFW_Admin/WildlifeManagementUnits/FeatureServer/0/query',
+    outFields: 'UNIT_NUM,UNIT_NAME,Acres',
+    agency: 'Oregon Department of Fish and Wildlife',
+    program: 'Wildlife management unit',
+    cap: '200',
+  },
+  {
+    id: 'nv-hunt',
+    kind: 'hunt',
+    query: 'https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/NDOW_Hunt_Units/FeatureServer/0/query',
+    outFields: 'display_name,is_open,is_active',
+    where: "is_active='true'",
+    agency: 'Nevada Department of Wildlife',
+    program: 'Hunt unit',
+    cap: '200',
+  },
+  {
+    id: 'wy-elk',
+    kind: 'hunt',
+    query: 'https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/ElkHuntAreas/FeatureServer/0/query',
+    outFields: 'HUNTAREA,HUNTNAME,HERDNAME,Region',
+    agency: 'Wyoming Game and Fish Department',
+    program: 'Elk hunt area',
+    cap: '200',
+  },
+  {
+    id: 'or-access',
+    kind: 'access',
+    query: 'https://nrimp.dfw.state.or.us/arcgis/rest/services/ORHAM/Access_and_Habitat_Areas/FeatureServer/0/query',
+    outFields: 'NAME,Acres,OpenAccess',
+    where: 'OpenAccess=1',
+    agency: 'Oregon Department of Fish and Wildlife',
+    program: 'Access and Habitat',
+    cap: '200',
+  },
+  {
+    id: 'wy-walkin',
+    kind: 'access',
+    query: 'https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/WalkInHuntingBoundaries/FeatureServer/0/query',
+    outFields: 'WIA_NO,COUNTY,Label,AccessDates,Acres,Species,WIH_Name',
+    where: "Type='Boundary'",
+    agency: 'Wyoming Game and Fish Department',
+    program: 'Walk-in hunting',
+    cap: '200',
+  },
+  {
+    id: 'wy-hma',
+    kind: 'access',
+    query: 'https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/HunterManagementAreaBoundaries/FeatureServer/0/query',
+    outFields: 'HMA_NAME,Label,Acres,Species',
+    where: "Type='Boundary'",
+    agency: 'Wyoming Game and Fish Department',
+    program: 'Hunter management area',
+    cap: '200',
+  },
+  {
     id: 'blm-sma',
     kind: 'manager',
     query: 'https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer/1/query',
@@ -311,6 +369,64 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
       href: safeHttpsUrl(attrs.PDFMAP) || safeHttpsUrl(attrs.ACCESSINFO),
       note: permission,
       noteLabel: permission ? 'Permission' : '',
+    })
+  }
+  if (service.id === 'or-wmu') {
+    const unit = unitCode(attrs.UNIT_NUM)
+    const name = placeName(attrs.UNIT_NAME)
+    if (!unit && !name) return null
+    return blank(service, { unit, name, label: unit || name, acres: acresLabel(attrs.Acres) })
+  }
+  if (service.id === 'nv-hunt') {
+    const name = text(attrs.display_name)
+    if (!name) return null
+    const open = text(attrs.is_open).toLowerCase()
+    const closed = open === 'false' || open === '0'
+    return blank(service, {
+      unit: name,
+      label: name,
+      note: closed ? 'Closed' : '',
+      noteLabel: closed ? 'Status' : '',
+    })
+  }
+  if (service.id === 'wy-elk') {
+    const unit = text(attrs.HUNTAREA)
+    const name = text(attrs.HUNTNAME) || text(attrs.HERDNAME)
+    if (!unit && !name) return null
+    const herd = text(attrs.HERDNAME)
+    const note = herd && herd !== name ? herd : ''
+    return blank(service, { unit, name, label: unit || name, note, noteLabel: note ? 'Herd' : '' })
+  }
+  if (service.id === 'or-access') {
+    const name = text(attrs.NAME)
+    if (!name) return null
+    return blank(service, { name, label: name, acres: acresLabel(attrs.Acres) })
+  }
+  if (service.id === 'wy-walkin') {
+    const name = text(attrs.WIH_Name) || text(attrs.Label)
+    if (!name) return null
+    const species = text(attrs.Species)
+    const dates = text(attrs.AccessDates)
+    const note = [species, dates].filter(Boolean).join(', ')
+    return blank(service, {
+      unit: text(attrs.WIA_NO),
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      note,
+      noteLabel: note ? 'Season' : '',
+    })
+  }
+  if (service.id === 'wy-hma') {
+    const name = text(attrs.HMA_NAME) || text(attrs.Label)
+    if (!name) return null
+    const species = text(attrs.Species)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      note: species,
+      noteLabel: species ? 'Species' : '',
     })
   }
   if (service.id === 'blm-sma') {

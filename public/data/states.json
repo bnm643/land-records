@@ -64,6 +64,36 @@
       "areaLabel": "Basin",
       "areasPath": "/data/mt-areas.json",
       "ready": true
+    },
+    {
+      "id": "WY",
+      "name": "Wyoming",
+      "agency": "Wyoming State Engineer's Office",
+      "source": "SEO",
+      "bounds": [[-111.06, 40.99], [-104.05, 45.01]],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true
+    },
+    {
+      "id": "OR",
+      "name": "Oregon",
+      "agency": "Oregon Water Resources Department",
+      "source": "OWRD",
+      "bounds": [[-124.60, 41.99], [-116.46, 46.30]],
+      "areaLabel": "Basin",
+      "areasPath": "/data/or-areas.json",
+      "ready": true
+    },
+    {
+      "id": "NV",
+      "name": "Nevada",
+      "agency": "Nevada Division of Water Resources",
+      "source": "NDWR",
+      "bounds": [[-120.01, 35.00], [-114.04, 42.00]],
+      "areaLabel": "Basin",
+      "areasPath": "/data/nv-areas.json",
+      "ready": true
     }
   ]
 }

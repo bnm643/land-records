@@ -101,6 +101,9 @@ def validate_event(raw: object, where: str) -> dict:
     protest = raw.get("protest")
     if protest not in (None, ""):
         event["protest"] = parse_day(protest, "protest")
+    application_date = raw.get("application_date")
+    if application_date not in (None, ""):
+        event["application_date"] = parse_day(application_date, "application_date")
     copy_transfer_fields(raw, event, where)
     return event
 
@@ -216,7 +219,9 @@ def merge_filings(events: list[dict]) -> list[dict]:
     """One row per application when a legal notice matches a new application.
 
     Both collectors read the same applications table. The kept row uses the
-    application's filed date and the notice's protest deadline.
+    later of the two dates as ``filed`` (the notice, when that is the recent
+    public activity) and keeps the earlier application date in
+    ``application_date``. The notice's protest deadline is copied onto the row.
     """
     apps: dict[str, dict] = {}
     notices: dict[str, dict] = {}
@@ -244,6 +249,11 @@ def merge_filings(events: list[dict]) -> list[dict]:
                 row["protest"] = deadline
             elif "Protest deadline " in note.get("status", ""):
                 row["protest"] = note["status"].split("Protest deadline ", 1)[1][:10]
+            if note["filed"] > row["filed"]:
+                row["application_date"] = row["filed"]
+                row["filed"] = note["filed"]
+            elif note["filed"] < row["filed"]:
+                row["application_date"] = note["filed"]
         merged.append(row)
     for record_id, note in notices.items():
         if record_id not in used:

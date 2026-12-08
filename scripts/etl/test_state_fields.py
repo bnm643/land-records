@@ -3,7 +3,11 @@
 
 import unittest
 
-from state_fields import is_contact_fragment, owner, mt_parcel, mt_pod, mt_well, ut_parcel, ut_pod, ut_pou, ut_well
+from state_fields import (
+    is_contact_fragment, owner, mt_parcel, mt_pod, mt_well,
+    nv_pod, nv_well, or_pod, or_well, ut_parcel, ut_pod, ut_pou, ut_well,
+    wy_parcel, wy_permit,
+)
 
 
 class FieldTests(unittest.TestCase):
@@ -141,6 +145,130 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(owner({"OWNER": "ACME LLC; 151 BOLINGER RD"}), "ACME LLC")
         self.assertEqual(owner({"OWNER": "FLATHEAD COUNTY 59901 2372 MISSION DR N LAND TR"}), "")
         self.assertEqual(owner({"OWNER": "1308 3RD AVE SOUTH CONDO"}), "1308 3RD AVE SOUTH CONDO")
+
+    def test_oregon_keeps_the_published_name_and_drops_the_street(self):
+        props = or_pod({
+            "name_company": "Example Irrigation",
+            "name_first": "Pat",
+            "name_last": "Lee",
+            "priority_date": 772761600000,
+            "rate_cfs": 2.5,
+            "acre_feet": 0,
+            "source": "Example Creek",
+            "use_code_description": "Irrigation",
+            "wr_type": "Surface",
+            "cert_nbr": "12345",
+            "wris_link": "https://apps.wrd.state.or.us/apps/wr/wrinfo/wr_details.aspx?snp_id=2095",
+            "street_of_well": "1 Main Street",
+            "technician_initials": "PL",
+        })
+        self.assertEqual(props["o"], "Example Irrigation; Pat Lee")
+        self.assertEqual(props["wr"], "Cert 12345")
+        self.assertEqual(props["pd"], "1994-06-28")
+        self.assertEqual(props["cfs"], 2.5)
+        self.assertNotIn("af", props)
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Main", blob)
+        self.assertNotIn("PL", blob)
+        well = or_well({
+            "wl_id": 9,
+            "owner_name": "jane@example.com",
+            "street_of_well": "1 Main Street",
+            "bonded_full_name": "Pat Driller",
+            "completed_depth": 120,
+            "yield_gpm": 15,
+        })
+        self.assertNotIn("o", well)
+        self.assertEqual(well["id"], "9")
+        self.assertNotIn("Main", " ".join(str(value) for value in well.values()))
+        self.assertNotIn("Driller", " ".join(str(value) for value in well.values()))
+
+    def test_nevada_owner_is_the_joined_name_only(self):
+        props = nv_pod({
+            "app": "26208",
+            "app_status": "CAN",
+            "mou": "IRR",
+            "source": "SPR",
+            "basin": "007",
+            "priority_date": 48240000000,
+            "diversion_rate": 2.5,
+            "pou_acre_total": 200,
+            "permit_record": "https://tools.water.nv.gov/permitinformation.aspx?app=26208",
+            "OwnerAddress": "1 Main Street",
+            "phone": "775-555-0100",
+        }, "Example Ranch")
+        self.assertEqual(props["o"], "Example Ranch")
+        self.assertEqual(props["st"], "Cancelled")
+        self.assertEqual(props["u"], "Irrigation")
+        self.assertEqual(props["src"], "Spring")
+        self.assertEqual(props["b"], 7)
+        self.assertEqual(nv_pod({"basin": "030A", "app": "1"}, "")["b"], 30)
+        self.assertEqual(props["pd"], "1971-07-13")
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Main", blob)
+        self.assertNotIn("555", blob)
+        well = nv_well({
+            "WellLog": "123",
+            "OwnerCurrent": "Example Owner",
+            "OwnerAddress": "1 Main Street",
+            "ContractorName": "Pat Driller",
+            "ContractorAddress": "2 Side Street",
+            "DepthDrilled": 80,
+            "StaticWaterLevel": -4,
+            "yield": 10,
+            "BasinID": "007",
+            "WellLogReport": "https://tools.water.nv.gov/welllog.aspx?id=123",
+        })
+        self.assertEqual(well["o"], "Example Owner")
+        self.assertEqual(well["b"], 7)
+        self.assertEqual(well["swl"], -4)
+        joined = " ".join(str(value) for value in well.values())
+        self.assertNotIn("Main", joined)
+        self.assertNotIn("Driller", joined)
+        self.assertNotIn("Side", joined)
+
+    def test_wyoming_drops_mail_and_the_mixed_rate(self):
+        props = wy_permit({
+            "permitnumber": "P1",
+            "wr_number": "WR1",
+            "prioritydate": -372556800000,
+            "company": "Example Co",
+            "firstname": "Pat",
+            "lastname": "Lee",
+            "uses": "MIS",
+            "facilitytype": "Well",
+            "staticwaterlevel_ft": -4,
+            "appropriation_gpm": 12,
+            "totalflow_cfs_appropriation_gpm": 99,
+            "createdby": "staff",
+        })
+        self.assertEqual(props["o"], "Example Co; Pat Lee")
+        self.assertEqual(props["pd"], "1958-03-13")
+        self.assertEqual(props["u"], "MIS")
+        self.assertEqual(props["swl"], -4)
+        self.assertEqual(props["gpm"], 12)
+        self.assertNotIn("cfs", props)
+        self.assertNotIn("staff", " ".join(str(value) for value in props.values()))
+        parcel = wy_parcel({
+            "ownername1": "Example Owner",
+            "ownername2": "Second Owner",
+            "parcelnb": "12-34",
+            "jurisdicti": "Albany",
+            "landgrossa": 40,
+            "mailaddres": "1 Main Street",
+            "mailcity": "Laramie",
+            "mailstate": "WY",
+            "mailzipcod": "82070",
+            "locationad": "2 Side Street",
+        })
+        self.assertEqual(parcel["o"], "Example Owner; Second Owner")
+        self.assertEqual(parcel["pid"], "12-34")
+        self.assertEqual(parcel["ac"], 40)
+        blob = " ".join(str(value) for value in parcel.values())
+        self.assertNotIn("Main", blob)
+        self.assertNotIn("Laramie", blob)
+        self.assertNotIn("82070", blob)
+        self.assertNotIn("Side", blob)
 
 
 if __name__ == "__main__":

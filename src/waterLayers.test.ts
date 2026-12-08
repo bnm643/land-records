@@ -41,8 +41,12 @@ describe('water layer defaults', () => {
     expect(water.map(layer => layer.id)).toEqual(expect.arrayContaining([
       'nhd-streams', 'nhd-waterbodies', 'nhd-canals', 'usgs-gauges', 'id-wells',
     ]))
-    for (const layer of water) expect(layer.defaultOn, layer.id).toBe(true)
-    expect(groupCheckState(water.map(layer => layer.defaultOn === true))).toBe('on')
+    // Spring permits are not the statewide diversion layer, so they stay off.
+    const springs = water.find(layer => layer.id === 'wy-springs')
+    expect(springs?.defaultOn).toBe(false)
+    const onByDefault = water.filter(layer => layer.id !== 'wy-springs')
+    for (const layer of onByDefault) expect(layer.defaultOn, layer.id).toBe(true)
+    expect(groupCheckState(onByDefault.map(layer => layer.defaultOn === true))).toBe('on')
     expect(groupCheckDom('on')).toEqual({ checked: true, indeterminate: false })
     const streams = water.find(layer => layer.id === 'nhd-streams')
     const canals = water.find(layer => layer.id === 'nhd-canals')
