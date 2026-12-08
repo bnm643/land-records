@@ -1,5 +1,7 @@
 /** Hash state for a shareable map view. Parsed with URLSearchParams after stripping `#`. */
 
+import { clampPercent } from './overlayOpacity'
+
 export type BasemapId = 'streets' | 'satellite' | 'terrain' | 'managers'
 
 export interface ShareState {
@@ -13,6 +15,8 @@ export interface ShareState {
   sel?: string
   /** `lat,lng` of an open What's here report. */
   spot?: string
+  /** Overlay opacity percents, keyed by layer id. Omitted values use the published default. */
+  opacity?: Record<string, number>
 }
 
 const BASES = new Set<BasemapId>(['streets', 'satellite', 'terrain', 'managers'])
@@ -45,7 +49,25 @@ export function parseShare(hash: string): ShareState {
   if (sel && sel.includes(':')) state.sel = sel
   const spot = params.get('spot')
   if (spot && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(spot)) state.spot = spot
+  const opacity = parseOpacity(params.get('op'))
+  if (opacity) state.opacity = opacity
   return state
+}
+
+const OPACITY_ID = /^[A-Za-z0-9-]+$/
+
+function parseOpacity(raw: string | null): Record<string, number> | undefined {
+  if (!raw) return undefined
+  const out: Record<string, number> = {}
+  for (const part of raw.split(',')) {
+    const colon = part.indexOf(':')
+    if (colon <= 0) continue
+    const id = part.slice(0, colon).trim()
+    const percent = Number(part.slice(colon + 1))
+    if (!OPACITY_ID.test(id) || !Number.isFinite(percent)) continue
+    out[id] = clampPercent(percent)
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 export function serializeShare(state: ShareState): string {
@@ -61,6 +83,13 @@ export function serializeShare(state: ShareState): string {
   if (state.state) params.set('state', state.state)
   if (state.sel) params.set('sel', state.sel)
   if (state.spot) params.set('spot', state.spot)
+  if (state.opacity) {
+    const parts = Object.keys(state.opacity)
+      .filter(id => OPACITY_ID.test(id) && Number.isFinite(state.opacity?.[id]))
+      .sort()
+      .map(id => `${id}:${clampPercent(state.opacity?.[id] ?? 0)}`)
+    if (parts.length) params.set('op', parts.join(','))
+  }
   const text = params.toString()
   return text ? `#${text}` : ''
 }

@@ -50,6 +50,11 @@ export interface TileErrorLike {
   source?: { tiles?: string[] }
 }
 
+/** The slope ramp is drawn only while the Slope layer is on. An open group does not show it. */
+export function slopeLegendVisible(slopeOn: boolean): boolean {
+  return slopeOn
+}
+
 /** True when a raster tile failure belongs to the 3DEP slope layer. */
 export function isSlopeTileError(event: TileErrorLike): boolean {
   if (event.sourceId === SLOPE_SOURCE_ID) return true

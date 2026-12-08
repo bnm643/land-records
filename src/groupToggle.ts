@@ -19,3 +19,10 @@ export function groupCheckDom(state: GroupCheck): { checked: boolean; indetermin
   if (state === 'mixed') return { checked: false, indeterminate: true }
   return { checked: false, indeterminate: false }
 }
+
+/** Write the group checkbox from its children. An unchecked group stays unchecked. */
+export function applyGroupCheck(box: { checked: boolean; indeterminate: boolean }, checks: boolean[]): void {
+  const view = groupCheckDom(groupCheckState(checks))
+  box.checked = view.checked
+  box.indeterminate = view.indeterminate
+}

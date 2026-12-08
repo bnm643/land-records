@@ -10,7 +10,7 @@ import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
 import { layerChecked } from './layerDefaults'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
-import { groupCheckDom, groupCheckState, MASTER_GROUPS } from './groupToggle'
+import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
 import { GAUGE_LAYER_ID, gaugeCollection, intersectView } from './streamGauges'
 import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
@@ -118,7 +118,8 @@ import {
   waterRefreshPlan,
   type GridTile,
 } from './viewportPersist'
-import { elevationLine, fetchElevationFeet, handleMapError } from './elevation'
+import { elevationLine, fetchElevationFeet, handleMapError, slopeLegendVisible } from './elevation'
+import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
   changeLabel,
   feedPath,
@@ -449,8 +450,8 @@ function selectionKey(layer: RegistryLayer, props: Record<string, unknown>): str
 }
 
 function currentBasemap(): BasemapId {
-  const active = document.querySelector<HTMLButtonElement>('.basemap-btn.active')
-  const id = active?.dataset.basemap
+  const selected = document.querySelector<HTMLInputElement>('input[name="basemap"]:checked')
+  const id = selected?.value
   if (id === 'streets' || id === 'terrain' || id === 'managers') return id
   return 'satellite'
 }
@@ -483,6 +484,13 @@ function writeHash() {
     layers.push(MANAGER_LAYER_ID)
   }
   const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
+  const opacity: Record<string, number> = {}
+  for (const slider of document.querySelectorAll<HTMLInputElement>('input[data-opacity]')) {
+    const id = slider.dataset.opacity || ''
+    const value = clampPercent(Number(slider.value))
+    const base = clampPercent(Number(slider.dataset.opacityDefault))
+    if (id && value !== base) opacity[id] = value
+  }
   const hash = serializeShare({
     lat: center.lat,
     lng: center.lng,
@@ -493,6 +501,7 @@ function writeHash() {
     state: selectedStateId() || undefined,
     sel: selection ? `${selection.layer}:${selection.key}` : undefined,
     spot: openSpot ? formatSpot(openSpot.lat, openSpot.lng) : undefined,
+    opacity: Object.keys(opacity).length ? opacity : undefined,
   })
   if (location.hash !== hash) history.replaceState(null, '', hash || `${location.pathname}${location.search}`)
 }
@@ -504,9 +513,8 @@ function setBasemap(which: string) {
   map.setLayoutProperty('basemap-satellite', 'visibility', id === 'satellite' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-osm', 'visibility', id === 'streets' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-terrain', 'visibility', id === 'terrain' ? 'visible' : 'none')
-  document.querySelectorAll<HTMLButtonElement>('[data-basemap]').forEach(item => {
-    item.classList.toggle('active', item.dataset.basemap === id)
-    item.setAttribute('aria-pressed', item.dataset.basemap === id ? 'true' : 'false')
+  document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(item => {
+    item.checked = item.value === id
   })
   syncManagerRaster()
   syncAccessLegend()
@@ -647,15 +655,13 @@ function renderShell(reg: Registry) {
               <p class="fine">The year the water right was established.</p>
             </details>
           </div>
-          <div class="basemap-control">
-            <span id="basemap-label">Map style</span>
-            <div id="basemap-switcher" role="group" aria-labelledby="basemap-label">
-              <button type="button" class="basemap-btn" data-basemap="streets" aria-pressed="false">Streets</button>
-              <button type="button" class="basemap-btn active" data-basemap="satellite" aria-pressed="true">Satellite</button>
-              <button type="button" class="basemap-btn" data-basemap="terrain" aria-pressed="false" title="Roads, contours, and place names." aria-description="Roads, contours, and place names.">Topo map</button>
-              <button type="button" class="basemap-btn" data-basemap="managers" aria-pressed="false">Land managers</button>
-            </div>
-          </div>
+          <fieldset id="basemap-control" class="basemap-control">
+            <legend>Map style</legend>
+            <label class="basemap-choice"><input type="radio" name="basemap" value="streets" /> Streets</label>
+            <label class="basemap-choice"><input type="radio" name="basemap" value="satellite" checked /> Satellite</label>
+            <label class="basemap-choice"><input type="radio" name="basemap" value="terrain" title="Roads, contours, and place names." aria-description="Roads, contours, and place names." /> Topo map</label>
+            <label class="basemap-choice"><input type="radio" name="basemap" value="managers" /> Land managers</label>
+          </fieldset>
           <div id="imagery-slot">
             <div id="imagery-controls">
               <label for="imagery-year">Imagery year <span id="imagery-year-value">Current</span></label>
@@ -834,12 +840,246 @@ function initialChecked(layer: RegistryLayer): boolean {
   return layerChecked(fallback, parseShare(location.hash).layers, layer.id)
 }
 
+function initialOpacity(layer: RegistryLayer): number {
+  const saved = parseShare(location.hash).opacity?.[layer.id]
+  return saved == null ? defaultOpacityPercent(layer) : clampPercent(saved)
+}
+
+function mountOpacityControl(block: HTMLElement, layer: RegistryLayer, checkbox: HTMLInputElement) {
+  const fallback = defaultOpacityPercent(layer)
+  const percent = initialOpacity(layer)
+  const row = document.createElement('div')
+  row.className = 'opacity-control'
+  row.hidden = !checkbox.checked
+  const sliderId = `opacity-${layer.id}`
+  const label = document.createElement('label')
+  label.htmlFor = sliderId
+  label.append('Opacity ')
+  const readout = document.createElement('span')
+  readout.className = 'opacity-readout'
+  readout.textContent = `${percent}%`
+  label.append(readout)
+  const slider = document.createElement('input')
+  slider.type = 'range'
+  slider.id = sliderId
+  slider.min = '0'
+  slider.max = '100'
+  slider.step = '1'
+  slider.value = String(percent)
+  slider.dataset.opacity = layer.id
+  slider.dataset.opacityDefault = String(fallback)
+  slider.setAttribute('aria-valuemin', '0')
+  slider.setAttribute('aria-valuemax', '100')
+  slider.setAttribute('aria-valuetext', `${percent}%`)
+  slider.addEventListener('input', () => {
+    syncOverlayOpacity(layer.id)
+    writeHash()
+  })
+  row.append(label, slider)
+  block.append(row)
+}
+
+function overlayPercent(layerId: string): number {
+  const slider = document.querySelector<HTMLInputElement>(`input[data-opacity="${CSS.escape(layerId)}"]`)
+  if (!slider) {
+    const layer = registry.layers.find(item => item.id === layerId)
+    return layer ? defaultOpacityPercent(layer) : 100
+  }
+  return clampPercent(Number(slider.value))
+}
+
+function styleOpacity(layer: RegistryLayer, paintId: string, key: string): number | undefined {
+  if (paintId.endsWith('--raster')) {
+    const value = layer.service?.opacity
+    return typeof value === 'number' ? value : undefined
+  }
+  const index = Number(paintId.slice(paintId.lastIndexOf('--') + 2))
+  if (!Number.isInteger(index)) return undefined
+  const value = layer.styles[index]?.paint?.[key]
+  return typeof value === 'number' ? value : undefined
+}
+
+function applyOverlayOpacity(layerId: string, percent: number) {
+  if (!map) return
+  const layer = registry.layers.find(item => item.id === layerId)
+  if (!layer || layer.group !== 'terrain') return
+  const fallback = defaultOpacityPercent(layer)
+  for (const [paintId, owner] of paintOf) {
+    if (owner.id !== layerId || !map.getLayer(paintId)) continue
+    const kind = map.getLayer(paintId)?.type
+    if (kind === 'raster') map.setPaintProperty(paintId, 'raster-opacity', paintOpacity(styleOpacity(layer, paintId, 'raster-opacity'), percent, fallback))
+    else if (kind === 'fill') map.setPaintProperty(paintId, 'fill-opacity', paintOpacity(styleOpacity(layer, paintId, 'fill-opacity'), percent, fallback))
+    else if (kind === 'line') map.setPaintProperty(paintId, 'line-opacity', paintOpacity(styleOpacity(layer, paintId, 'line-opacity'), percent, fallback))
+    else if (kind === 'circle') map.setPaintProperty(paintId, 'circle-opacity', paintOpacity(styleOpacity(layer, paintId, 'circle-opacity'), percent, fallback))
+  }
+}
+
+function restoreOverlaySliders(state: ShareState) {
+  for (const slider of document.querySelectorAll<HTMLInputElement>('input[data-opacity]')) {
+    const id = slider.dataset.opacity || ''
+    const base = slider.dataset.opacityDefault || '100'
+    const next = state.opacity?.[id]
+    slider.value = String(next == null ? clampPercent(Number(base)) : clampPercent(next))
+  }
+}
+
+function syncOverlayOpacity(layerId?: string) {
+  const sliders = layerId
+    ? [...document.querySelectorAll<HTMLInputElement>(`input[data-opacity="${CSS.escape(layerId)}"]`)]
+    : [...document.querySelectorAll<HTMLInputElement>('input[data-opacity]')]
+  for (const slider of sliders) {
+    const id = slider.dataset.opacity || ''
+    const box = document.querySelector<HTMLInputElement>(`input[type="checkbox"][data-layer="${CSS.escape(id)}"]`)
+    const row = slider.closest('.opacity-control')
+    if (row instanceof HTMLElement) row.hidden = !box?.checked
+    const percent = clampPercent(Number(slider.value))
+    slider.value = String(percent)
+    const readout = slider.parentElement?.querySelector('.opacity-readout')
+    if (readout) readout.textContent = `${percent}%`
+    slider.setAttribute('aria-valuetext', `${percent}%`)
+    slider.style.setProperty('--attr-min', '0')
+    slider.style.setProperty('--attr-max', '100')
+    slider.style.setProperty('--control-value', String(percent))
+    applyOverlayOpacity(id, percent)
+  }
+}
+
+function appendGroupLayers(body: HTMLElement, groupId: string) {
+  const selected = selectedStateId()
+  for (const layer of registry.layers) {
+    if ((layer.group || 'water') !== groupId) continue
+    if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+    if (layer.id === MANAGER_LAYER_ID) continue
+    const block = document.createElement('div')
+    block.className = 'layer-block'
+    if (layer.sourceLayer === 'plss') {
+      const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+      mountPlssControls(block, {
+        title: `${layer.title}${count}`,
+        checked: initialChecked(layer),
+        onParent: (checked) => {
+          for (const [paintId, owner] of paintOf) {
+            if (owner.id !== layer.id || !map?.getLayer(paintId)) continue
+            map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
+          }
+          writeHash()
+          void refreshViewportLayers()
+        },
+        onPart: () => { void refreshViewportLayers() },
+      })
+      if (block.childNodes.length) body.append(block)
+      continue
+    }
+    if (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service') {
+      const row = document.createElement('label')
+      row.className = 'layer-item'
+      const input = document.createElement('input')
+      input.type = 'checkbox'
+      input.checked = initialChecked(layer)
+      input.dataset.layer = layer.id
+      input.addEventListener('change', () => {
+        setLayerVisible(layer.id, input.checked)
+        writeHash()
+        syncSlopeLegend()
+        syncHardinessLegend()
+        syncAccessLegend()
+        syncGroupMaster(groupId)
+        syncOverlayOpacity(layer.id)
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
+          void refreshViewportLayers()
+        }
+      })
+      const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+      const short = huntingCheckboxLabel(layer)
+      const name = document.createElement('span')
+      name.className = 'layer-name'
+      name.textContent = `${short || layer.title}${count}`
+      if (short) noteControl(input, layer.title)
+      const subText = layerSubLabel(layer)
+      if (subText) {
+        const sub = document.createElement('span')
+        sub.className = 'layer-sublabel'
+        sub.textContent = subText
+        name.append(sub)
+      }
+      row.append(input)
+      if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
+      row.append(name)
+      block.append(row)
+      if (groupId === 'terrain') mountOpacityControl(block, layer, input)
+      if (layer.legend.length > 1) {
+        const extra = document.createElement('div')
+        extra.className = 'swatch-row'
+        for (const swatch of layer.legend) {
+          const item = document.createElement('span')
+          item.className = 'swatch-key'
+          const swatchName = document.createElement('span')
+          swatchName.textContent = swatch.label
+          item.append(swatchMark(swatch), swatchName)
+          extra.append(item)
+        }
+        block.append(extra)
+      }
+      const hintText = layerHint(layer)
+      if (hintText) {
+        const hint = document.createElement('p')
+        hint.className = 'fine'
+        hint.textContent = hintText
+        block.append(hint)
+      }
+      const sourceText = layerSourceLine(layer)
+      if (sourceText) {
+        const source = document.createElement('p')
+        source.className = 'fine'
+        source.textContent = sourceText
+        block.append(source)
+      }
+    }
+    const nest = document.getElementById(nestId(layer.id))
+    if (nest) block.append(nest)
+    if (block.childNodes.length) body.append(block)
+  }
+}
+
+function mountImageryGroup(section: HTMLElement, groups: LayerGroupDef[]) {
+  const imageryDef = groups.find(group => group.id === 'imagery')
+  const details = document.createElement('details')
+  details.className = 'layer-group'
+  details.id = 'group-imagery'
+  const shot = fixtureParcel() || stage2Fixture()
+  if (imageryDef?.open || shot) details.open = true
+  const summary = document.createElement('summary')
+  summary.textContent = imageryDef?.title || 'Imagery'
+  const body = document.createElement('div')
+  body.className = 'layer-group-body'
+  const basemap = document.getElementById('basemap-control')
+  if (basemap) body.append(basemap)
+  const year = document.getElementById('imagery-controls')
+  if (year) body.append(year)
+  const overlayHost = document.createElement('div')
+  overlayHost.id = 'group-terrain'
+  appendGroupLayers(overlayHost, 'terrain')
+  if (overlayHost.childNodes.length) {
+    mountGroupMaster('terrain', overlayHost)
+    const overlays = document.createElement('fieldset')
+    overlays.className = 'overlay-control'
+    const legend = document.createElement('legend')
+    legend.textContent = 'Overlays'
+    overlays.append(legend, overlayHost)
+    body.append(overlays)
+  }
+  details.append(summary, body)
+  section.append(details)
+}
+
 function renderToggles() {
   const host = $('layer-toggles')
   const parked = $('explore-panel')
   const imagery = document.getElementById('imagery-controls')
   const imagerySlot = document.getElementById('imagery-slot')
+  const basemap = document.getElementById('basemap-control')
   if (imagery && imagerySlot) imagerySlot.append(imagery)
+  if (basemap) parked.append(basemap)
   for (const id of ['filters-slot', 'imagery-slot', 'state-empty']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
@@ -864,109 +1104,22 @@ function renderToggles() {
   const empty = document.getElementById('state-empty')
   if (empty) empty.hidden = water || !selected
   for (const group of groups) {
+    if (group.id === 'terrain' || group.id === 'imagery') {
+      if (!section.querySelector('#group-imagery')) mountImageryGroup(section, groups)
+      continue
+    }
     const details = document.createElement('details')
     details.className = 'layer-group'
     details.id = `group-${group.id}`
     const shot = fixtureParcel() || stage2Fixture()
     const opened = group.open || (shot && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery' || group.id === 'hazards'))
     if (opened) details.open = true
-    if (group.id === 'terrain') details.addEventListener('toggle', syncSlopeLegend)
     const summary = document.createElement('summary')
     summary.textContent = group.title
     const body = document.createElement('div')
     body.className = 'layer-group-body'
     if (group.id === 'water' && empty) body.append(empty)
-    for (const layer of registry.layers) {
-      if ((layer.group || 'water') !== group.id) continue
-      if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
-      if (layer.id === MANAGER_LAYER_ID) continue
-      const block = document.createElement('div')
-      block.className = 'layer-block'
-      if (layer.sourceLayer === 'plss') {
-        const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
-        mountPlssControls(block, {
-          title: `${layer.title}${count}`,
-          checked: initialChecked(layer),
-          onParent: (checked) => {
-            for (const [paintId, owner] of paintOf) {
-              if (owner.id !== layer.id || !map?.getLayer(paintId)) continue
-              map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
-            }
-            writeHash()
-            void refreshViewportLayers()
-          },
-          onPart: () => { void refreshViewportLayers() },
-        })
-        if (block.childNodes.length) body.append(block)
-        continue
-      }
-      if (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service') {
-        const row = document.createElement('label')
-        row.className = 'layer-item'
-        const input = document.createElement('input')
-        input.type = 'checkbox'
-        input.checked = initialChecked(layer)
-        input.dataset.layer = layer.id
-        input.addEventListener('change', () => {
-          setLayerVisible(layer.id, input.checked)
-          writeHash()
-          syncSlopeLegend()
-          syncHardinessLegend()
-          syncAccessLegend()
-          syncGroupMaster(group.id)
-          if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
-            void refreshViewportLayers()
-          }
-        })
-        const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
-        const short = huntingCheckboxLabel(layer)
-        const name = document.createElement('span')
-        name.className = 'layer-name'
-        name.textContent = `${short || layer.title}${count}`
-        if (short) noteControl(input, layer.title)
-        const subText = layerSubLabel(layer)
-        if (subText) {
-          const sub = document.createElement('span')
-          sub.className = 'layer-sublabel'
-          sub.textContent = subText
-          name.append(sub)
-        }
-        row.append(input)
-        if (layer.legend[0]) row.append(swatchMark(layer.legend[0]))
-        row.append(name)
-        block.append(row)
-        if (layer.legend.length > 1) {
-          const extra = document.createElement('div')
-          extra.className = 'swatch-row'
-          for (const swatch of layer.legend) {
-            const item = document.createElement('span')
-            item.className = 'swatch-key'
-            const swatchName = document.createElement('span')
-            swatchName.textContent = swatch.label
-            item.append(swatchMark(swatch), swatchName)
-            extra.append(item)
-          }
-          block.append(extra)
-        }
-        const hintText = layerHint(layer)
-        if (hintText) {
-          const hint = document.createElement('p')
-          hint.className = 'fine'
-          hint.textContent = hintText
-          block.append(hint)
-        }
-        const sourceText = layerSourceLine(layer)
-        if (sourceText) {
-          const source = document.createElement('p')
-          source.className = 'fine'
-          source.textContent = sourceText
-          block.append(source)
-        }
-      }
-      const nest = document.getElementById(nestId(layer.id))
-      if (nest) block.append(nest)
-      if (block.childNodes.length) body.append(block)
-    }
+    appendGroupLayers(body, group.id)
     if (group.slot === 'imagery') {
       const imagery = document.getElementById('imagery-controls')
       if (imagery) body.append(imagery)
@@ -1003,15 +1156,13 @@ function setLayerVisible(layerId: string, on: boolean) {
 function groupLayerInputs(groupId: string): HTMLInputElement[] {
   const group = document.getElementById(`group-${groupId}`)
   if (!group) return []
-  return [...group.querySelectorAll<HTMLInputElement>('input[data-layer]')]
+  return [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-layer]')]
 }
 
 function syncGroupMaster(groupId: string) {
   const input = document.querySelector<HTMLInputElement>(`input[data-group-toggle="${groupId}"]`)
   if (!input) return
-  const view = groupCheckDom(groupCheckState(groupLayerInputs(groupId).map(box => box.checked)))
-  input.checked = view.checked
-  input.indeterminate = view.indeterminate
+  applyGroupCheck(input, groupLayerInputs(groupId).map(box => box.checked))
 }
 
 function syncGroupMasters() {
@@ -1024,8 +1175,11 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
   const input = document.createElement('input')
   input.type = 'checkbox'
   input.dataset.groupToggle = groupId
+  input.checked = false
+  input.indeterminate = false
   input.addEventListener('change', () => {
     const on = input.checked
+    input.indeterminate = false
     for (const box of groupLayerInputs(groupId)) {
       box.checked = on
       setLayerVisible(box.dataset.layer || '', on)
@@ -1035,6 +1189,7 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
     syncHardinessLegend()
     syncAccessLegend()
     syncGroupMaster(groupId)
+    syncOverlayOpacity()
     void refreshViewportLayers()
   })
   const name = document.createElement('span')
@@ -1061,15 +1216,14 @@ function syncLayerVisibility() {
   syncSlopeLegend()
   syncHardinessLayer()
   syncAccessLegend()
+  syncOverlayOpacity()
 }
 
 function syncSlopeLegend() {
   const legend = document.getElementById('slope-legend')
   if (!(legend instanceof HTMLElement)) return
-  const input = document.querySelector<HTMLInputElement>('input[data-layer="usgs-slope"]')
-  const group = document.getElementById('group-terrain')
-  const open = group instanceof HTMLDetailsElement && group.open
-  legend.hidden = !(input?.checked || open)
+  const input = document.querySelector<HTMLInputElement>('input[type="checkbox"][data-layer="usgs-slope"]')
+  legend.hidden = !slopeLegendVisible(!!input?.checked)
 }
 
 function syncAccessLegend() {
@@ -1109,7 +1263,7 @@ function mountAccessLegend() {
   syncAccessLegend()
 }
 
-/** Small slope ramp on the map. Hidden until Elevation is open or Slope is on. */
+/** Small slope ramp on the map. Hidden until Slope is on. */
 function mountSlopeLegend() {
   const wrap = document.getElementById('map-wrap')
   const layer = registry.layers.find(item => item.id === 'usgs-slope')
@@ -1262,6 +1416,7 @@ function syncHardinessLayer() {
       if (owner.id !== HARDINESS_LAYER_ID || !map.getLayer(paintId)) continue
       map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
     }
+    if (on) applyOverlayOpacity(HARDINESS_LAYER_ID, overlayPercent(HARDINESS_LAYER_ID))
     if (!on) hideZonePopup()
   })
 }
@@ -4075,8 +4230,12 @@ async function applyShare(state: ShareState) {
       }
       if (on.has(MANAGER_LAYER_ID) && state.base && state.base !== 'managers') managerOverlay = true
       else if (on.has(MANAGER_LAYER_ID) && currentBasemap() !== 'managers') setBasemap('managers')
+      restoreOverlaySliders(state)
       syncLayerVisibility()
       syncGroupMasters()
+    } else {
+      restoreOverlaySliders(state)
+      syncOverlayOpacity()
     }
     if (state.basin) {
       const select = $('area') as HTMLSelectElement
@@ -4802,9 +4961,9 @@ function wire() {
     const label = handle.querySelector('.sheet-handle-label')
     if (label) label.textContent = open ? 'Hide tools' : 'Show tools'
   })
-  document.querySelectorAll<HTMLButtonElement>('[data-basemap]').forEach(button => {
-    button.addEventListener('click', () => {
-      setBasemap(button.dataset.basemap || 'satellite')
+  document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(button => {
+    button.addEventListener('change', () => {
+      setBasemap(button.value || 'satellite')
       writeHash()
     })
   })

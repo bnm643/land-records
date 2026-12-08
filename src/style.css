@@ -1673,6 +1673,67 @@ body.public-viewer #basemap-switcher {
   flex-wrap: wrap;
   gap: 0.25rem;
 }
+body.public-viewer .basemap-control,
+body.public-viewer .overlay-control {
+  display: block;
+  border: 0;
+  padding: 0;
+  margin: 0.15rem 0 0.25rem;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+body.public-viewer .basemap-control legend,
+body.public-viewer .overlay-control legend {
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+body.public-viewer .basemap-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  min-block-size: 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+body.public-viewer .basemap-choice input {
+  margin: 0;
+  accent-color: var(--accent-dark);
+}
+body.public-viewer .overlay-control {
+  margin-top: 0.35rem;
+}
+body.public-viewer .opacity-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.1rem 1.35rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+body.public-viewer .opacity-control[hidden] {
+  display: none;
+}
+body.public-viewer .opacity-control label {
+  flex: none;
+  cursor: pointer;
+}
+body.public-viewer .opacity-control input[type='range'] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 1.15rem;
+  block-size: 1.15rem;
+}
+body.public-viewer #group-terrain .layer-block {
+  margin: 0.05rem 0 0.15rem;
+}
+body.public-viewer #group-terrain .fine {
+  margin: 0.1rem 0 0.15rem;
+}
 body.public-viewer #imagery-controls {
   display: flex;
   flex-direction: column;
