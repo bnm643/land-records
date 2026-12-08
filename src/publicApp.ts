@@ -8,6 +8,18 @@ import { activeStreamSitesUrl, fetchDailyYear, fetchInstantaneousCfs, parseActiv
 import { eventTypeLabel, EVENT_TYPES, filterEvents, parseEventLog, protestDate, type ActivityEvent } from './events'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import {
+  STATE_BORDER_ATTRIBUTION,
+  STATE_BORDER_CASING,
+  STATE_BORDER_CASING_SELECTED,
+  STATE_BORDER_LINE,
+  STATE_BORDER_LINE_SELECTED,
+  STATE_BORDER_SOURCE,
+  STATE_BORDER_URL,
+  selectedBorderFilter,
+  stateBorderFilter,
+  stateBorderLayers,
+} from './stateBorders'
 import { layerChecked } from './layerDefaults'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
@@ -3723,6 +3735,36 @@ function closeDetails() {
   writeHash()
 }
 
+function coveredStateIds(): string[] {
+  return catalog.states.map(item => item.id)
+}
+
+/** Census outlines for every published state, above imagery and land-manager
+ * tiles and above filled data, with point symbols raised back above the line.
+ */
+function mountStateBorders() {
+  if (!map || map.getSource(STATE_BORDER_SOURCE)) return
+  const ids = coveredStateIds()
+  map.addSource(STATE_BORDER_SOURCE, {
+    type: 'geojson',
+    data: STATE_BORDER_URL,
+    attribution: STATE_BORDER_ATTRIBUTION,
+  })
+  for (const layer of stateBorderLayers(selectedStateId(), ids)) {
+    map.addLayer(layer as maplibregl.LayerSpecification)
+  }
+}
+
+function syncStateBorders() {
+  if (!map?.getLayer(STATE_BORDER_LINE)) return
+  const ids = coveredStateIds()
+  const selected = selectedStateId()
+  map.setFilter(STATE_BORDER_CASING, stateBorderFilter(ids) as maplibregl.FilterSpecification)
+  map.setFilter(STATE_BORDER_LINE, stateBorderFilter(ids) as maplibregl.FilterSpecification)
+  map.setFilter(STATE_BORDER_CASING_SELECTED, selectedBorderFilter(selected, ids) as maplibregl.FilterSpecification)
+  map.setFilter(STATE_BORDER_LINE_SELECTED, selectedBorderFilter(selected, ids) as maplibregl.FilterSpecification)
+}
+
 function buildMap() {
   mapReady = new Promise<void>(resolve => { resolveMap = resolve })
   map = new maplibregl.Map({
@@ -3922,6 +3964,8 @@ function buildMap() {
         'text-halo-width': 1.4,
       },
     })
+    mountStateBorders()
+    raisePointLayers()
     map.on('moveend', () => {
       writeHash()
       void refreshViewportLayers()
@@ -4266,6 +4310,7 @@ async function applyShare(state: ShareState) {
       }
     } else if (state.sel) await restoreSelection(state.sel)
   } finally {
+    syncStateBorders()
     suppressHash = false
     writeHash()
   }
@@ -4975,6 +5020,7 @@ function wire() {
   $('state').addEventListener('change', () => {
     closeDetails()
     activeState = stateById(catalog, selectedStateId()) || activeState
+    syncStateBorders()
     void loadAreas().then(() => {
       renderToggles()
       applyFilters()
