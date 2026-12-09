@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment happy-dom
+ */
 import { describe, expect, it } from 'vitest'
 import {
   areaKeyOfRight,
@@ -7,6 +10,8 @@ import {
   markDiversion,
   geometryAnchor,
   linkCollection,
+  linkLineCount,
+  linkPanelNote,
   nearestDiversions,
   omitDiversionLines,
   placeOfUseLinkNote,
@@ -16,6 +21,7 @@ import {
   podsForRights,
   pouMatchFilter,
   rightsOnPlace,
+  writeLinkNote,
   wrsIncludes,
 } from './pouPodLinks'
 
@@ -29,6 +35,10 @@ describe('place and diversion linkage', () => {
     expect(basinOfRight('63-10752')).toBe('63')
     expect(areaKeyOfRight('01-1127')).toBe('1')
     expect(areaKeyOfRight('76L 30144554')).toBe('76L')
+    expect(areaKeyOfRight('76LJ 30157414')).toBe('76LJ')
+    expect(areaKeyOfRight('76LJ30157414')).toBe('76LJ')
+    expect(areaKeyOfRight('76LJ 135347 00')).toBe('76LJ')
+    expect(areaKeyOfRight('43BV 1200')).toBe('43BV')
     expect(areaKeyOfRight('not a right')).toBeNull()
   })
 
@@ -125,6 +135,69 @@ describe('place and diversion linkage', () => {
     expect(placeOfUseLinkNote('wdid', false)).toBe('Lines connect this place to the diversion points listed for it.')
     expect(placeOfUseLinkNote('right', true)).toBe("Rings mark this place's diversion points.")
     expect(placeOfUseLinkNote('wdid', true)).toBe("Rings mark this place's diversion points.")
+    const pods = Array.from({ length: 16 }, (_, i) => ({ wr: `34-${i + 1}`, lon: -113.7, lat: 42.72 + i * 0.001 }))
+    const ringsOnly = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }], { lines: false })
+    expect(linkLineCount(ringsOnly)).toBe(0)
+    expect(linkPanelNote('place', 'right', ringsOnly, true)).toBe("Rings mark this place's diversion points.")
+    expect(linkPanelNote('place', 'wdid', ringsOnly, true)).toBe("Rings mark this place's diversion points.")
+    const shown = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }], { lines: true })
+    expect(linkPanelNote('place', 'right', shown)).toBe('Lines connect this place to the diversion points that supply it.')
+  })
+
+  it('does not say lines connect a place of use with no mapped diversion points', () => {
+    const byBasin = new Map([['76LJ', parseLinkIndex({
+      '76LJ 30157414': [[-114.24041, 47.87916, 'JOSH W DWELLE']],
+      '76LJ 30152567': [[-114.03195, 47.9281, 'STONE CREEK CAMP LLC']],
+    })]])
+    expect(areaKeyOfRight('76LJ 135347 00')).toBe('76LJ')
+    const missing = podsForRights(['76LJ 135347 00'], byBasin)
+    expect(missing).toEqual([])
+    const anchor = { lon: -114.1646, lat: 47.7533 }
+    const data = linkCollection(missing, [anchor])
+    expect(linkLineCount(data)).toBe(0)
+    const note = document.createElement('p')
+    note.textContent = placeOfUseLinkNote('right', false)
+    writeLinkNote(note, 'place', 'right', data)
+    expect(note.hidden).toBe(true)
+    expect(note.textContent).toBe('')
+    const supplied = podsForRights(['76LJ 30157414'], byBasin)
+    const drawn = linkCollection(supplied, [{ lon: -114.2393, lat: 47.8799 }])
+    expect(linkLineCount(drawn)).toBe(1)
+    writeLinkNote(note, 'place', 'right', drawn)
+    expect(note.hidden).toBe(false)
+    expect(note.textContent).toBe('Lines connect this place to the diversion points that supply it.')
+  })
+
+  it('does not say lines connect when diversions cannot be drawn', () => {
+    const anchor = { lon: -114.2393, lat: 47.8799 }
+    const onThePlace = linkCollection(
+      [{ wr: '76LJ 30157414', lon: anchor.lon, lat: anchor.lat }],
+      [anchor],
+    )
+    const unlocated = linkCollection(
+      [{ wr: '76LJ 30157414', lon: Number.NaN, lat: Number.NaN }],
+      [anchor],
+    )
+    const noAnchor = linkCollection(
+      [{ wr: '76LJ 30157414', lon: -114.24041, lat: 47.87916 }],
+      [],
+    )
+    expect(linkLineCount(onThePlace)).toBe(0)
+    expect(linkLineCount(unlocated)).toBe(0)
+    expect(linkLineCount(noAnchor)).toBe(0)
+    expect(linkPanelNote('place', 'right', onThePlace)).toBe('')
+    expect(linkPanelNote('place', 'right', unlocated)).toBe('')
+    expect(linkPanelNote('place', 'right', noAnchor)).toBe('')
+    expect(linkPanelNote('diversion', 'right', noAnchor)).toBe('')
+    const drawn = linkCollection(
+      [{ wr: '76LJ 30157414', lon: -114.24041, lat: 47.87916 }],
+      [anchor],
+    )
+    expect(linkLineCount(drawn)).toBe(1)
+    expect(linkPanelNote('place', 'right', drawn)).toBe('Lines connect this place to the diversion points that supply it.')
+    expect(linkPanelNote('place', 'wdid', drawn)).toBe('Lines connect this place to the diversion points listed for it.')
+    expect(linkPanelNote('diversion', 'right', drawn)).toBe('Lines connect this diversion to the land it may water.')
+    expect(linkPanelNote('diversion', 'wdid', drawn)).toBe('Lines connect this diversion to the irrigated land that lists it.')
   })
 
   it('omits connector lines when a place has more than 15 diversions, and keeps rings', () => {

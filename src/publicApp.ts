@@ -69,8 +69,8 @@ import {
   omitDiversionLines,
   parseLinkIndex,
   placeChoices,
-  placeOfUseLinkNote,
   placesForRights,
+  writeLinkNote,
   podIndexFromSearch,
   podsForRights,
   pouMatchFilter,
@@ -298,7 +298,15 @@ type LinkRows = Record<string, Array<{ lon: number; lat: number; o?: string; src
 const podLinkCache = new Map<string, Promise<LinkRows>>()
 const pouLinkCache = new Map<string, Promise<LinkRows>>()
 let linkToken = 0
-let linkRefresh: { token: number; rights: string[]; pod: PodLink; list: HTMLElement; status: HTMLElement } | null = null
+let linkRefresh: {
+  token: number
+  rights: string[]
+  pod: PodLink
+  list: HTMLElement
+  status: HTMLElement
+  note: HTMLElement | null
+  mode: 'right' | 'wdid'
+} | null = null
 let registry: Registry
 let map: MlMap
 let paintOf = new Map<string, RegistryLayer>()
@@ -2551,6 +2559,7 @@ function renderDiversionRows(
   if (!pods.length) {
     status.hidden = false
     status.textContent = empty
+    writeLinkNote(note, 'place', mode, EMPTY_LINKS)
     return
   }
   const origin = anchors[0] || null
@@ -2566,7 +2575,7 @@ function renderDiversionRows(
 
   const draw = () => {
     list.replaceChildren()
-    if (note && pods.length) note.textContent = placeOfUseLinkNote(mode, capped && !showLines)
+    writeLinkNote(note, 'place', mode, linkCollection(pods, anchors, { lines: showLines }), capped && !showLines)
     if (capped) {
       const note = document.createElement('p')
       note.className = 'fine'
@@ -3378,6 +3387,7 @@ async function fillPouLinks(
   note: HTMLElement | null,
 ) {
   const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
+  const linkMode: 'right' | 'wdid' = mode === 'wdid' ? 'wdid' : 'right'
   const rights = rightsOnPlace(props)
   if (!rights.length) {
     const wells = wellIds(props)
@@ -3385,6 +3395,7 @@ async function fillPouLinks(
     if (wells.length && wellsLayer) {
       status.hidden = true
       list.replaceChildren()
+      writeLinkNote(note, 'place', linkMode, EMPTY_LINKS)
       for (const id of wells) {
         const button = document.createElement('button')
         button.type = 'button'
@@ -3402,6 +3413,7 @@ async function fillPouLinks(
       || (mode === 'wdid'
       ? 'This place has no structure number to follow.'
       : 'This place has no water right number to follow.')
+    writeLinkNote(note, 'place', linkMode, EMPTY_LINKS)
     return
   }
   const areas = mode === 'wdid' ? areasForStructures(rights) : undefined
@@ -3431,7 +3443,7 @@ async function fillPouLinks(
       ? 'No diversion points for these structures are in the data on this map.'
       : 'No diversion points for these water rights are in the data on this map.',
     note,
-    mode === 'wdid' ? 'wdid' : 'right',
+    linkMode,
   )
 }
 
@@ -3441,11 +3453,15 @@ function showPlaceList(
   places: PouLink[],
   pod: PodLink | null,
   empty = 'No mapped land for this water right is on this map yet. Fields in view are outlined.',
+  note: HTMLElement | null = null,
+  mode: 'right' | 'wdid' = 'right',
 ) {
   const shown = places.slice(0, 40)
   const extra = places.length - shown.length
   const layer = waterLayer('pou')
-  if (pod) setLinkData(linkCollection([pod], shown))
+  const data = pod ? linkCollection([pod], shown) : EMPTY_LINKS
+  if (pod) setLinkData(data)
+  writeLinkNote(note, 'diversion', mode, data)
   renderLinkButtons(
     list,
     status,
@@ -3485,8 +3501,10 @@ async function fillPodLinks(
   status: HTMLElement,
   props: Record<string, unknown>,
   focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null },
+  note: HTMLElement | null,
 ) {
   const mode = waterLayer('pods') ? placeLinkMode(waterLayer('pods') as RegistryLayer) : 'right'
+  const linkMode: 'right' | 'wdid' = mode === 'wdid' ? 'wdid' : 'right'
   const wr = mode === 'wdid'
     ? (props.sid == null ? '' : String(props.sid).trim())
     : (props.wr == null ? '' : String(props.wr).trim())
@@ -3494,6 +3512,7 @@ async function fillPodLinks(
     status.textContent = mode === 'wdid'
       ? 'This diversion has no structure number to follow.'
       : 'This diversion has no water right number to follow.'
+    writeLinkNote(note, 'diversion', linkMode, EMPTY_LINKS)
     return
   }
   const rights = [wr]
@@ -3507,14 +3526,14 @@ async function fillPodLinks(
   const pod: PodLink | null = lon == null || lat == null ? null : { wr, lon, lat, ...(owner ? { o: owner } : {}) }
   if (!places.length) {
     places = anchorsFromLoadedPou(rights).map(anchor => ({ wr, ...anchor }))
-    if (!places.length) linkRefresh = { token, rights, pod: pod || { wr, lon: 0, lat: 0 }, list, status }
+    if (!places.length) linkRefresh = { token, rights, pod: pod || { wr, lon: 0, lat: 0 }, list, status, note, mode: linkMode }
   }
   if (token !== linkToken) return
   setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
   const empty = mode === 'wdid'
     ? 'Colorado does not list irrigated land for this diversion.'
     : 'No mapped land for this water right is on this map yet. Fields in view are outlined.'
-  showPlaceList(list, status, places, pod, empty)
+  showPlaceList(list, status, places, pod, empty, note, linkMode)
 }
 
 function refreshLinkedPlaces() {
@@ -3525,7 +3544,15 @@ function refreshLinkedPlaces() {
   linkRefresh = null
   if (job.token !== linkToken || !job.list.isConnected) return
   setPouLinkFilter(pouMatchFilter(job.rights) as FilterSpecification)
-  showPlaceList(job.list, job.status, places, job.pod.lon === 0 && job.pod.lat === 0 ? null : job.pod)
+  showPlaceList(
+    job.list,
+    job.status,
+    places,
+    job.pod.lon === 0 && job.pod.lat === 0 ? null : job.pod,
+    undefined,
+    job.note,
+    job.mode,
+  )
 }
 
 function sourceName(layer: RegistryLayer): string {
@@ -3708,11 +3735,7 @@ function openDetails(
     title.textContent = onPlace ? 'Where the water is taken' : 'Where the water is used'
     const note = document.createElement('p')
     note.className = 'fine'
-    note.textContent = onPlace
-      ? placeOfUseLinkNote(mode === 'wdid' ? 'wdid' : 'right', false)
-      : (mode === 'wdid'
-        ? 'Lines connect this diversion to the irrigated land that lists it.'
-        : 'Lines connect this diversion to the land it may water.')
+    note.hidden = true
     const status = document.createElement('p')
     status.className = 'fine'
     status.textContent = 'Looking up linked records…'
@@ -3726,7 +3749,7 @@ function openDetails(
       status.textContent = 'The linked records could not be loaded.'
     }
     if (isPouLayer(layer.id)) void fillPouLinks(token, list, status, props, focus, note).catch(failed)
-    else void fillPodLinks(token, list, status, props, focus).catch(failed)
+    else void fillPodLinks(token, list, status, props, focus, note).catch(failed)
   }
   appendAlsoHere(host, layer, props, focus)
   const etAnchor = focusAnchor(props, focus)

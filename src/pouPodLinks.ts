@@ -40,11 +40,12 @@ export function basinOfRight(wr: string): string | null {
   return match ? match[1] : null
 }
 
-/** Idaho and Utah use `34-1234`. Montana basins are `76L 30144554`. */
+/** Idaho and Utah use `34-1234`. Montana basins are `76L 30144554` or `76LJ 30157414`. */
 export function areaKeyOfRight(wr: string): string | null {
   const basin = basinOfRight(wr)
   if (basin) return String(Number(basin))
-  const montana = /^(\d+[A-Za-z])\b/.exec(wr.trim())
+  // Digits count as word characters, so `\b` does not split `76LJ30157414`.
+  const montana = /^(\d+[A-Za-z]{1,3})(?![A-Za-z])/.exec(wr.trim())
   return montana ? montana[1].toUpperCase() : null
 }
 
@@ -305,6 +306,49 @@ export function placeOfUseLinkNote(mode: 'right' | 'wdid', rings: boolean): stri
   if (rings) return "Rings mark this place's diversion points."
   if (mode === 'wdid') return 'Lines connect this place to the diversion points listed for it.'
   return 'Lines connect this place to the diversion points that supply it.'
+}
+
+export function linkLineCount(data: LinkFeatureCollection): number {
+  let count = 0
+  for (const feature of data.features) {
+    if (feature.properties.kind === 'line') count += 1
+  }
+  return count
+}
+
+/** Sentence for the link panel. Blank when no connector lines are drawn.
+ * A place that skips lines because it has too many diversions keeps the rings sentence.
+ */
+export function linkPanelNote(
+  side: 'place' | 'diversion',
+  mode: 'right' | 'wdid',
+  data: LinkFeatureCollection,
+  rings = false,
+): string {
+  if (linkLineCount(data) > 0) {
+    if (side === 'diversion') {
+      return mode === 'wdid'
+        ? 'Lines connect this diversion to the irrigated land that lists it.'
+        : 'Lines connect this diversion to the land it may water.'
+    }
+    return placeOfUseLinkNote(mode, false)
+  }
+  if (side === 'place' && rings) return placeOfUseLinkNote(mode, true)
+  return ''
+}
+
+/** Show the connector sentence, or hide that line when none is drawn. */
+export function writeLinkNote(
+  note: HTMLElement | null,
+  side: 'place' | 'diversion',
+  mode: 'right' | 'wdid',
+  data: LinkFeatureCollection,
+  rings = false,
+): void {
+  if (!note) return
+  const text = linkPanelNote(side, mode, data, rings)
+  note.hidden = text === ''
+  note.textContent = text
 }
 
 /** Great-circle distance in kilometers. */
