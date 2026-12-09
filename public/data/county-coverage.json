@@ -1,0 +1,874 @@
+{
+  "fetched": "2026-12-06",
+  "counts": {
+    "owners_shown": 56,
+    "boundaries_only": 5,
+    "not_published": 47
+  },
+  "counties": [
+    {
+      "state": "CO",
+      "county": "Adams",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 188475,
+      "with_owner": 187992
+    },
+    {
+      "state": "CO",
+      "county": "Alamosa",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Arapahoe",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 231438,
+      "with_owner": 226658
+    },
+    {
+      "state": "CO",
+      "county": "Archuleta",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 17892,
+      "with_owner": 17136
+    },
+    {
+      "state": "CO",
+      "county": "Baca",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Bent",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Boulder",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 144551,
+      "with_owner": 143688
+    },
+    {
+      "state": "CO",
+      "county": "Broomfield",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 27476,
+      "with_owner": 27379
+    },
+    {
+      "state": "CO",
+      "county": "Chaffee",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Cheyenne",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($800)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Clear Creek",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 26844,
+      "with_owner": 26844
+    },
+    {
+      "state": "CO",
+      "county": "Conejos",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($75)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Costilla",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Crowley",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Custer",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 9489,
+      "with_owner": 9479
+    },
+    {
+      "state": "CO",
+      "county": "Delta",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Denver",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 240257,
+      "with_owner": 238285
+    },
+    {
+      "state": "CO",
+      "county": "Dolores",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 4513,
+      "with_owner": 4329
+    },
+    {
+      "state": "CO",
+      "county": "Douglas",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 164818,
+      "with_owner": 164811
+    },
+    {
+      "state": "CO",
+      "county": "Eagle",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 25062,
+      "with_owner": 24613
+    },
+    {
+      "state": "CO",
+      "county": "El Paso",
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 277007,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Elbert",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 17710,
+      "with_owner": 17536
+    },
+    {
+      "state": "CO",
+      "county": "Fremont",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Garfield",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 28676,
+      "with_owner": 25828
+    },
+    {
+      "state": "CO",
+      "county": "Gilpin",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 7724,
+      "with_owner": 7629
+    },
+    {
+      "state": "CO",
+      "county": "Grand",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 28955,
+      "with_owner": 28449
+    },
+    {
+      "state": "CO",
+      "county": "Gunnison",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 21291,
+      "with_owner": 21165
+    },
+    {
+      "state": "CO",
+      "county": "Hinsdale",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 2909,
+      "with_owner": 2845
+    },
+    {
+      "state": "CO",
+      "county": "Huerfano",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 18042,
+      "with_owner": 13695
+    },
+    {
+      "state": "CO",
+      "county": "Jackson",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Jefferson",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 258817,
+      "with_owner": 230099
+    },
+    {
+      "state": "CO",
+      "county": "Kiowa",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Kit Carson",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "La Plata",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 35635,
+      "with_owner": 35425
+    },
+    {
+      "state": "CO",
+      "county": "Lake",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 9904,
+      "with_owner": 9903
+    },
+    {
+      "state": "CO",
+      "county": "Larimer",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 180961,
+      "with_owner": 178617
+    },
+    {
+      "state": "CO",
+      "county": "Las Animas",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Lincoln",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Logan",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 12139,
+      "with_owner": 11371
+    },
+    {
+      "state": "CO",
+      "county": "Mesa",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 78984,
+      "with_owner": 78003
+    },
+    {
+      "state": "CO",
+      "county": "Mineral",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Moffat",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10541,
+      "with_owner": 10219
+    },
+    {
+      "state": "CO",
+      "county": "Montezuma",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 15476,
+      "with_owner": 15385
+    },
+    {
+      "state": "CO",
+      "county": "Montrose",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Morgan",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 15956,
+      "with_owner": 15950
+    },
+    {
+      "state": "CO",
+      "county": "Otero",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Ouray",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 8406,
+      "with_owner": 7677
+    },
+    {
+      "state": "CO",
+      "county": "Park",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 43241,
+      "with_owner": 42901
+    },
+    {
+      "state": "CO",
+      "county": "Phillips",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Pitkin",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 19146,
+      "with_owner": 18666
+    },
+    {
+      "state": "CO",
+      "county": "Prowers",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Pueblo",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 101146,
+      "with_owner": 100973
+    },
+    {
+      "state": "CO",
+      "county": "Rio Blanco",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 5103,
+      "with_owner": 5103
+    },
+    {
+      "state": "CO",
+      "county": "Rio Grande",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 13171,
+      "with_owner": 13037
+    },
+    {
+      "state": "CO",
+      "county": "Routt",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 25414,
+      "with_owner": 25377
+    },
+    {
+      "state": "CO",
+      "county": "Saguache",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 14388,
+      "with_owner": 14388
+    },
+    {
+      "state": "CO",
+      "county": "San Juan",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 2781,
+      "with_owner": 2781
+    },
+    {
+      "state": "CO",
+      "county": "San Miguel",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10732,
+      "with_owner": 10443
+    },
+    {
+      "state": "CO",
+      "county": "Sedgwick",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 3160,
+      "with_owner": 3149
+    },
+    {
+      "state": "CO",
+      "county": "Summit",
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 38372,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Teller",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 31494,
+      "with_owner": 28682
+    },
+    {
+      "state": "CO",
+      "county": "Washington",
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 6505,
+      "with_owner": 0
+    },
+    {
+      "state": "CO",
+      "county": "Weld",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 163491,
+      "with_owner": 162686
+    },
+    {
+      "state": "CO",
+      "county": "Yuma",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 11862,
+      "with_owner": 11862
+    },
+    {
+      "state": "ID",
+      "county": "Ada",
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 217038,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Adams",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Bannock",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($300)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Bear Lake",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 11127,
+      "with_owner": 11065
+    },
+    {
+      "state": "ID",
+      "county": "Benewah",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Bingham",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 37657,
+      "with_owner": 34975
+    },
+    {
+      "state": "ID",
+      "county": "Blaine",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 24341,
+      "with_owner": 24339
+    },
+    {
+      "state": "ID",
+      "county": "Boise",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10927,
+      "with_owner": 10901
+    },
+    {
+      "state": "ID",
+      "county": "Bonner",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Bonneville",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 65537,
+      "with_owner": 64299
+    },
+    {
+      "state": "ID",
+      "county": "Boundary",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Butte",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($100 plus $50 access)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Camas",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 4459,
+      "with_owner": 4420
+    },
+    {
+      "state": "ID",
+      "county": "Canyon",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Caribou",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($100)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Cassia",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Clark",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Clearwater",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Custer",
+      "status": "not published",
+      "reason": "Display-only map, no download",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Elmore",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Franklin",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Fremont",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Gem",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Gooding",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10048,
+      "with_owner": 9999
+    },
+    {
+      "state": "ID",
+      "county": "Idaho",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($500)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Jefferson",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 18123,
+      "with_owner": 18030
+    },
+    {
+      "state": "ID",
+      "county": "Jerome",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 13803,
+      "with_owner": 13671
+    },
+    {
+      "state": "ID",
+      "county": "Kootenai",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Latah",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Lemhi",
+      "status": "not published",
+      "reason": "County publishes a parcel shapefile; no open download URL was found",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Lewis",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Lincoln",
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 4928,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Madison",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Minidoka",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 13030,
+      "with_owner": 13017
+    },
+    {
+      "state": "ID",
+      "county": "Nez Perce",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 25317,
+      "with_owner": 25154
+    },
+    {
+      "state": "ID",
+      "county": "Oneida",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 5794,
+      "with_owner": 5730
+    },
+    {
+      "state": "ID",
+      "county": "Owyhee",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Payette",
+      "status": "not published",
+      "reason": "County charges for its parcel file ($1,200/year)",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Power",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Shoshone",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Teton",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 14782,
+      "with_owner": 14636
+    },
+    {
+      "state": "ID",
+      "county": "Twin Falls",
+      "status": "not published",
+      "reason": "County doesn't publish parcel data online",
+      "parcels": 0,
+      "with_owner": 0
+    },
+    {
+      "state": "ID",
+      "county": "Valley",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 25996,
+      "with_owner": 24954
+    },
+    {
+      "state": "ID",
+      "county": "Washington",
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10347,
+      "with_owner": 10243
+    }
+  ]
+}

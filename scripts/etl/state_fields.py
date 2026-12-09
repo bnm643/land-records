@@ -80,7 +80,14 @@ MT_COUNTIES = {
 }
 
 _EMPTY = {"", "unk", "unknown", "none", "null", "n/a", "na"}
-_OWNER_KEYS = ("OWNER", "OWNER_NAME", "OWN_NAME", "OwnerName", "OWNERS", "Owner")
+_OWNER_KEYS = (
+    "OWNER", "OWNER_NAME", "OWN_NAME", "OwnerName", "OWNERS", "Owner",
+    "owner",
+    "OWNER1", "Owner1", "owner1",
+    "OWNER2", "Owner2", "owner2",
+    "SECONDARY_OWNERS", "secondary_owners",
+    "ADDITIONAL", "Additional", "additional",
+)
 
 
 def clean(value) -> str:
@@ -154,42 +161,717 @@ def date_from_priority(value) -> str:
 
 
 _PHONE = re.compile(r"(?<!\d)(\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. ]\d{4}(?!\d)")
+# A bare NANP number (area code and exchange cannot start with 0 or 1).
+_NANP = re.compile(r"[2-9]\d{2}[2-9]\d{6}")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _POBOX = re.compile(r"\bP\.?\s?O\.?\s*Box\b|\bPOB\s*\d", re.I)
-# "CITY ST 12345" anywhere in the value: a mailing-address fragment, not a name.
+# "BOX 830" and "BOX #352" after a name, without the letters PO.
+_BARE_BOX = re.compile(r"\bBOX\s+#?\d+", re.I)
+_BARE_BOX_TAIL = re.compile(
+    r"(?:^|\s+)((?:PSC\s+\d+\s+)?BOX\s+#?\d+)\s*$",
+    re.I,
+)
+_MAILBOX_PREFIX = re.compile(r"(?:P\.?\s*O\.?|POB|PSC(?:\s+\d+)?)", re.I)
+# "CITY ST 12345" or "WESTMINSTER COLORADO 80030": a mailing-address fragment, not a name.
+_STATE_NAMES = (
+    "ALABAMA|ALASKA|ARIZONA|ARKANSAS|CALIFORNIA|COLORADO|CONNECTICUT|DELAWARE|"
+    "FLORIDA|GEORGIA|HAWAII|IDAHO|ILLINOIS|INDIANA|IOWA|KANSAS|KENTUCKY|LOUISIANA|"
+    "MAINE|MARYLAND|MASSACHUSETTS|MICHIGAN|MINNESOTA|MISSISSIPPI|MISSOURI|MONTANA|"
+    "NEBRASKA|NEVADA|NEW HAMPSHIRE|NEW JERSEY|NEW MEXICO|NEW YORK|NORTH CAROLINA|"
+    "NORTH DAKOTA|OHIO|OKLAHOMA|OREGON|PENNSYLVANIA|RHODE ISLAND|SOUTH CAROLINA|"
+    "SOUTH DAKOTA|TENNESSEE|TEXAS|UTAH|VERMONT|VIRGINIA|WASHINGTON|WEST VIRGINIA|"
+    "WISCONSIN|WYOMING|DISTRICT OF COLUMBIA"
+)
+# Two-letter state or COUNTY plus ZIP. A spelled state name is handled in _zip_hit.
 _CITY_STATE_ZIP = re.compile(r"\b(?:[A-Z]{2}|COUNTY)\s+\d{5}(?:-\d{4})?\b")
-_ENTITY_WORD = re.compile(r"\b(LLC|LLLP|CONDO|CONDOMINIUMS?|L\.L\.C|INC|CO|CORP|CORPORATION|LTD|LP|LLP|TRUST|COMPANY|PARTNERSHIP|ASSOCIATION|HOLDINGS|PROPERTIES|ESTATE|FARMS?|RANCH)\b", re.I)
-_BARE_STREET = re.compile(
+_STATE_ZIP = re.compile(rf"\b(?:{_STATE_NAMES})\s+\d{{5}}(?:-\d{{4}})?\b")
+# Private mailbox ("PMB 124") and a suite marker ("STE 101", "SUITE 100").
+_PMB = re.compile(r"\bPMB\s*#?\d+", re.I)
+_PMB_TAIL = re.compile(r"(?:^|\s+)PMB\s*#?\d+[A-Z]?\s*$", re.I)
+_SUITE_MARK = re.compile(r"\b(?:STE|SUITE|UNIT|APT|APARTMENT)\b\.?\s+[A-Z0-9]", re.I)
+# Organization words, including spaced or truncated suffixes from assessor rolls
+# ("L L C", "LCC", "LLLC", "LC", "LL", "RLLP", "LMT", "TR", "TRUS").
+_ENTITY_WORD = re.compile(
+    r"\b("
+    r"L\s+L\s+C"
+    r"|L\.L\.C\.?"
+    r"|CONDOMINIUMS?"
+    r"|CONDOS?"
+    r"|CORPORATION"
+    r"|ASSOCIATES"
+    r"|ASSOCIATION"
+    r"|PARTNERSHIP"
+    r"|PROPERTIES"
+    r"|HOLDINGS"
+    r"|COMPANY"
+    r"|LIMITED"
+    r"|TOWNHOMES"
+    r"|INCORPORATED"
+    r"|INVESTORS?"
+    r"|INVESTMENTS?"
+    r"|DEVELOPERS?"
+    r"|TOWNHOUSES?"
+    r"|ASSOCS"
+    r"|PARNTERSHIP"
+    r"|PARTNERS"
+    r"|HOMEOWNERS"
+    r"|INTERVIVOS"
+    r"|REVOCABLE"
+    r"|JOINT\s+VENTURE"
+    r"|METROPOLITAN\s+DISTRICT"
+    r"|COMMON\s+AREA"
+    r"|AUTHORITY"
+    r"|LLLC"
+    r"|LLLP"
+    r"|RLLP"
+    r"|LCC"
+    r"|LLP"
+    r"|LLC(?:[A-Z]+)?"
+    r"|INC"
+    r"|CORP"
+    r"|CO"
+    r"|LTD"
+    r"|LMT"
+    r"|LP"
+    r"|LC"
+    r"|LL"
+    r"|TRUST"
+    r"|TRUS"
+    r"|TR"
+    r"|HOA"
+    r"|ASSOC"
+    r"|ASSN"
+    r"|ESTATE"
+    r"|FARMS?"
+    r"|RANCH"
+    r")\b",
+    re.I,
+)
+_DIR = (
+    r"(?:NORTHEAST|NORTHWEST|SOUTHEAST|SOUTHWEST|NORTH|SOUTH|EAST|WEST|"
+    r"NE|NW|SE|SW|N|S|E|W)"
+)
+_SUFFIX = (
+    r"BOULEVARD|BOULEVAR|AVENUE|AVENU|STREET|STREE|STRE|CIRCLE|CIRCL|PARKWAY|"
+    r"HIGHWAY|TRAIL|COURT|DRIVE|DRIV|PLACE|ROAD|LANE|BLVD|PKWY|HWY|AVE|CIR|TRL|"
+    r"WAY|CT|ST|RD|DR|LN|PL"
+)
+_UNIT = (
+    r"(?:"
+    r"\#\s*[A-Z0-9][A-Z0-9-]*"
+    r"|(?:UNIT|SUITE|STE|APT|APARTMENT|BLDG|BLD|FL|FLOOR|RM|ROOM)\s+[A-Z0-9][A-Z0-9-]*"
+    r"|\d{1,6}[A-Z]?"
+    r")"
+)
+_ADDRESS_BODY = (
+    rf"(?P<num>\d{{1,6}})(?:\s*-\s*\d{{1,6}})?\s+"
+    rf"(?:{_DIR}\b\.?\s+)?"
+    rf"[A-Z0-9][A-Z0-9.'#-]*"
+    rf"(?:\s+[A-Z0-9][A-Z0-9.'#-]*){{0,4}}\s+"
+    rf"\b(?:{_SUFFIX})\b\.?"
+    rf"(?:\s+{_DIR}\b\.?)?"
+    rf"(?:\s+{_UNIT})?"
+    rf"(?:\s*,\s*[A-Z][A-Z .'-]*)*"
+)
+# Original full-string form ("749 N HILLTOP ROAD"), kept so those values still drop.
+_LEGACY_BARE = re.compile(
     r"^\d{1,6}\s+(?:[NSEW]{1,2}\.?\s+)?[A-Z0-9 .'#-]+\s"
     r"(?:ST|STREET|RD|ROAD|DR|DRIVE|LN|LANE|AVE|AVENUE|BLVD|WAY|CT|COURT|HWY|HIGHWAY|TRL|TRAIL|CIR|CIRCLE|PL|PLACE)\.?$",
     re.I,
 )
+_BARE_STREET = re.compile(rf"^(?:{_ADDRESS_BODY})$", re.I)
+_STREET_TEXT = re.compile(_ADDRESS_BODY, re.I)
+_ADDRESS_TAIL = re.compile(rf"(?P<addr>{_ADDRESS_BODY})\s*$", re.I)
+# Salt Lake grid: "208 W 200 N", or that grid followed by an agency name.
+_LEADING_GRID = re.compile(
+    rf"^(?P<num>\d{{1,6}})\s+{_DIR}\b\.?\s+\d{{1,6}}\s+{_DIR}\b\.?(?:\s+(?P<rest>.+))?$",
+    re.I,
+)
+# Spanish street type leads the name: "361 S CAMINO DEL RIO".
+_CAMINO_TAIL = re.compile(
+    rf"(?P<num>\d{{1,6}})\s+(?:{_DIR}\b\.?\s+)?CAMINO\b(?:\s+[A-Z0-9][A-Z0-9'.-]*){{1,5}}$",
+    re.I,
+)
+# "BLDG 13 UNIT B", "BLDG 19 UNIT 103", or "UNIT 6010" after a person's name.
+_UNIT_TAIL = re.compile(
+    r"(?:^|\s+)(?:"
+    r"(?:BLDG|BUILDING)\s+\d+[A-Z]?(?:\s+UNIT\s+[A-Z0-9-]+)?"
+    r"|"
+    r"UNIT\s+\d+[A-Z]?"
+    r")\s*$",
+    re.I,
+)
+# A development or business name, not a person, even when a unit number follows.
+_BUSINESS_NAME = {
+    "HOMES", "BUILDING", "BLDG", "SUPPLY", "SYSTEMS", "SYSTEM", "WELL", "WELLS",
+    "PRODUCTS", "PRODUCT", "CONTRACTOR", "CONTRACTORS", "SOCIETY", "SOLUTIONS",
+    "SERVICES", "SERVICE", "GROUP", "CENTER", "MATERIALS", "WHOLESALE",
+    "MAINTENANCE", "TERRASOL",
+}
+# "KLEIN, DEBORAH 1537 STE 101-104 DURANGO": a suite and city after the name.
+_SUITE_TAIL = re.compile(
+    r"(?P<num>\d{1,6})\s+(?:STE|SUITE|APT|APARTMENT)\b\.?\s+"
+    r"[A-Z0-9][A-Z0-9-]*"
+    r"(?:\s+[A-Z][A-Z'.-]*)*$",
+    re.I,
+)
+# "13982 W BOWLES AVE SUITE 100 LITTLETON LL": street, suite, and city, then a cut-off LL.
+_CUTOFF_LL_ADDRESS = re.compile(
+    rf"^\d{{1,6}}(?:\s*-\s*\d{{1,6}})?\s+"
+    rf"(?:{_DIR}\b\.?\s+)?"
+    rf"(?:[A-Z0-9][A-Z0-9.'#-]*\s+){{1,4}}"
+    rf"(?:{_SUFFIX})\b\.?\s+"
+    rf"(?:SUITE|STE|UNIT|APT|APARTMENT)\b\.?\s+[A-Z0-9][A-Z0-9-]*"
+    rf"(?:\s+[A-Z][A-Z'.-]*){{1,3}}"
+    rf"\s+LL$",
+    re.I,
+)
+_PERSON_COMMA = re.compile(
+    r"^[A-Z][A-Z'.-]*\s*,\s*[A-Z][A-Z'.-]*(?:\s+(?:&|[A-Z][A-Z'.-]*))*$",
+    re.I,
+)
+_SLASH_LIST = re.compile(r"\s+/\s+")
 
 
-def is_bare_street_address(text: str) -> bool:
-    """A value that is only a street address ("749 N HILLTOP ROAD"), not a company named for one."""
-    text = text.strip()
-    return bool(_BARE_STREET.match(text)) and not _ENTITY_WORD.search(text)
+def _formatted_phone(text: str) -> bool:
+    """A phone has separators or parentheses. A 10-digit parcel or schedule number does not."""
+    if not text or not _PHONE.search(text):
+        return False
+    digits = re.sub(r"\D", "", text)
+    if re.fullmatch(r"\d{9,12}", digits) and not re.search(r"[-.(]", text):
+        return False
+    return True
 
 
-def is_contact_fragment(text: str) -> bool:
-    """True for a phone number, email, PO box, city/state/ZIP, or bare street address in a name field.
-    Business names that start with a street number (an LLC named for its address) are names and stay."""
-    return bool(
-        _PHONE.search(text) or _EMAIL.search(text) or _POBOX.search(text)
-        or _CITY_STATE_ZIP.search(text) or is_bare_street_address(text)
+def _bare_phone_segment(text: str) -> bool:
+    return bool(_NANP.fullmatch(text.strip()))
+
+
+def _bare_phone_beside_name(text: str) -> bool:
+    """A 10-digit phone that is its own list segment next to an owner name.
+
+    "PETUNINA INNA V / 3039951728" is a phone. "8002355409 REVOCABLE TRUST"
+    is one name, and a lone 10-digit schedule number is not a phone.
+    """
+    phones = 0
+    names = 0
+    for semi in text.split(";"):
+        for part in _SLASH_LIST.split(semi):
+            raw = part.strip()
+            if not raw:
+                continue
+            if _bare_phone_segment(raw):
+                phones += 1
+            else:
+                names += 1
+    return phones > 0 and names > 0
+
+
+def _strip_bare_phones(text: str) -> str:
+    """Drop a bare phone segment and keep the owner name beside it."""
+    if not _bare_phone_beside_name(text):
+        return text
+    groups = []
+    for semi in text.split(";"):
+        parts = [part.strip() for part in _SLASH_LIST.split(semi) if part.strip()]
+        kept = [part for part in parts if not _bare_phone_segment(part)]
+        if kept:
+            groups.append(" / ".join(kept))
+    return "; ".join(groups)
+
+
+def _zip_hit(text: str) -> bool:
+    """City/state/ZIP. A spelled state counts when the segment is also a street."""
+    if not text:
+        return False
+    if _CITY_STATE_ZIP.search(text):
+        return True
+    return bool(_STATE_ZIP.search(text) and _STREET_TEXT.search(text))
+
+
+def contact_hits(text: str) -> list[str]:
+    """Phone, email, PO box, and city/state/ZIP patterns present in text."""
+    if not text:
+        return []
+    found = []
+    if _formatted_phone(text) or _bare_phone_beside_name(text):
+        found.append("phone")
+    if _EMAIL.search(text):
+        found.append("email")
+    if _POBOX.search(text):
+        found.append("pobox")
+    if _zip_hit(text):
+        found.append("zip")
+    if _PMB.search(text):
+        found.append("pmb")
+    return found
+
+
+def has_bare_box(text: str) -> bool:
+    """A BOX number that is not the PO Box phrase. "BOX 56 LLC" is a name, not this."""
+    return bool(text and _BARE_BOX.search(text) and not _ENTITY_WORD.search(text))
+
+
+def has_suite_marker(text: str) -> bool:
+    """True when text contains a suite or unit marker such as STE or SUITE."""
+    return bool(text and _SUITE_MARK.search(text))
+
+
+_DIR_WORDS = {
+    "N", "S", "E", "W", "NE", "NW", "SE", "SW",
+    "NORTH", "SOUTH", "EAST", "WEST",
+    "NORTHEAST", "NORTHWEST", "SOUTHEAST", "SOUTHWEST",
+}
+_SUFFIX_WORDS = {
+    "ST", "STREET", "STREE", "STRE", "RD", "ROAD", "DR", "DRIVE", "DRIV",
+    "LN", "LANE", "AVE", "AVENUE", "AVENU", "BLVD", "BOULEVARD", "BOULEVAR",
+    "WAY", "CT", "COURT", "HWY", "HIGHWAY", "TRL", "TRAIL", "CIR", "CIRCLE",
+    "CIRCL", "PL", "PLACE", "PKWY", "PARKWAY",
+}
+_UNIT_ALONE = {"BUILDING", "BLDG", "BLD"}
+_UNIT_NEEDS_ID = {"UNIT", "SUITE", "STE", "APT", "APARTMENT", "FL", "FLOOR", "RM", "ROOM"}
+_HOUSE = re.compile(r"^\d{1,6}(?:-\d{1,6})?$")
+_STREET_WORD = re.compile(r"^[A-Z0-9][A-Z0-9.'#-]*$", re.I)
+_UNIT_ID = re.compile(
+    r"^(?:#\s*[A-Z0-9][A-Z0-9-]*|#[A-Z0-9][A-Z0-9-]*|\d{1,6}[A-Z]?|[A-Z]\d{1,4}[A-Z0-9-]*|[A-Z]{1,3}\d[\w-]*|[A-Z])$",
+    re.I,
+)
+_NAME_TOKEN = re.compile(r"^(?:[A-Z]\.?|[A-Z][A-Z'.-]*|&|AND)$", re.I)
+_ONLY_SUFFIX = re.compile(
+    r"^(?:INC|INCORPORATED|LLC|L\.L\.C\.?|LLLC|LCC|CORP|CORPORATION|LTD|LIMITED|CO|LP|LLP|LL|LC|LMT|COMPANY)\.?$",
+    re.I,
+)
+_CARE_OF = re.compile(r"^C\s*/\s*O\b", re.I)
+# Words that mark a ditch, spring, or well name rather than a person.
+_STRUCTURE_WORDS = {
+    "NO", "NOS", "NUM", "NUMBER", "SP", "SPG", "SPGS", "SPR", "SPRING", "SPRINGS",
+    "PUMP", "PUMPS", "PIT", "PITS", "WELL", "WELLS", "DOM", "DITCH", "CANAL",
+    "LATERAL", "DRAIN", "DRAINS", "SEEP", "SEEPS", "HEADGATE", "PIPELINE",
+    "RESERVOIR", "DIV", "DIVERSION", "PLANT", "INTAKE", "WASTE", "CREEK",
+    "GULCH", "DRAW", "FORK",
+}
+# A number plus these words is a published structure or business name, not a street,
+# unless a street suffix is also present ("151 BOLINGER RD" still drops).
+_NOT_A_STREET = _STRUCTURE_WORDS | {
+    "RES", "POND", "PONDS", "STATION", "TANK", "TANKS", "SYSTEM", "AUG", "PD", "CR",
+    "STUDIO", "STORE", "HOMES", "BUILDERS", "CONSTRUCTION", "CONSTRUCTON", "LUMBER",
+    "DISTRIBUTOR", "EXCAVATION", "PRODUCTS", "DAIRY", "CLUB", "LIVESTOCK", "COLONY",
+    "CENTER", "CTR", "LEASING", "CONCRETE", "IRRIGATION", "CAMPGROUND", "RANCHETTE",
+    "BUSINESS", "NNT", "SWPL", "DUMMY", "PARCEL", "MEDICINE",
+}
+_ALPHA_NAME = re.compile(r"[A-Z][A-Z'.-]{1,}", re.I)
+_ORDINAL_NAME = re.compile(r"\d{1,4}(?:ST|ND|RD|TH)", re.I)
+_STRONG_UNIT = re.compile(r"[A-Z]{1,3}\d[\w-]*", re.I)
+
+
+def _token_key(token: str) -> str:
+    return token.strip(".").upper()
+
+
+def _is_direction(token: str) -> bool:
+    return _token_key(token) in _DIR_WORDS
+
+
+def _is_suffix(token: str) -> bool:
+    return _token_key(token) in _SUFFIX_WORDS
+
+
+def _is_unit_id(token: str) -> bool:
+    return bool(_UNIT_ID.match(token.strip(",.")))
+
+
+def _leading_house(token: str) -> int | None:
+    match = _HOUSE.match(token)
+    if not match:
+        return None
+    return int(token.split("-", 1)[0])
+
+
+def _street_name_token(token: str) -> bool:
+    """A street-name word, including an ordinal such as 60TH. A bare number is not one."""
+    return bool(_ALPHA_NAME.fullmatch(token) or _ORDINAL_NAME.fullmatch(token))
+
+
+def _bare_address_tokens(text: str) -> bool:
+    """True when every token is a house number, street, unit, or city fragment.
+
+    A suffix word is enough ("749 N HILLTOP ROAD", "906 EAST 60TH STREET BUILDING").
+    Without a suffix, only a clear street stays an address: a direction plus one or
+    two name words ("365 W ROW", "475 NORTH THIRD WEST"), exactly two name words
+    ("5011 ROCK HOLLOW"), or a letter-digit unit ("8000 PRENTICE C6"). Small
+    numbers and ditch, spring, well, and business words stay names.
+    """
+    tokens = [part for part in text.replace(",", " , ").split() if part]
+    if not tokens:
+        return False
+    house = _leading_house(tokens[0])
+    if house is None:
+        return False
+    i = 1
+    saw_dir = False
+    # A leading compass word is the pre-direction when a street name follows.
+    if i < len(tokens) and _is_direction(tokens[i]) and i + 1 < len(tokens) and not _is_suffix(tokens[i + 1]):
+        saw_dir = True
+        i += 1
+    names: list[str] = []
+    while i < len(tokens) and tokens[i] != ",":
+        if _is_suffix(tokens[i]):
+            break
+        if names and (
+            _is_direction(tokens[i])
+            or _token_key(tokens[i]) in _UNIT_ALONE
+            or _token_key(tokens[i]) in _UNIT_NEEDS_ID
+            or _is_unit_id(tokens[i])
+        ):
+            break
+        if not _STREET_WORD.match(tokens[i]):
+            return False
+        names.append(tokens[i])
+        i += 1
+        if len(names) > 4:
+            return False
+    saw_suffix = False
+    if i < len(tokens) and _is_suffix(tokens[i]):
+        saw_suffix = True
+        i += 1
+    saw_post = False
+    if i < len(tokens) and tokens[i] != "," and _is_direction(tokens[i]):
+        saw_dir = True
+        saw_post = True
+        i += 1
+    saw_strong_unit = False
+    saw_weak_unit = False
+    while i < len(tokens) and tokens[i] != ",":
+        key = _token_key(tokens[i])
+        if key in _UNIT_ALONE:
+            saw_strong_unit = True
+            i += 1
+            continue
+        if key in _UNIT_NEEDS_ID or tokens[i] == "#":
+            nxt = tokens[i + 1].strip(",") if i + 1 < len(tokens) else ""
+            if not nxt or not _is_unit_id(nxt):
+                return False
+            saw_strong_unit = True
+            i += 2
+            continue
+        if _is_unit_id(tokens[i]):
+            if _STRONG_UNIT.fullmatch(tokens[i].strip(",.")):
+                saw_strong_unit = True
+            else:
+                saw_weak_unit = True
+            i += 1
+            continue
+        return False
+    if i < len(tokens) and tokens[i] == ",":
+        i += 1
+        if i >= len(tokens):
+            return False
+        while i < len(tokens):
+            if tokens[i] == ",":
+                i += 1
+                continue
+            if not re.fullmatch(r"[A-Z]+\.?", tokens[i], re.I):
+                return False
+            i += 1
+    if i != len(tokens) or not names:
+        return False
+    if saw_suffix:
+        return True
+    # "208 W 200 N" is a grid address: a number, a direction, another number, a direction.
+    if (
+        saw_post
+        and house >= 100
+        and names
+        and all(re.fullmatch(r"\d{1,6}", part) for part in names)
+    ):
+        return True
+    if house < 100 or any(_token_key(part) in _NOT_A_STREET for part in names):
+        return False
+    if saw_strong_unit:
+        return all(_street_name_token(part) for part in names)
+    if saw_weak_unit:
+        return False
+    # A direction plus one street word ("365 W ROW"). Two words after the
+    # direction are an entity fragment ("2340 S BROADWAY KKC"), not a street.
+    if saw_dir and len(names) == 1 and all(_street_name_token(part) for part in names):
+        return True
+    return (
+        not saw_dir
+        and len(names) == 2
+        and all(_ALPHA_NAME.fullmatch(part) for part in names)
     )
 
 
+def is_bare_street_address(text: str) -> bool:
+    """A value that is only a street address, not a company or person named for one.
+
+    A unit, suite, "#", building, trailing compass direction, or city fragment
+    still counts, as does a number plus a street name with no suffix word
+    ("365 W ROW", "5011 ROCK HOLLOW"). "1703 S. MANZANITA DR. LLC" is a name.
+    """
+    text = text.strip()
+    if not text or _ENTITY_WORD.search(text) or _CARE_OF.match(text):
+        return False
+    return bool(
+        _bare_address_tokens(text)
+        or _LEGACY_BARE.match(text)
+        or _BARE_STREET.match(text)
+        or _CAMINO_TAIL.fullmatch(text)
+    )
+
+
+def _name_beside_address(prefix: str, house_number: int) -> bool:
+    """True when the text before a street is a person or short name, not a structure or a bare suffix."""
+    collapsed = " ".join(prefix.split())
+    if not collapsed or _ONLY_SUFFIX.match(collapsed):
+        return False
+    if _PERSON_COMMA.match(collapsed):
+        return True
+    if house_number < 10:
+        return False
+    tokens = [part.strip(",.") for part in collapsed.replace(",", " ").split() if part.strip(",.")]
+    if not tokens or any(_token_key(part) in _STRUCTURE_WORDS for part in tokens):
+        return False
+    if not all(_NAME_TOKEN.match(part) for part in tokens):
+        return False
+    letters = [re.sub(r"[^A-Z]", "", part, flags=re.I) for part in tokens if part.upper() not in {"&", "AND"}]
+    return any(len(item) >= 2 for item in letters)
+
+
+def _strip_pmb(text: str) -> str:
+    """Drop a private-mailbox number, including "PMB766" and a PMB-only segment."""
+    match = _PMB_TAIL.search(text)
+    if not match:
+        return text
+    return text[: match.start()].strip(" \t,;")
+
+
+def _strip_bare_box(text: str) -> str:
+    """Drop a bare BOX number after a person's name. A PO box or PSC box segment goes away."""
+    match = _BARE_BOX_TAIL.search(text)
+    if not match:
+        return text
+    prefix = text[: match.start()].strip(" \t,;/")
+    if not prefix or _MAILBOX_PREFIX.fullmatch(prefix):
+        return ""
+    digits = re.search(r"\d+", match.group(1))
+    house = int(digits.group()) if digits else 100
+    if _name_beside_address(prefix, house):
+        return prefix
+    return text
+
+
+def _and_only_addresses(text: str) -> bool:
+    """True when every piece joined by AND is itself a street address."""
+    parts = re.split(r"\s+AND\s+", text.strip(), flags=re.I)
+    if len(parts) < 2:
+        return False
+    return all(is_bare_street_address(part.strip()) for part in parts)
+
+
+def _strip_camino(text: str) -> str:
+    match = _CAMINO_TAIL.search(text)
+    if not match or match.start() == 0:
+        return text
+    prefix = text[: match.start()].strip(" \t,;/")
+    if prefix and _name_beside_address(prefix, int(match.group("num"))):
+        return prefix
+    return text
+
+
+def _strip_unit_tail(text: str) -> str:
+    """Drop a building or unit number after a person's name. Leave "11 UNIT BUILDING"."""
+    match = _UNIT_TAIL.search(text)
+    if not match:
+        return text
+    prefix = text[: match.start()].strip(" \t,;/")
+    if not prefix:
+        return ""
+    if any(_token_key(part) in _BUSINESS_NAME for part in prefix.split()):
+        return text
+    digits = re.search(r"\d+", match.group(0))
+    house = int(digits.group()) if digits else 100
+    if _name_beside_address(prefix, house):
+        return prefix
+    return text
+
+
+def _strip_suite_tail(text: str) -> str:
+    """Drop a suite and city that follow a person's name."""
+    match = _SUITE_TAIL.search(text)
+    if not match or match.start() == 0:
+        return text
+    prefix = text[: match.start()].strip(" \t,;/")
+    if prefix and _name_beside_address(prefix, int(match.group("num"))):
+        return prefix
+    return text
+
+
+def _strip_appended_address(text: str) -> str:
+    """Drop a street address that follows a person's name. Leave structure names unchanged."""
+    match = _ADDRESS_TAIL.search(text)
+    if not match or match.start("addr") == 0:
+        return text
+    prefix = text[: match.start("addr")].strip(" \t,;/")
+    if prefix and _name_beside_address(prefix, int(match.group("num"))):
+        return prefix
+    return text
+
+
+def _scrub_segment(segment: str) -> str:
+    segment = segment.strip()
+    if not segment:
+        return ""
+    # Care-of lines such as "C/O 7 ELEVEN INC" are names, including when they contain a number.
+    if _CARE_OF.match(segment):
+        return segment
+    # A city/state/ZIP is a mailing address, even when a trust word shares the segment.
+    if _zip_hit(segment):
+        return ""
+    # Street, suite, and city with only a cut-off "LL" is not an owner name.
+    if _CUTOFF_LL_ADDRESS.match(segment):
+        return ""
+    # A segment with an organization word is a name, even when a street is part of that name.
+    if _ENTITY_WORD.search(segment):
+        return segment
+    segment = _strip_pmb(segment)
+    segment = _strip_bare_box(segment)
+    if not segment:
+        return ""
+    if _and_only_addresses(segment):
+        return ""
+    if is_bare_street_address(segment):
+        return ""
+    grid = _LEADING_GRID.match(segment)
+    if grid and int(grid.group("num")) >= 100:
+        rest = (grid.group("rest") or "").strip(" \t,;/")
+        if not rest:
+            return ""
+        if _name_beside_address(rest, int(grid.group("num"))):
+            return rest
+    trimmed = _strip_appended_address(segment)
+    if trimmed != segment:
+        return trimmed
+    trimmed = _strip_camino(segment)
+    if trimmed != segment:
+        return trimmed
+    trimmed = _strip_suite_tail(segment)
+    if trimmed != segment:
+        return trimmed
+    return _strip_unit_tail(segment)
+
+
+def _owner_pieces(text: str) -> list[str]:
+    pieces = []
+    for semi in text.split(";"):
+        for part in _SLASH_LIST.split(semi):
+            piece = " ".join(part.split())
+            if piece:
+                pieces.append(piece)
+    return pieces
+
+
+def _scrub_addresses(text: str) -> str:
+    groups = []
+    for semi in text.split(";"):
+        parts = _SLASH_LIST.split(semi)
+        kept = []
+        modified = False
+        removed_address = False
+        for part in parts:
+            raw = part.strip()
+            if not raw:
+                continue
+            cleaned = _scrub_segment(raw)
+            if cleaned != raw:
+                modified = True
+            if cleaned:
+                kept.append(cleaned)
+            else:
+                removed_address = True
+        if removed_address:
+            # "6657 COLORADO BOULEVARD / INC" must not publish the leftover suffix.
+            kept = [part for part in kept if not _ONLY_SUFFIX.match(part)]
+            # "1725 EAST PROSPECT BUILDING / PARTNERSHIP RLLP" is one entity name
+            # split on the slash. A first segment with no street suffix, followed
+            # by a real organization word, stays whole.
+            first = parts[0].strip() if parts else ""
+            later_entity = any(
+                _ENTITY_WORD.search(part) and not _ONLY_SUFFIX.match(part.strip())
+                for part in parts[1:]
+            )
+            if (
+                first
+                and not _scrub_segment(first)
+                and not _is_suffix(first.split()[-1])
+                and later_entity
+                and not _zip_hit(first)
+                and not _CUTOFF_LL_ADDRESS.match(first)
+            ):
+                piece = semi.strip()
+                if piece:
+                    groups.append(piece)
+                continue
+        if not modified:
+            # Keep the published spelling, including spaces around '/'.
+            piece = semi.strip()
+            if piece:
+                groups.append(piece)
+        elif kept:
+            groups.append(" / ".join(kept))
+    return "; ".join(groups)
+
+
+def owner_contains_street_address(text: str) -> bool:
+    """True when text still contains a street address that scrub_owner_text would remove."""
+    if not text or not str(text).strip():
+        return False
+    return _owner_pieces(text) != _owner_pieces(_scrub_addresses(text))
+
+
+def street_address_status(text: str) -> str:
+    """'address' when a street must be removed, 'name' when it is part of a kept name, else ''."""
+    if not text or not str(text).strip():
+        return ""
+    if owner_contains_street_address(text):
+        return "address"
+    if _STREET_TEXT.search(text):
+        return "name"
+    return ""
+
+
+def is_contact_fragment(text: str) -> bool:
+    """True when owner text contains a phone, email, PO box, city/state/ZIP, or a street address that is not a name.
+    Business names that contain a street (an LLC named for its address) are names and stay."""
+    if not text or not str(text).strip():
+        return False
+    if contact_hits(text):
+        return True
+    return street_address_status(text) == "address"
+
+
 def scrub_owner_text(text: str) -> str:
-    """Owner text safe to publish: '' when it is a contact fragment. In a ';' list, bare-address segments are dropped."""
+    """Owner text safe to publish.
+
+    A formatted phone, email, or PO box drops the whole value. A bare BOX
+    number or PMB after a person's name is removed and the name stays. A
+    city/state/ZIP drops that segment, so a DBA name after the address stays.
+    A bare 10-digit phone beside a name is removed and the name stays. A
+    10-digit schedule number that is part of a name is not a phone. A suite,
+    building, or unit number after a person's name is removed. A street,
+    including one that uses CAMINO, is removed. A list separated by ';' or
+    ' / ' is handled one segment at a time. A leftover that is only a suffix
+    such as INC is dropped. Entity names, including ones that contain a
+    street, and care-of names stay as published. An ambiguous segment is kept.
+    """
     if not text:
         return ""
-    if _PHONE.search(text) or _EMAIL.search(text) or _POBOX.search(text) or _CITY_STATE_ZIP.search(text):
+    text = _strip_bare_phones(text)
+    text = _scrub_addresses(text)
+    # A bare "BOX 830" is removed above and the name stays. A real PO box still drops.
+    if set(contact_hits(text)) & {"phone", "email"} or _POBOX.search(text or ""):
         return ""
-    parts = [s.strip() for s in text.split(";")]
-    kept = [s for s in parts if s and not is_bare_street_address(s)]
-    return "; ".join(kept)
+    return text
 
 
 def owner(props: dict) -> str:
@@ -795,3 +1477,145 @@ def record_id(props: dict, *keys: str) -> str:
     parts = [clean(props.get(key)) for key in keys]
     parts = [part for part in parts if part]
     return "|".join(parts)
+
+
+def flatten_props(props: dict) -> dict:
+    """Copy qualified ArcGIS names onto their last segment so Owner and DBO.T_PARCEL.OWNER both match."""
+    out = dict(props)
+    for key, value in props.items():
+        text = str(key)
+        if "." in text:
+            short = text.rsplit(".", 1)[-1]
+            if short not in out or out.get(short) in (None, ""):
+                out[short] = value
+    return out
+
+
+def _lookup(props: dict, *keys: str):
+    wanted = {key.lower() for key in keys}
+    for key, value in props.items():
+        short = str(key).rsplit(".", 1)[-1]
+        if short.lower() in wanted:
+            text = clean(value)
+            if text:
+                return text
+    return ""
+
+
+def owner_names(props: dict) -> str:
+    """All published owner fields, joined, after the same contact-fragment scrub as owner()."""
+    seen = set()
+    parts = []
+    for key in _OWNER_KEYS:
+        text = clean(props.get(key))
+        if not text:
+            # Qualified or differently cased field names after flatten_props.
+            text = _lookup(props, key)
+        text = scrub_owner_text(text) if text else ""
+        if text and text not in seen:
+            seen.add(text)
+            parts.append(text)
+    return " / ".join(parts)
+
+
+def _parcel_gid(fips, objectid, county: str, pid: str) -> str:
+    """Numeric feature id unique across the Idaho county services."""
+    try:
+        fi = int(str(fips).strip())
+        if 0 < fi < 1000:
+            fi = 16000 + fi
+        oid = int(float(str(objectid).strip()))
+        if fi >= 16000 and oid >= 0:
+            return str(fi * 100_000_000 + oid)
+    except (TypeError, ValueError):
+        pass
+    import hashlib
+    raw = f"{county}|{pid}|{objectid}|{fips}".encode("utf-8")
+    return str(int(hashlib.sha1(raw).hexdigest()[:13], 16))
+
+
+def id_parcel(props: dict, *, county: str = "", fips: str = "", source: str = "") -> dict:
+    """Idaho county or ITS Public parcel. Mailing addresses, values, phones, and emails are not copied."""
+    raw = flatten_props(props)
+    out = {}
+    who = owner_names(raw)
+    if who:
+        out["o"] = who
+    # Parcel id, not a mailing address. Bingham right-of-way parcels are labeled
+    # with the road ("365 W ROW", "193 N ROW", "HWY 39 ROW"); that label stays.
+    pid = _lookup(
+        raw,
+        "PARCEL_ID", "parcel_id", "PIN", "pin", "RP_Num", "parcel_num",
+        "parcelnumb", "APN", "apn", "SERIAL_NUM", "Name",
+    )
+    if pid:
+        out["pid"] = pid
+    cty = county or _lookup(raw, "County", "county", "COUNTY", "countyName")
+    if cty:
+        if cty.lower().endswith(" county"):
+            cty = cty[: -len(" county")].strip()
+        out["cty"] = cty
+    size = (
+        acres(raw.get("ASR_ACRES"))
+        or acres(raw.get("TotalAcres"))
+        or acres(raw.get("total_acre"))
+        or acres(raw.get("Calc_Ac"))
+        or acres(raw.get("ACRES"))
+        or acres(raw.get("acres"))
+        or acres(raw.get("Assd_Ac"))
+        or acres(raw.get("landAcres"))
+        or acres(_lookup(raw, "ASR_ACRES", "TotalAcres", "total_acre", "Calc_Ac", "ACRES", "acres", "Assd_Ac"))
+    )
+    if size is not None:
+        out["ac"] = size
+    doc = http_url(raw.get("URL") or raw.get("url") or raw.get("WEBSITE") or raw.get("Website"))
+    # County assessor homepages are not a parcel record; only keep a clearly per-parcel http(s) link.
+    if doc and "parcel" in doc.lower():
+        out["doc"] = doc
+    elif doc and any(token in doc.lower() for token in ("property", "account=", "pin=", "apn=")):
+        out["doc"] = doc
+    if source:
+        out["src"] = source
+    code = fips or _lookup(raw, "FIPS", "fips", "countyFips")
+    oid = raw.get("OBJECTID")
+    if oid in (None, ""):
+        oid = raw.get("objectid")
+    gid = _parcel_gid(code, oid, out.get("cty") or "", pid)
+    if gid:
+        out["gid"] = gid
+    return out
+
+
+def co_parcel(props: dict) -> dict:
+    """Colorado Public Parcels. Owner names only; mailing and situs addresses and values are not copied."""
+    raw = flatten_props(props)
+    out = {}
+    who = owner_names(raw)
+    if who:
+        out["o"] = who
+    pid = _lookup(raw, "parcel_id", "PARCEL_ID", "account")
+    if pid:
+        out["pid"] = pid
+    county = _lookup(raw, "countyName", "County", "county")
+    if county:
+        if county.lower().endswith(" county"):
+            county = county[: -len(" county")].strip()
+        out["cty"] = county
+    size = acres(raw.get("landAcres"))
+    if size is None:
+        sq = number(raw.get("landSqft"))
+        if sq is not None:
+            size = acres(sq / 43560.0)
+    if size is not None:
+        out["ac"] = size
+    doc = http_url(raw.get("URL") or raw.get("url"))
+    if doc:
+        out["doc"] = doc
+    out["src"] = "Colorado OIT"
+    gid = clean(raw.get("OBJECTID") or raw.get("objectid"))
+    if not gid:
+        gid = _parcel_gid(_lookup(raw, "countyFips"), None, county, pid)
+    if gid:
+        out["gid"] = gid
+    return out
+

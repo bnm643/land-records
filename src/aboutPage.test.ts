@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { aboutDocument, aboutPlainText, type AboutLayerRef } from './aboutPage'
+import { MISSING_COUNTIES_NOTE } from './countyCoverage'
 
 const layers = JSON.parse(readFileSync('public/data/layers.json', 'utf8')).layers as AboutLayerRef[]
 const doc = aboutDocument(layers)
@@ -68,7 +69,8 @@ describe('about reference copy', () => {
     expect(text).not.toMatch(/it'?s not/i)
     expect(text).not.toMatch(/\bnot (a|an|the|every)\b/i)
     expect(text).not.toMatch(/rather than|instead of/i)
-    expect(text).not.toMatch(/\?/)
+    expect(text).toContain(MISSING_COUNTIES_NOTE)
+    expect(text.replaceAll(MISSING_COUNTIES_NOTE, '')).not.toMatch(/\?/)
     expect(text).not.toMatch(/\bbnm\b/i)
     expect(text).not.toMatch(/\/home\//)
   })

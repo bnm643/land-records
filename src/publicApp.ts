@@ -39,6 +39,22 @@ import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears
 import { PLACES } from './places'
 import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows } from './landRecords'
+import {
+  COVERAGE_HATCH_ID,
+  COVERAGE_HATCH_IMAGE,
+  COVERAGE_LINE_ID,
+  COVERAGE_SOURCE_ID,
+  COVERAGE_TINT_ID,
+  coverageDetailRows,
+  coverageFilters,
+  coverageVisible,
+  indexCoverage,
+  isCountyCoverageLayer,
+  parcelGapNote,
+  parcelOverCounty,
+  withCountyCoverageBeforeParcels,
+  type CoverageCounty,
+} from './countyCoverage'
 import { aboutDocument, fillAbout } from './aboutPage'
 import { ownerMatches } from './ownerName'
 import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './statewideOwnerSearch'
@@ -332,6 +348,7 @@ function nextViewportSignal(id: string, ms: number): AbortSignal {
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
 let mapLive = false
+let coverageByCounty = new Map<string, CoverageCounty>()
 const copyTimers = new WeakMap<HTMLButtonElement, number>()
 
 function $(id: string): HTMLElement {
@@ -1101,6 +1118,7 @@ function setLayerVisible(layerId: string, on: boolean) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
+  syncCountyCoverage()
 }
 
 function groupLayerInputs(groupId: string): HTMLInputElement[] {
@@ -1164,6 +1182,7 @@ function syncLayerVisibility() {
   syncMapLegend()
   syncHardinessLayer()
   syncOverlayOpacity()
+  syncCountyCoverage()
 }
 
 let hardinessNote = ''
@@ -2931,6 +2950,135 @@ function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature
   return closestLocated(point.x, point.y, located)
 }
 
+function countyHatchImage(): ImageData | null {
+  const size = 12
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  ctx.clearRect(0, 0, size, size)
+  ctx.fillStyle = 'rgba(107, 114, 128, 0.28)'
+  ctx.fillRect(0, 0, size, size)
+  ctx.strokeStyle = 'rgba(55, 65, 81, 0.75)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(0, size)
+  ctx.lineTo(size, 0)
+  ctx.moveTo(-size / 2, size / 2)
+  ctx.lineTo(size / 2, -size / 2)
+  ctx.moveTo(size / 2, size + size / 2)
+  ctx.lineTo(size + size / 2, size / 2)
+  ctx.stroke()
+  return ctx.getImageData(0, 0, size, size)
+}
+
+function parcelsLayerOn(): boolean {
+  const state = selectedStateId()
+  const id = `${state.toLowerCase()}-parcels`
+  const layer = registry.layers.find(item => item.id === id)
+  if (!layer || !layerPublished(layer)) return false
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${id}"]`)
+  return input ? input.checked : layer.defaultOn
+}
+
+function syncCountyCoverage() {
+  if (!map?.getLayer(COVERAGE_HATCH_ID)) return
+  const state = selectedStateId()
+  const visibility = coverageVisible(state, parcelsLayerOn()) ? 'visible' : 'none'
+  for (const id of [COVERAGE_HATCH_ID, COVERAGE_TINT_ID, COVERAGE_LINE_ID]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility)
+  }
+  const filters = coverageFilters(state)
+  map.setFilter(COVERAGE_HATCH_ID, filters.hatch as FilterSpecification)
+  map.setFilter(COVERAGE_LINE_ID, filters.hatch as FilterSpecification)
+  map.setFilter(COVERAGE_TINT_ID, filters.tint as FilterSpecification)
+}
+
+function addCountyCoverageLayers() {
+  if (!map || map.getSource(COVERAGE_SOURCE_ID)) return
+  let pattern = false
+  try {
+    const image = countyHatchImage()
+    if (image && !map.hasImage(COVERAGE_HATCH_IMAGE)) {
+      map.addImage(COVERAGE_HATCH_IMAGE, image)
+      pattern = true
+    }
+  } catch {
+    pattern = false
+  }
+  map.addSource(COVERAGE_SOURCE_ID, {
+    type: 'geojson',
+    data: '/data/county-coverage.geojson',
+  })
+  const state = selectedStateId()
+  const filters = coverageFilters(state)
+  const visibility = coverageVisible(state, parcelsLayerOn()) ? 'visible' : 'none'
+  map.addLayer({
+    id: COVERAGE_HATCH_ID,
+    type: 'fill',
+    source: COVERAGE_SOURCE_ID,
+    filter: filters.hatch as FilterSpecification,
+    layout: { visibility },
+    paint: pattern
+      ? { 'fill-pattern': COVERAGE_HATCH_IMAGE, 'fill-opacity': 0.8 }
+      : { 'fill-color': '#6b7280', 'fill-opacity': 0.35 },
+  })
+  map.addLayer({
+    id: COVERAGE_TINT_ID,
+    type: 'fill',
+    source: COVERAGE_SOURCE_ID,
+    filter: filters.tint as FilterSpecification,
+    layout: { visibility },
+    paint: { 'fill-color': '#d6c49a', 'fill-opacity': 0.16 },
+  })
+  map.addLayer({
+    id: COVERAGE_LINE_ID,
+    type: 'line',
+    source: COVERAGE_SOURCE_ID,
+    filter: filters.hatch as FilterSpecification,
+    layout: { visibility },
+    paint: { 'line-color': '#4b5563', 'line-width': 1.25, 'line-opacity': 0.85 },
+  })
+}
+
+function countyCoverageHits(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature[] {
+  const layers = [COVERAGE_HATCH_ID, COVERAGE_TINT_ID].filter(id => {
+    return !!map?.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  if (!layers.length) return []
+  return map.queryRenderedFeatures([point.x, point.y], { layers })
+}
+
+function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: number; lat: number }) {
+  const rows = coverageDetailRows(props)
+  if (!rows) return
+  panelToken += 1
+  etToken += 1
+  elevationToken += 1
+  $('details-heading').textContent = rows[0]?.value || 'County'
+  const host = $('details-content')
+  host.replaceChildren()
+  landPopup?.remove()
+  zonePopupZone = null
+  appendRecordRows(host, rows)
+  clearLinks()
+  const spotBtn = document.createElement('button')
+  spotBtn.type = 'button'
+  spotBtn.className = 'text-link'
+  spotBtn.textContent = "What's here"
+  spotBtn.addEventListener('click', () => { void openSpotReport(lngLat.lat, lngLat.lng) })
+  host.append(spotBtn)
+  openSpot = null
+  if (selectedPou) setPouFlag(selectedPou, 'selected', false)
+  selectedPou = null
+  if (selectedLand) setLandFlag(selectedLand, 'selected', false)
+  selectedLand = null
+  selection = null
+  $('details').classList.add('open')
+  writeHash()
+}
+
 function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
   const pointHit = topPoint(point)
   if (pointHit) return pointHit
@@ -2958,8 +3106,17 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
     }
   }
   // Canals stay available when every other layer is off. A grid, land, or water hit still wins.
+  // A parcel wins over the county coverage polygon under the same pixel.
+  const parcelHit = chooseHit(null, parcels, [])
+  const countyHit = countyCoverageHits(point)[0] || null
+  const otherHit = others[0] || null
+  const mapped = parcelOverCounty([
+    ...(parcelHit ? [{ kind: 'parcel' as const, item: parcelHit }] : []),
+    ...(countyHit ? [{ kind: 'county' as const, item: countyHit }] : []),
+    ...(otherHit ? [{ kind: 'other' as const, item: otherHit }] : []),
+  ])
   return hitBeforeCanal(
-    chooseHit(null, polygons, []) || chooseHit(null, parcels, []) || chooseHit(null, [], others),
+    chooseHit(null, polygons, []) || mapped,
     canalAt(point),
   ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
 }
@@ -3104,6 +3261,10 @@ function applyHover(point: { x: number; y: number }) {
       hideLandPopupSoon()
       map.getCanvas().style.cursor = 'pointer'
     } else if (showZoneHover(point)) {
+      map.getCanvas().style.cursor = 'pointer'
+    } else if (countyCoverageHits(point).length) {
+      hideZonePopup()
+      hideLandPopupSoon()
       map.getCanvas().style.cursor = 'pointer'
     } else {
       hideZonePopup()
@@ -3502,6 +3663,15 @@ function openDetails(
   }
   if (isLandSource(layer.sourceLayer)) {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
+    if (layer.sourceLayer === 'parcels') {
+      const note = parcelGapNote(coverageByCounty, layer.state, props.cty, props.o)
+      if (note) {
+        const line = document.createElement('p')
+        line.className = 'fine'
+        line.textContent = note
+        host.append(line)
+      }
+    }
   }
   const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
@@ -3727,7 +3897,11 @@ function buildMap() {
       ...registry.layers.filter(layer => isLandSource(layer.sourceLayer) && !underlay(layer)),
       ...registry.layers.filter(layer => layer.sourceLayer !== 'plss' && !isLandSource(layer.sourceLayer) && !underlay(layer)),
     ]
-    for (const layer of drawOrder) {
+    for (const layer of withCountyCoverageBeforeParcels(drawOrder)) {
+      if (layer === 'county-coverage') {
+        addCountyCoverageLayers()
+        continue
+      }
       if (!layerPublished(layer)) continue
       if (layer.lazy) continue
       const fixtureLayer = fixtureParcel() && layer.id === 'ut-parcels'
@@ -3911,6 +4085,10 @@ function buildMap() {
       }
     }
     const hit = pickFeature(event.point)
+    if (hit && isCountyCoverageLayer(hit.layer.id)) {
+      openCountyCoverage((hit.properties || {}) as Record<string, unknown>, event.lngLat)
+      return
+    }
     if (!hit) {
       lastPouPickPoint = null
       if (managersShown()) {
@@ -4206,6 +4384,7 @@ async function applyShare(state: ShareState) {
     } else if (state.sel) await restoreSelection(state.sel)
   } finally {
     syncStateBorders()
+    syncCountyCoverage()
     suppressHash = false
     writeHash()
   }
@@ -5009,12 +5188,17 @@ async function openFixtureParcel() {
 }
 
 async function main() {
-  const [layersRes, statesRes] = await Promise.all([
+  const [layersRes, statesRes, coverageRes] = await Promise.all([
     fetch('/data/layers.json'),
     fetch('/data/states.json'),
+    fetch('/data/county-coverage.json'),
   ])
   registry = await layersRes.json() as Registry
   catalog = parseCatalog(await statesRes.json())
+  if (coverageRes.ok) {
+    const body = await coverageRes.json() as { counties?: unknown }
+    coverageByCounty = indexCoverage(body.counties)
+  }
   renderShell(registry)
   fillStates()
   if (fixtureParcel()) {

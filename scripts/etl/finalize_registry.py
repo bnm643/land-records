@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Final pass over public/data/layers.json after write_layer_registry.py.
 
-- Utah and Montana layers: fill `count` (GeoJSONL rows) and `bytes` (tile size),
-  stamp `fetched`, and mark a layer `ready: false` when its tile archive is not built,
-  so the panel never offers a layer that would 404.
-- Idaho and Colorado layers: restore the committed values from git HEAD, so a registry
-  rebuild can never change a state that was not re-run.
+- Rows in ROWS, plus Utah, Montana, Wyoming, Oregon, and Nevada tile layers:
+  fill count and bytes, stamp fetched, and mark the layer ready false when its
+  tile archive is missing.
+- Other Idaho and Colorado layers restore committed counts and ready from git HEAD.
+- co-parcels and wy-parcels stay ready false.
 
   python3 scripts/etl/finalize_registry.py [--fetched YYYY-MM-DD]
 """
@@ -41,6 +41,8 @@ ROWS = {
     "wy-wells": "wy/wy-wells.geojsonl",
     "wy-springs": "wy/wy-springs.geojsonl",
     "wy-parcels": "wy/wy-parcels.geojsonl",
+    "id-parcels": "id/parcels/id-parcels.geojsonl",
+    "co-parcels": "co/parcels/co-parcels.geojsonl",
 }
 
 
@@ -64,7 +66,7 @@ def main() -> None:
     for index, layer in enumerate(registry["layers"]):
         layer_id = layer["id"]
         prefix = layer_id.split("-", 1)[0]
-        if prefix in ("id", "co") and layer_id in head:
+        if prefix in ("id", "co") and layer_id in head and layer_id not in ROWS:
             # Restore counts and dates only. Shared kind styles stay as just written.
             committed = head[layer_id]
             for key in ("count", "bytes", "fetched", "downloaded"):
@@ -74,25 +76,44 @@ def main() -> None:
             else:
                 layer.pop("ready", None)
             continue
-        if prefix not in ("ut", "mt", "wy", "or", "nv") or not layer.get("tilePath"):
+        if not layer.get("tilePath"):
+            continue
+        if prefix not in ("ut", "mt", "wy", "or", "nv") and layer_id not in ROWS:
             continue
         tile = os.path.join(TILES, os.path.basename(layer["tilePath"]))
         if not os.path.isfile(tile):
             layer["ready"] = False
             continue
-        layer.pop("ready", None)
         layer["bytes"] = os.path.getsize(tile)
         rows = ROWS.get(layer_id)
         if rows and os.path.isfile(os.path.join(WORK, rows)):
             layer["count"] = line_count(os.path.join(WORK, rows))
         if layer_id in ROWS:
             layer["fetched"] = args.fetched
+        # Colorado still has mailing-address leftovers. Wyoming parcels stay off.
+        if layer_id in ("co-parcels", "wy-parcels"):
+            layer["ready"] = False
+        else:
+            layer.pop("ready", None)
     apply_kind_styles(registry)
+    gap = {
+        "label": "County not published",
+        "color": "#6b7280",
+        "shape": "square",
+        "stroke": "#4b5563",
+        "opacity": 0.45,
+    }
+    for layer in registry["layers"]:
+        if layer["id"] not in ("id-parcels", "co-parcels"):
+            continue
+        legend = layer.setdefault("legend", [])
+        if not any(item.get("label") == gap["label"] for item in legend):
+            legend.append(gap)
     with open(REGISTRY, "w", encoding="utf-8") as handle:
         json.dump(registry, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
     for layer in registry["layers"]:
-        if layer["id"].split("-", 1)[0] in ("ut", "mt"):
+        if layer["id"] in ROWS or layer["id"].split("-", 1)[0] in ("ut", "mt"):
             print(layer["id"], "ready" if layer.get("ready") is not False else "NOT BUILT", layer.get("count"), layer.get("bytes"))
 
 

@@ -3,6 +3,8 @@
  * Extra links are the services named in the map code and the ETL scripts.
  */
 
+import { MISSING_COUNTIES_NOTE } from './countyCoverage'
+
 export interface AboutLayerRef {
   id: string
   title: string
@@ -214,11 +216,12 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Utah filings are absent from the feed. Points of diversion store priority as text, and well logs have no construction date.',
     ]),
     section('Parcels', [
-      'Parcels are published for Utah, Montana, and Wyoming. The layer starts on in those states.',
-      copySentence(layers, ['ut-parcels', 'mt-parcels', 'wy-parcels'], 'parcels'),
+      'Parcels are published for Idaho, Utah, and Montana. The layer starts on in those states.',
+      copySentence(layers, ['id-parcels', 'ut-parcels', 'mt-parcels'], 'parcels'),
+      'Idaho parcels come from county assessor open services and the Idaho Office of Information Technology Services. Owner names are shown when the county publishes them. Mailing addresses, phones, and emails are omitted.',
       'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
       'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
-      'Wyoming parcels are the Office of State Lands and Investments statewide layer. Owner names are shown. Mailing addresses and the situs line are omitted.',
+      MISSING_COUNTIES_NOTE,
     ]),
     section('Public land', [
       'Public land is the fee-manager layer of PAD-US, the U.S. Geological Survey Protected Areas Database. The layer starts off.',

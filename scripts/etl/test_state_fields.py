@@ -4,9 +4,27 @@
 import unittest
 
 from state_fields import (
-    is_contact_fragment, owner, mt_parcel, mt_pod, mt_well,
-    nv_pod, nv_well, or_pod, or_well, ut_parcel, ut_pod, ut_pou, ut_well,
-    wy_parcel, wy_permit,
+    co_parcel,
+    flatten_props,
+    id_parcel,
+    is_contact_fragment,
+    mt_parcel,
+    mt_pod,
+    mt_well,
+    nv_pod,
+    nv_well,
+    or_pod,
+    or_well,
+    owner,
+    owner_names,
+    scrub_owner_text,
+    street_address_status,
+    ut_parcel,
+    ut_pod,
+    ut_pou,
+    ut_well,
+    wy_parcel,
+    wy_permit,
 )
 
 
@@ -129,6 +147,104 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(props["cty"], "Gallatin")
         self.assertNotIn("o", props)
         self.assertNotIn("Pat", " ".join(props.values()))
+
+
+
+    def test_owner_keys_include_owner1(self):
+        self.assertEqual(owner({"owner1": "Example Owner"}), "Example Owner")
+        self.assertEqual(
+            owner_names({"OWNER1": "Pat Example", "OWNER2": "Example Farms"}),
+            "Pat Example / Example Farms",
+        )
+
+    def test_idaho_jefferson_qualified_fields_drop_mail(self):
+        props = id_parcel({
+            "FABRICADMIN.Tax.OBJECTID": 12,
+            "FABRICADMIN.Tax.Name": "RP001",
+            "DBO.T_PARCEL.PIN": "RP001",
+            "DBO.T_PARCEL.OWNER": "Example Owner",
+            "DBO.T_PARCEL.SECONDARY_OWNERS": "Example Trust",
+            "DBO.T_PARCEL.ACRES": 40.2,
+            "DBO.T_PARCEL.MAILAD1": "1 Main St",
+            "DBO.T_PARCEL.MAILADCITY": "Rigby",
+            "DBO.T_PARCEL.MAILADST": "ID",
+            "DBO.T_PARCEL.MAILADZIP": "83442",
+            "DBO.T_PARCEL.VALUETOT": 987654,
+            "DBO.T_PARCEL.CONTACT": "208-555-0100",
+        }, county="Jefferson", fips="16051", source="Jefferson County")
+        self.assertEqual(props["o"], "Example Owner / Example Trust")
+        self.assertEqual(props["pid"], "RP001")
+        self.assertEqual(props["cty"], "Jefferson")
+        self.assertEqual(props["ac"], 40.2)
+        self.assertEqual(props["src"], "Jefferson County")
+        self.assertTrue(props["gid"].isdigit())
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Main", blob)
+        self.assertNotIn("83442", blob)
+        self.assertNotIn("987654", blob)
+        self.assertNotIn("555", blob)
+
+    def test_idaho_its_and_bingham_owner_fields(self):
+        its = id_parcel({
+            "OBJECTID": 9,
+            "PARCEL_ID": "RP99",
+            "County": "Teton",
+            "FIPS": "16081",
+            "ASR_ACRES": 12,
+            "OWNER1": "Example Irrigation District",
+            "WEBSITE": "https://www.tetoncountyidaho.gov/assessor",
+        }, source="Idaho ITS")
+        self.assertEqual(its["o"], "Example Irrigation District")
+        self.assertEqual(its["cty"], "Teton")
+        self.assertEqual(its["src"], "Idaho ITS")
+        self.assertNotIn("doc", its)  # county homepage, not a parcel record
+        bingham = id_parcel({
+            "OBJECTID": 3,
+            "RP_Num": "RP03N27E190100",
+            "Owner": "Example Owner",
+            "Owner2": "Example Owner",
+            "Calc_Ac": 159.25,
+            "Mail_Add1": "PO Box 1",
+        }, county="Bingham", fips="16011", source="Bingham County")
+        self.assertEqual(bingham["o"], "Example Owner")
+        self.assertEqual(bingham["pid"], "RP03N27E190100")
+        self.assertNotIn("PO Box", " ".join(str(v) for v in bingham.values()))
+
+    def test_colorado_parcel_drops_mailing_and_values(self):
+        props = co_parcel({
+            "OBJECTID": 55,
+            "countyName": "Mesa",
+            "countyFips": "077",
+            "parcel_id": "1234567890",
+            "owner": "Example Owner",
+            "owner2": "",
+            "ownerAdd": "99 Mail Rd",
+            "ownAddCty": "Grand Junction",
+            "ownAddStt": "CO",
+            "ownAddZip": "81501",
+            "situsAdd": "10 River Rd",
+            "landAcres": 8.5,
+            "apprValTot": "250000",
+            "URL": "https://example.co.gov/parcel/1234567890",
+        })
+        self.assertEqual(props["o"], "Example Owner")
+        self.assertEqual(props["pid"], "1234567890")
+        self.assertEqual(props["cty"], "Mesa")
+        self.assertEqual(props["ac"], 8.5)
+        self.assertEqual(props["src"], "Colorado OIT")
+        self.assertEqual(props["gid"], "55")
+        self.assertTrue(props["doc"].startswith("https://example.co.gov/"))
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Mail", blob)
+        self.assertNotIn("81501", blob)
+        self.assertNotIn("250000", blob)
+        self.assertNotIn("River", blob)
+
+
+    def test_flatten_props_uses_the_last_segment(self):
+        flat = flatten_props({"DBO.T_PARCEL.OWNER": "Example Owner", "PIN": "A"})
+        self.assertEqual(flat["OWNER"], "Example Owner")
+        self.assertEqual(flat["PIN"], "A")
 
     def test_contact_fragments_are_not_owner_names(self):
         self.assertEqual(owner({"OWNER": "WALLSBURG UT 84082"}), "")
@@ -269,6 +385,391 @@ class FieldTests(unittest.TestCase):
         self.assertNotIn("Laramie", blob)
         self.assertNotIn("82070", blob)
         self.assertNotIn("Side", blob)
+
+
+# Distinct owner values the privacy scan flagged on the Idaho and Colorado extracts.
+# Entity names that contain a street stay. Address-only values are dropped.
+# A person's name keeps the name and loses the appended address.
+ENTITY_NAMES = (
+    "18 CHESTNUT STREET L L C",
+    "1818 G STREET L L C",
+    "183 STATE STREET RIG",
+    "407 MAIN ST L L C",
+    "823 D STREET L L C",
+    "1001 UTE AVE HOA",
+    "10150 E VIRGINIA AVENUE 6-104 TR DTD 7/1/2021",
+    "10699 CARROL LN LCC",
+    "11214 ALLENDALE DRIVE LIMITED",
+    "1190-1195 RIVERSIDE DRIVE OWNERS ASSOC",
+    "13340 W 8TH AVENUE INTERVIVOS REVOCABLE T",
+    "1414 LYDIA DRIVE UNIT 92 LLLC",
+    "1544 ZENOBIA STREET COMMON AREA",
+    "1870 VINE STREET TOWNHOMES",
+    "2051 S FILLMORE ST INVESTMENTS",
+    "2080 KIPLING ST INTERVIVOS REVOCABLE TRUS",
+    "2163 28TH ST ASSOCIATES",
+    "2601 W FLOYD AVE/3295 S BRYANT ST LIMITED",
+    "2601 W FLOYD AVE/3295 S BRYANT ST LMT",
+    "3155 104TH AVE 16D LLCLES AND / 3155 104TH AVE 16D LLCAP",
+    "338 CHERRY DRIVE TOWNHOMES",
+    "3400 GRAPE STREET TOWNHOMES",
+    "3513 18TH STREET LIMITED",
+    "420 WRIGHT ST UNIT 201 REVOCABLE TR",
+    "426 OAK ST CONDOS HOMEOWNERS ASSOC",
+    "5300 W 56TH AVE JOINT VENTURE",
+    "5735 E 13TH AVE COMMON AREA",
+    "6375 6377 W 11TH AVE LC",
+    "6438 NEWCOMBE STREET HOMEOWNERS ASSN",
+    "6527 OTIS STREET RLLP",
+    "7085 DOVER WAY LIMITED",
+    "7095 BRAUN COURT LIMITED",
+    "7273 E 96TH AVE LL / C/O GCRE MANAGEMENT",
+    "736 VIVIAN COURT LIMITED",
+    "8225 20TH STREET CONDOS UNIT OWNERS",
+    "8500 E ORCHARD ROAD RLLP",
+    "E-470 PUBLIC HIGHWAY AUTHORITY",
+    "GCE FOR 11689 PROGRESS LANE CONDOS",
+    "LEGACY LIV 7357 GRANDVIEW AVE UNIT 204 LL",
+    "SOUTHLANDS METROPOLITAN DISTRICT #1, CITY OF AURORA, E-470 PUBLIC HIGHWAY AUTHORITY",
+    "UNIT OWNERS OF 934 MAIN AVE CONDOS",
+)
+ADDRESS_ONLY = (
+    "12111 MELODY DRIVE 102",
+    "1463 FLATTOP CIRCLE UNIT 203, STEAMBOAT SPRINGS, C",
+    "1523-1539 XENIA STREET",
+    "1723 ROBB STREET 29",
+    "2727 IOWA DR UNIT 203",
+    "2851-53 S LINCOLN ST",
+    "4501 NELSON ROAD 2205",
+    "5325 HERITAGE WAY NE",
+    "8797 MONTVIEW BOULEVARD",
+    "730 17TH ST #340",
+    "8751 E HAMPDEN AVE UNIT LL1-4",
+    "13982 W BOWLES AVE SUITE 100 LITTLETON LL",
+)
+APPENDED = {
+    "MACCANNELL, LINDA ROSS / 3016 CONRAD DR NW": "MACCANNELL, LINDA ROSS",
+    "RODRIGUEZ, ALBERT J & ROSEANNE M 47 COMSTOCK COURT": "RODRIGUEZ, ALBERT J & ROSEANNE M",
+}
+
+
+class OwnerPrivacyTests(unittest.TestCase):
+    def test_flagged_set_covers_every_distinct_value(self):
+        self.assertEqual(len(ENTITY_NAMES) + len(ADDRESS_ONLY) + len(APPENDED), 55)
+        self.assertEqual(len(set(ENTITY_NAMES) | set(ADDRESS_ONLY) | set(APPENDED)), 55)
+
+    def test_entity_names_that_contain_a_street_stay(self):
+        for name in ENTITY_NAMES:
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertEqual(owner({"OWNER": name}), name)
+                self.assertFalse(is_contact_fragment(name))
+                self.assertEqual(street_address_status(name), "name")
+
+    def test_address_only_owner_values_are_dropped(self):
+        for name in ADDRESS_ONLY:
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), "")
+                self.assertEqual(owner({"OWNER": name}), "")
+                self.assertTrue(is_contact_fragment(name))
+                self.assertEqual(street_address_status(name), "address")
+
+    def test_address_appended_to_a_person_is_removed(self):
+        for raw, kept in APPENDED.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertEqual(owner({"OWNER": raw}), kept)
+                self.assertTrue(is_contact_fragment(raw))
+                self.assertEqual(street_address_status(raw), "address")
+                self.assertEqual(street_address_status(kept), "")
+                self.assertFalse(is_contact_fragment(kept))
+
+    def test_slash_and_semicolon_lists_drop_only_the_address_segment(self):
+        self.assertEqual(
+            scrub_owner_text("Example Owner / 749 N HILLTOP ROAD"),
+            "Example Owner",
+        )
+        self.assertEqual(
+            scrub_owner_text("ACME LLC; 151 BOLINGER RD; Example Trust"),
+            "ACME LLC; Example Trust",
+        )
+        # A slash between two names keeps the published spacing.
+        self.assertEqual(
+            scrub_owner_text("STATE OF IDAHO  /  RIVERSIDE INC"),
+            "STATE OF IDAHO  /  RIVERSIDE INC",
+        )
+
+    def test_structure_names_that_end_like_a_street_stay(self):
+        for name in (
+            "POTTER SP NO 1 2 PUMP PL",
+            "CREEK PUMP 116 QUARTZ LANE",
+            "HARMONY D 2 RAMSEY DR",
+            "EGGER PIT NO 501 PUMP ST",
+            "WELL NO 1 BUKOVEC PLACE",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertNotEqual(street_address_status(name), "address")
+
+    def test_bare_streets_without_a_suffix_or_with_a_unit_are_dropped(self):
+        samples = (
+            "365 W ROW",
+            "251 N CREIGHTON",
+            "5011 ROCK HOLLOW",
+            "475 NORTH THIRD WEST",
+            "906 EAST 60TH STREET BUILDING",
+            "755 SOUTH BROADWAY",
+            "14904 EAST HAMPDEN CIRCLE C2",
+            "730 17TH ST #340",
+            "12111 MELODY DRIVE 102",
+            "2727 IOWA DR UNIT 203",
+            "4501 NELSON ROAD 2205",
+            "5325 HERITAGE WAY NE",
+            "8797 MONTVIEW BOULEVARD",
+            "4605 SOUTH LOWELL BLVD C",
+            "1723 ROBB STREET 29",
+            "8000 PRENTICE C6",
+            "5757 S RAPP",
+            "5363 S PRESCOTT",
+            "2851-53 S LINCOLN ST",
+            "1523-1539 XENIA STREET",
+        )
+        for name in samples:
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), "")
+                self.assertEqual(street_address_status(name), "address")
+                self.assertTrue(is_contact_fragment(name))
+
+    def test_street_before_or_after_a_name_keeps_the_name(self):
+        cases = {
+            "412 EAST FIRST STREE / LEBERKNIGHT TERESA K": "LEBERKNIGHT TERESA K",
+            "MACCANNELL, LINDA ROSS / 3016 CONRAD DR NW": "MACCANNELL, LINDA ROSS",
+            "RODRIGUEZ, ALBERT J & ROSEANNE M 47 COMSTOCK COURT": "RODRIGUEZ, ALBERT J & ROSEANNE M",
+            "HAWKINS DOUGLAS COYLE, 23450 E MORAINE PLACE": "HAWKINS DOUGLAS COYLE",
+            "OSBORNE ROGER 3208 PARKSIDE PACIFIC PLACE": "OSBORNE ROGER",
+            "PB AND J 13806 E 25TH PL": "PB AND J",
+        }
+        for raw, kept in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertEqual(street_address_status(raw), "address")
+                self.assertNotEqual(street_address_status(kept), "address")
+
+    def test_suffix_only_remainder_is_dropped(self):
+        self.assertEqual(scrub_owner_text("6657 COLORADO BOULEVARD / INC"), "")
+        self.assertEqual(street_address_status("6657 COLORADO BOULEVARD / INC"), "address")
+
+    def test_care_of_and_entity_names_that_contain_a_street_stay(self):
+        for name in (
+            "18 CHESTNUT STREET L L C",
+            "HDC 398 SKI IDLEWILD ROAD LLLP",
+            "1870 VINE STREET TOWNHOMES",
+            "C/O 7 ELEVEN INC",
+            "C/O 1963 TILNEY TRUST",
+            "7273 E 96TH AVE LL / C/O GCRE MANAGEMENT",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertNotEqual(street_address_status(name), "address")
+                self.assertFalse(is_contact_fragment(name))
+
+    def test_numbered_structure_and_business_names_stay(self):
+        for name in (
+            "25 MESA RESERVOIR",
+            "7 N DITCH",
+            "4 S WELL NO. 1",
+            "160 PUMP STATION",
+            "POTTER SP NO 1 2 PUMP PL",
+            "7 ELEVEN",
+            "100 FOLD STUDIO",
+            "84 LUMBER",
+            "2000 MAIN",
+            "41 ROAD",
+            "41 RES",
+            "32 D",
+            "5680 BURGESS NNT DAWSON",
+            "4 H CLUB",
+            "2 NORTH HOMES",
+            "7-11 STORE",
+            "100 FOLD STUDIO; CHERI D REDFIELD",
+            "HANDLEBAR RANCH PWS UTAH 10035",
+            "GARBETT HOMES/11 UNIT BUILDING",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertNotEqual(street_address_status(name), "address")
+
+    def test_bare_phone_beside_a_name_is_removed(self):
+        cases = {
+            "PETUNINA INNA V / 3039951728": "PETUNINA INNA V",
+            "TRUNNELL THOMAS L / 3035790592": "TRUNNELL THOMAS L",
+        }
+        for raw, kept in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertTrue(is_contact_fragment(raw))
+                self.assertFalse(is_contact_fragment(kept))
+        self.assertEqual(scrub_owner_text("8002355409 REVOCABLE TRUST"), "8002355409 REVOCABLE TRUST")
+        self.assertEqual(scrub_owner_text("1234567890"), "1234567890")
+
+    def test_colorado_entity_names_stay(self):
+        for name in (
+            "180 DEVELOPMENT INCORPORATED",
+            "2334 BROADWAY INVESTORS",
+            "1125 BUILDING PARNTERSHIP",
+            "801 KALAMATH INVESTMENT",
+            "2025 DUMMY PARCEL",
+            "2340 S BROADWAY KKC",
+            "3200 SOUTH FEDERAL TOWNHOUSES",
+            "4839 E COLFAX ASSOCS",
+            "3727 GILPIN INCORPORATED",
+            "1800 MEDICINE BOW",
+            "1800 INGALLS DEVELOPERS",
+            "460 SOUTH COLLEGE PLANNED / COMMUNITY ASSOCIATION",
+            "1725 EAST PROSPECT BUILDING / PARTNERSHIP RLLP",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertNotEqual(street_address_status(name), "address")
+                self.assertFalse(is_contact_fragment(name))
+
+    def test_grid_address_is_trimmed_or_dropped(self):
+        self.assertEqual(
+            scrub_owner_text("115 EAST 900 NORTH USA FOREST SERVICE"),
+            "USA FOREST SERVICE",
+        )
+        self.assertEqual(street_address_status("115 EAST 900 NORTH USA FOREST SERVICE"), "address")
+        self.assertEqual(scrub_owner_text("208 W 200 N"), "")
+        self.assertEqual(street_address_status("208 W 200 N"), "address")
+        self.assertEqual(scrub_owner_text("2000 MAIN"), "2000 MAIN")
+        self.assertEqual(scrub_owner_text("41 ROAD"), "41 ROAD")
+
+    def test_bingham_row_pid_is_a_parcel_label(self):
+        row = id_parcel({
+            "OBJECTID": 4,
+            "RP_Num": "365 W ROW",
+            "Owner": "365 W ROW",
+        }, county="Bingham", fips="16011", source="Bingham County")
+        self.assertNotIn("o", row)
+        self.assertEqual(row["pid"], "365 W ROW")
+        hwy = id_parcel({
+            "OBJECTID": 5,
+            "RP_Num": "HWY 39 ROW",
+            "Owner": "193 N ROW",
+        }, county="Bingham", fips="16011", source="Bingham County")
+        self.assertEqual(hwy["pid"], "HWY 39 ROW")
+        self.assertNotIn("o", hwy)
+
+    def test_colorado_tile_leftovers_keep_the_name(self):
+        cases = {
+            "BLACK FOREST SOARING SOCIETY / PMB 541": "BLACK FOREST SOARING SOCIETY",
+            "TAMAYO CARLOS E, TAMAYO ANNA S PMB766": "TAMAYO CARLOS E, TAMAYO ANNA S",
+            "MCKNIGHT, REED H & JOANNE S / 361 S CAMINO DEL RIO": "MCKNIGHT, REED H & JOANNE S",
+            "MCKNIGHT, REED & JOANNE / 361 S CAMINO DEL RIO": "MCKNIGHT, REED & JOANNE",
+            "NEWBY KENNETH W BOX 830": "NEWBY KENNETH W",
+            "GENETTI DAVID P & CRISTY ANN BOX #352": "GENETTI DAVID P & CRISTY ANN",
+            "SKEATES RUSSELL T, SKEATES XIUQING BOX 16108": "SKEATES RUSSELL T, SKEATES XIUQING",
+            "SMITH, LINDA JEAN / PSC 3 BOX 933": "SMITH, LINDA JEAN",
+            "209 KALAMATH SUITE 2 AND 209 KALAMATH SUITE 2": "",
+            "GROTE DEBORAH L / BLDG 13 UNIT B": "GROTE DEBORAH L",
+            "LAWRENCE CAROLYN JOYCE BLDG 19 UNIT 103": "LAWRENCE CAROLYN JOYCE",
+            "BERESFORD MARK W & SHERYL UNIT 6010": "BERESFORD MARK W & SHERYL",
+        }
+        for raw, kept in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertTrue(is_contact_fragment(raw))
+                self.assertEqual(street_address_status(raw), "address")
+                if kept:
+                    self.assertFalse(is_contact_fragment(kept))
+                    self.assertNotEqual(street_address_status(kept), "address")
+        for name in (
+            "17859 HWY 20 LLC",
+            "211 WEST RIM LLC",
+            "801 KALAMATH INVESTMENT",
+            "8002355409 REVOCABLE TRUST",
+            "BOX 56 LLC",
+            "GARBETT HOMES TERRASOL UNIT 38",
+            "STOCK WATER (MAIL BOX 1)",
+            "KOHLER BUILDING SUPPLY",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertFalse(is_contact_fragment(name))
+                self.assertNotEqual(street_address_status(name), "address")
+
+    def test_mailing_address_leftovers_keep_the_name(self):
+        cases = {
+            "7903-7905 MEADE ST WESTMINSTER COLORADO 80030 / DBA GENERATIONAL WEALTH INVESTMENTS LLC": "DBA GENERATIONAL WEALTH INVESTMENTS LLC",
+            "KLEIN, DEBORAH 1537 STE 101-104 DURANGO": "KLEIN, DEBORAH",
+            "PETRIE RUSSELL G PMB 124": "PETRIE RUSSELL G",
+            "ROBERTS, MICHAEL J. & JOSANNE BRANDON J/T PMB 257": "ROBERTS, MICHAEL J. & JOSANNE BRANDON J/T",
+            "13982 W BOWLES AVE SUITE 100 LITTLETON LL": "",
+        }
+        for raw, kept in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertTrue(is_contact_fragment(raw))
+                self.assertEqual(street_address_status(raw), "address")
+                if kept:
+                    self.assertFalse(is_contact_fragment(kept))
+                    self.assertNotEqual(street_address_status(kept), "address")
+
+    def test_schedule_number_with_a_trust_is_not_a_phone(self):
+        name = "8002355409 REVOCABLE TRUST"
+        self.assertEqual(scrub_owner_text(name), name)
+        self.assertFalse(is_contact_fragment(name))
+        self.assertEqual(street_address_status(name), "")
+
+    def test_phone_email_pobox_and_zip_are_still_removed(self):
+        samples = (
+            "Call 435-555-0100",
+            "208.555.0199",
+            "(307) 555-0100",
+            "jane@example.com",
+            "PO BOX 12",
+            "P.O. Box 8",
+            "POB 15",
+            "WALLSBURG UT 84082",
+            "LOGAN UT 84321-1234",
+            "BOISE ID 83702",
+            "DENVER CO 80202",
+            "KALISPELL MT 59901",
+            "FLATHEAD COUNTY 59901",
+        )
+        for value in samples:
+            with self.subTest(value=value):
+                self.assertEqual(scrub_owner_text(value), "")
+                self.assertEqual(owner({"OWNER": value}), "")
+                self.assertTrue(is_contact_fragment(value))
+
+    def test_parcel_mappers_keep_names_and_drop_addresses(self):
+        idaho = id_parcel({
+            "OBJECTID": 1,
+            "PARCEL_ID": "RP1",
+            "OWNER": "18 CHESTNUT STREET L L C",
+            "OWNER2": "12111 MELODY DRIVE 102",
+        }, county="Ada", fips="16001", source="Ada County")
+        self.assertEqual(idaho["o"], "18 CHESTNUT STREET L L C")
+        self.assertNotIn("MELODY", " ".join(str(value) for value in idaho.values()))
+
+        trimmed = co_parcel({
+            "OBJECTID": 2,
+            "parcel_id": "99",
+            "countyName": "Denver",
+            "owner": "RODRIGUEZ, ALBERT J & ROSEANNE M 47 COMSTOCK COURT",
+        })
+        self.assertEqual(trimmed["o"], "RODRIGUEZ, ALBERT J & ROSEANNE M")
+        self.assertNotIn("COMSTOCK", trimmed["o"])
+
+        bare = co_parcel({
+            "OBJECTID": 3,
+            "parcel_id": "100",
+            "countyName": "Denver",
+            "owner": "8797 MONTVIEW BOULEVARD",
+        })
+        self.assertNotIn("o", bare)
+        self.assertEqual(bare["pid"], "100")
 
 
 if __name__ == "__main__":

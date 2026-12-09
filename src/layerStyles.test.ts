@@ -54,8 +54,8 @@ describe('shared kind paint', () => {
     expect([...byKind.keys()].sort()).toEqual([...PAINTED].sort())
     const painted = registry.layers.filter(layer => layerKind(layer))
     expect(painted.map(layer => layer.id).sort()).toEqual([
-      'co-districts', 'co-easements', 'co-grazing', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
-      'id-basins', 'id-easements', 'id-grazing', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
+      'co-districts', 'co-easements', 'co-grazing', 'co-parcels', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
+      'id-basins', 'id-easements', 'id-grazing', 'id-parcels', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
       'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies',
       'nv-basins', 'nv-easements', 'nv-grazing', 'nv-pods', 'nv-pou', 'nv-public-land', 'nv-wells',

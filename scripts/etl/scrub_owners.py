@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Drop owner values that are contact fragments (phone, email, PO box, city/state/ZIP, bare street address).
+"""Drop contact fragments and remove a street address appended to a person's name.
 
 Rewrites GeoJSONL in place, atomically. Run before tiling when a file was
-written before state_fields.is_contact_fragment existed. Prints how many
-owners were removed. Names are never altered, only removed.
+written before the current scrub. Prints how many owner values changed.
+Entity names, including those that contain a street, are kept as published.
+A phone, email, PO box, or city/state/ZIP still drops the whole owner value.
 
   python3 scripts/etl/scrub_owners.py data/etl-work/ut/ut-pods.geojsonl ...
 """
@@ -42,4 +43,4 @@ def scrub(path: str) -> tuple[int, int]:
 if __name__ == "__main__":
     for target in sys.argv[1:]:
         rows, removed = scrub(target)
-        print(f"{target}: {rows} rows, {removed} owner values removed")
+        print(f"{target}: {rows} rows, {removed} owner values changed")

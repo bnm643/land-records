@@ -6,12 +6,12 @@
     {
       "state": "ID",
       "names": "show",
-      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published."
+      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code §74-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
     },
     {
       "state": "CO",
       "names": "show",
-      "terms": "Structure names on water-right net amounts are shown as published. Well-permit contact names are not copied. Source: CDSS HydroBase."
+      "terms": "Structure names on water-right net amounts are shown as published. Well-permit contact names are not copied. Source: CDSS HydroBase. Colorado parcel owners are the owner field on the official OIT Public Parcels aggregate, shown as published. Mailing and situs addresses, sale prices, and assessed values are not copied. Resale of the OIT dataset is forbidden; a free public map with attribution is allowed. Twenty counties and some present counties (notably El Paso and Summit) have no owner names in that aggregate."
     },
     {
       "state": "WA",
@@ -4955,6 +4955,305 @@
         }
       ],
       "group": "water"
+    },
+    {
+      "id": "id-parcels",
+      "title": "Parcels",
+      "state": "ID",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/ArcGIS/rest/services/Public_Idaho_Parcels_/FeatureServer/7",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho counties and the Idaho Office of Information Technology Services",
+      "disclaimer": "Idaho owner parcels from Bingham, Blaine, Bonneville, and Jefferson County open GIS services, plus the 11 counties that publish owner names on the ITS Parcels Public layer. Mailing addresses are not copied. This is not a survey. IDL WhiteStar and the IDWR parcel service are not used.",
+      "names": "show",
+      "namesNote": "Owner is the county or ITS OWNER / OWNER1 field, as published. Coverage is not statewide.",
+      "fetched": null,
+      "tilePath": "/data/tiles/id-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "co-parcels",
+      "title": "Parcels",
+      "state": "CO",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "State of Colorado Office of Information Technology, GIS Team",
+      "disclaimer": "Colorado Public Parcels aggregated by the Governor's Office of Information Technology. Owner names are the published owner field. Mailing and situs addresses and values are not copied. This is not a survey. Twenty counties are not in the aggregate, and some included counties have no owner names.",
+      "names": "show",
+      "namesNote": "Owner is the OIT owner field, as published.",
+      "fetched": null,
+      "tilePath": "/data/tiles/co-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": false
     },
     {
       "id": "ut-parcels",
@@ -10373,7 +10672,6 @@
     },
         {
       "id": "wy-parcels",
-      "ready": false,
       "title": "Parcels",
       "state": "WY",
       "kind": "vector",
@@ -10392,6 +10690,7 @@
       "count": 367028,
       "bytes": 87184299,
       "defaultOn": true,
+      "ready": false,
       "placeLink": "none",
       "legend": [
         {

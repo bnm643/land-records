@@ -72,6 +72,25 @@ describe('landRecordRows', () => {
     ])
   })
 
+  it('shows a parcel source when the tile has one, and still drops contact fields', () => {
+    expect(landRecordRows('parcels', {
+      o: 'Example Owner',
+      pid: 'RP001',
+      ac: 40.2,
+      cty: 'Jefferson',
+      src: 'Jefferson County',
+      mail: '1 Main St',
+      phone: '208-555-0100',
+      email: 'person@example.com',
+    })).toEqual([
+      { label: 'Owner', value: 'Example Owner' },
+      { label: 'Acres', value: '40.2' },
+      { label: 'Parcel ID', value: 'RP001' },
+      { label: 'County', value: 'Jefferson' },
+      { label: 'Source', value: 'Jefferson County' },
+    ])
+  })
+
   it('omits a parcel owner when the source has none', () => {
     expect(landRecordRows('parcels', { pid: '00-00-000-001', cty: 'Salt Lake', ac: 0 })).toEqual([
       { label: 'Parcel ID', value: '00-00-000-001' },

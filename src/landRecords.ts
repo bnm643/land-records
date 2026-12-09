@@ -36,6 +36,7 @@ const FIELDS: Record<string, Array<[string, string]>> = {
     ['ac', 'Acres'],
     ['pid', 'Parcel ID'],
     ['cty', 'County'],
+    ['src', 'Source'],
   ],
   sagegrouse: [
     ['label', 'Habitat'],

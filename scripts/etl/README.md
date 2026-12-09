@@ -225,3 +225,27 @@ Keep this README + the root README in sync with actual steps and data vintage.
 `event-collectors/` holds IDWR collectors for the public activity log (transfers, new applications, permits, legal notices). They write JSON Lines that match `docs/events-contract.md`. Run them with `scripts/etl/run_nightly_events.sh` on the collect host (recommended: 06:15 America/Boise, not during the 19:45–21:30 data-shop window). The first permit run seeds a seen-id list and emits no historical permits. Do not publish `fixtures/events/example.jsonl`.
 
 Area activity, including those filings and the other dated notices, is built with `node --experimental-strip-types scripts/etl/build_activity.ts`. Run it weekly, and again after the nightly event build. It does not install a cron job. See [docs/activity.md](../../docs/activity.md).
+
+## Idaho and Colorado owner parcels
+
+Idaho owner parcels are not statewide. They come from four county open services
+(Bingham, Blaine, Bonneville Parcel_Viewer, Jefferson Assessor/Property_Information)
+plus the 11 counties that publish `OWNER1` on the ITS Parcels Public layer.
+Do not use IDL WhiteStar or the IDWR parcel service.
+
+  ETL_WORKERS=6 python3 scripts/etl/fetch_id_parcels.py
+  bash scripts/etl/build_id_parcel_tiles.sh
+
+Colorado uses the official OIT Public Parcels aggregate (owner names only).
+A full run is about 2.6 million parcels and can take several hours.
+
+  ETL_WORKERS=6 python3 scripts/etl/fetch_co_parcels.py
+  bash scripts/etl/build_co_parcel_tiles.sh
+
+Mailing addresses, phones, emails, and values are not copied. Attribution for
+Colorado is the OIT statement required by the service. Run `python3 scripts/etl/pii_scan.py`
+on the GeoJSONL before building tiles.
+
+The deploy uploads `public/data/tiles/id-parcels.pmtiles`. Idaho parcels are on.
+Colorado parcels stay `ready: false` while mailing-address leftovers remain.
+Wyoming parcels stay `ready: false`. Do not upload `co-parcels.pmtiles` for this release.

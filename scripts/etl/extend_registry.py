@@ -42,6 +42,19 @@ MT_NOTE = (
     "Montana DNRC publishes water-right owner names and the Montana Cadastral publishes parcel owner names. "
     "Those names are shown as published. Phone numbers, emails, mailing addresses, and permit contact persons are not copied."
 )
+ID_PARCEL_NOTE = (
+    "Idaho parcel owners come from county assessor open services (Bingham, Blaine, "
+    "Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS "
+    "Parcels Public layer. Names are shown as published. Mailing addresses, phones, "
+    "and emails are not copied. Idaho Code §74-120 forbids use as a mailing or telephone list. "
+    "IDL WhiteStar and the IDWR parcel service are not used."
+)
+CO_PARCEL_NOTE = (
+    "Colorado parcel owners are the owner field on the official OIT Public Parcels aggregate, "
+    "shown as published. Mailing and situs addresses, sale prices, and assessed values are not copied. "
+    "Resale of the OIT dataset is forbidden; a free public map with attribution is allowed. "
+    "Twenty counties and some present counties (notably El Paso and Summit) have no owner names in that aggregate."
+)
 
 def group_for(layer: dict) -> str:
     current = layer.get("group")
@@ -110,6 +123,11 @@ def extend_registry(registry: dict) -> dict:
         policies.append({"state": "UT", "names": "show", "terms": UT_NOTE})
     if "MT" not in present:
         policies.append({"state": "MT", "names": "show", "terms": MT_NOTE})
+    for row in policies:
+        if row.get("state") == "ID" and ID_PARCEL_NOTE not in (row.get("terms") or ""):
+            row["terms"] = ((row.get("terms") or "").rstrip() + " " + ID_PARCEL_NOTE).strip()
+        if row.get("state") == "CO" and CO_PARCEL_NOTE not in (row.get("terms") or ""):
+            row["terms"] = ((row.get("terms") or "").rstrip() + " " + CO_PARCEL_NOTE).strip()
     layers = registry.setdefault("layers", [])
     by_id = {layer["id"]: layer for layer in layers if layer.get("id")}
 
@@ -229,6 +247,23 @@ def extend_registry(registry: dict) -> dict:
         "Montana Cadastral parcels. Owner names are the published OwnerName field. Mailing addresses are not copied. This is not a survey.",
         "Owner is the cadastral OwnerName field, as published.",
     ))
+    add(_parcel(
+        "ID", "Idaho",
+        "https://services1.arcgis.com/CNPdEkvnGl65jCX8/ArcGIS/rest/services/Public_Idaho_Parcels_/FeatureServer/7",
+        "Idaho counties and the Idaho Office of Information Technology Services",
+        "Idaho owner parcels from Bingham, Blaine, Bonneville, and Jefferson County open GIS services, plus the 11 counties that publish owner names on the ITS Parcels Public layer. Mailing addresses are not copied. This is not a survey. IDL WhiteStar and the IDWR parcel service are not used.",
+        "Owner is the county or ITS OWNER / OWNER1 field, as published. Coverage is not statewide.",
+    ))
+    colorado = _parcel(
+        "CO", "Colorado",
+        "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0",
+        "State of Colorado Office of Information Technology, GIS Team",
+        "Colorado Public Parcels aggregated by the Governor's Office of Information Technology. Owner names are the published owner field. Mailing and situs addresses and values are not copied. This is not a survey. Twenty counties are not in the aggregate, and some included counties have no owner names.",
+        "Owner is the OIT owner field, as published.",
+    )
+    # Mailing-address leftovers are still in the Colorado owner field.
+    colorado["ready"] = False
+    add(colorado)
     national = (
         ("public-land", "public land", "co-public-land"),
         ("grazing", "grazing allotments", "co-grazing"),
