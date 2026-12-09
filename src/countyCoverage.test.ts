@@ -184,7 +184,7 @@ describe('Idaho and Colorado parcel registration', () => {
     expect(idaho?.ready).not.toBe(false)
     expect(colorado?.ready).toBe(false)
     const wyoming = registry.layers.find(layer => layer.id === 'wy-parcels')
-    expect(wyoming?.ready).toBe(false)
+    expect(wyoming?.ready).not.toBe(false)
     const blob = JSON.stringify({ idaho, colorado })
     expect(blob).not.toMatch(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i)
     expect(blob).not.toMatch(/\b\d{3}-\d{3}-\d{4}\b/)

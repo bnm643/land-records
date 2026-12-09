@@ -874,6 +874,141 @@ def scrub_owner_text(text: str) -> str:
     return text
 
 
+# A street line that keeps a state and a short ZIP or route after the suffix:
+# "100 SAMPLE ROAD WY 192". A company named for its street still has an entity word.
+_STREET_WITH_TAIL = re.compile(
+    r"^\d{1,6}\s+(?:[NSEW]{1,2}\.?\s+)?[A-Z0-9 .'#-]+?\s"
+    r"(?:ST|STREET|RD|ROAD|DR|DRIVE|LN|LANE|AVE|AVENUE|BLVD|WAY|CT|COURT|HWY|HIGHWAY|TRL|TRAIL|CIR|CIRCLE|PL|PLACE)\.?"
+    r"(?:\s+[A-Z]{2})?(?:\s+#?\d{1,5}(?:-\d{4})?)?$",
+    re.I,
+)
+# "480 SAMPLE": a house number and a place name, with no organization word.
+_NUMBERED_PLACE = re.compile(r"^\d{2,6}\s+[A-Z]{3,}(?:\s+[A-Z]{2,}){0,2}$", re.I)
+_PHONE_ONLY = re.compile(
+    r"^(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]?\d{4}$|^\d{10}$|^[1-9]\d{2}-\d{4}$"
+)
+_LOCAL_PHONE = re.compile(r"(?<!\d)[1-9]\d{2}-\d{4}(?!\d)")
+_WY_TEN_DIGIT = re.compile(r"(?<!\d)307\d{7}(?!\d)")
+_CARE_OF = re.compile(r"^(?:C/O|CARE OF|%)[:\s]+(.+)$", re.I)
+_CARE_TAIL = re.compile(
+    r"\s+(?:C/O|CARE OF)\s+((?:[A-Z]{2,6}|LOCATION)\s*#\s*\d+)\s*$",
+    re.I,
+)
+_MAILBOX = re.compile(r"^(?:[A-Z]{2,6}|LOCATION)\s*#\s*\d+$", re.I)
+_ATTN = re.compile(r"^ATTN\b", re.I)
+_COMMA_ROAD = re.compile(
+    r"\b(?:ROAD|STREET|AVENUE|DRIVE|HIGHWAY|TRAIL|BOULEVARD|CIRCLE|PLACE|BLVD)\b",
+    re.I,
+)
+_PO_TAIL = re.compile(r"\bP\.?\s?O\.?\s*Box\b.*$", re.I)
+# Trust and business endings that are not in _ENTITY_WORD. TRUST is already there.
+# "904 SAMPLE TR" and "333 FINANCIAL GROUP" are names. "480 SAMPLE" is not.
+_WY_NAME_END = re.compile(
+    r"\b(?:FAM\s+TR|TRUSTS|TRUST|IRREVOCABLE|GROUP|TR)\.?$",
+    re.I,
+)
+
+
+def _wy_trust_or_business(text: str) -> bool:
+    """A published trust or business name, including one that starts with a number."""
+    return bool(_ENTITY_WORD.search(text) or _WY_NAME_END.search(text))
+
+
+def _wy_street(text: str) -> bool:
+    if _wy_trust_or_business(text):
+        return False
+    return bool(
+        is_bare_street_address(text)
+        or _STREET_WITH_TAIL.match(text)
+        or _NUMBERED_PLACE.match(text)
+    )
+
+
+def _wy_comma_street(text: str) -> bool:
+    """A comma-separated street line ("ELMWOOD, SAMPLE ROAD, ASH VALE").
+
+    The first comma piece is left alone, so a surname such as Lane stays a name.
+    """
+    if "," not in text or _wy_trust_or_business(text):
+        return False
+    parts = [part.strip() for part in text.split(",") if part.strip()]
+    return any(_COMMA_ROAD.search(part) or _wy_street(part) for part in parts[1:])
+
+
+def _wy_care_of_address(text: str) -> bool:
+    """True when a care-of segment is an address, not a person or company.
+
+    "C/O ABC #12345" is a mailbox. "C/O DOE, JANE" and "C/O 1022 SAMPLE AVE MHP LLC" are names.
+    """
+    match = _CARE_OF.match(text)
+    if not match:
+        return False
+    rest = clean(match.group(1))
+    if not rest or _wy_trust_or_business(rest):
+        return False
+    return bool(
+        _MAILBOX.match(rest)
+        or _PHONE_ONLY.match(rest)
+        or _EMAIL.fullmatch(rest)
+        or _POBOX.search(rest)
+        or _CITY_STATE_ZIP.search(rest)
+        or _wy_street(rest)
+        or _wy_comma_street(rest)
+    )
+
+
+def _address_only(text: str) -> bool:
+    if _PHONE_ONLY.match(text) or _EMAIL.fullmatch(text) or _CITY_STATE_ZIP.search(text):
+        return True
+    if _POBOX.search(text) and not _wy_trust_or_business(text):
+        head = clean(_PO_TAIL.sub("", text))
+        if not head or _wy_street(head):
+            return True
+    if _wy_trust_or_business(text):
+        return False
+    return bool(_wy_street(text) or _wy_comma_street(text) or _wy_care_of_address(text))
+
+
+def _strip_wy_contact_tokens(text: str) -> str:
+    text = _CARE_TAIL.sub(" ", text)
+    text = _PHONE.sub(" ", text)
+    text = _EMAIL.sub(" ", text)
+    text = _WY_TEN_DIGIT.sub(" ", text)
+    text = _LOCAL_PHONE.sub(" ", text)
+    text = _PO_TAIL.sub(" ", text)
+    return clean(text).strip(" ,;/-")
+
+
+def wy_parcel_owner(*parts) -> str:
+    """Owner text from Wyoming ownername1 and ownername2.
+
+    Published names stay, including ATTN contacts, a care-of person or company,
+    and a trust or business name ending in TR, TRUST, TRUSTS, IRREVOCABLE, FAM TR,
+    or GROUP. A ';' segment is omitted when it is a street address, a house number
+    plus a place name, a comma-separated street line, a PO box, a city/state/ZIP,
+    a phone, or an email. A care-of segment is omitted only when the text after
+    C/O is one of those, or a mailbox code such as "ABC #12345". Repeated segments
+    stay: the same name can be published again beside different trustee wording.
+    """
+    kept = []
+    for part in parts:
+        for raw in clean(part).split(";"):
+            segment = clean(raw)
+            if not segment:
+                continue
+            if _ATTN.match(segment):
+                segment = _strip_wy_contact_tokens(segment)
+            elif _address_only(segment):
+                continue
+            else:
+                segment = _strip_wy_contact_tokens(segment)
+                if not segment or _address_only(segment):
+                    continue
+            if segment:
+                kept.append(segment)
+    return "; ".join(kept)
+
+
 def owner(props: dict) -> str:
     for key in _OWNER_KEYS:
         text = clean(props.get(key))
@@ -1455,7 +1590,7 @@ def wy_permit(props: dict) -> dict:
 
 def wy_parcel(props: dict) -> dict:
     out = {}
-    who = _join_name(props.get("ownername1"), props.get("ownername2"))
+    who = wy_parcel_owner(props.get("ownername1"), props.get("ownername2"))
     if who:
         out["o"] = who
     pid = clean(props.get("parcelnb"))

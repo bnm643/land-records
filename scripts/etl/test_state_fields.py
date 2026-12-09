@@ -24,6 +24,7 @@ from state_fields import (
     ut_pou,
     ut_well,
     wy_parcel,
+    wy_parcel_owner,
     wy_permit,
 )
 
@@ -385,6 +386,163 @@ class FieldTests(unittest.TestCase):
         self.assertNotIn("Laramie", blob)
         self.assertNotIn("82070", blob)
         self.assertNotIn("Side", blob)
+
+    def test_wyoming_parcel_keeps_names_and_drops_addresses(self):
+        def owner_of(first, second=""):
+            return wy_parcel({"ownername1": first, "ownername2": second}).get("o", "")
+
+        self.assertEqual(
+            owner_of("EXAMPLE RESERVOIR CORP", "100 SAMPLE ROAD WY 192"),
+            "EXAMPLE RESERVOIR CORP",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE, ALEX B & SAM C", "C/O ABC #12345"),
+            "EXAMPLE, ALEX B & SAM C",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE CREEK RESERVOIR CO", "ATTN: EXAMPLE CREEK CATTLE CO"),
+            "EXAMPLE CREEK RESERVOIR CO; ATTN: EXAMPLE CREEK CATTLE CO",
+        )
+        self.assertEqual(
+            owner_of("SAMPLE, DANA L ET AL", "ATTN: SAMPLE, ROBIN"),
+            "SAMPLE, DANA L ET AL; ATTN: SAMPLE, ROBIN",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE IRON RANCH", "ATTN JORDAN SAMPLE"),
+            "EXAMPLE IRON RANCH; ATTN JORDAN SAMPLE",
+        )
+        self.assertEqual(
+            owner_of("TESTER, DON", "ATTN : KAY TESTER"),
+            "TESTER, DON; ATTN : KAY TESTER",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE RESERVOIR CORP", "C/O DOE, JANE"),
+            "EXAMPLE RESERVOIR CORP; C/O DOE, JANE",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE REFINING CO", "C/O INDUSTRIAL VALUATION SERVICES"),
+            "EXAMPLE REFINING CO; C/O INDUSTRIAL VALUATION SERVICES",
+        )
+        self.assertEqual(
+            owner_of("SAMPLE, BERNIE I TRUSTEE C/O BECKY SAMPLE"),
+            "SAMPLE, BERNIE I TRUSTEE C/O BECKY SAMPLE",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE VILLAGE LLC", "C/O 1022 SAMPLE AVE MHP LLC"),
+            "EXAMPLE VILLAGE LLC; C/O 1022 SAMPLE AVE MHP LLC",
+        )
+        self.assertEqual(
+            owner_of("TESTER, REBECCA R", "ATTN: 1200 N 4TH ST LLC"),
+            "TESTER, REBECCA R; ATTN: 1200 N 4TH ST LLC",
+        )
+        self.assertEqual(
+            owner_of("TESTER, NEIL D ET UX", "ATTN: 4000 E 12TH ST TRUST 2/13/2024"),
+            "TESTER, NEIL D ET UX; ATTN: 4000 E 12TH ST TRUST 2/13/2024",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE LANDSCAPING LLC", "3075550100"),
+            "EXAMPLE LANDSCAPING LLC",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE DEVELOPERS WYOMING LLC", "(307)555-0100"),
+            "EXAMPLE DEVELOPERS WYOMING LLC",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE CATTLE, INC.", "555-0100"),
+            "EXAMPLE CATTLE, INC.",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE CHURCH CORP", "EXAMPLE CHURCH LDS 555-0101"),
+            "EXAMPLE CHURCH CORP; EXAMPLE CHURCH LDS",
+        )
+        self.assertEqual(
+            owner_of("SAMPLE, CLIVE JAMES; JANI LYNN", "ELMWOOD, SAMPLE ROAD, ASH VALE"),
+            "SAMPLE, CLIVE JAMES; JANI LYNN",
+        )
+        self.assertEqual(owner_of("EXAMPLE, PAT Q.", "480 SAMPLE"), "EXAMPLE, PAT Q.")
+        self.assertEqual(
+            owner_of("EXAMPLE NATIONAL BANK", "C/O LOCATION #1234"),
+            "EXAMPLE NATIONAL BANK",
+        )
+        self.assertEqual(
+            owner_of("SAMPLE, CHRIS RAY & LINDA MARIE TRUSTEES", "EXAMPLE ROAD REV LIV TR DTD OCT 6 2017"),
+            "SAMPLE, CHRIS RAY & LINDA MARIE TRUSTEES; EXAMPLE ROAD REV LIV TR DTD OCT 6 2017",
+        )
+        self.assertEqual(
+            owner_of("CONNIE J SAMPLE LIVING TRUST", "8/19/2014"),
+            "CONNIE J SAMPLE LIVING TRUST; 8/19/2014",
+        )
+        self.assertEqual(
+            owner_of("EXAMPLE AND SAGE REAL ESTATE", "822 SAMPLE STREET LLC"),
+            "EXAMPLE AND SAGE REAL ESTATE; 822 SAMPLE STREET LLC",
+        )
+        self.assertEqual(owner_of("P.O.E.X. LLC", "PARCS PERK SAMPLE"), "P.O.E.X. LLC; PARCS PERK SAMPLE")
+        self.assertEqual(owner_of("SAMPLE @ NINE TRUST 8/22/2015", "TESTER LANCE D TTE"), "SAMPLE @ NINE TRUST 8/22/2015; TESTER LANCE D TTE")
+        self.assertEqual(owner_of("jane@example.com", "PO BOX 12"), "")
+        self.assertEqual(owner_of("Example Owner", "jane.owner@example.com"), "Example Owner")
+        self.assertEqual(owner_of("JOHN SMITH", "LARAMIE WY 82070"), "JOHN SMITH")
+        self.assertEqual(owner_of("JOHN SMITH PO BOX 12"), "JOHN SMITH")
+        self.assertEqual(
+            wy_parcel_owner("EXAMPLE RESERVOIR CORP; 100 SAMPLE ROAD WY 192"),
+            "EXAMPLE RESERVOIR CORP",
+        )
+        self.assertEqual(
+            wy_parcel_owner("EXAMPLE, ALEX B & SAM C; C/O ABC #12345"),
+            "EXAMPLE, ALEX B & SAM C",
+        )
+
+    def test_wyoming_parcel_keeps_numbered_trust_and_business_names(self):
+        def published(text):
+            return wy_parcel_owner(text)
+
+        for name in (
+            "904 SAMPLE TR",
+            "910 EXAMPLE CT TR",
+            "1217 SAMPLE DR TR",
+            "20 SAMPLE TEAM TR",
+            "2101 SAMPLE TR",
+            "1409 EXAMPLE TR",
+            "794 SAMPLE TR",
+            "16517 EXAMPLE LOOP TR",
+            "2018 SAMPLE FAM TR",
+            "333 FINANCIAL GROUP",
+            "2017 SAMPLE FAM LIV TR",
+            "649 SAMPLE LANE TRUST",
+            "2020 REVOCABLE TRUSTS",
+            "2011 TRUSTS",
+        ):
+            self.assertEqual(published(name), name, name)
+        self.assertEqual(
+            published("915 SOUTH SAMPLE IRREVOCABLE; TRUST 7/15/2019"),
+            "915 SOUTH SAMPLE IRREVOCABLE; TRUST 7/15/2019",
+        )
+        self.assertEqual(
+            published("1626 SAMPLE TR; C/O DOE, ALBERT JR"),
+            "1626 SAMPLE TR; C/O DOE, ALBERT JR",
+        )
+        self.assertEqual(
+            published("SAMPLE, JACOB M. & SAMPLE, MEGHAN L.; 2020 REVOCABLE TRUSTS"),
+            "SAMPLE, JACOB M. & SAMPLE, MEGHAN L.; 2020 REVOCABLE TRUSTS",
+        )
+        self.assertEqual(
+            published("TESTER, ROMAS E. & JENNIFER L.; 2011 TRUSTS"),
+            "TESTER, ROMAS E. & JENNIFER L.; 2011 TRUSTS",
+        )
+        self.assertEqual(published("100 SAMPLE ROAD WY 192"), "")
+        self.assertEqual(published("480 SAMPLE"), "")
+        self.assertEqual(published("C/O ABC #12345"), "")
+        self.assertEqual(published("C/O LOCATION #1234"), "")
+        self.assertEqual(
+            published("EXAMPLE RESERVOIR CORP; 100 SAMPLE ROAD WY 192"),
+            "EXAMPLE RESERVOIR CORP",
+        )
+        self.assertEqual(
+            published("SAMPLE, JUAN D; JONI S LIV TRST; SAMPLE, JUAN D; JONI S TRSTEES"),
+            "SAMPLE, JUAN D; JONI S LIV TRST; SAMPLE, JUAN D; JONI S TRSTEES",
+        )
+        self.assertEqual(published("EXAMPLE NAME,"), "EXAMPLE NAME")
+        self.assertEqual(published("EXAMPLE NAME-"), "EXAMPLE NAME")
+        self.assertEqual(published("EXAMPLE NAME/"), "EXAMPLE NAME")
 
 
 # Distinct owner values the privacy scan flagged on the Idaho and Colorado extracts.

@@ -248,4 +248,4 @@ on the GeoJSONL before building tiles.
 
 The deploy uploads `public/data/tiles/id-parcels.pmtiles`. Idaho parcels are on.
 Colorado parcels stay `ready: false` while mailing-address leftovers remain.
-Wyoming parcels stay `ready: false`. Do not upload `co-parcels.pmtiles` for this release.
+Wyoming parcels are on. The deploy uploads `public/data/tiles/wy-parcels.pmtiles`, built from owner names cleaned by `wy_parcel_owner` in `scripts/etl/state_fields.py`: a street address, care-of mailbox, phone, or email in the owner field is dropped and the published name, including trust names, is kept. After any refresh, run `python3 scripts/etl/scrub_owners.py data/etl-work/wy/wy-parcels.geojsonl` and audit the decoded tile before upload. Do not upload `co-parcels.pmtiles` for this release.

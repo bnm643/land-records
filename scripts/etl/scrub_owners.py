@@ -6,13 +6,24 @@ written before the current scrub. Prints how many owner values changed.
 Entity names, including those that contain a street, are kept as published.
 A phone, email, PO box, or city/state/ZIP still drops the whole owner value.
 
+Wyoming parcels use wy_parcel_owner. That drops a street address, care-of
+mailbox, phone, or email inside the owner field and keeps the published name
+and any ATTN contact. Other files still use scrub_owner_text.
+
   python3 scripts/etl/scrub_owners.py data/etl-work/ut/ut-pods.geojsonl ...
+  python3 scripts/etl/scrub_owners.py data/etl-work/wy/wy-parcels.geojsonl
 """
 import json
 import os
 import sys
 
-from state_fields import scrub_owner_text
+from state_fields import scrub_owner_text, wy_parcel_owner
+
+
+def _clean_owner(path: str, who: str) -> str:
+    if os.path.basename(path).startswith("wy-parcels"):
+        return wy_parcel_owner(who)
+    return scrub_owner_text(who)
 
 
 def scrub(path: str) -> tuple[int, int]:
@@ -26,7 +37,7 @@ def scrub(path: str) -> tuple[int, int]:
             props = feature.get("properties") or {}
             who = props.get("o")
             if isinstance(who, str):
-                cleaned = scrub_owner_text(who)
+                cleaned = _clean_owner(path, who)
                 if cleaned != who:
                     removed += 1
                     if cleaned:

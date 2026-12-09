@@ -4,8 +4,17 @@
   https://gis2.statelands.wyo.gov/arcgis/rest/services/basesde/Parcels2024/FeatureServer/0
 
 About 370,000 polygons. Owner names are ownername1 and ownername2.
-Mailing address, city, state, ZIP, and the situs location line are not requested
-and are not written.
+A street address, care-of mailbox, phone, or email in those fields is omitted.
+ATTN contacts stay. Care-of people and companies stay, including a company
+named for its street. Mailing-address columns and the situs line are not
+requested and are not written.
+
+A download resumes from seen ids and does not rewrite rows already written.
+After this cleaner changes, scrub the existing file (or delete it and seen.txt)
+and rebuild the parcel tiles locally before the layer can go live:
+
+  python3 scripts/etl/scrub_owners.py data/etl-work/wy/wy-parcels.geojsonl
+  bash scripts/etl/build_wy_tiles.sh
 
   python3 scripts/etl/fetch_wy_parcels.py
   bash scripts/etl/build_wy_tiles.sh

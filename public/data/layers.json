@@ -10688,9 +10688,8 @@
       "dataPath": null,
       "sourceLayer": "parcels",
       "count": 367028,
-      "bytes": 87184299,
+      "bytes": 87182111,
       "defaultOn": true,
-      "ready": false,
       "placeLink": "none",
       "legend": [
         {
