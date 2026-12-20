@@ -88,6 +88,7 @@ describe('about reference copy', () => {
     expect(hrefs.has('https://dwr.state.co.us/Tools/AdministrativeCalls')).toBe(true)
     expect(doc.sources.some(source => source.href === 'https://idwr.idaho.gov/legal-matters/curtailments/' && source.publisher === 'Idaho Department of Water Resources' && source.dataset === 'Curtailment notices and orders')).toBe(true)
     expect(text).toContain('Curtailment and call marks')
+    expect(text).toContain(layers.find(layer => layer.id === 'water-curtailment')?.attribution || '')
     expect(doc.sources.every(source => source.publisher && source.dataset && source.href.startsWith('https://'))).toBe(true)
   })
 

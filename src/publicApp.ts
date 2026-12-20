@@ -18,6 +18,7 @@ import {
 } from './activity'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import { recordAgencyAttribution, stateAgencyLine } from './agencyAttribution'
 import {
   STATE_BORDER_ATTRIBUTION,
   STATE_BORDER_CASING,
@@ -3710,6 +3711,7 @@ async function openSpotReport(lat: number, lng: number) {
     lat,
     lng,
   })
+  appendStateAgencyCite(host)
   void appendPublishedAccounting(host, detailToken, { lon: lng, lat }, {})
   writeHash()
 }
@@ -4749,10 +4751,17 @@ function refreshLinkedPlaces() {
 }
 
 function sourceName(layer: RegistryLayer): string {
-  const named = stateById(catalog, layer.state)
-  const water = layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells') || layer.id.endsWith('-basins') || layer.id.endsWith('-districts') || layer.id.endsWith('-accounting')
-  if (named && water) return named.agency
-  return layer.attribution
+  return recordAgencyAttribution(layer, selectedStateId(), catalog.states)
+}
+
+function appendStateAgencyCite(host: HTMLElement) {
+  const line = stateAgencyLine(selectedStateId(), catalog.states, registry.layers)
+  if (!line) return
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.dataset.field = 'agency-attribution'
+  cite.textContent = line
+  host.append(cite)
 }
 
 function loadQuantities(basin: string): Promise<Record<string, RightQuantity>> {
