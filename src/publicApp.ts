@@ -18,6 +18,44 @@ import {
 } from './activity'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
+import {
+  focusedStateId,
+  inheritLayerOn,
+  layerMatchesViewport,
+  parseStateQuery,
+  parseStateShapes,
+  sameStateSet,
+  stateAtPoint,
+  statesIntersectingViewport,
+  type StateShape,
+  type ViewBounds,
+} from './viewportStates'
+import {
+  SMART_FEEDS_KEY,
+  SMART_FEED_TOPICS,
+  defaultTopics,
+  diffCheck,
+  emptySmartFeeds,
+  evaluateLocalHits,
+  federalRegisterUrl,
+  geometryToFeature,
+  newAreaId,
+  parseFederalRegister,
+  parseSmartFeeds,
+  removeArea,
+  saveSmartFeeds,
+  smartFeedRss,
+  smartFeedSpec,
+  upsertArea,
+  watchBounds,
+  watchCenter,
+  type FeedHit,
+  type SmartFeedArea,
+  type SmartFeedRadius,
+  type SmartFeedStore,
+  type SmartFeedTopicId,
+  type WatchGeometry,
+} from './smartFeeds'
 import { recordAgencyAttribution, stateAgencyLine } from './agencyAttribution'
 import {
   STATE_BORDER_ATTRIBUTION,
@@ -59,7 +97,7 @@ import {
 } from './taxLots'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
-import { GAUGE_LAYER_ID, gaugeCollection, intersectView } from './streamGauges'
+import { GAUGE_LAYER_ID, gaugeCollection } from './streamGauges'
 import {
   BLM_ROUTES_LAYER_ID,
   DROUGHT_GEOJSON,
@@ -108,8 +146,8 @@ import {
   COVERAGE_SOURCE_ID,
   COVERAGE_TINT_ID,
   coverageDetailRows,
-  coverageFilters,
-  coverageVisible,
+  coverageFiltersForStates,
+  coverageVisibleForStates,
   indexCoverage,
   isCountyCoverageLayer,
   parcelGapNote,
@@ -287,13 +325,8 @@ import {
 } from './viewPresets'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
-  changeLabel,
-  feedPath,
-  filterChanges,
   parseCatalog as parseChangeCatalog,
   type ChangeCatalog,
-  type ChangeItem,
-  type FeedQuery,
 } from './areaFeed'
 import {
   affectNote,
@@ -487,6 +520,15 @@ let selection: { layer: string; key: string } | null = null
 let basinRows: BasinRow[] = []
 let catalog: Catalog = { labels: {}, states: [] }
 let activeState: CatalogState | null = null
+let viewportStateIds: string[] = []
+let stateShapes: StateShape[] = []
+let viewportScopeTimer = 0
+let smartFeedStore: SmartFeedStore = emptySmartFeeds()
+let smartFeedDraft: SmartFeedArea | null = null
+let smartFeedHits: FeedHit[] = []
+let smartFeedDraw: Array<[number, number]> = []
+let smartFeedDrawing = false
+let smartFeedEditingId = ''
 const MANAGER_LAYER_ID = 'blm-sma'
 /** An older share link turned the surface-management layer on over another style. */
 let managerOverlay = false
@@ -635,7 +677,40 @@ function formatField(key: string, value: unknown): string {
 }
 
 function selectedStateId(): string {
-  return (document.getElementById('state') as HTMLSelectElement | null)?.value || activeState?.id || ''
+  return activeState?.id || ''
+}
+
+function currentViewBounds(): ViewBounds | null {
+  if (!map) return null
+  const bounds = map.getBounds()
+  return {
+    west: bounds.getWest(),
+    south: bounds.getSouth(),
+    east: bounds.getEast(),
+    north: bounds.getNorth(),
+  }
+}
+
+function currentViewportStates(): string[] {
+  if (viewportStateIds.length) return viewportStateIds
+  return activeState?.id ? [activeState.id] : []
+}
+
+function layerInViewport(layerState: string | null | undefined): boolean {
+  return layerMatchesViewport(layerState, currentViewportStates())
+}
+
+function stateIdAt(lng: number, lat: number): string {
+  return stateAtPoint(lng, lat, catalog.states, stateShapes) || selectedStateId()
+}
+
+function snapshotLayerChecks(): Map<string, boolean> {
+  const previous = new Map<string, boolean>()
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[data-layer]')) {
+    const id = input.dataset.layer || ''
+    if (id) previous.set(id, input.checked)
+  }
+  return previous
 }
 
 function reportCopy(button: HTMLButtonElement, ok: boolean) {
@@ -746,7 +821,7 @@ function managersShown(): boolean {
 function syncManagerRaster() {
   if (!map) return
   const layer = registry.layers.find(item => item.id === MANAGER_LAYER_ID)
-  const allowed = !!layer && layerMatchesState(layer.state, selectedStateId())
+  const allowed = !!layer && layerInViewport(layer.state)
   const base = currentBasemap() === 'managers'
   const on = allowed && (base || managerOverlay)
   for (const [paintId, owner] of paintOf) {
@@ -876,8 +951,8 @@ function renderShell(reg: Registry) {
       </div>
       <search class="header-search">
         <label for="q">Search</label>
-        <input id="q" type="search" placeholder="Place, parcel, owner, water right, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
-        <p id="search-hint" class="visually-hidden">Search a place, parcel, owner, water-right number, or latitude and longitude. Choose a basin under Water to limit an owner search.</p>
+        <input id="q" type="search" placeholder="Place, state, parcel, owner, water right, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
+        <p id="search-hint" class="visually-hidden">Search a place, a state, a parcel, an owner, a water-right number, or latitude and longitude. Choose a basin under Water to limit an owner search.</p>
         <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
       </search>
       <div class="header-actions">
@@ -903,12 +978,7 @@ function renderShell(reg: Registry) {
           <span class="sheet-handle-label">Show tools</span>
         </button>
         <section id="explore-panel">
-          <div class="picker-row picker-row-state">
-            <div class="picker">
-              <label for="state">State</label>
-              <select id="state"></select>
-            </div>
-          </div>
+          <p id="viewport-scope" class="fine viewport-scope">Layers follow the map view.</p>
           <div id="area-slot" class="area-slot" hidden>
             <div class="picker">
               <label for="area" id="area-label">Area</label>
@@ -964,7 +1034,7 @@ function renderShell(reg: Registry) {
               <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
               <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
               <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
-              <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
+              <button type="button" id="area-watch-btn" class="header-btn" title="Save a named watch area and check published updates." aria-description="Save a named watch area and check published updates.">Smart Feeds</button>
             </div>
             <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
             <p id="pin-note" class="fine" hidden></p>
@@ -1011,49 +1081,56 @@ function renderShell(reg: Registry) {
       <form method="dialog"><button type="submit" class="header-btn" autofocus>Close</button></form>
     </dialog>
     <dialog id="area-watch" aria-labelledby="area-watch-title">
-      <h1 id="area-watch-title">Watch an area</h1>
-      <p class="fine">Area activity in a basin, a district, or a radius. The subscription is a feed address.</p>
+      <h1 id="area-watch-title">Smart Feeds</h1>
+      <p class="fine">Named watch areas. Checks use published records. Unwired topics stay marked coming soon.</p>
+      <div id="smart-feed-saved"></div>
       <form>
+        <label for="smart-feed-name">Name</label>
+        <input id="smart-feed-name" type="text" maxlength="80" placeholder="Bozeman acreage" />
         <fieldset>
           <legend>Area</legend>
-          <label><input type="radio" name="watch-mode" value="named" checked /> Basin or district</label>
-          <label><input type="radio" name="watch-mode" value="radius" /> Radius around a point</label>
+          <label><input type="radio" name="watch-mode" value="radius" checked /> Pin + radius</label>
+          <label><input type="radio" name="watch-mode" value="polygon" /> Custom polygon</label>
         </fieldset>
-        <div id="watch-named">
-          <label for="area-watch-state">State</label>
-          <select id="area-watch-state"></select>
-          <label for="area-watch-area">Basin or district</label>
-          <select id="area-watch-area"></select>
-        </div>
-        <fieldset id="watch-radius" hidden>
+        <fieldset id="watch-radius">
           <legend>Radius</legend>
           <div class="radius-choices">
-            <label><input type="radio" name="watch-miles" value="1" /> 1 mi</label>
-            <label><input type="radio" name="watch-miles" value="3" checked /> 3 mi</label>
             <label><input type="radio" name="watch-miles" value="5" /> 5 mi</label>
-            <label><input type="radio" name="watch-miles" value="10" /> 10 mi</label>
+            <label><input type="radio" name="watch-miles" value="15" checked /> 15 mi</label>
+            <label><input type="radio" name="watch-miles" value="25" /> 25 mi</label>
+            <label><input type="radio" name="watch-miles" value="50" /> 50 mi</label>
           </div>
-          <p id="watch-point" class="fine">Click the map to set the point. The list stays open.</p>
+          <p id="watch-point" class="fine">Click the map to set the pin. The panel stays open.</p>
         </fieldset>
-        <label for="watch-days">How far back</label>
-        <select id="watch-days">
-          <option value="30">30 days</option>
-          <option value="90" selected>90 days</option>
-          <option value="180">180 days</option>
-        </select>
-        <h2>What's new here</h2>
+        <div id="watch-polygon" hidden>
+          <p id="watch-polygon-note" class="fine">Draw on the map: click to add corners, then Finish polygon.</p>
+          <div class="tool-row">
+            <button type="button" id="smart-feed-draw" class="header-btn">Draw polygon</button>
+            <button type="button" id="smart-feed-finish" class="header-btn">Finish polygon</button>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Topics</legend>
+          <div id="smart-feed-topics" class="smart-feed-topics"></div>
+        </fieldset>
+        <div class="tool-row">
+          <button type="button" id="smart-feed-save" class="header-btn">Save area</button>
+          <button type="button" id="smart-feed-check" class="header-btn">Check updates</button>
+        </div>
+        <h2>What's here now</h2>
         <p id="whats-new-count" class="fine"></p>
         <ul id="whats-new"></ul>
         <p id="watch-coverage" class="fine"></p>
-        <h2>Subscription</h2>
-        <p class="fine">Subscribe in a feed reader. The address is the whole subscription.</p>
-        <p><a id="watch-feed-atom" class="header-btn" href="/api/feed">Subscribe</a></p>
-        <p><code id="watch-feed-url"></code></p>
-        <p class="fine"><a id="watch-feed-rss" href="/api/feed?format=rss">RSS address</a></p>
-        <span class="copy">
-          <button type="button" id="copy-feed" class="header-btn" title="Copy the subscription address." aria-description="Copy the subscription address.">Copy subscription link</button>
-          <span class="tip" role="status"></span>
-        </span>
+        <p id="smart-feed-diff" class="fine" hidden></p>
+        <h2>Export</h2>
+        <p class="fine">Download the area and a feed spec for your own reader or agent.</p>
+        <div class="tool-row">
+          <button type="button" id="smart-feed-geojson" class="header-btn">GeoJSON</button>
+          <button type="button" id="smart-feed-json" class="header-btn">Feed JSON</button>
+          <button type="button" id="smart-feed-rss" class="header-btn">RSS</button>
+        </div>
+        <h2>Hosted delivery</h2>
+        <p class="fine">Email digest, SMS, and webhook / x402 delivery are coming soon. Saved areas stay in this browser.</p>
         <button type="button" id="area-watch-close" class="header-btn">Close</button>
       </form>
     </dialog>
@@ -1274,11 +1351,22 @@ function syncOverlayOpacity(layerId?: string) {
   }
 }
 
+function layerToggleTitle(layer: RegistryLayer): string {
+  const menuTitle = layerMenuTitle(layer)
+  const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
+  const states = currentViewportStates()
+  const own = (layer.state || '').trim()
+  if (states.length > 1 && own && own !== 'US' && !own.includes(',')) {
+    const name = catalog.states.find(state => state.id === own)?.name || own
+    return `${menuTitle} · ${name}${count}`
+  }
+  return `${menuTitle}${count}`
+}
+
 function appendGroupLayers(body: HTMLElement, groupId: string) {
-  const selected = selectedStateId()
   for (const layer of registry.layers) {
     if ((layer.group || 'water') !== groupId) continue
-    if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
     if (layer.id === MANAGER_LAYER_ID) continue
     const block = document.createElement('div')
     block.className = 'layer-block'
@@ -1320,11 +1408,10 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         }
         syncBasinPicker()
       })
-      const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
       const menuTitle = layerMenuTitle(layer)
       const name = document.createElement('span')
       name.className = 'layer-name'
-      name.textContent = `${menuTitle}${count}`
+      name.textContent = layerToggleTitle(layer)
       if (menuTitle !== layer.title) noteControl(input, layer.title)
       row.append(input, name)
       block.append(row)
@@ -1387,13 +1474,14 @@ function renderToggles() {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
+  const previous = snapshotLayerChecks()
   host.replaceChildren()
   const selected = selectedStateId()
   const groups = visibleGroups(
     parseGroups(registry.groups),
     registry.layers,
     selected,
-    layerMatchesState,
+    (layerState) => layerInViewport(layerState),
     layer => layerPublished(layer),
   )
   const section = document.createElement('section')
@@ -1401,7 +1489,7 @@ function renderToggles() {
   section.setAttribute('aria-labelledby', 'layers-heading')
   let water = false
   for (const layer of registry.layers) {
-    const shown = layerMatchesState(layer.state, selected) && layerPublished(layer)
+    const shown = layerInViewport(layer.state) && layerPublished(layer)
     if (shown && (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells'))) water = true
   }
   const empty = document.getElementById('state-empty')
@@ -1436,6 +1524,14 @@ function renderToggles() {
     section.append(details)
   }
   host.append(section)
+  if (previous.size) {
+    for (const layer of registry.layers) {
+      if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layer.id)}"]`)
+      if (!input) continue
+      input.checked = inheritLayerOn(layer, previous, registry.layers)
+    }
+  }
   renderViewPresets()
   syncBasinPicker()
   syncMapLegend()
@@ -1446,11 +1542,11 @@ function renderToggles() {
   }
   syncLayerVisibility()
   syncGroupMasters()
+  syncViewportScopeLabel()
 }
 
 function publishedPresetLayers(): Array<{ id: string; sourceLayer?: string | null; group?: string | null }> {
-  const selected = selectedStateId()
-  return registry.layers.filter(layer => layerMatchesState(layer.state, selected) && layerPublished(layer))
+  return registry.layers.filter(layer => layerInViewport(layer.state) && layerPublished(layer))
 }
 
 function overlayLayerIds(): string[] {
@@ -1499,9 +1595,8 @@ function applyViewPreset(preset: ViewPresetId) {
 
 function resetLayersToDefaults() {
   if (!registry) return
-  const selected = selectedStateId()
   for (const layer of registry.layers) {
-    if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
     setOverlayLayer(layer.id, Boolean(layer.defaultOn))
   }
   const satellite = document.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')
@@ -1669,7 +1764,6 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
 
 function syncLayerVisibility() {
   if (!mapLive) return
-  const selected = selectedStateId()
   for (const [paintId, layer] of paintOf) {
     if (!map.getLayer(paintId)) continue
     if (layer.id === MANAGER_LAYER_ID) {
@@ -1677,7 +1771,7 @@ function syncLayerVisibility() {
       continue
     }
     const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-    const allowed = layerMatchesState(layer.state, selected)
+    const allowed = layerInViewport(layer.state)
     const on = allowed && (input ? input.checked : layer.defaultOn)
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
@@ -1692,9 +1786,8 @@ let hardinessNote = ''
 
 function legendLayerOn(): Set<string> {
   const on = new Set<string>()
-  const selected = selectedStateId()
   for (const layer of registry.layers) {
-    if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
     if (layer.id === MANAGER_LAYER_ID) {
       if (managersShown()) on.add(layer.id)
       continue
@@ -1941,19 +2034,71 @@ function renderAbout() {
 }
 
 function fillStates() {
-  const select = $('state') as HTMLSelectElement
-  select.replaceChildren()
-  for (const item of catalog.states) {
-    const option = document.createElement('option')
-    option.value = item.id
-    option.textContent = item.name
-    select.append(option)
-  }
   const initial = catalog.states.find(item => item.ready) || catalog.states[0]
-  if (initial) {
-    select.value = initial.id
-    activeState = initial
+  if (initial) activeState = initial
+}
+
+function syncViewportScopeLabel() {
+  const label = document.getElementById('viewport-scope')
+  if (!label) return
+  const names = currentViewportStates()
+    .map(id => catalog.states.find(state => state.id === id)?.name || id)
+  if (!names.length) {
+    label.textContent = 'National layers only in this view.'
+    return
   }
+  const focus = activeState?.name || names[0]
+  label.textContent = names.length === 1
+    ? `${focus} layers in this view.`
+    : `${names.join(', ')} in this view. Basin filter follows ${focus}.`
+}
+
+async function applyViewportScope(force = false) {
+  if (!map) return
+  const bounds = currentViewBounds()
+  if (!bounds) return
+  const nextIds = statesIntersectingViewport(bounds, catalog.states, stateShapes)
+  const center = map.getCenter()
+  const focusId = focusedStateId({ lng: center.lng, lat: center.lat }, nextIds, catalog.states, stateShapes)
+  const focus = focusId ? stateById(catalog, focusId) : undefined
+  const statesChanged = force || !sameStateSet(nextIds, viewportStateIds)
+  const focusChanged = Boolean(focus && focus.id !== activeState?.id)
+  viewportStateIds = nextIds
+  if (focus) activeState = focus
+  if (focusChanged) {
+    const cutoff = document.getElementById('cutoff-year') as HTMLInputElement | null
+    if (cutoff) cutoff.value = ''
+    await loadAreas()
+  }
+  if (statesChanged || focusChanged) {
+    renderToggles()
+    syncCutoffControl()
+    applyFilters()
+    syncStateBorders()
+    syncCountyCoverage()
+  } else {
+    syncViewportScopeLabel()
+    syncStateBorders()
+  }
+}
+
+function scheduleViewportScope() {
+  window.clearTimeout(viewportScopeTimer)
+  viewportScopeTimer = window.setTimeout(() => { void applyViewportScope() }, 80)
+}
+
+async function loadStateShapes() {
+  try {
+    const res = await fetch('/data/state-borders.geojson')
+    if (!res.ok) return
+    stateShapes = parseStateShapes(await res.json(), catalog.states.map(state => state.id))
+  } catch {
+    stateShapes = []
+  }
+}
+
+function flyToState(state: CatalogState, duration = 900) {
+  map.fitBounds(state.bounds, { padding: 24, duration })
 }
 
 /** Idaho names are the ones the IDWR district index states in prose, plus the
@@ -2041,7 +2186,10 @@ function applyFilters() {
     }
     if (style?.filter) parts.push(style.filter)
     if (layer.id === CURTAILMENT_LAYER_ID) {
-      parts.push(['==', ['get', 'st'], selectedStateId()])
+      const visible = currentViewportStates()
+      if (visible.length === 1) parts.push(['==', ['get', 'st'], visible[0]])
+      else if (visible.length) parts.push(['in', ['get', 'st'], ['literal', visible]])
+      else parts.push(['==', ['literal', 1], 0])
       if (area?.kind === 'division') {
         parts.push(['any', ['!', ['has', 'div']], ['==', ['get', 'div'], area.n]])
       }
@@ -2808,24 +2956,13 @@ function waterMemory(id: string): TileMemory {
   return memory
 }
 
-function currentViewBounds(): { west: number; south: number; east: number; north: number } | null {
-  if (!map) return null
-  const bounds = map.getBounds()
-  return {
-    west: bounds.getWest(),
-    south: bounds.getSouth(),
-    east: bounds.getEast(),
-    north: bounds.getNorth(),
-  }
-}
-
 function persistedMinZoom(layer: RegistryLayer): number {
   return fetchMinZoom(layer.styles.map(style => style.minzoom), layer.service?.minzoom)
 }
 
 function persistedWaterOn(layerId: string): boolean {
   const layer = registry.layers.find(item => item.id === layerId)
-  if (!layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) return false
+  if (!layer || !layerPublished(layer) || !layerInViewport(layer.state)) return false
   const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layerId}"]`)
   return input ? input.checked : layer.defaultOn
 }
@@ -2939,8 +3076,7 @@ async function fillGauges(signal: AbortSignal) {
   if (!layer || !bounds || !map) return
   paintWater(GAUGE_LAYER_ID, [...gaugeMemory.values()])
   if (map.getZoom() < persistedMinZoom(layer)) return
-  const box = intersectView(bounds, activeState?.bounds)
-  if (!box) return
+  const box = bounds
   try {
     const res = await fetch(activeStreamSitesUrl(box.west, box.south, box.east, box.north), {
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
@@ -3246,15 +3382,22 @@ async function refreshViewportLayers() {
         source.setData(emptyCollection())
         continue
       }
-      const url = taxLotViewUrl(selectedStateId(), west, south, east, north)
-      if (!url) {
+      const states = currentViewportStates()
+      const urls = states
+        .map(state => ({ state, url: taxLotViewUrl(state, west, south, east, north) }))
+        .filter((row): row is { state: string; url: string } => Boolean(row.url))
+      if (!urls.length) {
         source.setData(emptyCollection())
         continue
       }
       try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(12000) })
-        if (!res.ok || viewportToken.get(layer.id) !== token) continue
-        source.setData(taxLotsToGeoJSON(selectedStateId(), await res.json()) as unknown as GeoJSON.FeatureCollection)
+        const pages = await Promise.all(urls.map(async row => {
+          const res = await fetch(row.url, { signal: AbortSignal.timeout(12000) })
+          if (!res.ok) return [] as Array<Record<string, unknown>>
+          return taxLotsToGeoJSON(row.state, await res.json()).features
+        }))
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData({ type: 'FeatureCollection', features: pages.flat() } as unknown as GeoJSON.FeatureCollection)
       } catch {
         /* keep the last view */
       }
@@ -3433,7 +3576,7 @@ function transferLine(text: string, className: string): HTMLSpanElement {
 async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number) {
   if (!changesCatalog) await loadChanges()
   if (!host.isConnected || !openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
-  if (selectedStateId() !== 'ID') {
+  if (stateIdAt(lng, lat) !== 'ID') {
     const note = document.createElement('p')
     note.className = 'fine'
     note.textContent = TRANSFER_UNAVAILABLE
@@ -3649,7 +3792,7 @@ async function openSpotReport(lat: number, lng: number) {
     const placeLayers = registry.layers.filter(item =>
       item.ready !== false
       && (item.service?.dataset === 'hunt' || item.service?.dataset === 'access' || item.id === 'blm-sma')
-      && layerMatchesState(item.state, selectedStateId()))
+      && layerMatchesState(item.state, stateIdAt(lng, lat)))
     const places = await Promise.allSettled(placeLayers.map(async item => {
       const url = pointQueryUrl(item.id, lng, lat)
       if (!url) return null
@@ -3668,15 +3811,16 @@ async function openSpotReport(lat: number, lng: number) {
     for (const place of places) {
       if (place.status === 'fulfilled' && place.value) collected.push(place.value)
     }
-    collected.push(...await wildlifeAtPoint(selectedStateId(), lng, lat))
+    const pointState = stateIdAt(lng, lat)
+    collected.push(...await wildlifeAtPoint(pointState, lng, lat))
     if (stale()) return
     if (!collected.some(feature => feature.layerId === TAX_LOTS_LAYER_ID || feature.sourceLayer === 'taxlots')) {
-      const taxUrl = taxLotPointUrl(selectedStateId(), lng, lat)
+      const taxUrl = taxLotPointUrl(pointState, lng, lat)
       if (taxUrl) {
         try {
           const res = await fetch(taxUrl, { signal: AbortSignal.timeout(8000) })
           if (res.ok) {
-            const record = taxLotFromPayload(selectedStateId(), await res.json())
+            const record = taxLotFromPayload(pointState, await res.json())
             if (record) {
               collected.push({
                 layerId: TAX_LOTS_LAYER_ID,
@@ -3726,7 +3870,7 @@ async function openSpotReport(lat: number, lng: number) {
     lat,
     lng,
   })
-  appendStateAgencyCite(host)
+  appendStateAgencyCite(host, stateIdAt(lng, lat))
   void appendPublishedAccounting(host, detailToken, { lon: lng, lat }, {})
   writeHash()
 }
@@ -4140,9 +4284,9 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 function activePointLayerIds(): string[] {
   const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID]
   const disputes = registry.layers.find(layer => layer.id === DISPUTE_LAYER_ID)
-  if (disputes && layerMatchesState(disputes.state, selectedStateId())) ids.push(disputes.id)
+  if (disputes && layerInViewport(disputes.state)) ids.push(disputes.id)
   const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
-  if (curtailment && layerMatchesState(curtailment.state, selectedStateId())) ids.push(curtailment.id)
+  if (curtailment && layerInViewport(curtailment.state)) ids.push(curtailment.id)
   return ids.filter((id): id is string => !!id)
 }
 
@@ -4187,22 +4331,23 @@ function countyHatchImage(): ImageData | null {
 }
 
 function parcelsLayerOn(): boolean {
-  const state = selectedStateId()
-  const id = `${state.toLowerCase()}-parcels`
-  const layer = registry.layers.find(item => item.id === id)
-  if (!layer || !layerPublished(layer)) return false
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${id}"]`)
-  return input ? input.checked : layer.defaultOn
+  return currentViewportStates().some(state => {
+    const id = `${state.toLowerCase()}-parcels`
+    const layer = registry.layers.find(item => item.id === id)
+    if (!layer || !layerPublished(layer)) return false
+    const input = document.querySelector<HTMLInputElement>(`input[data-layer="${id}"]`)
+    return input ? input.checked : layer.defaultOn
+  })
 }
 
 function syncCountyCoverage() {
   if (!map?.getLayer(COVERAGE_HATCH_ID)) return
-  const state = selectedStateId()
-  const visibility = coverageVisible(state, parcelsLayerOn()) ? 'visible' : 'none'
+  const states = currentViewportStates()
+  const visibility = coverageVisibleForStates(states, parcelsLayerOn()) ? 'visible' : 'none'
   for (const id of [COVERAGE_HATCH_ID, COVERAGE_TINT_ID, COVERAGE_LINE_ID]) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility)
   }
-  const filters = coverageFilters(state)
+  const filters = coverageFiltersForStates(states)
   map.setFilter(COVERAGE_HATCH_ID, filters.hatch as FilterSpecification)
   map.setFilter(COVERAGE_LINE_ID, filters.hatch as FilterSpecification)
   map.setFilter(COVERAGE_TINT_ID, filters.tint as FilterSpecification)
@@ -4224,9 +4369,9 @@ function addCountyCoverageLayers() {
     type: 'geojson',
     data: '/data/county-coverage.geojson',
   })
-  const state = selectedStateId()
-  const filters = coverageFilters(state)
-  const visibility = coverageVisible(state, parcelsLayerOn()) ? 'visible' : 'none'
+  const states = currentViewportStates()
+  const filters = coverageFiltersForStates(states)
+  const visibility = coverageVisibleForStates(states, parcelsLayerOn()) ? 'visible' : 'none'
   map.addLayer({
     id: COVERAGE_HATCH_ID,
     type: 'fill',
@@ -4601,7 +4746,7 @@ async function fillPouLinks(
   const rights = rightsOnPlace(props)
   if (!rights.length) {
     const wells = wellIds(props)
-    const wellsLayer = registry.layers.find(item => item.sourceLayer === 'wells' && layerMatchesState(item.state, activeState?.id || ''))
+    const wellsLayer = registry.layers.find(item => item.sourceLayer === 'wells' && layerInViewport(item.state))
     if (wells.length && wellsLayer) {
       status.hidden = true
       list.replaceChildren()
@@ -4766,11 +4911,12 @@ function refreshLinkedPlaces() {
 }
 
 function sourceName(layer: RegistryLayer): string {
-  return recordAgencyAttribution(layer, selectedStateId(), catalog.states)
+  const state = layer.state && layer.state.length === 2 ? layer.state : selectedStateId()
+  return recordAgencyAttribution(layer, state, catalog.states)
 }
 
-function appendStateAgencyCite(host: HTMLElement) {
-  const line = stateAgencyLine(selectedStateId(), catalog.states, registry.layers)
+function appendStateAgencyCite(host: HTMLElement, stateId = selectedStateId()) {
+  const line = stateAgencyLine(stateId, catalog.states, registry.layers)
   if (!line) return
   const cite = document.createElement('p')
   cite.className = 'fine'
@@ -4827,7 +4973,7 @@ async function loadCurtailments(): Promise<void> {
 
 function curtailmentChecked(): boolean {
   const layer = registry.layers.find(item => item.id === CURTAILMENT_LAYER_ID)
-  if (!layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) return false
+  if (!layer || !layerPublished(layer) || !layerInViewport(layer.state)) return false
   const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CURTAILMENT_LAYER_ID}"]`)
   return input ? input.checked : layer.defaultOn
 }
@@ -4935,7 +5081,7 @@ async function fillCurtailments(
   const inspect = inspectFromFeature(props, {
     lon: anchor?.lon ?? null,
     lat: anchor?.lat ?? null,
-    state: selectedStateId(),
+    state: anchor ? stateIdAt(anchor.lon, anchor.lat) : selectedStateId(),
   })
   const chips = curtailmentChips(curtailmentsForInspect(curtailmentRecords, inspect))
   const stale = host.querySelector('.curtailment-marks')
@@ -5189,19 +5335,20 @@ function openDetails(
     }
   }
   if (layer.id === TAX_LOTS_LAYER_ID || layer.sourceLayer === 'taxlots') {
+    const taxState = lastMapPoint ? stateIdAt(lastMapPoint.lng, lastMapPoint.lat) : selectedStateId()
     const record = props.pid || props.assessed || props.land
-      ? taxLotRecordFromProperties(props, selectedStateId())
-      : parseTaxLot(selectedStateId(), props)
+      ? taxLotRecordFromProperties(props, taxState)
+      : parseTaxLot(taxState, props)
     if (record) {
       appendRecordRows(host, taxLotRows(record))
       const note = document.createElement('p')
       note.className = 'fine'
-      note.textContent = record.note || taxLotCoverageNote(selectedStateId())
+      note.textContent = record.note || taxLotCoverageNote(taxState)
       host.append(note)
     } else {
       const note = document.createElement('p')
       note.className = 'fine'
-      note.textContent = taxLotCoverageNote(selectedStateId())
+      note.textContent = taxLotCoverageNote(taxState)
       host.append(note)
     }
   }
@@ -5377,7 +5524,7 @@ async function enrichSpotDossier(lat: number, lng: number, collected: SpotFeatur
   })
   const inspect = {
     rights,
-    state: selectedStateId(),
+    state: stateIdAt(lng, lat),
     basin: '',
     lon: lng,
     lat,
@@ -5395,7 +5542,7 @@ async function enrichSpotDossier(lat: number, lng: number, collected: SpotFeatur
     badge.textContent = hits[0].status === 'active' ? 'Active curtailment / call' : hits[0].title
     host.prepend(badge)
   }
-  const disputes = disputesForRights(disputeRecords, rights, selectedStateId())
+  const disputes = disputesForRights(disputeRecords, rights, stateIdAt(lng, lat))
   if (disputes.length) lastDossier.disputes = disputes.map(item => item.caseNumber || item.detail || item.wr)
 }
 
@@ -5410,14 +5557,14 @@ async function enrichRecordDossier(
   const inspect = inspectFromFeature(props, {
     lon: anchor?.lon ?? null,
     lat: anchor?.lat ?? null,
-    state: selectedStateId(),
+    state: anchor ? stateIdAt(anchor.lon, anchor.lat) : selectedStateId(),
   })
   const hits = curtailmentsForInspect(curtailmentRecords, inspect)
   if (hits.length) {
     const junior = hits.some(record => record.status === 'active' && juniorToCutoffYear(inspect.priorityYear, record.priorityCutoff, inspect.priorityDate))
     lastDossier.curtailment = `${hits[0].title} (${hits[0].status}${hits[0].priorityCutoff ? `, cutoff ${hits[0].priorityCutoff}` : ''})${junior ? '. Junior to cutoff.' : ''}`
   }
-  const disputes = disputesForRights(disputeRecords, disputeRights(props), selectedStateId())
+  const disputes = disputesForRights(disputeRecords, disputeRights(props), anchor ? stateIdAt(anchor.lon, anchor.lat) : selectedStateId())
   if (disputes.length) lastDossier.disputes = disputes.map(item => item.caseNumber || item.detail || item.wr)
 }
 
@@ -5755,9 +5902,12 @@ function buildMap() {
       },
     })
     mountStateBorders()
+    ensureSmartFeedLayers()
+    paintSmartFeedOverlay()
     raisePointLayers()
     map.on('moveend', () => {
       writeHash()
+      scheduleViewportScope()
       void refreshViewportLayers()
     })
     schedulePersistedWater()
@@ -5797,10 +5947,7 @@ function buildMap() {
       addWaypointAt(event.lngLat.lat, event.lngLat.lng)
       return
     }
-    if (($('area-watch') as HTMLDialogElement).open) {
-      renderAreaWatch()
-      return
-    }
+    if (handleSmartFeedMapClick(event.lngLat.lng, event.lngLat.lat)) return
     if (map.getLayer('events-points')) {
       const notices = map.queryRenderedFeatures(event.point, { layers: ['events-points'] })
       const noticeId = notices[0]?.properties?.id
@@ -5895,6 +6042,7 @@ async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
 
 type SearchResult =
   | { kind: 'place'; name: string; lat: number; lon: number }
+  | { kind: 'state'; id: string; name: string }
   | { kind: 'coord'; lat: number; lon: number }
   | { kind: 'basin'; b: number; id?: string; name?: string }
   | { kind: 'record'; layerId: string; hit: SearchHit }
@@ -5956,6 +6104,14 @@ function renderResults(items: SearchResult[], note: string) {
         closeSearchResults()
         map.flyTo({ center: [item.lon, item.lat], zoom: 11 })
       })
+    } else if (item.kind === 'state') {
+      button.textContent = item.name
+      button.addEventListener('click', () => {
+        closeDetails()
+        closeSearchResults()
+        const state = stateById(catalog, item.id)
+        if (state) flyToState(state)
+      })
     } else if (item.kind === 'coord') {
       button.textContent = `Go to ${formatLatLon(item.lat, item.lon)}`
       button.addEventListener('click', () => goToCoord(item.lat, item.lon))
@@ -6016,6 +6172,11 @@ async function runSearch(raw: string) {
   }
   const needle = query.toLowerCase()
   const items: SearchResult[] = []
+  for (const state of catalog.states) {
+    if (state.name.toLowerCase().includes(needle) || state.id.toLowerCase() === needle) {
+      items.push({ kind: 'state', id: state.id, name: state.name })
+    }
+  }
   for (const place of PLACES) {
     if (place.name.toLowerCase().includes(needle)) items.push({ kind: 'place', ...place })
   }
@@ -6131,10 +6292,12 @@ async function applyShare(state: ShareState) {
     if (state.base) setBasemap(state.base)
     const requested = state.state ? stateById(catalog, state.state) : undefined
     if (requested && requested.id !== activeState?.id) {
-      ($('state') as HTMLSelectElement).value = requested.id
       activeState = requested
       await loadAreas()
       renderToggles()
+    }
+    if (requested && state.lat == null && state.lng == null && !state.spot) {
+      flyToState(requested, 0)
     }
     if (state.layers) {
       const on = new Set(state.layers)
@@ -6467,140 +6630,189 @@ async function loadChanges() {
   }
 }
 
-function watchMode(): 'named' | 'radius' {
+function watchMode(): 'radius' | 'polygon' {
   const picked = document.querySelector<HTMLInputElement>('input[name="watch-mode"]:checked')
-  return picked?.value === 'radius' ? 'radius' : 'named'
+  return picked?.value === 'polygon' ? 'polygon' : 'radius'
 }
 
-function watchMiles(): number {
+function watchMiles(): SmartFeedRadius {
   const picked = document.querySelector<HTMLInputElement>('input[name="watch-miles"]:checked')
-  const miles = Number(picked?.value || 3)
-  return miles === 1 || miles === 5 || miles === 10 ? miles : 3
+  const miles = Number(picked?.value || 15)
+  return miles === 5 || miles === 25 || miles === 50 ? miles : 15
 }
 
-function currentFeedQuery(): FeedQuery {
-  const cap = changesCatalog?.windowDays || 180
-  const pickedDays = Number(($('watch-days') as HTMLSelectElement).value) || 90
-  const days = Math.min(Math.max(pickedDays, 1), cap)
-  if (watchMode() === 'radius') {
-    const point = lastMapPoint
-    return {
-      state: '',
-      basin: '',
-      district: '',
-      division: '',
-      lat: point?.lat ?? null,
-      lon: point?.lng ?? null,
-      miles: point ? watchMiles() : null,
-      days,
-      format: 'atom',
-    }
-  }
-  const state = ($('area-watch-state') as HTMLSelectElement).value
-  const area = $('area-watch-area') as HTMLSelectElement
-  const option = area.selectedOptions[0]
-  const kind = option?.dataset.kind || ''
-  const value = area.value
-  if (kind === 'division') {
-    return {
-      state,
-      basin: '',
-      district: '',
-      division: String(option?.dataset.div || value.replace(/^d/i, '')),
-      lat: null,
-      lon: null,
-      miles: null,
-      days,
-      format: 'atom',
-    }
-  }
-  if (state === 'CO') {
-    return { state, basin: '', district: value, division: '', lat: null, lon: null, miles: null, days, format: 'atom' }
-  }
-  return { state, basin: value, district: '', division: '', lat: null, lon: null, miles: null, days, format: 'atom' }
+function selectedTopics(): SmartFeedTopicId[] {
+  return [...document.querySelectorAll<HTMLInputElement>('#smart-feed-topics input[data-topic]')]
+    .filter(input => input.checked)
+    .map(input => input.dataset.topic as SmartFeedTopicId)
 }
 
-async function fillWatchAreas(stateId: string) {
-  const select = $('area-watch-area') as HTMLSelectElement
-  const previous = select.value
-  select.replaceChildren()
-  const state = stateById(catalog, stateId)
-  if (!state?.areasPath) return
-  const res = await fetch(state.areasPath)
-  if (!res.ok) return
-  const data = await res.json() as { basins?: BasinRow[]; areas?: BasinRow[] }
-  for (const row of data.areas || data.basins || []) {
-    const option = document.createElement('option')
-    option.value = row.id || String(row.b ?? '')
-    option.textContent = areaOptionLabel(stateId, row)
-    if (row.kind) option.dataset.kind = row.kind
-    if (row.div != null) option.dataset.div = String(row.div)
-    select.append(option)
+function persistSmartFeeds() {
+  try { localStorage.setItem(SMART_FEEDS_KEY, saveSmartFeeds(smartFeedStore)) } catch { /* private mode */ }
+}
+
+function draftGeometry(): WatchGeometry | null {
+  if (watchMode() === 'polygon') {
+    if (smartFeedDraw.length < 3) return null
+    const ring = smartFeedDraw.slice()
+    const first = ring[0]
+    const last = ring[ring.length - 1]
+    if (first[0] !== last[0] || first[1] !== last[1]) ring.push([first[0], first[1]])
+    return { kind: 'polygon', ring }
   }
-  if ([...select.options].some(option => option.value === previous)) select.value = previous
+  if (!lastMapPoint) return null
+  return { kind: 'radius', lat: lastMapPoint.lat, lng: lastMapPoint.lng, miles: watchMiles() }
+}
+
+function currentDraftArea(): SmartFeedArea | null {
+  const geometry = draftGeometry()
+  if (!geometry) return null
+  const name = (($('smart-feed-name') as HTMLInputElement).value || '').trim() || 'Watch area'
+  return {
+    id: smartFeedEditingId || smartFeedDraft?.id || newAreaId(),
+    name,
+    geometry,
+    topics: selectedTopics().length ? selectedTopics() : defaultTopics(),
+    createdAt: smartFeedDraft?.createdAt || new Date().toISOString().slice(0, 10),
+    lastCheckAt: smartFeedDraft?.lastCheckAt || '',
+    lastItemIds: smartFeedDraft?.lastItemIds || [],
+  }
+}
+
+function paintSmartFeedOverlay() {
+  if (!map) return
+  const features: GeoJSON.Feature[] = smartFeedStore.areas.map(area => geometryToFeature(area))
+  const draft = currentDraftArea()
+  if (draft) features.push(geometryToFeature(draft))
+  if (smartFeedDrawing && smartFeedDraw.length) {
+    features.push({
+      type: 'Feature',
+      properties: { draft: true },
+      geometry: { type: 'LineString', coordinates: smartFeedDraw },
+    })
+  }
+  const data = { type: 'FeatureCollection' as const, features }
+  const source = map.getSource('smart-feeds') as maplibregl.GeoJSONSource | undefined
+  if (source) source.setData(data)
+}
+
+function ensureSmartFeedLayers() {
+  if (!map || map.getSource('smart-feeds')) return
+  map.addSource('smart-feeds', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+  map.addLayer({
+    id: 'smart-feeds-fill',
+    type: 'fill',
+    source: 'smart-feeds',
+    filter: ['==', ['geometry-type'], 'Polygon'],
+    paint: { 'fill-color': '#0ea5e9', 'fill-opacity': 0.12 },
+  })
+  map.addLayer({
+    id: 'smart-feeds-line',
+    type: 'line',
+    source: 'smart-feeds',
+    paint: { 'line-color': '#0369a1', 'line-width': 2 },
+  })
+}
+
+function renderSavedFeeds() {
+  const host = $('smart-feed-saved')
+  host.replaceChildren()
+  if (!smartFeedStore.areas.length) {
+    const empty = document.createElement('p')
+    empty.className = 'fine'
+    empty.textContent = 'No saved areas yet. Name one, set a pin or polygon, then Save area.'
+    host.append(empty)
+    return
+  }
+  const list = document.createElement('ul')
+  list.className = 'smart-feed-list'
+  for (const area of smartFeedStore.areas) {
+    const item = document.createElement('li')
+    const title = document.createElement('strong')
+    title.textContent = area.name
+    item.append(title)
+    const meta = document.createElement('p')
+    meta.className = 'fine'
+    meta.textContent = area.geometry.kind === 'radius'
+      ? `${area.geometry.miles} mi radius`
+      : 'Custom polygon'
+    item.append(meta)
+    const row = document.createElement('div')
+    row.className = 'tool-row'
+    const jump = document.createElement('button')
+    jump.type = 'button'
+    jump.className = 'header-btn'
+    jump.textContent = 'Jump'
+    jump.addEventListener('click', () => jumpToFeed(area))
+    const edit = document.createElement('button')
+    edit.type = 'button'
+    edit.className = 'header-btn'
+    edit.textContent = 'Edit'
+    edit.addEventListener('click', () => editFeed(area))
+    const check = document.createElement('button')
+    check.type = 'button'
+    check.className = 'header-btn'
+    check.textContent = 'Check updates'
+    check.addEventListener('click', () => { void checkFeed(area) })
+    const del = document.createElement('button')
+    del.type = 'button'
+    del.className = 'header-btn'
+    del.textContent = 'Delete'
+    del.addEventListener('click', () => {
+      smartFeedStore = removeArea(smartFeedStore, area.id)
+      persistSmartFeeds()
+      renderSavedFeeds()
+      paintSmartFeedOverlay()
+    })
+    row.append(jump, edit, check, del)
+    item.append(row)
+    list.append(item)
+  }
+  host.append(list)
+}
+
+function renderTopicToggles(selected = defaultTopics()) {
+  const host = $('smart-feed-topics')
+  host.replaceChildren()
+  for (const topic of SMART_FEED_TOPICS) {
+    const label = document.createElement('label')
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.dataset.topic = topic.id
+    input.checked = selected.includes(topic.id)
+    label.append(input, document.createTextNode(` ${topic.label}`))
+    host.append(label)
+  }
 }
 
 function renderAreaWatch() {
-  const radius = watchMode() === 'radius'
-  $('watch-named').hidden = radius
-  $('watch-radius').hidden = !radius
+  const polygon = watchMode() === 'polygon'
+  $('watch-radius').hidden = polygon
+  $('watch-polygon').hidden = !polygon
   const point = lastMapPoint
   $('watch-point').textContent = point
-    ? `Point ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}. Click the map to move it.`
-    : 'Click the map to set the point. The list stays open.'
-  const cap = changesCatalog?.windowDays || 180
-  const daysSelect = $('watch-days') as HTMLSelectElement
-  for (const option of daysSelect.options) option.disabled = Number(option.value) > cap
-  if (Number(daysSelect.value) > cap) daysSelect.value = String(Math.min(90, cap))
-  const query = currentFeedQuery()
-  const today = changesCatalog?.through || new Date().toISOString().slice(0, 10)
-  const matched = query.lat == null && radius
-    ? []
-    : filterChanges(changesCatalog?.items || [], query, today)
-  const list = $('whats-new')
-  list.replaceChildren()
-  const shown = matched.slice(0, 40)
-  for (const item of shown) list.append(changeRow(item))
-  const count = $('whats-new-count')
-  if (!changesCatalog) count.textContent = 'No changes index is published.'
-  else if (radius && !point) count.textContent = 'Click the map to choose the point.'
-  else if (!matched.length) count.textContent = `Nothing dated in the last ${query.days} days. The index covers ${changesCatalog.since} to ${changesCatalog.through}.`
-  else count.textContent = `${matched.length.toLocaleString('en-US')} in the last ${query.days} days. Showing ${shown.length}.`
-  const notes = (changesCatalog?.coverage || []).filter(note => radius || !query.state || note.state === query.state)
-  $('watch-coverage').textContent = notes.map(note => `${note.state} — ${note.topic}: ${note.signal}`).join(' ')
-  if (radius && !point) {
-    $('watch-feed-url').textContent = 'Set a point to get a subscription address.'
-    ;($('watch-feed-atom') as HTMLAnchorElement).removeAttribute('href')
-    ;($('watch-feed-rss') as HTMLAnchorElement).removeAttribute('href')
-    return
-  }
-  const atom = new URL(feedPath({ ...query, format: 'atom' }), location.origin).href
-  const rss = new URL(feedPath({ ...query, format: 'rss' }), location.origin).href
-  ;($('watch-feed-atom') as HTMLAnchorElement).href = atom
-  ;($('watch-feed-rss') as HTMLAnchorElement).href = rss
-  $('watch-feed-url').textContent = atom
+    ? `Pin ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}. Click the map to move it.`
+    : 'Click the map to set the pin. The panel stays open.'
+  $('watch-polygon-note').textContent = smartFeedDrawing
+    ? `${smartFeedDraw.length} corners. Click the map, then Finish polygon.`
+    : smartFeedDraw.length >= 3
+      ? `${smartFeedDraw.length} corners saved.`
+      : 'Draw on the map: click to add corners, then Finish polygon.'
+  paintSmartFeedOverlay()
 }
 
-function changeRow(item: ChangeItem): HTMLLIElement {
+function hitRow(hit: FeedHit): HTMLLIElement {
   const li = document.createElement('li')
   const title = document.createElement('p')
-  title.textContent = `${item.date} · ${changeLabel(item.kind)} · ${item.record}`
+  title.textContent = `${hit.date || 'Undated'} · ${hit.title}`
   li.append(title)
-  if (item.summary) {
-    const summary = document.createElement('p')
-    summary.className = 'fine'
-    summary.textContent = item.summary
-    li.append(summary)
-  }
-  if (item.basis) {
-    const basis = document.createElement('p')
-    basis.className = 'fine'
-    basis.textContent = item.basis
-    li.append(basis)
-  }
-  if (item.url) {
+  const meta = document.createElement('p')
+  meta.className = 'fine'
+  meta.textContent = `${hit.topic}${hit.source ? ` · ${hit.source}` : ''}`
+  li.append(meta)
+  if (hit.url) {
     const link = document.createElement('a')
-    link.href = item.url
+    link.href = hit.url
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     link.textContent = 'Source'
@@ -6609,21 +6821,174 @@ function changeRow(item: ChangeItem): HTMLLIElement {
   return li
 }
 
-async function openAreaWatch() {
-  const stateSelect = $('area-watch-state') as HTMLSelectElement
-  if (!stateSelect.options.length) {
-    for (const item of catalog.states) {
-      const option = document.createElement('option')
-      option.value = item.id
-      option.textContent = item.name
-      stateSelect.append(option)
+async function loadDisputePoints(): Promise<Array<{ id: string; title: string; url: string; source: string; lat: number; lng: number }>> {
+  try {
+    const res = await fetch('/data/disputes.geojson')
+    if (!res.ok) return []
+    const data = await res.json() as { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: number[] } }> }
+    const out: Array<{ id: string; title: string; url: string; source: string; lat: number; lng: number }> = []
+    for (const feature of data.features || []) {
+      if (feature.geometry?.type !== 'Point' || !feature.geometry.coordinates) continue
+      const [lng, lat] = feature.geometry.coordinates
+      const wr = String(feature.properties?.wr || '')
+      const caseNumber = String(feature.properties?.case || wr)
+      out.push({
+        id: caseNumber || wr,
+        title: caseNumber ? `Dispute ${caseNumber}` : `Dispute ${wr}`,
+        url: String(feature.properties?.doc || ''),
+        source: 'Published dispute marks',
+        lat,
+        lng,
+      })
     }
+    return out
+  } catch {
+    return []
   }
-  if (activeState) stateSelect.value = activeState.id
-  await fillWatchAreas(stateSelect.value)
-  const mapArea = ($('area') as HTMLSelectElement).value
-  const areaSelect = $('area-watch-area') as HTMLSelectElement
-  if (mapArea && [...areaSelect.options].some(option => option.value === mapArea)) areaSelect.value = mapArea
+}
+
+async function evaluateArea(area: SmartFeedArea): Promise<FeedHit[]> {
+  await Promise.all([loadCurtailments(), loadChanges()])
+  const disputes = await loadDisputePoints()
+  const curtailments = curtailmentRecords.map(record => ({
+    id: record.id,
+    title: record.title,
+    date: record.effectiveDate || '',
+    url: record.sourceUrl,
+    source: record.agency,
+    lat: record.centroid[1],
+    lng: record.centroid[0],
+  }))
+  const transfers = (changesCatalog?.items || [])
+    .filter(item => typeof item.lat === 'number' && typeof item.lon === 'number')
+    .map(item => ({
+      id: item.id,
+      title: `${item.record} · ${item.summary || item.kind}`,
+      date: item.date,
+      url: item.url,
+      source: item.state,
+      lat: item.lat as number,
+      lng: item.lon as number,
+    }))
+  let permits: Array<{ id: string; title: string; date: string; url: string; source: string }> | undefined
+  if (area.topics.includes('permits')) {
+    const center = watchCenter(area.geometry)
+    const stateName = catalog.states.find(state => state.id === stateIdAt(center.lng, center.lat))?.name || ''
+    try {
+      const res = await fetch(federalRegisterUrl(stateName), { signal: AbortSignal.timeout(10000) })
+      permits = res.ok ? parseFederalRegister(await res.json(), stateName) : undefined
+    } catch {
+      permits = undefined
+    }
+  } else {
+    permits = []
+  }
+  let wildfire: Array<{ id: string; title: string; lat: number; lng: number; source: string }> | undefined
+  if (area.topics.includes('wildfire')) {
+    try {
+      const box = watchBounds(area.geometry)
+      const res = await fetch(currentIncidentQueryUrl(box), { signal: AbortSignal.timeout(10000) })
+      if (!res.ok) wildfire = undefined
+      else {
+        wildfire = currentIncidentFeatures(await res.json()).flatMap(feature => {
+          if (feature.geometry.type !== 'Point') return []
+          const [lng, lat] = feature.geometry.coordinates
+          return [{
+            id: String(feature.id || feature.properties?.incident || `${lng},${lat}`),
+            title: String(feature.properties?.incident || 'Active incident'),
+            lat,
+            lng,
+            source: 'NIFC / WFIGS',
+          }]
+        })
+      }
+    } catch {
+      wildfire = undefined
+    }
+  } else {
+    wildfire = []
+  }
+  const evaluation = evaluateLocalHits(area, { disputes, curtailments, transfers, permits, wildfire })
+  smartFeedHits = evaluation.hits
+  const list = $('whats-new')
+  list.replaceChildren()
+  for (const hit of evaluation.hits.slice(0, 40)) list.append(hitRow(hit))
+  $('whats-new-count').textContent = evaluation.hits.length
+    ? `${evaluation.hits.length.toLocaleString('en-US')} published items in this area.`
+    : 'No published items matched this area.'
+  $('watch-coverage').textContent = evaluation.topics.map(topic => `${topic.label}: ${topic.note}`).join(' ')
+  return evaluation.hits
+}
+
+async function checkFeed(area: SmartFeedArea) {
+  const hits = await evaluateArea(area)
+  const diff = diffCheck(area.lastItemIds, hits.map(hit => hit.id))
+  const note = $('smart-feed-diff')
+  note.hidden = false
+  if (!area.lastCheckAt) note.textContent = `First check. ${hits.length} items now.`
+  else if (!diff.added.length && !diff.gone.length) note.textContent = `No change since ${area.lastCheckAt}.`
+  else note.textContent = `${diff.added.length} new, ${diff.gone.length} gone since ${area.lastCheckAt}.`
+  const next = {
+    ...area,
+    lastCheckAt: new Date().toISOString().slice(0, 10),
+    lastItemIds: hits.map(hit => hit.id),
+  }
+  if (smartFeedStore.areas.some(item => item.id === area.id)) {
+    smartFeedStore = upsertArea(smartFeedStore, next)
+    persistSmartFeeds()
+    renderSavedFeeds()
+  }
+  smartFeedDraft = next
+}
+
+function jumpToFeed(area: SmartFeedArea) {
+  const center = watchCenter(area.geometry)
+  const zoom = area.geometry.kind === 'radius' ? (area.geometry.miles >= 25 ? 8 : 10) : 11
+  map.flyTo({ center: [center.lng, center.lat], zoom })
+  smartFeedDraft = area
+  paintSmartFeedOverlay()
+}
+
+function editFeed(area: SmartFeedArea) {
+  smartFeedEditingId = area.id
+  smartFeedDraft = area
+  ;($('smart-feed-name') as HTMLInputElement).value = area.name
+  const mode = document.querySelector<HTMLInputElement>(`input[name="watch-mode"][value="${area.geometry.kind}"]`)
+  if (mode) mode.checked = true
+  if (area.geometry.kind === 'radius') {
+    lastMapPoint = { lat: area.geometry.lat, lng: area.geometry.lng }
+    const miles = document.querySelector<HTMLInputElement>(`input[name="watch-miles"][value="${area.geometry.miles}"]`)
+    if (miles) miles.checked = true
+    smartFeedDraw = []
+  } else {
+    smartFeedDraw = area.geometry.ring.slice(0, -1)
+  }
+  renderTopicToggles(area.topics)
+  renderAreaWatch()
+  jumpToFeed(area)
+}
+
+function saveCurrentFeed() {
+  const area = currentDraftArea()
+  if (!area) {
+    $('whats-new-count').textContent = watchMode() === 'polygon'
+      ? 'Finish a polygon with at least three corners.'
+      : 'Click the map to set the pin.'
+    return
+  }
+  smartFeedStore = upsertArea(smartFeedStore, area)
+  persistSmartFeeds()
+  smartFeedEditingId = area.id
+  smartFeedDraft = area
+  renderSavedFeeds()
+  paintSmartFeedOverlay()
+  void evaluateArea(area)
+}
+
+async function openAreaWatch() {
+  ensureSmartFeedLayers()
+  renderTopicToggles(smartFeedDraft?.topics || defaultTopics())
+  renderSavedFeeds()
   if (!lastMapPoint && map) {
     const center = map.getCenter()
     lastMapPoint = { lat: center.lat, lng: center.lng }
@@ -6631,7 +6996,27 @@ async function openAreaWatch() {
   renderAreaWatch()
   const dialog = $('area-watch') as HTMLDialogElement
   if (!dialog.open) dialog.show()
-  stateSelect.focus()
+  ;($('smart-feed-name') as HTMLInputElement).focus()
+  const draft = currentDraftArea()
+  if (draft) void evaluateArea(draft)
+}
+
+function handleSmartFeedMapClick(lng: number, lat: number): boolean {
+  const dialog = document.getElementById('area-watch') as HTMLDialogElement | null
+  if (!dialog?.open) return false
+  if (watchMode() === 'polygon' && smartFeedDrawing) {
+    smartFeedDraw.push([lng, lat])
+    renderAreaWatch()
+    return true
+  }
+  if (watchMode() === 'radius') {
+    lastMapPoint = { lat, lng }
+    renderAreaWatch()
+    const draft = currentDraftArea()
+    if (draft) void evaluateArea(draft)
+    return true
+  }
+  return false
 }
 
 function persistStars() {
@@ -6905,21 +7290,46 @@ function wire() {
   })
   $('watchlist-btn').addEventListener('click', () => openStarred())
   $('area-activity-btn').addEventListener('click', () => openActivityDialog())
-  $('area-watch-btn').addEventListener('click', () => openAreaWatch())
-  $('area-watch-close').addEventListener('click', () => ($('area-watch') as HTMLDialogElement).close())
-  $('copy-feed').addEventListener('click', () => {
-    const href = $('watch-feed-url').textContent || ''
-    if (!href.startsWith('http')) return
-    void copyText($('copy-feed') as HTMLButtonElement, href)
+  $('area-watch-btn').addEventListener('click', () => { void openAreaWatch() })
+  $('area-watch-close').addEventListener('click', () => {
+    smartFeedDrawing = false
+    ;($('area-watch') as HTMLDialogElement).close()
   })
-  $('area-watch').addEventListener('change', event => {
-    const target = event.target
-    if (target instanceof HTMLSelectElement && target.id === 'area-watch-state') {
-      void fillWatchAreas(target.value).then(() => renderAreaWatch())
-      return
-    }
+  $('smart-feed-save').addEventListener('click', () => saveCurrentFeed())
+  $('smart-feed-check').addEventListener('click', () => {
+    const area = currentDraftArea()
+    if (area) void checkFeed(area)
+  })
+  $('smart-feed-draw').addEventListener('click', () => {
+    smartFeedDrawing = true
+    smartFeedDraw = []
     renderAreaWatch()
   })
+  $('smart-feed-finish').addEventListener('click', () => {
+    smartFeedDrawing = false
+    renderAreaWatch()
+    const draft = currentDraftArea()
+    if (draft) void evaluateArea(draft)
+  })
+  $('smart-feed-geojson').addEventListener('click', () => {
+    const area = currentDraftArea()
+    if (!area) return
+    downloadText(`${area.name.replace(/\s+/g, '-').toLowerCase()}.geojson`, 'application/geo+json', JSON.stringify({
+      type: 'FeatureCollection',
+      features: [geometryToFeature(area)],
+    }, null, 2))
+  })
+  $('smart-feed-json').addEventListener('click', () => {
+    const area = currentDraftArea()
+    if (!area) return
+    downloadText(`${area.name.replace(/\s+/g, '-').toLowerCase()}-smart-feed.json`, 'application/json', JSON.stringify(smartFeedSpec(area, smartFeedHits), null, 2))
+  })
+  $('smart-feed-rss').addEventListener('click', () => {
+    const area = currentDraftArea()
+    if (!area) return
+    downloadText(`${area.name.replace(/\s+/g, '-').toLowerCase()}-smart-feed.rss`, 'application/rss+xml', smartFeedRss(area, smartFeedHits))
+  })
+  $('area-watch').addEventListener('change', () => renderAreaWatch())
   $('area-watch').addEventListener('submit', event => event.preventDefault())
   wireWaypointEvents()
   wireOfflineUi({
@@ -6964,21 +7374,6 @@ function wire() {
   document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(button => {
     button.addEventListener('change', () => {
       setBasemap(button.value || 'satellite')
-      writeHash()
-    })
-  })
-  $('state').addEventListener('change', () => {
-    closeDetails()
-    activeState = stateById(catalog, selectedStateId()) || activeState
-    syncStateBorders()
-    const cutoff = document.getElementById('cutoff-year') as HTMLInputElement | null
-    if (cutoff) cutoff.value = ''
-    void loadAreas().then(() => {
-      renderToggles()
-      syncCutoffControl()
-      applyFilters()
-      fitState(900)
-      renderActivity()
       writeHash()
     })
   })
@@ -7097,19 +7492,14 @@ async function main() {
   }
   renderShell(registry)
   fillStates()
+  await loadStateShapes()
   if (fixtureParcel()) {
     const utah = stateById(catalog, 'UT')
-    if (utah) {
-      activeState = utah
-      ;($('state') as HTMLSelectElement).value = 'UT'
-    }
+    if (utah) activeState = utah
   }
   if (stage2Fixture()) {
     const idaho = stateById(catalog, 'ID')
-    if (idaho) {
-      activeState = idaho
-      ;($('state') as HTMLSelectElement).value = 'ID'
-    }
+    if (idaho) activeState = idaho
   }
   try {
     const stored = loadWaypointState(localStorage.getItem(WAYPOINTS_KEY), localStorage.getItem(PIN_KEY))
@@ -7125,6 +7515,11 @@ async function main() {
     waypointState = emptyWaypointState()
     starStore = emptyWatch()
   }
+  try {
+    smartFeedStore = parseSmartFeeds(localStorage.getItem(SMART_FEEDS_KEY))
+  } catch {
+    smartFeedStore = emptySmartFeeds()
+  }
   syncWaypointUi()
   renderToggles()
   renderAbout()
@@ -7133,7 +7528,11 @@ async function main() {
   await loadAreas()
   await mapReady
   void loadImageryYears()
+  const deepState = parseStateQuery(location.search)
+  const deep = deepState ? stateById(catalog, deepState) : undefined
+  if (deep && !parseShare(location.hash).lat) flyToState(deep, 0)
   await applyShare(parseShare(location.hash))
+  await applyViewportScope(true)
   await openFixtureParcel()
   await loadDisputes()
   await loadCurtailments()

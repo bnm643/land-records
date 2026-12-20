@@ -1472,8 +1472,8 @@ body.public-viewer .picker-row {
   align-items: end;
   margin: 0 0 0.15rem;
 }
-body.public-viewer .picker-row-state {
-  grid-template-columns: minmax(0, 1fr);
+body.public-viewer .viewport-scope {
+  margin: 0 0 0.4rem;
 }
 body.public-viewer .area-slot {
   margin: 0 0 0.45rem;
@@ -1976,7 +1976,37 @@ dialog:modal {
 }
 #area-watch[open] {
   z-index: 1600;
-  max-width: min(40rem, calc(100vw - 1.5rem));
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  max-height: min(86dvh, 42rem);
+  overflow: auto;
+  padding: 0.75rem 0.85rem;
+}
+#area-watch h1 {
+  margin-bottom: 0.25rem;
+}
+#area-watch h2 {
+  margin: 0.45rem 0 0.15rem;
+}
+#area-watch input[type='text'] {
+  display: block;
+  inline-size: 100%;
+  margin: 0.15rem 0 0.3rem;
+}
+.smart-feed-topics {
+  display: grid;
+  gap: 0.15rem;
+}
+.smart-feed-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+.smart-feed-list li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.smart-feed-list .tool-row {
+  margin-top: 0.25rem;
 }
 body.public-viewer #activity-dialog[open] {
   display: flex;
@@ -2023,6 +2053,20 @@ body.public-viewer .activity-title {
   text-wrap: pretty;
 }
 @media (max-width: 768px) {
+  #area-watch[open] {
+    inset: auto 0 0 0;
+    margin: 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: min(72dvh, 100%);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-start-start-radius: 12px;
+    border-start-end-radius: 12px;
+  }
+  .smart-feed-topics {
+    grid-template-columns: 1fr;
+  }
   body.public-viewer #activity-dialog[open] {
     inset: auto 0 0 0;
     margin: 0;
@@ -2050,12 +2094,13 @@ body.public-viewer .activity-title {
 #area-watch fieldset {
   border: 1px solid var(--border);
   border-radius: 0.4rem;
-  margin: 0.5rem 0;
+  margin: 0.3rem 0;
+  padding: 0.3rem 0.45rem;
 }
 #area-watch label,
 #area-watch select {
   display: block;
-  margin: 0.35rem 0;
+  margin: 0.2rem 0;
   max-inline-size: 100%;
 }
 #area-watch select {

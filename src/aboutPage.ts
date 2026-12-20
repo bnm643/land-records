@@ -538,7 +538,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       ...(registry.disputeSources || []).map(source => source.title),
     ]),
     section('Curtailment and calls', [
-      'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts off so the polygons do not cover the rest of the map. Turn Curtailment & Calls on, or pick Water & Curtailment. The State menu stays at the top. The basin or water-area menu sits under Water.',
+      'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts off so the polygons do not cover the rest of the map. Turn Curtailment & Calls on, or pick Water & Curtailment. The map follows the viewport and loads every state in view. The basin or water-area menu sits under Water when the focused state publishes administrative areas.',
       curtailmentStates ? `Published coverage is ${curtailmentStates}.` : '',
       curtailmentLayer?.disclaimer || '',
       curtailmentLayer?.attribution ? `Sources: ${curtailmentLayer.attribution}.` : '',

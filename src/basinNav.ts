@@ -1,5 +1,6 @@
 /** Basin / water-area picker sits under Water, and only while water layers
- * or the Water & Curtailment preset are in use. State stays at the top.
+ * or the Water & Curtailment preset are in use. The focused viewport state
+ * decides whether that state publishes administrative areas.
  */
 
 export function isWaterLayerId(layerId: string): boolean {

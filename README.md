@@ -12,9 +12,11 @@ Jackson Hole, Wyoming: parcels, public-land ownership, PLSS sections, and USGS s
 
 ## What the map covers
 
-The sidebar groups layers by topic. Four presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, and Due Diligence. A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
+The sidebar groups layers by topic. Four presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, and Due Diligence. The map follows the viewport: pan, zoom, search, or My location loads the federal and state layers for every state that intersects the view. A shared link keeps the center, zoom, basemap, layers, focused state, area, selected record, and an open What's here report. `?state=MT` still flies to that state on first load.
 
-Search accepts a water-right number, owner, area, place name, or a pasted latitude and longitude. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to the current mosaic.
+Search accepts a water-right number, owner, area, place name, state name, or a pasted latitude and longitude. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to the current mosaic.
+
+Smart Feeds saves named watch areas in this browser. An area is a pin with a 5, 15, 25, or 50 mile radius, or a polygon drawn on the map. Each area can watch disputes, curtailments, water transfers, zoning, development notices, and wildfire. Checks use published records. Zoning agendas and county hearing calendars stay labeled as a feed source coming soon. Export writes GeoJSON plus a JSON or RSS spec for a reader or agent.
 
 ### Parcels, tax lots, and public land
 
@@ -92,7 +94,7 @@ Cache Valley, Utah: a place of use with the priority date and priority year at t
 
 Water records are one of the deeper parts of the map. Places of use (POUs) and points of diversion (PODs) draw from statewide tile archives where those archives are published. A POU or POD popup shows the priority date and priority year first, on desktop and on a phone. When a place-of-use polygon omits the date, the map joins it from the linked water-right record.
 
-The basin, district, or water-area menu sits under Water and appears while Water layers or the Water & Curtailment preset are on. Curtailment / Calls and Disputes start off so those polygons do not cover the rest of the map. Stream gauges come from USGS for the current view. A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year when `OPENET_API_KEY` is set on the Pages project.
+The basin, district, or water-area menu sits under Water and appears while Water layers or the Water & Curtailment preset are on, and only when the focused state publishes administrative areas. Curtailment / Calls and Disputes start off so those polygons do not cover the rest of the map. Stream gauges come from USGS for the current view. A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year when `OPENET_API_KEY` is set on the Pages project.
 
 A water-right popup lists diversion rate in cubic feet per second and annual volume in acre-feet when those quantities are published. Place-of-use polygons do not carry those fields; the map joins them from the per-area lookup files.
 
