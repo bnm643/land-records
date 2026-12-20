@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import catalogJson from '../public/data/states.json'
+import { parseCatalog } from './states'
+import {
+  focusedStateId,
+  geometryIntersectsBounds,
+  inheritLayerOn,
+  layerKindKey,
+  layerMatchesViewport,
+  parseStateQuery,
+  parseStateShapes,
+  sameStateSet,
+  stateAtPoint,
+  statesIntersectingViewport,
+} from './viewportStates'
+
+const catalog = parseCatalog(catalogJson)
+const borders = JSON.parse(readFileSync('public/data/state-borders.geojson', 'utf8'))
+const shapes = parseStateShapes(borders, catalog.states.map(state => state.id))
+
+describe('viewport state detection', () => {
+  it('places Bozeman in Montana and Twin Falls in Idaho', () => {
+    expect(stateAtPoint(-111.043, 45.677, catalog.states, shapes)).toBe('MT')
+    expect(stateAtPoint(-114.461, 42.563, catalog.states, shapes)).toBe('ID')
+    expect(stateAtPoint(-111.834, 41.737, catalog.states, shapes)).toBe('UT')
+    expect(stateAtPoint(-108.551, 39.064, catalog.states, shapes)).toBe('CO')
+  })
+
+  it('reads a ?state= deep link and ignores junk', () => {
+    expect(parseStateQuery('?state=mt')).toBe('MT')
+    expect(parseStateQuery('state=CO&panel=area')).toBe('CO')
+    expect(parseStateQuery('?state=Montana')).toBeNull()
+    expect(parseStateQuery('')).toBeNull()
+  })
+})
+
+describe('cross-border viewport scoping', () => {
+  it('loads both states when the view straddles the Idaho–Utah line near Logan', () => {
+    const ids = statesIntersectingViewport(
+      { west: -112.05, south: 41.7, east: -111.6, north: 42.2 },
+      catalog.states,
+      shapes,
+    )
+    expect(ids).toContain('ID')
+    expect(ids).toContain('UT')
+  })
+
+  it('loads Montana and Idaho when the view straddles that line west of Bozeman', () => {
+    const ids = statesIntersectingViewport(
+      { west: -113.4, south: 44.6, east: -111.0, north: 45.9 },
+      catalog.states,
+      shapes,
+    )
+    expect(ids).toContain('MT')
+    expect(ids).toContain('ID')
+  })
+
+  it('keeps a Twin Falls view inside Idaho', () => {
+    const ids = statesIntersectingViewport(
+      { west: -114.7, south: 42.4, east: -114.2, north: 42.7 },
+      catalog.states,
+      shapes,
+    )
+    expect(ids).toEqual(['ID'])
+    expect(focusedStateId({ lng: -114.461, lat: 42.563 }, ids, catalog.states, shapes)).toBe('ID')
+  })
+
+  it('matches national layers everywhere and state layers only for visible states', () => {
+    expect(layerMatchesViewport('US', ['MT'])).toBe(true)
+    expect(layerMatchesViewport(null, ['MT'])).toBe(true)
+    expect(layerMatchesViewport('MT', ['MT', 'ID'])).toBe(true)
+    expect(layerMatchesViewport('ID,MT,NV', ['MT'])).toBe(true)
+    expect(layerMatchesViewport('CO', ['MT', 'ID'])).toBe(false)
+    expect(layerMatchesViewport('CO', [])).toBe(false)
+  })
+
+  it('inherits a sibling parcels toggle when a neighboring state enters the view', () => {
+    const previous = new Map([['id-parcels', true], ['id-pou', false]])
+    expect(layerKindKey({ id: 'mt-parcels', sourceLayer: 'parcels', state: 'MT' })).toBe('src:parcels')
+    expect(inheritLayerOn(
+      { id: 'mt-parcels', sourceLayer: 'parcels', state: 'MT', defaultOn: false },
+      previous,
+      [{ id: 'id-parcels', sourceLayer: 'parcels', state: 'ID' }],
+    )).toBe(true)
+    expect(inheritLayerOn(
+      { id: 'mt-pou', sourceLayer: 'pou', state: 'MT', defaultOn: true },
+      previous,
+      [{ id: 'id-pou', sourceLayer: 'pou', state: 'ID' }],
+    )).toBe(true)
+    expect(sameStateSet(['ID', 'MT'], ['MT', 'ID'])).toBe(true)
+  })
+
+  it('treats a Montana polygon as intersecting a Bozeman envelope', () => {
+    const montana = shapes.find(shape => shape.id === 'MT')
+    expect(montana).toBeTruthy()
+    expect(geometryIntersectsBounds(montana!.geometry, {
+      west: -111.2, south: 45.5, east: -110.9, north: 45.8,
+    })).toBe(true)
+  })
+})

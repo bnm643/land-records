@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import catalogJson from '../public/data/states.json'
-import { fieldLabel, layerMatchesState, parseCatalog, stateById } from './states'
+import { fieldLabel, layerMatchesAnyState, layerMatchesState, parseCatalog, stateById } from './states'
 
 const catalog = parseCatalog(catalogJson)
 
@@ -31,6 +31,9 @@ describe('state catalog', () => {
     expect(layerMatchesState('ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA', 'NV')).toBe(true)
     expect(layerMatchesState('ID,CO,UT,MT,WY,OR,NV,AZ', 'AZ', 'WA', 'WA', 'NM', 'NM', 'CA', 'CA')).toBe(true)
     expect(layerMatchesState('ID,CO,UT,MT,WY,OR,NV,AZ,NV,NM,CA', 'WA')).toBe(false)
+    expect(layerMatchesAnyState('MT', ['ID', 'MT'])).toBe(true)
+    expect(layerMatchesAnyState('CO', ['ID', 'MT'])).toBe(false)
+    expect(layerMatchesAnyState('US', [])).toBe(true)
     expect(stateById(catalog, 'OR')?.source).toBe('OWRD')
     expect(stateById(catalog, 'NV')?.source).toBe('NDWR')
     expect(stateById(catalog, 'WY')?.source).toBe('SEO')

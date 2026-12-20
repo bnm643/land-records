@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import {
+  SMART_FEEDS_KEY,
+  defaultTopics,
+  diffCheck,
+  emptySmartFeeds,
+  evaluateLocalHits,
+  federalRegisterUrl,
+  geometryToFeature,
+  parseFederalRegister,
+  parseSmartFeeds,
+  pointInWatch,
+  removeArea,
+  saveSmartFeeds,
+  smartFeedRss,
+  smartFeedSpec,
+  topicCatalog,
+  upsertArea,
+  watchBounds,
+  type SmartFeedArea,
+} from './smartFeeds'
+
+const radiusArea: SmartFeedArea = {
+  id: 'sf-bozeman',
+  name: 'Bozeman 15',
+  geometry: { kind: 'radius', lat: 45.677, lng: -111.043, miles: 15 },
+  topics: ['disputes', 'curtailments', 'transfers', 'zoning', 'permits', 'wildfire'],
+  createdAt: '2026-12-01',
+  lastCheckAt: '',
+  lastItemIds: [],
+}
+
+const polygonArea: SmartFeedArea = {
+  id: 'sf-twin',
+  name: 'Twin Falls block',
+  geometry: {
+    kind: 'polygon',
+    ring: [
+      [-114.52, 42.52],
+      [-114.40, 42.52],
+      [-114.40, 42.60],
+      [-114.52, 42.60],
+      [-114.52, 42.52],
+    ],
+  },
+  topics: ['transfers', 'zoning'],
+  createdAt: '2026-12-01',
+  lastCheckAt: '2026-12-10',
+  lastItemIds: ['transfers:old'],
+}
+
+describe('smart feed geometry', () => {
+  it('keeps a Bozeman pin inside a 15 mile radius and Logan outside', () => {
+    expect(pointInWatch(-111.043, 45.677, radiusArea.geometry)).toBe(true)
+    expect(pointInWatch(-111.834, 41.737, radiusArea.geometry)).toBe(false)
+  })
+
+  it('matches a Twin Falls polygon and rejects Grand Junction', () => {
+    expect(pointInWatch(-114.461, 42.563, polygonArea.geometry)).toBe(true)
+    expect(pointInWatch(-108.551, 39.064, polygonArea.geometry)).toBe(false)
+    const bounds = watchBounds(polygonArea.geometry)
+    expect(bounds.west).toBeLessThan(-114.46)
+    expect(bounds.east).toBeGreaterThan(-114.46)
+  })
+})
+
+describe('smart feed matching and honesty', () => {
+  it('returns only real points inside the area and labels zoning as coming soon', () => {
+    const evaluation = evaluateLocalHits(radiusArea, {
+      disputes: [
+        { id: 'in', title: 'Open case near Bozeman', lat: 45.68, lng: -111.04, url: 'https://example.test/in' },
+        { id: 'out', title: 'Logan case', lat: 41.737, lng: -111.834 },
+      ],
+      curtailments: [
+        { id: 'call', title: 'Montana call', lat: 45.67, lng: -111.05 },
+      ],
+      transfers: [],
+      permits: [
+        { id: 'fr-1', title: 'Montana hearing notice', date: '2026-12-02', url: 'https://example.test/fr' },
+      ],
+      wildfire: [
+        { id: 'fire', title: 'Incident', lat: 45.69, lng: -111.02 },
+      ],
+    })
+    expect(evaluation.hits.map(hit => hit.id)).toEqual([
+      'permits:fr-1',
+      'curtailments:call',
+      'disputes:in',
+      'wildfire:fire',
+    ])
+    expect(evaluation.hits.some(hit => hit.id === 'disputes:out')).toBe(false)
+    const zoning = evaluation.topics.find(topic => topic.id === 'zoning')
+    expect(zoning?.status).toBe('coming-soon')
+    expect(zoning?.note).toMatch(/coming soon/i)
+    expect(evaluation.hits.every(hit => hit.title && hit.id)).toBe(true)
+  })
+
+  it('does not invent permit or wildfire rows when those sources did not answer', () => {
+    const evaluation = evaluateLocalHits(radiusArea, {
+      disputes: [],
+      curtailments: [],
+      transfers: [],
+    })
+    expect(evaluation.hits).toEqual([])
+    expect(evaluation.topics.find(topic => topic.id === 'permits')?.status).toBe('unavailable')
+    expect(evaluation.topics.find(topic => topic.id === 'wildfire')?.status).toBe('unavailable')
+  })
+
+  it('keeps Federal Register hits that name the state and drops unrelated titles', () => {
+    const rows = parseFederalRegister({
+      results: [
+        { document_number: '2026-1', title: 'Montana irrigation notice', abstract: 'Hearing in Montana.', publication_date: '2026-12-01', html_url: 'https://example.test/mt' },
+        { document_number: '2026-2', title: 'Alaska marine mammal take', abstract: 'Juneau project.', publication_date: '2026-12-01', html_url: 'https://example.test/ak' },
+      ],
+    }, 'Montana')
+    expect(rows.map(row => row.id)).toEqual(['2026-1'])
+    expect(federalRegisterUrl('Montana')).toContain('federalregister.gov')
+  })
+})
+
+describe('smart feed storage, diff, and export', () => {
+  it('round-trips saved areas and drops a deleted one', () => {
+    let store = emptySmartFeeds()
+    store = upsertArea(store, radiusArea)
+    store = upsertArea(store, polygonArea)
+    const loaded = parseSmartFeeds(saveSmartFeeds(store))
+    expect(loaded.areas.map(area => area.name)).toEqual(['Bozeman 15', 'Twin Falls block'])
+    expect(SMART_FEEDS_KEY).toBe('land-records-smart-feeds')
+    store = removeArea(loaded, 'sf-bozeman')
+    expect(store.areas.map(area => area.id)).toEqual(['sf-twin'])
+  })
+
+  it('diffs a later check against the last item ids', () => {
+    expect(diffCheck(['a', 'b'], ['b', 'c'])).toEqual({ added: ['c'], gone: ['a'] })
+  })
+
+  it('exports GeoJSON, a JSON spec, and RSS without placeholder alerts', () => {
+    const feature = geometryToFeature(radiusArea)
+    expect(feature.geometry.type).toBe('Polygon')
+    expect(feature.properties?.name).toBe('Bozeman 15')
+    const spec = smartFeedSpec(radiusArea, [{
+      id: 'disputes:in',
+      topic: 'disputes',
+      title: 'Open case near Bozeman',
+      date: '2026-12-02',
+      url: 'https://example.test/in',
+      source: 'DNRC',
+    }])
+    expect(spec.spec).toBe('open-land-records-smart-feed/1')
+    expect((spec.delivery as { hostedStatus: string }).hostedStatus).toBe('coming soon')
+    const rss = smartFeedRss(radiusArea, [])
+    expect(rss).toContain('<rss')
+    expect(rss).not.toMatch(/placeholder|sample alert|fake/i)
+    expect(defaultTopics()).toContain('disputes')
+    expect(topicCatalog().find(topic => topic.id === 'zoning')?.status).toBe('coming-soon')
+  })
+})

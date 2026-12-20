@@ -58,3 +58,9 @@ export function layerMatchesState(layerState: string | null | undefined, selecte
   if (!layerState || layerState === 'US' || layerState === selected) return true
   return layerState.split(',').some(part => part.trim() === selected)
 }
+
+export function layerMatchesAnyState(layerState: string | null | undefined, selected: readonly string[]): boolean {
+  if (!layerState || layerState === 'US') return true
+  if (!selected.length) return false
+  return selected.some(id => layerMatchesState(layerState, id))
+}

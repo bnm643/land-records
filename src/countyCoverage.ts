@@ -46,10 +46,24 @@ export function coverageVisible(state: string, parcelsOn: boolean): boolean {
   return parcelsOn && (state === 'ID' || state === 'CO')
 }
 
+export function coverageVisibleForStates(states: readonly string[], parcelsOn: boolean): boolean {
+  return parcelsOn && states.some(state => coverageVisible(state, true))
+}
+
 export function coverageFilters(state: string): { hatch: unknown[]; tint: unknown[] } {
+  return coverageFiltersForStates([state])
+}
+
+export function coverageFiltersForStates(states: readonly string[]): { hatch: unknown[]; tint: unknown[] } {
+  const covered = states.filter(state => state === 'ID' || state === 'CO')
+  const stateFilter = covered.length === 1
+    ? ['==', ['get', 'state'], covered[0]]
+    : covered.length
+      ? ['in', ['get', 'state'], ['literal', covered]]
+      : ['==', ['literal', 1], 0]
   return {
-    hatch: ['all', ['==', ['get', 'state'], state], ['==', ['get', 'status'], NOT_PUBLISHED]],
-    tint: ['all', ['==', ['get', 'state'], state], ['==', ['get', 'status'], BOUNDARIES_ONLY]],
+    hatch: ['all', stateFilter, ['==', ['get', 'status'], NOT_PUBLISHED]],
+    tint: ['all', stateFilter, ['==', ['get', 'status'], BOUNDARIES_ONLY]],
   }
 }
 

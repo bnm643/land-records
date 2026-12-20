@@ -2,7 +2,7 @@
 
 The map's Area activity button opens a feed for the selected state and area. Newest first. A row shows the date, the kind of notice, a short title, and the place. Choosing a row closes the feed, moves the map when the notice has a point, and opens the water-right record when the notice is one.
 
-Watch an area is still the subscription. `/api/feed` is that feed. Its title is area activity. It includes the water-right changes and the other notice types below. It does not include mailing addresses, phone numbers, or email.
+Smart Feeds is the named watch-area workflow. `/api/feed` remains the basin, district, or radius subscription. Its title is area activity. It includes the water-right changes and the other notice types below. It does not include mailing addresses, phone numbers, or email.
 
 ## Static files
 
