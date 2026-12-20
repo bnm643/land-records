@@ -72,6 +72,15 @@ const SERVICES: ServiceDef[] = [
     cap: '200',
   },
   {
+    id: 'wa-gmu',
+    kind: 'hunt',
+    query: 'https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/LocatorsWM/MapServer/5/query',
+    outFields: 'GMU_Num,GMU_Name,WDFWReg_Num',
+    agency: 'Washington Department of Fish and Wildlife',
+    program: 'Game management unit',
+    cap: '200',
+  },
+  {
     id: 'id-access',
     kind: 'access',
     query: 'https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/Access/MapServer/1/query',
@@ -126,6 +135,24 @@ const SERVICES: ServiceDef[] = [
     outFields: 'HUNTAREA,HUNTNAME,HERDNAME,Region',
     agency: 'Wyoming Game and Fish Department',
     program: 'Elk hunt area',
+    cap: '200',
+  },
+  {
+    id: 'az-gmu',
+    kind: 'hunt',
+    query: 'https://services2.arcgis.com/os1CphwIyxBDDUGn/ArcGIS/rest/services/Game_Management_Units/FeatureServer/0/query',
+    outFields: 'GMUNAME,GF_REGION,REG_NAME,ACRES,AGFDLink,HUNT',
+    agency: 'Arizona Game and Fish Department',
+    program: 'Game management unit',
+    cap: '200',
+  },
+  {
+    id: 'nm-gmu',
+    kind: 'hunt',
+    query: 'https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services/NMDGF_Game_Management_Units_I_E__v2_WFL1/FeatureServer/0/query',
+    outFields: 'GMU,ACRES,GMU_PDF,HUNT_INFO,BearZone,Cougar_Zone',
+    agency: 'New Mexico Department of Wildlife',
+    program: 'Game management unit',
     cap: '200',
   },
   {
@@ -233,6 +260,110 @@ const SERVICES: ServiceDef[] = [
     agency: 'Utah Division of Wildlife Resources',
     program: 'Wildlife management area',
     cap: '400',
+  },
+  {
+    id: 'az-wma',
+    kind: 'access',
+    query: 'https://services2.arcgis.com/os1CphwIyxBDDUGn/ArcGIS/rest/services/Wildlife_Areas/FeatureServer/0/query',
+    outFields: 'MasterName,PropertyType,Map_URL,hunting',
+    agency: 'Arizona Game and Fish Department',
+    program: 'Wildlife area',
+    cap: '80',
+  },
+  {
+    id: 'az-trust',
+    kind: 'access',
+    query: 'https://gisdata.azland.gov/server/rest/services/ASLD/Arizona_State_Trust_Land_Parcels/FeatureServer/0/query',
+    outFields: 'id,parcelnumber,acres,openstatus,legaldescription,township,range,section',
+    agency: 'Arizona State Land Department',
+    program: 'State Trust Land',
+    cap: '800',
+  },
+  {
+    id: 'wa-access',
+    kind: 'access',
+    query: 'https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/HOPubMapService1/MapServer/2/query',
+    outFields: 'PLHOName,ProjectTypeName,GMUName,HuntFeatureType',
+    where: "HuntFeatureType=2 AND ProjectTypeName IN ('Feel Free to Hunt','Register to Hunt','Hunt by Reservation','Hunt by Written Permission')",
+    agency: 'Washington Department of Fish and Wildlife',
+    program: 'Private lands hunting access',
+    cap: '400',
+  },
+  {
+    id: 'wa-wla',
+    kind: 'access',
+    query: 'https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/HOReferenceService/MapServer/6/query',
+    outFields: 'WLA_Name,WLAU_Name,Region,AccessTypeIDDesc',
+    agency: 'Washington Department of Fish and Wildlife',
+    program: 'WDFW managed land',
+    cap: '200',
+  },
+  {
+    id: 'wa-dnr',
+    kind: 'access',
+    query: 'https://gis.dnr.wa.gov/site3/rest/services/Public_Boundaries/WADNR_PUBLIC_Managed_Lands/MapServer/1/query',
+    outFields: 'PARCEL_NM,PARCEL_LABEL_NM,SURFACE_TRUST_NM,COUNTY_NM',
+    agency: 'Washington Department of Natural Resources',
+    program: 'DNR managed land',
+    cap: '400',
+  },
+  {
+    id: 'nm-trust',
+    kind: 'access',
+    query: 'https://mapservice.nmstatelands.org/arcgis/rest/services/Public/LandStatus_t/MapServer/0/query',
+    outFields: 'Township,Range,Section,SUM_ParcelAcreageSurf',
+    agency: 'New Mexico State Land Office',
+    program: 'State Trust Land access',
+    cap: '800',
+  },
+  {
+    id: 'nm-access',
+    kind: 'access',
+    query: 'https://mapservice.nmstatelands.org/arcgis/rest/services/Public/Hunting_/MapServer/2/query',
+    outFields: 'ID,Mode,Status,Structure',
+    where: "Status='Open'",
+    agency: 'New Mexico State Land Office',
+    program: 'State trust land hunting access',
+    cap: '400',
+  },
+  {
+    id: 'ca-deer',
+    kind: 'hunt',
+    query: 'https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds342_fpu/FeatureServer/0/query',
+    outFields: 'ZONE_LTR,Zone_Nam,sqmi',
+    agency: 'California Department of Fish and Wildlife',
+    program: 'Deer hunt zone',
+    cap: '200',
+  },
+  {
+    id: 'ca-wildlife',
+    kind: 'access',
+    query: 'https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0/query',
+    outFields: 'PROP_NAME,PROP_TYPE,ACCESS,LINK,REGION',
+    where: "PROP_TYPE='Wildlife Area'",
+    agency: 'California Department of Fish and Wildlife',
+    program: 'Wildlife area',
+    cap: '200',
+  },
+  {
+    id: 'ca-reserve',
+    kind: 'access',
+    query: 'https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0/query',
+    outFields: 'PROP_NAME,PROP_TYPE,ACCESS,LINK,REGION',
+    where: "PROP_TYPE='Ecological Reserve'",
+    agency: 'California Department of Fish and Wildlife',
+    program: 'Ecological reserve',
+    cap: '200',
+  },
+  {
+    id: 'ca-access',
+    kind: 'access',
+    query: 'https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0/query',
+    outFields: 'PROP_NAME,PROP_TYPE,ACCESS,LINK,REGION',
+    where: "PROP_TYPE='Public Access'",
+    agency: 'California Department of Fish and Wildlife',
+    program: 'Public access land',
+    cap: '200',
   },
   {
     id: 'blm-access',
@@ -422,6 +553,19 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
     if (!unit && !name) return null
     return blank(service, { unit, name, label: unit || name })
   }
+  if (service.id === 'wa-gmu') {
+    const unit = unitCode(attrs.GMU_Num)
+    const name = placeName(attrs.GMU_Name)
+    if (!unit && !name) return null
+    const region = text(attrs.WDFWReg_Num)
+    return blank(service, {
+      unit,
+      name,
+      label: unit || name,
+      note: region ? `Region ${region}` : '',
+      noteLabel: region ? 'Region' : '',
+    })
+  }
   if (service.id === 'id-access') {
     if (text(attrs.ACTIVE) === 'N') return null
     const name = text(attrs.NAME) || text(attrs.GeneralArea)
@@ -482,6 +626,59 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
     const herd = text(attrs.HERDNAME)
     const note = herd && herd !== name ? herd : ''
     return blank(service, { unit, name, label: unit || name, note, noteLabel: note ? 'Herd' : '' })
+  }
+  if (service.id === 'az-gmu') {
+    const unit = text(attrs.GMUNAME)
+    if (!unit) return null
+    const region = text(attrs.REG_NAME)
+    const href = firstHttpsUrl(String(attrs.AGFDLink || '').replace(/http:\/\//ig, 'https://'))
+    return blank(service, {
+      unit,
+      name: region,
+      label: unit,
+      acres: acresLabel(attrs.ACRES),
+      href,
+      note: text(attrs.HUNT),
+      noteLabel: text(attrs.HUNT) ? 'Species' : '',
+    })
+  }
+  if (service.id === 'nm-gmu') {
+    const unit = unitCode(attrs.GMU)
+    if (!unit) return null
+    const bear = text(attrs.BearZone)
+    return blank(service, {
+      unit,
+      label: unit,
+      acres: acresLabel(attrs.ACRES),
+      href: safeHttpsUrl(attrs.GMU_PDF) || firstHttpsUrl(attrs.HUNT_INFO),
+      note: bear && bear !== '0' ? `Bear zone ${bear}` : '',
+      noteLabel: bear && bear !== '0' ? 'Bear zone' : '',
+    })
+  }
+  if (service.id === 'nm-trust') {
+    const township = text(attrs.Township)
+    const range = text(attrs.Range)
+    const section = text(attrs.Section)
+    const name = [township, range, section].filter(Boolean).join(' ')
+    if (!name) return null
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.SUM_ParcelAcreageSurf),
+    })
+  }
+  if (service.id === 'nm-access') {
+    if (text(attrs.Status) && text(attrs.Status) !== 'Open') return null
+    const structure = text(attrs.Structure) || 'Access'
+    const mode = text(attrs.Mode)
+    const name = mode ? `${structure}, ${mode}` : structure
+    return blank(service, {
+      unit: text(attrs.ID),
+      name,
+      label: name,
+      note: mode,
+      noteLabel: mode ? 'Mode' : '',
+    })
   }
   if (service.id === 'or-access') {
     const name = text(attrs.Full_name) || text(attrs.NAME)
@@ -601,6 +798,100 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
     const name = text(attrs.Property_N)
     if (!name) return null
     return blank(service, { name, label: name, acres: acresLabel(attrs.SUM_Area_ACRES) })
+  }
+  if (service.id === 'az-wma') {
+    const kind = text(attrs.PropertyType)
+    if (kind && kind !== 'WA' && kind !== 'Wildlife Area') return null
+    const name = text(attrs.MasterName)
+    if (!name) return null
+    const hunting = text(attrs.hunting)
+    return blank(service, {
+      name,
+      label: name,
+      href: safeHttpsUrl(attrs.Map_URL),
+      note: hunting,
+      noteLabel: hunting ? 'Hunting' : '',
+    })
+  }
+  if (service.id === 'az-trust') {
+    const pid = text(attrs.id) || text(attrs.parcelnumber)
+    if (!pid) return null
+    const legal = text(attrs.legaldescription)
+    const status = text(attrs.openstatus)
+    const note = [legal && legal !== 'ALL' ? legal : '', status === 'Y' ? 'Open status Y' : ''].filter(Boolean).join(', ')
+    return blank(service, {
+      unit: pid,
+      name: `Trust parcel ${pid}`,
+      label: pid,
+      acres: acresLabel(attrs.acres),
+      note,
+      noteLabel: note ? 'Parcel' : '',
+    })
+  }
+  if (service.id === 'wa-access') {
+    if (text(attrs.HuntFeatureType) && text(attrs.HuntFeatureType) !== '2') return null
+    const name = text(attrs.PLHOName)
+    if (!name) return null
+    const program = text(attrs.ProjectTypeName)
+    const gmu = unitCode(attrs.GMUName)
+    return blank(service, {
+      name,
+      label: name,
+      unit: gmu,
+      program: program || service.program,
+      note: program,
+      noteLabel: program ? 'Program' : '',
+    })
+  }
+  if (service.id === 'wa-wla') {
+    const name = text(attrs.WLA_Name) || text(attrs.WLAU_Name)
+    if (!name) return null
+    const access = text(attrs.AccessTypeIDDesc)
+    return blank(service, {
+      name,
+      label: name,
+      note: access,
+      noteLabel: access ? 'Access' : '',
+    })
+  }
+  if (service.id === 'ca-deer') {
+    const unit = text(attrs.Zone_Nam) || text(attrs.ZONE_LTR)
+    if (!unit) return null
+    const zone = text(attrs.ZONE_LTR)
+    const miles = Number(attrs.sqmi)
+    const acres = Number.isFinite(miles) && miles > 0 ? acresLabel(miles * 640) : ''
+    return blank(service, {
+      unit,
+      name: zone && zone !== unit ? `Zone ${zone}` : '',
+      label: unit,
+      acres,
+      href: 'https://wildlife.ca.gov/Hunting/Deer',
+    })
+  }
+  if (service.id === 'ca-wildlife' || service.id === 'ca-reserve' || service.id === 'ca-access') {
+    const name = text(attrs.PROP_NAME)
+    if (!name) return null
+    const access = text(attrs.ACCESS)
+    return blank(service, {
+      name,
+      label: name,
+      href: safeHttpsUrl(attrs.LINK) || 'https://wildlife.ca.gov/Lands',
+      note: access,
+      noteLabel: access ? 'Access' : '',
+    })
+  }
+  if (service.id === 'wa-dnr') {
+    const name = text(attrs.PARCEL_NM) || text(attrs.PARCEL_LABEL_NM) || text(attrs.SURFACE_TRUST_NM)
+    if (!name) return null
+    const trust = text(attrs.SURFACE_TRUST_NM)
+    const county = text(attrs.COUNTY_NM)
+    const note = [trust && trust !== name ? trust : '', county].filter(Boolean).join(', ')
+    return blank(service, {
+      name,
+      label: name,
+      note,
+      noteLabel: note ? 'Trust' : '',
+    })
   }
   if (service.id === 'blm-access') {
     if (text(attrs.ACS_RGHTS_TYPE) && text(attrs.ACS_RGHTS_TYPE) !== 'Public') return null

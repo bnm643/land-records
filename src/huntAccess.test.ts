@@ -152,6 +152,14 @@ describe('hunting units and public access', () => {
     expect(recordFromPayload('nv-hunt', {
       features: [{ attributes: { display_name: '051', is_open: 'false', is_active: 'true' } }],
     })).toMatchObject({ unit: '051', label: '051', note: 'Closed' })
+    expect(recordFromPayload('az-gmu', {
+      features: [{ attributes: { GMUNAME: '10', REG_NAME: 'Flagstaff, Kingman', ACRES: 1440798, AGFDLink: '<a href="http://www.azgfd.gov/h_f/hunting_units_10.shtml">Unit 10</a>', HUNT: 'Elk', created_us: 'Hidden' } }],
+    })).toMatchObject({
+      unit: '10',
+      label: '10',
+      name: 'Flagstaff, Kingman',
+      href: 'https://www.azgfd.gov/h_f/hunting_units_10.shtml',
+    })
     const walk = recordFromPayload('wy-walkin', {
       features: [{ attributes: { WIH_Name: 'Example Walk-in', WIA_NO: '12', Species: 'Elk', AccessDates: 'Sep 1 – Oct 31', Acres: 400, COORD: 'Pokallus' } }],
     })
@@ -198,6 +206,30 @@ describe('hunting units and public access', () => {
     expect(recordFromPayload('wy-paa', {
       features: [{ attributes: { PAA_Name: 'Grayrocks Reservoir', Acres: 5584 } }],
     })).toMatchObject({ name: 'Grayrocks Reservoir', acres: '5,584' })
+    expect(recordFromPayload('nm-gmu', {
+      features: [{ attributes: { GMU: '34', ACRES: 1200.4, GMU_PDF: 'https://wildlife.dgf.nm.gov/wp-content/uploads/2014/06/gmu-34.pdf', BearZone: 2 } }],
+    })).toMatchObject({ unit: '34', label: '34', acres: '1,200', note: 'Bear zone 2' })
+    expect(recordFromPayload('nm-trust', {
+      features: [{ attributes: { Township: '0010N', Range: '0020W', Section: '18', SUM_ParcelAcreageSurf: 673.64 } }],
+    })).toMatchObject({ name: '0010N 0020W 18', acres: '674' })
+    expect(recordFromPayload('nm-access', {
+      features: [{ attributes: { ID: 101, Mode: 'DRIVE', Status: 'Closed', Structure: 'Gate' } }],
+    })).toBeNull()
+    expect(recordFromPayload('nm-access', {
+      features: [{ attributes: { ID: 101, Mode: 'DRIVE', Status: 'Open', Structure: 'Gate' } }],
+    })).toMatchObject({ name: 'Gate, DRIVE', unit: '101', note: 'DRIVE' })
+    expect(recordFromPayload('ca-deer', {
+      features: [{ attributes: { ZONE_LTR: 'X', Zone_Nam: 'X3b', sqmi: 1543.1 } }],
+    })).toMatchObject({ unit: 'X3b', label: 'X3b', name: 'Zone X', agency: 'California Department of Fish and Wildlife' })
+    expect(recordFromPayload('ca-wildlife', {
+      features: [{ attributes: { PROP_NAME: 'Gray Lodge Wildlife Area', PROP_TYPE: 'Wildlife Area', ACCESS: 'Open', LINK: 'https://wildlife.ca.gov/Lands/Places-to-Visit/Gray-Lodge-WA' } }],
+    })).toMatchObject({ name: 'Gray Lodge Wildlife Area', note: 'Open', href: 'https://wildlife.ca.gov/Lands/Places-to-Visit/Gray-Lodge-WA' })
+    expect(recordFromPayload('ca-reserve', {
+      features: [{ attributes: { PROP_NAME: 'Bolsa Chica Ecological Reserve', PROP_TYPE: 'Ecological Reserve', ACCESS: 'Open; Refer to regulations or contact CDFW regional or area office prior to visit.' } }],
+    })).toMatchObject({ name: 'Bolsa Chica Ecological Reserve', program: 'Ecological reserve' })
+    const access = new URL(pointQueryUrl('ca-access', -121.5, 38.5) || 'https://example.invalid/')
+    expect(access.searchParams.get('where')).toBe("PROP_TYPE='Public Access'")
+    expect(access.searchParams.get('outFields')).not.toContain('Contact')
     expect(recordFromPayload('wy-wif', {
       features: [{ attributes: { WIF_Name: 'Powder River 2', WaterName: 'North Fork Buffalo Creek', Acres: 270, COORD: 'Hidden' } }],
     })).toMatchObject({ name: 'Powder River 2', note: 'North Fork Buffalo Creek' })
@@ -206,6 +238,34 @@ describe('hunting units and public access', () => {
     })
     expect(wma).toMatchObject({ name: 'Currant Creek WMA', acres: '4,628' })
     expect(JSON.stringify(wma)).not.toContain('Hidden')
+    expect(recordFromPayload('wa-gmu', {
+      features: [{ attributes: { GMU_Num: 568, GMU_Name: 'Washougal', WDFWReg_Num: 5 } }],
+    })).toMatchObject({ unit: '568', name: 'Washougal', label: '568', note: 'Region 5' })
+    expect(recordFromPayload('wa-access', {
+      features: [{ attributes: { PLHOName: 'Dodd Road', ProjectTypeName: 'Feel Free to Hunt', GMUName: 149, HuntFeatureType: 2 } }],
+    })).toMatchObject({ name: 'Dodd Road', program: 'Feel Free to Hunt', unit: '149' })
+    expect(recordFromPayload('wa-access', {
+      features: [{ attributes: { PLHOName: 'Safety', ProjectTypeName: 'Feel Free to Hunt', HuntFeatureType: 3 } }],
+    })).toBeNull()
+    const wla = recordFromPayload('wa-wla', {
+      features: [{ attributes: { WLA_Name: 'Oak Creek', AccessTypeIDDesc: 'Wildlife area', Contact: 'Hidden' } }],
+    })
+    const azWma = recordFromPayload('az-wma', {
+      features: [{ attributes: { MasterName: 'Alamo Wildlife Area', PropertyType: 'WA', hunting: 'Yes, Possible Restrictions', created_user: 'Hidden' } }],
+    })
+    expect(azWma).toMatchObject({ name: 'Alamo Wildlife Area', note: 'Yes, Possible Restrictions' })
+    expect(JSON.stringify(azWma)).not.toContain('Hidden')
+    expect(recordFromPayload('az-wma', {
+      features: [{ attributes: { MasterName: 'Office', PropertyType: 'O' } }],
+    })).toBeNull()
+    expect(recordFromPayload('az-trust', {
+      features: [{ attributes: { id: 'a07t0000002vwf5AAA', acres: 640, legaldescription: 'ALL', openstatus: 'Y' } }],
+    })).toMatchObject({ unit: 'a07t0000002vwf5AAA', acres: '640' })
+    expect(wla).toMatchObject({ name: 'Oak Creek', note: 'Wildlife area' })
+    expect(JSON.stringify(wla)).not.toContain('Hidden')
+    expect(recordFromPayload('wa-dnr', {
+      features: [{ attributes: { PARCEL_NM: 'Capitol Forest', SURFACE_TRUST_NM: 'State Forest', COUNTY_NM: 'Thurston' } }],
+    })).toMatchObject({ name: 'Capitol Forest', note: 'State Forest, Thurston' })
     expect(JSON.stringify(recordFromPayload('wy-wif', {
       features: [{ attributes: { WIF_Name: 'Powder River 2', COORD: 'Hidden' } }],
     }))).not.toContain('Hidden')
@@ -262,6 +322,36 @@ describe('hunting units and public access', () => {
     expect(nevada).toContain('NDOWWMAs')
     expect(nevada).toContain('Designated')
     expect(nevada).not.toContain('Pending')
+    const arizona = shown(viewQueryUrl('az-gmu', -112.2, 34.4, -111.8, 34.8, 0.006) || '')
+    expect(arizona).toContain('Game_Management_Units')
+    expect(arizona).toContain('GMUNAME')
+    expect(arizona).not.toContain('created_us')
+    const trust = shown(viewQueryUrl('az-trust', -112.2, 34.4, -111.8, 34.8, 0.006) || '')
+    expect(trust).toContain('Arizona_State_Trust_Land_Parcels')
+    expect(trust).not.toContain('comments')
+    const washington = shown(viewQueryUrl('wa-gmu', -121.2, 46.6, -120.8, 47, 0.006) || '')
+    expect(washington).toContain('LocatorsWM/MapServer/5/query')
+    expect(washington).toContain('GMU_Num')
+    const access = shown(viewQueryUrl('wa-access', -120.6, 46.6, -120.2, 47, 0.006) || '')
+    expect(access).toContain('HOPubMapService1/MapServer/2/query')
+    expect(access).toContain('Feel Free to Hunt')
+    expect(access).toContain('Register to Hunt')
+    expect(access).not.toContain('Contact')
+    const wla = shown(viewQueryUrl('wa-wla', -120.6, 46.6, -120.2, 47, 0.006) || '')
+    expect(wla).toContain('HOReferenceService/MapServer/6/query')
+    expect(wla).not.toContain('Contact')
+    const dnr = shown(viewQueryUrl('wa-dnr', -123.2, 46.8, -122.8, 47.2, 0.006) || '')
+    expect(dnr).toContain('WADNR_PUBLIC_Managed_Lands/MapServer/1/query')
+    expect(dnr).not.toContain('TIMBER_OWNER_NM')
+    const nmGmu = shown(viewQueryUrl('nm-gmu', -106.2, 35.0, -105.8, 35.4, 0.006) || '')
+    expect(nmGmu).toContain('NMDGF_Game_Management_Units')
+    expect(nmGmu).toContain('GMU')
+    const nmTrust = shown(viewQueryUrl('nm-trust', -106.2, 35.0, -105.8, 35.4, 0.006) || '')
+    expect(nmTrust).toContain('LandStatus_t')
+    expect(nmTrust).not.toContain('owner')
+    const nmAccess = shown(viewQueryUrl('nm-access', -106.2, 35.0, -105.8, 35.4, 0.006) || '')
+    expect(nmAccess).toContain('Hunting_')
+    expect(nmAccess).toContain("Status='Open'")
   })
 
   it('registers the hunting group off by default, with a source for each layer', () => {
@@ -274,9 +364,11 @@ describe('hunting units and public access', () => {
       open: false,
     })
     const ids = [
-      'id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk',
-      'blm-sma', 'id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
+      'id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk', 'az-gmu', 'wa-gmu', 'nm-gmu',
+      'ca-deer', 'blm-sma', 'id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
       'or-wildlife', 'nv-wma', 'co-walkin', 'wy-paa', 'wy-wif', 'mt-fas', 'id-fish', 'ut-wma', 'blm-access',
+      'az-wma', 'az-trust', 'wa-access', 'wa-wla', 'wa-dnr', 'nm-trust', 'nm-access', 'ca-wildlife',
+      'ca-reserve', 'ca-access',
     ]
     for (const id of ids) {
       const layer = registry.layers.find(item => item.id === id)
@@ -293,9 +385,11 @@ describe('hunting units and public access', () => {
     }
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
-      'blm-access', 'blm-sma', 'co-gmu', 'co-trust', 'co-walkin', 'id-access', 'id-fish', 'id-gmu',
-      'mt-block', 'mt-fas', 'mt-hunt', 'nv-hunt', 'nv-wma', 'or-access', 'or-wildlife', 'or-wmu',
-      'ut-gmu', 'ut-wma', 'wy-elk', 'wy-hma', 'wy-paa', 'wy-walkin', 'wy-wif',
+      'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
+      'ca-wildlife', 'co-gmu', 'co-trust', 'co-walkin', 'id-access', 'id-fish', 'id-gmu', 'mt-block',
+      'mt-fas', 'mt-hunt', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma', 'or-access', 'or-wildlife',
+      'or-wmu', 'ut-gmu', 'ut-wma', 'wa-access', 'wa-dnr', 'wa-gmu', 'wa-wla', 'wy-elk', 'wy-hma', 'wy-paa',
+      'wy-walkin', 'wy-wif',
     ])
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

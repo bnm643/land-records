@@ -82,7 +82,7 @@ Utah owner names are on the Division's diversion and well-log services. They are
 
 Montana owner names are the DNRC `OWNERS` field and the cadastral `OwnerName` field. Mailing addresses, phone numbers, emails, and permit contact persons are not copied. GWIC wells link to the site summary and do not carry an owner, a depth, or a static water level on that layer. Hazards and soils have no layer yet; the group stays hidden until one is registered.
 
-Wyoming, Oregon, and Nevada use the same resumable download. Commands, inputs, outputs, and a proposed collect-host schedule are in `scripts/etl/REFRESH.md`. Nothing in that file is installed as cron.
+Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California use the same resumable download. Commands, inputs, outputs, and a proposed collect-host schedule are in `scripts/etl/REFRESH.md`. Nothing in that file is installed as cron.
 
 ```bash
 python3 scripts/etl/fetch_or_water.py --areas-only
@@ -97,17 +97,33 @@ python3 scripts/etl/fetch_wy_water.py
 python3 scripts/etl/fetch_wy_parcels.py
 bash scripts/etl/build_wy_tiles.sh
 
+python3 scripts/etl/fetch_az_water.py --areas-only
+python3 scripts/etl/fetch_az_water.py
+bash scripts/etl/build_az_tiles.sh
+python3 scripts/etl/fetch_wa_water.py --areas-only
+python3 scripts/etl/fetch_wa_water.py
+python3 scripts/etl/fetch_wa_parcels.py
+bash scripts/etl/build_wa_tiles.sh
+python3 scripts/etl/fetch_nm_water.py --areas-only
+python3 scripts/etl/fetch_nm_water.py
+bash scripts/etl/build_nm_tiles.sh
+python3 scripts/etl/fetch_ca_water.py --areas-only
+python3 scripts/etl/fetch_ca_water.py
+bash scripts/etl/build_ca_tiles.sh
+
 python3 scripts/etl/fetch_nced.py --state OR
 python3 scripts/etl/fetch_padus.py --state OR
 python3 scripts/etl/fetch_blm_grazing.py --state OR
 STATE=OR bash scripts/etl/build_land_tiles.sh
 ```
 
-Repeat the land commands with `NV` and `WY`. Oregon and Nevada have no parcel layer: Oregon tax lots are published under county viewing agreements and have no owner-name field, and Nevada county parcel GIS is restricted by NRS 250. Wyoming has no surface-water point or place-of-use service and no official water-division polygon, so those layers are not registered. Spring permits are a separate layer and are not labeled as every point of diversion.
+Repeat the land commands with `NV`, `WY`, `AZ`, `WA`, `NM`, and `CA`. Oregon and Nevada have no parcel layer: Oregon tax lots are published under county viewing agreements and have no owner-name field, and Nevada county parcel GIS is restricted by NRS 250. Wyoming has no surface-water point or place-of-use service and no official water-division polygon, so those layers are not registered. Spring permits are a separate layer and are not labeled as every point of diversion. Arizona has no statewide place-of-use polygon service: ADWR publishes filing and statement-of-claimant places of use as cadastral points. Arizona parcels stay unloaded: the AZGeo statewide cache publishes a situs address and no owner-name column, and the ADWR county parcel service omits several counties. California places of use stay off because CalWATRS lists those records without shapes. California owner parcels stay off because no verified free statewide owner-parcel service exists.
+
+New Mexico points of diversion come from the public OSE WATERS FeatureServer. Groundwater points with a published well depth are also written to the well layer. A statewide place-of-use polygon service was not on the public OSE endpoints. RGIS has no statewide parcel layer, the OSE parcel folder requires a token, and the University of New Mexico parcel service is a campus extract, so New Mexico parcels are not collected. Owner names are the published first and last name. Mailing addresses and contact names are not requested.
 
 From the 2026-12-06 HydroBase extract: 173,309 net-amount rows, 167,449 diversion points (2,367 carry both a cfs rate and an acre-foot volume), 646,307 well permits, and 78 water districts. The irrigated-lands inventory is 66,525 parcels; 66,513 of them list a structure WDID, so the diversion and the place of use are linked. Twelve parcels have no structure id and stay on the map without a link. The Colorado land layers are 7,417 conservation easements, 7,912 PAD-US fee parcels, and 2,402 BLM grazing allotments.
 
-National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID`, `CO`, `UT`, `MT`, `WY`, `OR`, and `NV`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
+National land layers (conservation easements, PAD-US fee, BLM grazing) are a separate step. `--state` is a postal code. This map publishes `ID`, `CO`, `UT`, `MT`, `WY`, `OR`, `NV`, `AZ`, `WA`, `NM`, and `CA`. Each script downloads the national source, clips to that state, simplifies, writes `public/data/land-meta.json`, and builds PMTiles with the same tippecanoe flags as `build_tiles.sh`. The archives are gitignored. `shapely` is required. `tippecanoe` and `ogr2ogr` (GDAL) are required for tiles and the Census clip polygon.
 
 ```bash
 python3 -m pip install shapely

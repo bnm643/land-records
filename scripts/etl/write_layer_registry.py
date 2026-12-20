@@ -156,18 +156,19 @@ def main() -> None:
             },
             {
                 "state": "WA",
-                "names": "hide",
+                "names": "show",
                 "terms": (
-                    "Not loaded. Washington Department of Ecology terms restrict commercial use. "
-                    "Names stay off unless a later review finds they may be shown."
+                    "Washington Department of Ecology Category 1 GIS data can be shared publicly with attribution. "
+                    "Water-right party names and well-report owner names are shown as published. "
+                    "Mailing addresses, well-site streets, parcel situs lines, phones, and emails are not copied."
                 ),
             },
             {
                 "state": "NM",
-                "names": "hide",
+                "names": "show",
                 "terms": (
-                    "Not loaded. The NMWRRS disclaimer says the data will not be furnished "
-                    "by the recipient to any third party."
+                    "Office of the State Engineer owner names on the public WATERS points-of-diversion "
+                    "GIS layer are shown as published. Mailing addresses and contact names are not copied."
                 ),
             },
         ],

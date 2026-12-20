@@ -43,7 +43,7 @@ describe('on-map legend', () => {
   })
 
   it('uses one public-land heading and the same entries in every state', () => {
-    const ids = ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land']
+    const ids = ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land', 'az-public-land', 'nm-public-land']
     const labels = ids.map(id => section(id).entries.map(entry => entry.label))
     expect(new Set(labels.map(item => item.join('|'))).size).toBe(1)
     for (const id of ids) {
@@ -55,7 +55,7 @@ describe('on-map legend', () => {
   })
 
   it('names each state water boundary and keeps one outline', () => {
-    const ids = ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins']
+    const ids = ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins', 'az-basins', 'wa-basins', 'nm-basins', 'ca-basins']
     const sections = ids.map(id => section(id))
     expect(sections.map(item => item.entries[0].label)).toEqual([
       'Administrative basin',
@@ -64,13 +64,17 @@ describe('on-map legend', () => {
       'Administrative basin',
       'Administrative basin',
       'Administrative basin',
+      'Administrative basin',
+      'WRIA',
+      'Declared underground water basin',
+      'Hydrologic region',
     ])
     expect(new Set(sections.map(item => item.entries[0].swatch.color)).size).toBe(1)
     expect(sections.every(item => item.entries[0].swatch.shape === 'outline')).toBe(true)
   })
 
   it('keeps each state hunting category and one outline color', () => {
-    const ids = ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk']
+    const ids = ['id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk', 'az-gmu', 'wa-gmu', 'nm-gmu', 'ca-deer']
     const sections = ids.map(id => section(id))
     expect(sections.map(item => item.entries[0].label)).toEqual([
       'Game management unit',
@@ -80,6 +84,10 @@ describe('on-map legend', () => {
       'Wildlife management unit',
       'Hunt unit',
       'Elk hunt area',
+      'Game management unit',
+      'Game management unit',
+      'Game management unit',
+      'Deer hunt zone',
     ])
     expect(new Set(sections.map(item => item.entries[0].swatch.color)).size).toBe(1)
     expect(sections.every(item => item.entries[0].swatch.shape === 'outline')).toBe(true)
@@ -101,13 +109,19 @@ describe('on-map legend', () => {
     expect(section('wy-wif').entries[0].label).toBe('Walk-in fishing')
     expect(section('nv-wma').entries[0].label).toBe('Wildlife management area')
     expect(section('ut-wma').entries[0].label).toBe('Wildlife management area')
+    expect(section('az-wma').entries[0].label).toBe('Wildlife area')
+    expect(section('az-trust').entries[0].label).toBe('State Trust Land')
     expect(section('id-fish').entries[0].label).toBe('Fishing and boating access')
     expect(section('blm-access').entries[0].label).toBe('Public access easement')
+    expect(section('wa-access').entries[0].label).toBe('Private lands hunting access')
+    expect(section('wa-wla').entries[0].label).toBe('WDFW managed land')
+    expect(section('wa-dnr').entries[0].label).toBe('DNR managed land')
     const off = mapLegendSections(registry.layers, new Set())
     expect(off.some(item => item.id === 'nv-wma')).toBe(false)
     const colors = [
       'id-access', 'co-trust', 'co-walkin', 'mt-block', 'mt-fas', 'or-access', 'or-wildlife',
       'wy-walkin', 'wy-hma', 'wy-paa', 'wy-wif', 'nv-wma', 'ut-wma', 'id-fish', 'blm-access',
+      'az-wma', 'az-trust',
     ].map(id => section(id).entries[0].swatch.color)
     expect(new Set(colors).size).toBe(colors.length)
   })
@@ -136,15 +150,15 @@ describe('on-map legend', () => {
   })
 
   it('shares well, grazing, and easement labels', () => {
-    for (const id of ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells']) {
+    for (const id of ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells', 'az-wells', 'wa-wells', 'nm-wells']) {
       expect(layerMenuTitle(byId(id))).toBe('Wells')
       expect(section(id).entries[0].label).toBe('Well')
       expect(section(id).entries[0].swatch.color).toBe('#8e44ad')
     }
-    for (const id of ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing']) {
+    for (const id of ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing']) {
       expect(layerMenuTitle(byId(id))).toBe('Grazing allotments')
     }
-    for (const id of ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements']) {
+    for (const id of ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements', 'az-easements', 'wa-easements']) {
       expect(layerMenuTitle(byId(id))).toBe('Conservation easements')
     }
   })

@@ -1769,6 +1769,280 @@ def wy_permit(props: dict) -> dict:
     return out
 
 
+def az_priority(value) -> str:
+    """ADWR priority dates are often M/D/YYYY. Epoch milliseconds also appear."""
+    text = clean(value)
+    match = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", text)
+    if match:
+        month, day, year = int(match.group(1)), int(match.group(2)), int(match.group(3))
+        if 1800 <= year <= 2100 and 1 <= month <= 12 and 1 <= day <= 31:
+            return f"{year:04d}-{month:02d}-{day:02d}"
+    return date_from_epoch(value)
+
+
+def az_stamp(out: dict, value) -> None:
+    when = az_priority(value)
+    if not when:
+        return
+    out["pd"] = when
+    out["y"] = int(when[:4])
+
+
+def az_amount(out: dict, amount, units) -> None:
+    size = positive(amount)
+    if size is None:
+        return
+    unit = clean(units).upper()
+    if "ACRE" in unit:
+        out["af"] = size
+    elif "CFS" in unit or "CUBIC FEET" in unit:
+        out["cfs"] = size
+    elif "GALLON" in unit and "MIN" in unit:
+        out["gpm"] = size
+
+
+def az_right_id(props: dict) -> str:
+    file_no = clean(props.get("FILENO") or props.get("FILE_NO"))
+    if file_no:
+        if props.get("FILE_NO") and not file_no.upper().startswith("39"):
+            return f"39-{file_no}"
+        return file_no
+    program = clean(props.get("PROGRAM"))
+    app = clean(props.get("APPNO") or props.get("CERTNO") or props.get("PERMITNO"))
+    if program and app:
+        return f"{program}-{app}"
+    return app or program
+
+
+def az_pod(props: dict) -> dict:
+    out = {}
+    who = scrub_owner_text(clean(props.get("APPNAME")))
+    if who:
+        out["o"] = who
+    wr = az_right_id(props)
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("STATUS"))
+    if status:
+        out["st"] = status
+    source = clean(props.get("WATERSOURCE") or props.get("WATERSHED"))
+    if source:
+        out["src"] = source
+    use = clean(props.get("USE_FOR_1") or props.get("USESTAT"))
+    if use:
+        out["u"] = use
+    kind = clean(props.get("PROGRAM") or props.get("SEQ") or props.get("POU_POD"))
+    if kind:
+        out["dv"] = kind
+    az_stamp(out, props.get("PRIOR_DT"))
+    az_amount(out, props.get("H20_AMT_1"), props.get("H20_UNITS_1"))
+    watershed = clean(props.get("WS_DESCR") or props.get("WATERSHED"))
+    if watershed:
+        out["b"] = watershed
+    return out
+
+
+def az_pou(props: dict) -> dict:
+    return az_pod(props)
+
+
+def az_well_id(value) -> str:
+    text = clean(value)
+    digits = "".join(ch for ch in text if ch.isdigit())
+    if not digits:
+        return text
+    return f"55-{digits.zfill(6)}"
+
+
+def az_well(props: dict, basins: dict | None = None) -> dict:
+    out = {}
+    who = scrub_owner_text(clean(props.get("OWNER_NAME")))
+    if who:
+        out["o"] = who
+    well_id = az_well_id(props.get("REGISTRY_ID"))
+    if well_id:
+        out["id"] = well_id
+        digits = "".join(ch for ch in clean(props.get("REGISTRY_ID")) if ch.isdigit())
+        if digits:
+            out["doc"] = f"https://app.azwater.gov/WellRegistry/Detail.aspx?RegID={digits.lstrip('0') or '0'}"
+    kind = clean(props.get("WELLTYPE") or props.get("WELL_TYPE_GROUP"))
+    if kind:
+        out["dv"] = kind
+    depth = positive(props.get("WELL_DEPTH"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("WATER_LEVEL"))
+    if level is not None and level != 0:
+        out["swl"] = level
+    rate = positive(props.get("PUMPRATE") or props.get("TESTEDRATE"))
+    if rate is not None:
+        out["gpm"] = rate
+    use = clean(props.get("WATER_USE") or props.get("SITE_USE"))
+    if use:
+        out["u"] = use
+    county = clean(props.get("COUNTY"))
+    if county:
+        out["cty"] = county
+    cancelled = clean(props.get("WELL_CANCELLED")).upper()
+    if cancelled == "Y":
+        out["st"] = "Cancelled"
+    basin_name = clean(props.get("BASIN_NAME") or props.get("AMA"))
+    if basins and basin_name:
+        code = basins.get(basin_name.upper())
+        if code:
+            out["b"] = code
+    elif basin_name:
+        out["b"] = basin_name
+    az_stamp(out, props.get("INSTALLED") or props.get("APPROVED") or props.get("APPLICATION_DATE"))
+    return out
+
+
+# New Mexico OSE WATERS points of diversion. County codes are the two-letter
+# values on the public FeatureServer. Use and status codes follow the WATERS
+# POD data dictionary.
+NM_COUNTIES = {
+    "BE": "Bernalillo",
+    "CA": "Catron",
+    "CH": "Chaves",
+    "CI": "Cibola",
+    "CO": "Colfax",
+    "CU": "Curry",
+    "DA": "Doña Ana",
+    "DB": "De Baca",
+    "ED": "Eddy",
+    "GR": "Grant",
+    "GU": "Guadalupe",
+    "HA": "Harding",
+    "HI": "Hidalgo",
+    "LA": "Los Alamos",
+    "LE": "Lea",
+    "LI": "Lincoln",
+    "LU": "Luna",
+    "MK": "McKinley",
+    "MO": "Mora",
+    "OT": "Otero",
+    "QU": "Quay",
+    "RA": "Rio Arriba",
+    "RO": "Roosevelt",
+    "SA": "Sandoval",
+    "SF": "Santa Fe",
+    "SI": "Sierra",
+    "SJ": "San Juan",
+    "SM": "San Miguel",
+    "SO": "Socorro",
+    "TA": "Taos",
+    "TO": "Torrance",
+    "UN": "Union",
+    "VA": "Valencia",
+}
+
+NM_USE = {
+    "AGR": "Agriculture",
+    "COM": "Commercial",
+    "DOM": "Domestic",
+    "IND": "Industrial",
+    "IRR": "Irrigation",
+    "MIN": "Mining",
+    "MUN": "Municipal",
+    "SAN": "Sanitary",
+    "STK": "Stock",
+    "STO": "Storage",
+}
+
+NM_STATUS = {
+    "ACT": "Active",
+    "ADJ": "Adjudicated",
+    "APP": "Application",
+    "CAN": "Cancelled",
+    "CLS": "Closed",
+    "DED": "Declared",
+    "EXP": "Expired",
+    "LIC": "Licensed",
+    "PMT": "Permit",
+    "WTD": "Withdrawn",
+}
+
+NM_POD_STATUS = {
+    "ACT": "Active",
+    "CAP": "Capped",
+    "CLW": "Closed well",
+    "INC": "Incomplete",
+    "PEN": "Pending",
+    "PLG": "Plugged",
+}
+
+
+def nm_owner(props: dict) -> str:
+    first = clean(props.get("own_fname"))
+    last = clean(props.get("own_lname"))
+    if first and last:
+        return scrub_owner_text(f"{first} {last}")
+    return scrub_owner_text(last or first)
+
+
+def nm_right(props: dict) -> str:
+    filed = clean(props.get("pod_file") or props.get("db_file"))
+    if filed:
+        return filed
+    basin = clean(props.get("basin") or props.get("pod_basin"))
+    number = clean(props.get("pod_nbr") or props.get("nbr"))
+    suffix = clean(props.get("pod_suffix") or props.get("suffix"))
+    if not basin or not number:
+        return ""
+    return f"{basin}-{number}-{suffix}" if suffix else f"{basin}-{number}"
+
+
+def nm_pod(props: dict) -> dict:
+    out = {}
+    who = nm_owner(props)
+    if who:
+        out["o"] = who
+    wr = nm_right(props)
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("status") or props.get("pod_status")).upper()
+    if status:
+        out["st"] = NM_STATUS.get(status) or NM_POD_STATUS.get(status) or status
+    use = clean(props.get("use_")).upper()
+    if use:
+        out["u"] = NM_USE.get(use, use)
+    source = clean(props.get("ditch_name"))
+    if source:
+        out["src"] = source
+    elif clean(props.get("grnd_wtr_s")):
+        out["src"] = "Groundwater"
+        out["dv"] = "Groundwater"
+    elif positive(props.get("depth_well")):
+        out["dv"] = "Groundwater"
+    else:
+        out["dv"] = "Surface"
+    volume = positive(props.get("total_div"))
+    if volume is not None:
+        out["af"] = volume
+    basin = clean(props.get("basin") or props.get("pod_basin"))
+    if basin:
+        out["b"] = basin
+    county = NM_COUNTIES.get(clean(props.get("county")).upper(), clean(props.get("county")))
+    if county:
+        out["cty"] = county
+    depth = positive(props.get("depth_well"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("depth_wate") or props.get("static_lev"))
+    if level is not None and level > 0:
+        out["swl"] = level
+    return out
+
+
+def nm_well(props: dict) -> dict:
+    out = nm_pod(props)
+    well_id = clean(props.get("well_tag")) or nm_right(props)
+    if well_id:
+        out["id"] = well_id
+    out["dv"] = "Well"
+    return out
+
+
 def wy_parcel(props: dict) -> dict:
     out = {}
     who = wy_parcel_owner(props.get("ownername1"), props.get("ownername2"))
@@ -1786,6 +2060,138 @@ def wy_parcel(props: dict) -> dict:
     gid = clean(props.get("OBJECTID") or props.get("objectid") or pid)
     if gid:
         out["gid"] = gid
+    return out
+
+
+# DWR hydrologic region numbers. Names match i03_Hydrologic_Regions.
+CA_REGIONS = {
+    "North Coast": 1,
+    "San Francisco Bay": 2,
+    "Central Coast": 3,
+    "South Coast": 4,
+    "Sacramento River": 5,
+    "San Joaquin River": 6,
+    "Tulare Lake": 7,
+    "North Lahontan": 8,
+    "South Lahontan": 9,
+    "Colorado River": 10,
+}
+
+CA_DOC = "https://ciwqs.waterboards.ca.gov/ciwqs/ewrims/EWServlet?Purpose=getEWAppSearchPage&Redirect_Page=EWWaterRightPublicSearch.jsp"
+
+
+def ca_region_code(name) -> int | None:
+    text = clean(name)
+    return CA_REGIONS.get(text)
+
+
+def ca_owner(props: dict) -> str:
+    person = " ".join(part for part in (clean(props.get("FIRST_NAME")), clean(props.get("LAST_NAME"))) if part)
+    claim = clean(props.get("WR_APP_CLAIM_NAME") or props.get("claim_name"))
+    appl = clean(props.get("APPL_ID") or props.get("GR_APPLICATION_NUMBER"))
+    # CalWATRS often stores the application number in the claim-name field.
+    if claim and (claim == appl or re.match(r"^[A-Z]\d", claim)):
+        claim = ""
+    return _join_name(person, claim)
+
+
+def _ca_amount(out: dict, amount, unit) -> None:
+    value = positive(amount)
+    if value is None:
+        return
+    label = clean(unit).lower()
+    if "gallon" in label and "min" in label:
+        out["gpm"] = value
+    elif "cubic" in label or label in {"cfs", "cubic feet per second"}:
+        out["cfs"] = value
+    elif "acre" in label or not label:
+        out["af"] = value
+
+
+def ca_pod(props: dict) -> dict:
+    """Map an eWRIMS / CalWATRS diversion onto the shared land-records fields.
+
+    Street addresses, parcel numbers, staff ids, and driller fields are not copied.
+    """
+    out = {}
+    who = ca_owner(props)
+    if who:
+        out["o"] = who
+    wr = clean(props.get("APPL_ID") or props.get("GR_APPLICATION_NUMBER"))
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("WR_STATUS") or props.get("WR_APP_CLAIM_STATUS") or props.get("POD_STATUS"))
+    if status:
+        out["st"] = status
+    kind = clean(props.get("WR_APP_CLAIM_TYPE") or props.get("WR_TYPE"))
+    subtype = clean(props.get("WR_APP_SUBTYPE"))
+    diversion = clean(props.get("DIVERSION_TYPE") or props.get("DIVERSION_CODE_TYPE"))
+    label = ", ".join(part for part in (kind, subtype, diversion) if part)
+    if label:
+        out["dv"] = label
+    source = clean(props.get("SOURCE_NAME") or props.get("GR_WATERCOURSE_NAME") or props.get("WATERSHED"))
+    if source:
+        out["src"] = source
+    use = clean(props.get("GR_APP_CLAIM_BENEFICIALPURPOSESOFUSE") or props.get("WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE") or props.get("GR_PURPOSE_OF_USE"))
+    if use:
+        out["u"] = use
+    when = date_from_priority(props.get("WR_APP_CLAIM_PRIORITYDATE") or props.get("priority_date"))
+    if when:
+        out["pd"] = when
+        out["y"] = int(when[:4])
+    unit = props.get("WR_APP_FACEVALUE_UNIT") or props.get("POD_UNIT")
+    face = props.get("WR_APP_FACEVALUE")
+    if positive(face) is None:
+        face = props.get("FACE_VALUE_AMOUNT")
+    _ca_amount(out, face, unit)
+    if "cfs" not in out:
+        _ca_amount(out, props.get("DIRECT_DIV_AMOUNT"), props.get("POD_UNIT"))
+    if "af" not in out:
+        volume = positive(props.get("DIVERSION_AC_FT")) or positive(props.get("DIVERSION_STORAGE_AMOUNT"))
+        if volume is not None:
+            out["af"] = volume
+    county = clean(props.get("COUNTY") or props.get("POLY_COUNTY"))
+    if county:
+        out["cty"] = county
+    region = ca_region_code(props.get("region") or props.get("HR_NAME"))
+    if region is not None:
+        out["b"] = region
+    doc = http_url(props.get("doc")) or CA_DOC
+    out["doc"] = doc
+    return out
+
+
+def ca_well(props: dict) -> dict:
+    """Map a DWR well completion report. Driller, street, city, and APN stay off."""
+    out = {}
+    log_id = clean(props.get("WCRNumber") or props.get("LegacyLogNumber"))
+    if log_id:
+        out["id"] = log_id
+    kind = clean(props.get("RecordType"))
+    if kind:
+        out["dv"] = kind
+    depth = positive(props.get("TotalCompletedDepth")) or positive(props.get("TotalDrillDepth"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("StaticWaterLevel"))
+    if level is not None:
+        out["swl"] = level
+    unit = clean(props.get("WellYieldUnitofMeasure")).upper()
+    rate = positive(props.get("WellYield"))
+    if rate is not None and (not unit or unit == "GPM"):
+        out["gpm"] = rate
+    use = clean(props.get("PlannedUseFormerUse") or props.get("B118WellUse"))
+    if use:
+        out["u"] = use
+    county = clean(props.get("CountyName"))
+    if county:
+        out["cty"] = county
+    region = ca_region_code(props.get("region") or props.get("HR_NAME"))
+    if region is not None:
+        out["b"] = region
+    doc = http_url(props.get("WCRLinks"))
+    if doc:
+        out["doc"] = doc
     return out
 
 
@@ -1937,4 +2343,209 @@ def co_parcel(props: dict) -> dict:
     if gid:
         out["gid"] = gid
     return out
+
+
+# Washington State Department of Revenue / WaTech county FIPS on the public parcel layer.
+WA_COUNTIES = {
+    "1": "Adams", "3": "Asotin", "5": "Benton", "7": "Chelan", "9": "Clallam",
+    "11": "Clark", "13": "Columbia", "15": "Cowlitz", "17": "Douglas", "19": "Ferry",
+    "21": "Franklin", "23": "Garfield", "25": "Grant", "27": "Grays Harbor",
+    "29": "Island", "31": "Jefferson", "33": "King", "35": "Kitsap", "37": "Kittitas",
+    "39": "Klickitat", "41": "Lewis", "43": "Lincoln", "45": "Mason", "47": "Okanogan",
+    "49": "Pacific", "51": "Pend Oreille", "53": "Pierce", "55": "San Juan",
+    "57": "Skagit", "59": "Skamania", "61": "Snohomish", "63": "Spokane",
+    "65": "Stevens", "67": "Thurston", "69": "Wahkiakum", "71": "Walla Walla",
+    "73": "Whatcom", "75": "Whitman", "77": "Yakima",
+    "001": "Adams", "003": "Asotin", "005": "Benton", "007": "Chelan", "009": "Clallam",
+    "011": "Clark", "013": "Columbia", "015": "Cowlitz", "017": "Douglas", "019": "Ferry",
+    "021": "Franklin", "023": "Garfield", "025": "Grant", "027": "Grays Harbor",
+    "029": "Island", "031": "Jefferson", "033": "King", "035": "Kitsap", "037": "Kittitas",
+    "039": "Klickitat", "041": "Lewis", "043": "Lincoln", "045": "Mason", "047": "Okanogan",
+    "049": "Pacific", "051": "Pend Oreille", "053": "Pierce", "055": "San Juan",
+    "057": "Skagit", "059": "Skamania", "061": "Snohomish", "063": "Spokane",
+    "065": "Stevens", "067": "Thurston", "069": "Wahkiakum", "071": "Walla Walla",
+    "073": "Whatcom", "075": "Whitman", "077": "Yakima",
+    "GraysHarbor": "Grays Harbor",
+    "PendOreille": "Pend Oreille",
+    "SanJuan": "San Juan",
+    "Walla Walla": "Walla Walla",
+}
+
+WA_DOC_TYPES = {
+    "CE": "Certificate",
+    "CL": "Claim",
+    "PE": "Permit",
+    "AP": "Application",
+    "CP": "Change",
+    "CC": "Certificate of change",
+}
+
+WRTS_SEARCH = "https://appswr.ecology.wa.gov/waterrighttrackingsystem/WaterRights/WaterRightSearch.aspx"
+WELL_HOME = "https://appswr.ecology.wa.gov/wellconstruction/WellConstructionHome"
+
+
+def wa_county(value) -> str:
+    text = clean(value)
+    if not text:
+        return ""
+    return WA_COUNTIES.get(text, text)
+
+
+def wa_owner(props: dict) -> str:
+    business = scrub_owner_text(clean(props.get("business_n") or props.get("PersonLastOrOrganizationNM")))
+    if business:
+        return business
+    return _join_name(
+        " ".join(part for part in (clean(props.get("first_nm")), clean(props.get("mi_nm")), clean(props.get("last_nm"))) if part)
+    )
+
+
+def wa_right_doc(props: dict) -> str:
+    published = http_url(props.get("FeatureDetailURL"))
+    if published:
+        return published
+    return WRTS_SEARCH
+
+
+def wa_pod(props: dict) -> dict:
+    """Ecology WaterDiversionsNHD. Mailing lines, city, ZIP, and edit-user fields are not copied."""
+    out = {}
+    who = wa_owner(props)
+    if who:
+        out["o"] = who
+    wr = clean(props.get("WR_Doc_NR") or props.get("WR_Doc_N_1"))
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("WR_REPORT_STATUS"))
+    if status:
+        out["st"] = status
+    _stamp(out, props.get("priority_date") or props.get("PriorityDate"))
+    rate = positive(props.get("doc_cfs_qt"))
+    if rate is not None:
+        out["cfs"] = rate
+    gpm = positive(props.get("doc_gpm_qt"))
+    if gpm is not None:
+        out["gpm"] = gpm
+    volume = positive(props.get("doc_acre_f"))
+    if volume is not None:
+        out["af"] = volume
+    size = acres(props.get("acres_irr_"))
+    if size is not None:
+        out["ac"] = size
+        out["a"] = size
+    use = clean(props.get("purpose_li"))
+    if use:
+        out["u"] = use
+    kind = clean(props.get("doc_type_c")) or WA_DOC_TYPES.get(clean(props.get("WR_Doc_Typ")).upper(), clean(props.get("WR_Doc_Typ")))
+    if kind:
+        out["dv"] = kind
+    out["src"] = "Surface"
+    doc = wa_right_doc(props)
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def wa_pou(props: dict) -> dict:
+    """Ecology active places of use. Party role and edit-user fields are not copied."""
+    out = {}
+    who = wa_owner(props)
+    if who:
+        out["o"] = who
+    wr = clean(props.get("WR_Doc_NR") or props.get("WaRecPrimaryNumber"))
+    if wr:
+        out["wr"] = wr
+    status = clean(props.get("WaRecProcessStatusTypeCode"))
+    if status:
+        out["st"] = status
+    _stamp(out, props.get("PriorityDate"))
+    quantity = positive(props.get("InstantaneousQuantity"))
+    unit = clean(props.get("InstantaneousUnitCode")).upper()
+    if quantity is not None:
+        if unit in ("GPM", "GAL/MIN", "GALLONS PER MINUTE"):
+            out["gpm"] = quantity
+        else:
+            out["cfs"] = quantity
+    volume = positive(props.get("AnnualVolumeQuantity"))
+    if volume is not None:
+        out["af"] = volume
+    size = acres(props.get("IrrigatedAreaQuantity"))
+    if size is not None:
+        out["ac"] = size
+        out["a"] = size
+    use = clean(props.get("PurposeOfUseTypeCodes"))
+    if use:
+        out["u"] = " ".join(use.split())
+    kind = WA_DOC_TYPES.get(clean(props.get("WR_Doc_Type_CD")).upper(), clean(props.get("WR_Doc_Type_CD")))
+    if kind:
+        out["dv"] = kind
+    source = clean(props.get("WaterBodyName") or props.get("OtherSourceName"))
+    if source:
+        out["src"] = source
+    elif clean(props.get("WR_Doc_NR")).upper().startswith("G"):
+        out["src"] = "Groundwater"
+    elif clean(props.get("WR_Doc_NR")).upper().startswith("S"):
+        out["src"] = "Surface"
+    doc = wa_right_doc(props)
+    if doc:
+        out["doc"] = doc
+    return out
+
+
+def wa_well(props: dict) -> dict:
+    """Ecology well reports. Street address, parcel number, and driller license are not copied."""
+    out = {}
+    who = scrub_owner_text(clean(props.get("OwnerName")))
+    if who:
+        out["o"] = who
+    tag = clean(props.get("WellTagNr"))
+    report = clean(props.get("ID") or props.get("OBJECTID"))
+    if tag:
+        out["id"] = tag
+    elif report:
+        out["id"] = report
+    kind = clean(props.get("WellProjectType") or props.get("WellSubType"))
+    if kind:
+        out["dv"] = kind
+    depth = positive(props.get("CompletedDepth"))
+    if depth is not None:
+        out["dep"] = depth
+    level = number(props.get("StaticWaterLvl"))
+    if level is not None:
+        out["swl"] = level
+    rate = positive(props.get("FlowRateGPM"))
+    if rate is not None:
+        out["gpm"] = rate
+    county = wa_county(props.get("CountyName"))
+    if county:
+        out["cty"] = county
+    wria = clean(props.get("WRIA"))
+    if wria:
+        digits = "".join(char for char in wria if char.isdigit())
+        if digits:
+            out["b"] = int(digits)
+    out["doc"] = WELL_HOME
+    return out
+
+
+def wa_parcel(props: dict) -> dict:
+    """WaTech public parcels. Situs, values, and land-use codes are not copied. Owner names are absent on the public layer."""
+    out = {}
+    who = scrub_owner_text(owner_names(props) or clean(props.get("OWNER_NAME") or props.get("OwnerName")))
+    if who:
+        out["o"] = who
+    pid = clean(props.get("PARCEL_ID_NR") or props.get("ORIG_PARCEL_ID"))
+    if pid:
+        out["pid"] = pid
+    county = wa_county(props.get("COUNTY_NM") or props.get("FIPS_NR"))
+    if county:
+        out["cty"] = county
+    doc = http_url(props.get("DATA_LINK"))
+    if doc:
+        out["doc"] = doc
+    gid = clean(props.get("OBJECTID") or props.get("GlobalID") or pid)
+    if gid:
+        out["gid"] = gid
+    return out
+
 

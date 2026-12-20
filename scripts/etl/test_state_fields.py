@@ -4,6 +4,8 @@
 import unittest
 
 from state_fields import (
+    ca_pod,
+    ca_well,
     co_parcel,
     flatten_props,
     id_parcel,
@@ -15,6 +17,10 @@ from state_fields import (
     nv_well,
     or_pod,
     or_well,
+    wa_parcel,
+    wa_pod,
+    wa_pou,
+    wa_well,
     owner,
     owner_names,
     scrub_owner_text,
@@ -26,10 +32,15 @@ from state_fields import (
     wy_parcel,
     wy_parcel_owner,
     wy_permit,
+    az_pod,
+    az_well,
+    nm_pod,
+    nm_well,
 )
 
 
 class FieldTests(unittest.TestCase):
+
     def test_utah_diversion_keeps_owner_and_drops_contact_fields(self):
         props = ut_pod({
             "WRNUM": "01-1127",
@@ -344,6 +355,264 @@ class FieldTests(unittest.TestCase):
         self.assertNotIn("Driller", joined)
         self.assertNotIn("Side", joined)
 
+    def test_arizona_keeps_published_names_and_drops_mail_and_driller_fields(self):
+        props = az_pod({
+            "PROGRAM": "36",
+            "FILENO": "36-000269.0000",
+            "APPNAME": "ARIZONA STATE LAND DEPARTMENT",
+            "STATUS": "ACTIVE - ACTIVE",
+            "WATERSOURCE": "DEAD HORSE TANK",
+            "PRIOR_DT": "12/31/1880",
+            "H20_AMT_1": 0.22,
+            "H20_UNITS_1": "Acre-Feet Per Annum",
+            "WS_DESCR": "LITTLE COLORADO RIVER",
+            "ADDRESS1": "1 Main Street",
+            "CITY": "Phoenix",
+            "ZIP": "85001",
+        })
+        self.assertEqual(props["o"], "ARIZONA STATE LAND DEPARTMENT")
+        self.assertEqual(props["wr"], "36-000269.0000")
+        self.assertEqual(props["pd"], "1880-12-31")
+        self.assertEqual(props["af"], 0.22)
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Main", blob)
+        self.assertNotIn("85001", blob)
+        soc = az_pod({"FILE_NO": "15961", "SEQ": "POD", "STATUS": "ACTIVE ACTIVE", "WATERSHED": "SAN PEDRO RIVER"})
+        self.assertEqual(soc["wr"], "39-15961")
+        self.assertNotIn("pd", soc)
+        well = az_well({
+            "REGISTRY_ID": "084664",
+            "OWNER_NAME": "Example Owner",
+            "WELL_DEPTH": 125,
+            "WATER_LEVEL": 80,
+            "PUMPRATE": 35,
+            "COUNTY": "MOHAVE",
+            "BASIN_NAME": "LAKE MOHAVE",
+            "ADDRESS1": "1 Main Street",
+            "CITY": "Topock",
+            "ZIP": "86436",
+            "DLIC_NUM": "341",
+            "WELL_CANCELLED": "N",
+        }, {"LAKE MOHAVE": "LMH"})
+        self.assertEqual(well["o"], "Example Owner")
+        self.assertEqual(well["id"], "55-084664")
+        self.assertEqual(well["b"], "LMH")
+        self.assertEqual(well["dep"], 125)
+        self.assertIn("WellRegistry/Detail.aspx?RegID=84664", well["doc"])
+        joined = " ".join(str(value) for value in well.values())
+        self.assertNotIn("Main", joined)
+        self.assertNotIn("341", joined)
+
+    def test_washington_keeps_published_names_and_drops_mail_and_well_streets(self):
+        pod = wa_pod({
+            "WR_Doc_NR": "S4-84321-J",
+            "business_n": "Example Irrigation District",
+            "first_nm": "Pat",
+            "last_nm": "Lee",
+            "doc_cfs_qt": 1.25,
+            "doc_acre_f": 80,
+            "acres_irr_": 40,
+            "purpose_li": "Irrigation",
+            "WR_Doc_Typ": "CE",
+            "doc_type_c": "Cert",
+            "WR_REPORT_STATUS": "Active",
+            "FeatureDetailURL": "https://appswr.ecology.wa.gov/waterrighttrackingsystem/WaterRights/WaterRightSearch.aspx",
+            "line1_ad": "100 MAIN ST",
+            "mail_ad": "PO BOX 12",
+            "city_nm": "Yakima",
+            "zip_cd": "98901",
+        })
+        self.assertEqual(pod["o"], "Example Irrigation District")
+        self.assertEqual(pod["wr"], "S4-84321-J")
+        self.assertEqual(pod["cfs"], 1.25)
+        self.assertEqual(pod["src"], "Surface")
+        encoded = " ".join(str(value) for value in pod.values())
+        self.assertNotIn("MAIN ST", encoded)
+        self.assertNotIn("PO BOX", encoded)
+        self.assertNotIn("98901", encoded)
+
+        pou = wa_pou({
+            "WR_Doc_NR": "G3-162636CL",
+            "PersonLastOrOrganizationNM": "WAGNER",
+            "PriorityDate": -2761430400000,
+            "InstantaneousQuantity": 50,
+            "InstantaneousUnitCode": "GPM",
+            "AnnualVolumeQuantity": 12,
+            "IrrigatedAreaQuantity": 4,
+            "PurposeOfUseTypeCodes": "DG ST IR",
+            "WR_Doc_Type_CD": "CL",
+            "WaRecProcessStatusTypeCode": "Active",
+            "PartyRoleTypeCode": "Owner",
+        })
+        self.assertEqual(pou["o"], "WAGNER")
+        self.assertEqual(pou["gpm"], 50)
+        self.assertEqual(pou["src"], "Groundwater")
+        self.assertEqual(pou["pd"], "1882-06-30")
+        self.assertNotIn("Owner", pou.values())
+
+        well = wa_well({
+            "ID": 779987,
+            "WellTagNr": "BCJ058",
+            "OwnerName": "Sound Transit",
+            "CompletedDepth": "19.5",
+            "StaticWaterLvl": "8",
+            "FlowRateGPM": 12,
+            "CountyName": "Pierce",
+            "WRIA": "10",
+            "WellProjectType": "Water",
+            "WellAddress": "South Tacoma Way, Tacoma, 98409",
+            "ParcelNumber": "123",
+            "DrillerLicenseNumber": "9999",
+        })
+        self.assertEqual(well["o"], "Sound Transit")
+        self.assertEqual(well["id"], "BCJ058")
+        self.assertEqual(well["dep"], 19.5)
+        self.assertEqual(well["b"], 10)
+        encoded = " ".join(str(value) for value in well.values())
+        self.assertNotIn("Tacoma Way", encoded)
+        self.assertNotIn("9999", encoded)
+
+        parcel = wa_parcel({
+            "OBJECTID": 9,
+            "PARCEL_ID_NR": "033-123",
+            "COUNTY_NM": "33",
+            "SITUS_ADDRESS": "100 MAIN ST",
+            "VALUE_LAND": 1000,
+            "DATA_LINK": "https://blue.kingcounty.com/Assessor/eRealProperty/Detail.aspx?ParcelNbr=123",
+        })
+        self.assertEqual(parcel["pid"], "033-123")
+        self.assertEqual(parcel["cty"], "King")
+        self.assertNotIn("o", parcel)
+        encoded = " ".join(str(value) for value in parcel.values())
+        self.assertNotIn("MAIN ST", encoded)
+        self.assertNotIn("1000", encoded)
+
+        named = wa_parcel({
+            "OBJECTID": 10,
+            "PARCEL_ID_NR": "1",
+            "COUNTY_NM": "GraysHarbor",
+            "OWNER": "RODRIGUEZ, ALBERT J & ROSEANNE M 47 COMSTOCK COURT",
+        })
+        self.assertEqual(named["cty"], "Grays Harbor")
+        self.assertEqual(named["o"], "RODRIGUEZ, ALBERT J & ROSEANNE M")
+        self.assertNotIn("COMSTOCK", named["o"])
+
+    def test_new_mexico_pod_keeps_owner_and_drops_contact_fields(self):
+        props = nm_pod({
+            "pod_file": "B-00928",
+            "own_fname": "Bennie G",
+            "own_lname": "Gallegos",
+            "addr1": "408 W Santa Fe",
+            "city": "Grants",
+            "zip": "87020",
+            "contact_fn": "Pat",
+            "contact_ln": "Lee",
+            "status": "PMT",
+            "use_": "DOM",
+            "total_div": 3,
+            "depth_well": 138,
+            "depth_wate": 100,
+            "basin": "B",
+            "county": "CI",
+            "grnd_wtr_s": "S",
+        })
+        self.assertEqual(props["o"], "Bennie G Gallegos")
+        self.assertEqual(props["wr"], "B-00928")
+        self.assertEqual(props["st"], "Permit")
+        self.assertEqual(props["u"], "Domestic")
+        self.assertEqual(props["af"], 3)
+        self.assertEqual(props["b"], "B")
+        self.assertEqual(props["cty"], "Cibola")
+        self.assertEqual(props["dep"], 138)
+        self.assertEqual(props["swl"], 100)
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Santa Fe", blob)
+        self.assertNotIn("87020", blob)
+        self.assertNotIn("Pat", blob)
+
+        well = nm_well({
+            "pod_file": "RG-12",
+            "own_lname": "Tri-State Assoc., Inc.",
+            "depth_well": 275,
+            "well_tag": "RG01234",
+        })
+        self.assertEqual(well["id"], "RG01234")
+        self.assertEqual(well["dv"], "Well")
+        self.assertEqual(well["o"], "Tri-State Assoc., Inc.")
+
+    def test_california_keeps_right_type_priority_and_face_value(self):
+        props = ca_pod({
+            "APPL_ID": "A010767",
+            "FIRST_NAME": "Pat",
+            "LAST_NAME": "Lee",
+            "WR_STATUS": "Licensed",
+            "WR_TYPE": "Appropriative",
+            "WR_APP_CLAIM_TYPE": "Pre-1914 Appropriative",
+            "WR_APP_SUBTYPE": "Licenses",
+            "DIVERSION_TYPE": "Direct Diversion",
+            "SOURCE_NAME": "Example Creek",
+            "WR_APP_CLAIM_PRIORITYDATE": "1912-06-01",
+            "WR_APP_FACEVALUE": 2.8,
+            "WR_APP_FACEVALUE_UNIT": "Cubic Feet per Second",
+            "FACE_VALUE_AMOUNT": 99,
+            "COUNTY": "Sacramento",
+            "region": "Sacramento River",
+            "PARCEL_NUMBER": "123-456-789",
+            "LAST_UPDATE_USER_ID": 9,
+            "WellLocation": "1 Main Street",
+        })
+        self.assertEqual(props["o"], "Pat Lee")
+        numbered = ca_pod({
+            "APPL_ID": "C003612",
+            "LAST_NAME": "U S CLEVELAND NATL FOREST",
+            "WR_APP_CLAIM_NAME": "C003612",
+        })
+        self.assertEqual(numbered["o"], "U S CLEVELAND NATL FOREST")
+        self.assertEqual(props["wr"], "A010767")
+        self.assertEqual(props["st"], "Licensed")
+        self.assertIn("Pre-1914 Appropriative", props["dv"])
+        self.assertEqual(props["pd"], "1912-06-01")
+        self.assertEqual(props["y"], 1912)
+        self.assertEqual(props["cfs"], 2.8)
+        self.assertEqual(props["b"], 5)
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("123-456", blob)
+        self.assertNotIn("Main", blob)
+        statement = ca_pod({
+            "APPL_ID": "S000115",
+            "WR_APP_CLAIM_TYPE": "Riparian",
+            "WR_APP_FACEVALUE": 40,
+            "WR_APP_FACEVALUE_UNIT": "Acre-feet per Year",
+            "LAST_NAME": "Example Ranch",
+        })
+        self.assertEqual(statement["dv"], "Riparian")
+        self.assertEqual(statement["af"], 40)
+        well = ca_well({
+            "WCRNumber": "WCR2020-001234",
+            "CountyName": "Nevada",
+            "PlannedUseFormerUse": "Unknown Domestic",
+            "RecordType": "New",
+            "TotalCompletedDepth": 180,
+            "StaticWaterLevel": 22,
+            "WellYield": 15,
+            "WellYieldUnitofMeasure": "GPM",
+            "WCRLinks": "https://cadwr.app.box.com/v/WellCompletionReports/file/670555903181",
+            "DrillerName": "Pat Driller",
+            "City": "Grass Valley",
+            "WellLocation": "11607 View DR",
+            "APN": "012-600-017",
+            "region": "Sacramento River",
+        })
+        self.assertEqual(well["id"], "WCR2020-001234")
+        self.assertEqual(well["dep"], 180)
+        self.assertEqual(well["gpm"], 15)
+        self.assertEqual(well["b"], 5)
+        joined = " ".join(str(value) for value in well.values())
+        self.assertNotIn("Driller", joined)
+        self.assertNotIn("View", joined)
+        self.assertNotIn("012-600", joined)
+        self.assertNotIn("Grass Valley", joined)
+
     def test_wyoming_drops_mail_and_the_mixed_rate(self):
         props = wy_permit({
             "permitnumber": "P1",
@@ -612,6 +881,7 @@ APPENDED = {
 
 
 class OwnerPrivacyTests(unittest.TestCase):
+
     def test_flagged_set_covers_every_distinct_value(self):
         self.assertEqual(len(ENTITY_NAMES) + len(ADDRESS_ONLY) + len(APPENDED), 55)
         self.assertEqual(len(set(ENTITY_NAMES) | set(ADDRESS_ONLY) | set(APPENDED)), 55)
@@ -1004,6 +1274,49 @@ class OwnerPrivacyTests(unittest.TestCase):
         self.assertEqual(idaho["o"], "US WEST INC / ATTN PROPERTY TAX (, QWEST CORPORATION")
         self.assertIn("QWEST CORPORATION", idaho["o"])
         self.assertIn("ATTN PROPERTY TAX", idaho["o"])
+
+    def test_new_mexico_pod_keeps_owner_and_drops_contact_fields(self):
+        props = nm_pod({
+            "pod_file": "B-00928",
+            "own_fname": "Bennie G",
+            "own_lname": "Gallegos",
+            "addr1": "408 W Santa Fe",
+            "city": "Grants",
+            "zip": "87020",
+            "contact_fn": "Pat",
+            "contact_ln": "Lee",
+            "status": "PMT",
+            "use_": "DOM",
+            "total_div": 3,
+            "depth_well": 138,
+            "depth_wate": 100,
+            "basin": "B",
+            "county": "CI",
+            "grnd_wtr_s": "S",
+        })
+        self.assertEqual(props["o"], "Bennie G Gallegos")
+        self.assertEqual(props["wr"], "B-00928")
+        self.assertEqual(props["st"], "Permit")
+        self.assertEqual(props["u"], "Domestic")
+        self.assertEqual(props["af"], 3)
+        self.assertEqual(props["b"], "B")
+        self.assertEqual(props["cty"], "Cibola")
+        self.assertEqual(props["dep"], 138)
+        self.assertEqual(props["swl"], 100)
+        blob = " ".join(str(value) for value in props.values())
+        self.assertNotIn("Santa Fe", blob)
+        self.assertNotIn("87020", blob)
+        self.assertNotIn("Pat", blob)
+
+        well = nm_well({
+            "pod_file": "RG-12",
+            "own_lname": "Tri-State Assoc., Inc.",
+            "depth_well": 275,
+            "well_tag": "RG01234",
+        })
+        self.assertEqual(well["id"], "RG01234")
+        self.assertEqual(well["dv"], "Well")
+        self.assertEqual(well["o"], "Tri-State Assoc., Inc.")
 
 
 if __name__ == "__main__":

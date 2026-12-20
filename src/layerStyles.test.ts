@@ -54,14 +54,17 @@ describe('shared kind paint', () => {
     expect([...byKind.keys()].sort()).toEqual([...PAINTED].sort())
     const painted = registry.layers.filter(layer => layerKind(layer))
     expect(painted.map(layer => layer.id).sort()).toEqual([
+      'az-basins', 'az-easements', 'az-grazing', 'az-pods', 'az-public-land', 'az-wells', 'ca-basins', 'ca-easements', 'ca-grazing', 'ca-pods', 'ca-public-land', 'ca-wells',
       'co-districts', 'co-easements', 'co-grazing', 'co-parcels', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
       'id-basins', 'id-easements', 'id-grazing', 'id-parcels', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
       'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies',
+      'nm-basins', 'nm-easements', 'nm-grazing', 'nm-pods', 'nm-public-land', 'nm-wells',
       'nv-basins', 'nv-easements', 'nv-grazing', 'nv-pods', 'nv-pou', 'nv-public-land', 'nv-wells',
       'or-basins', 'or-easements', 'or-grazing', 'or-pods', 'or-pou', 'or-public-land', 'or-wells',
       'ssurgo-soils',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
+      'wa-basins', 'wa-easements', 'wa-grazing', 'wa-parcels', 'wa-pods', 'wa-pou', 'wa-public-land', 'wa-wells',
       'wy-easements', 'wy-grazing', 'wy-parcels', 'wy-public-land', 'wy-springs', 'wy-wells',
     ])
   })

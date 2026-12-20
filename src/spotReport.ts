@@ -240,6 +240,7 @@ export function capSpotGroups(rows: SpotRow[], limit = SPOT_ROW_CAP): SpotSlice[
 
 function spotLine(row: SpotRow): HTMLParagraphElement {
   const line = document.createElement('p')
+  line.className = 'dossier-row'
   const label = document.createElement('strong')
   label.textContent = row.label
   line.append(label)

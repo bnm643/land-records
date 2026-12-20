@@ -1,7 +1,8 @@
 /** Curtailment orders, priority calls, mitigation zones, and critical groundwater areas.
  *
- * Three state files share one schema. A missing file is an empty list so the
- * layer still draws after any of the three extracts is published.
+ * State files share one schema. A missing file is an empty list so the
+ * Four state files share one schema. A missing file is an empty list so the
+ * layer still draws after any of the extracts is published.
  */
 
 import { polygonContains } from './wd34Click'
@@ -15,6 +16,10 @@ export const CURTAILMENT_PATHS = [
   '/data/curtailment-id.json',
   '/data/curtailment-co.json',
   '/data/curtailment-west.json',
+  '/data/curtailment-az.json',
+  '/data/curtailment-wa.json',
+  '/data/curtailment-nm.json',
+  '/data/curtailment-ca.json',
 ] as const
 
 export const CURTAILMENT_KINDS = [
@@ -24,7 +29,7 @@ export const CURTAILMENT_KINDS = [
   'critical_groundwater_area',
 ] as const
 export const CURTAILMENT_STATUSES = ['active', 'stayed', 'seasonal', 'historical'] as const
-export const CURTAILMENT_STATES = ['ID', 'CO', 'UT', 'MT', 'OR', 'NV', 'WY'] as const
+export const CURTAILMENT_STATES = ['ID', 'CO', 'UT', 'MT', 'OR', 'NV', 'WY', 'AZ', 'WA', 'NM', 'CA'] as const
 
 export type CurtailmentKind = (typeof CURTAILMENT_KINDS)[number]
 export type CurtailmentStatus = (typeof CURTAILMENT_STATUSES)[number]

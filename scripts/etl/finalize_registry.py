@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Final pass over public/data/layers.json after write_layer_registry.py.
 
-- Rows in ROWS, plus Utah, Montana, Wyoming, Oregon, and Nevada tile layers:
+- Rows in ROWS, plus Utah, Montana, Wyoming, Oregon, Nevada, Washington, New Mexico, and California tile layers:
   fill count and bytes, stamp fetched, and mark the layer ready false when its
   tile archive is missing.
 - Other Idaho and Colorado layers restore committed counts and ready from git HEAD.
@@ -38,9 +38,17 @@ ROWS = {
     "nv-pods": "nv/nv-pods.geojsonl",
     "nv-pou": "nv/nv-pou.geojsonl",
     "nv-wells": "nv/nv-wells.geojsonl",
+    "ca-pods": "ca/ca-pods.geojsonl",
+    "ca-wells": "ca/ca-wells.geojsonl",
     "wy-wells": "wy/wy-wells.geojsonl",
     "wy-springs": "wy/wy-springs.geojsonl",
     "wy-parcels": "wy/wy-parcels.geojsonl",
+    "wa-pods": "wa/wa-pods.geojsonl",
+    "wa-pou": "wa/wa-pou.geojsonl",
+    "wa-wells": "wa/wa-wells.geojsonl",
+    "wa-parcels": "wa/wa-parcels.geojsonl",
+    "nm-pods": "nm/nm-pods.geojsonl",
+    "nm-wells": "nm/nm-wells.geojsonl",
     "id-parcels": "id/parcels/id-parcels.geojsonl",
     "co-parcels": "co/parcels/co-parcels.geojsonl",
 }
@@ -78,7 +86,7 @@ def main() -> None:
             continue
         if not layer.get("tilePath"):
             continue
-        if prefix not in ("ut", "mt", "wy", "or", "nv") and layer_id not in ROWS:
+        if prefix not in ("ut", "mt", "wy", "or", "nv", "wa", "nm", "ca") and layer_id not in ROWS:
             continue
         tile = os.path.join(TILES, os.path.basename(layer["tilePath"]))
         if not os.path.isfile(tile):

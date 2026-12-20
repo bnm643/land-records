@@ -183,6 +183,16 @@ import {
 } from './viewportPersist'
 import { elevationLine, fetchElevationFeet, handleMapError } from './elevation'
 import { layerMenuTitle, mapLegendSections, sidebarNote, type LegendSwatch } from './mapLegend'
+import { formatLatLon, parseLatLon } from './coordSearch'
+import { dossierFromSpotRows, formatDossierSummary, type DossierFacts } from './dossierSummary'
+import { activeCutoffs, earliestCutoff, highlightJuniorPaint, juniorToCutoffYear } from './priorityCutoff'
+import {
+  VIEW_PRESETS,
+  activePresetId,
+  applyPresetLayers,
+  presetLayerIds,
+  type ViewPresetId,
+} from './viewPresets'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
   changeLabel,
@@ -393,6 +403,9 @@ let disputeRecords: DisputeRecord[] = []
 let disputeLoad: Promise<void> | null = null
 let curtailmentRecords: CurtailmentRecord[] = []
 let curtailmentLoad: Promise<void> | null = null
+let lastDossier: DossierFacts | null = null
+let searchActive = -1
+const originalPaint = new Map<string, unknown>()
 let curtailmentMount: Promise<boolean> | null = null
 let activityNotices: AreaNotice[] = []
 let selectedTransferId = ''
@@ -549,6 +562,43 @@ async function copyText(button: HTMLButtonElement, text: string) {
   } catch {
     reportCopy(button, false)
   }
+}
+
+function setLocateStatus(message: string, show: boolean) {
+  const status = document.getElementById('locate-status')
+  if (!status) return
+  status.hidden = !show
+  status.textContent = message
+}
+
+async function locateMe() {
+  const button = $('locate-me') as HTMLButtonElement
+  if (!navigator.geolocation) {
+    setLocateStatus('Location is not available in this browser.', true)
+    return
+  }
+  button.disabled = true
+  setLocateStatus('Finding your location…', true)
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      button.disabled = false
+      const lat = position.coords.latitude
+      const lon = position.coords.longitude
+      setLocateStatus('', false)
+      map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 13) })
+      void openSpotReport(lat, lon)
+    },
+    error => {
+      button.disabled = false
+      const message = error.code === error.PERMISSION_DENIED
+        ? 'Location permission was denied. You can still search or click the map.'
+        : error.code === error.TIMEOUT
+          ? 'Location timed out. Try again, or search for a place.'
+          : 'Location is unavailable right now. Search or click the map instead.'
+      setLocateStatus(message, true)
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
+  )
 }
 
 function selectionKey(layer: RegistryLayer, props: Record<string, unknown>): string {
@@ -716,6 +766,7 @@ function renderShell(reg: Registry) {
           <span class="sheet-handle-label">Show tools</span>
         </button>
         <section id="explore-panel">
+          <div id="view-presets" class="view-presets" role="toolbar" aria-label="View presets"></div>
           <div class="picker-row">
             <div class="picker">
               <label for="state">State</label>
@@ -730,10 +781,10 @@ function renderShell(reg: Registry) {
           </div>
           <search>
             <label for="q">Search records</label>
-            <p id="search-hint" class="fine">A number, a name, or a place searches the whole state. Choose a basin to limit an owner search.</p>
-            <input id="q" type="search" placeholder="Water right, owner, area, or place" autocomplete="off" aria-describedby="search-hint" />
+            <p id="search-hint" class="fine">A number, a name, a place, or lat, lon. Choose a basin to limit an owner search.</p>
+            <input id="q" type="search" placeholder="Water right, owner, place, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
           </search>
-          <div id="search-results" hidden></div>
+          <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
           <div class="tool-row">
             <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
             <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
@@ -741,7 +792,7 @@ function renderShell(reg: Registry) {
             <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
             <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
           </div>
-          <p id="pin-help" class="fine">Pin map center adds a waypoint. Drop pin, then click or tap the map. Right-click or a long press also drops one. Device location stays off.</p>
+          <p id="pin-help" class="fine">Pin map center adds a waypoint. Drop pin, then click or tap the map. Right-click or a long press also drops one. My location uses this device only when you tap it.</p>
           <p id="pin-note" class="fine" hidden></p>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
@@ -757,6 +808,9 @@ function renderShell(reg: Registry) {
                 <label for="year-max">To <input id="year-max" type="number" inputmode="numeric" value="2026" min="1800" max="2100" /></label>
               </fieldset>
               <p class="fine">The year the water right was established.</p>
+              <label class="cutoff-toggle"><input type="checkbox" id="highlight-junior" /> Highlight junior to cutoff</label>
+              <label class="cutoff-year" for="cutoff-year">Cutoff year <input id="cutoff-year" type="number" inputmode="numeric" min="1800" max="2100" /></label>
+              <p id="cutoff-note" class="fine">Uses the earliest active curtailment cutoff in this state or basin.</p>
             </details>
           </div>
           <fieldset id="basemap-control" class="basemap-control">
@@ -783,12 +837,21 @@ function renderShell(reg: Registry) {
       </aside>
       <div id="map-wrap">
         <div id="map"></div>
+        <div class="map-fabs">
+          <button type="button" id="layers-fab" class="map-fab" aria-controls="sidebar" aria-expanded="false">Layers</button>
+          <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
+        </div>
+        <p id="locate-status" class="locate-status" role="status" hidden></p>
         ${waypointsDrawerHtml()}
       </div>
       <aside id="details">
         <div class="details-header">
           <h2 id="details-heading" class="details-heading">Record</h2>
-          <button id="close-details" type="button">Close</button>
+          <div class="details-actions">
+            <button type="button" id="copy-summary" class="header-btn">Copy summary</button>
+            <button type="button" id="print-summary" class="header-btn">Print / Save PDF</button>
+            <button id="close-details" type="button">Close</button>
+          </div>
         </div>
         <div id="details-content"></div>
       </aside>
@@ -888,6 +951,8 @@ function syncSheet() {
   handle.setAttribute('aria-expanded', open ? 'true' : 'false')
   const label = handle.querySelector('.sheet-handle-label')
   if (label) label.textContent = open ? 'Hide tools' : 'Show tools'
+  const fab = document.getElementById('layers-fab')
+  if (fab) fab.setAttribute('aria-expanded', open ? 'true' : 'false')
 }
 
 function swatchMark(swatch: LegendSwatch): HTMLSpanElement {
@@ -1048,6 +1113,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
             map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
           }
           writeHash()
+          syncPresetButtons()
           void refreshViewportLayers()
         },
         onPart: () => { void refreshViewportLayers() },
@@ -1068,6 +1134,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncMapLegend()
         syncGroupMaster(groupId)
         syncOverlayOpacity(layer.id)
+        syncPresetButtons()
         if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
           void refreshViewportLayers()
         }
@@ -1183,6 +1250,7 @@ function renderToggles() {
     section.append(details)
   }
   host.append(section)
+  renderViewPresets()
   syncMapLegend()
   for (const id of ['filters-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
@@ -1191,6 +1259,132 @@ function renderToggles() {
   }
   syncLayerVisibility()
   syncGroupMasters()
+}
+
+function publishedPresetLayers(): Array<{ id: string; sourceLayer?: string | null; group?: string | null }> {
+  const selected = selectedStateId()
+  return registry.layers.filter(layer => layerMatchesState(layer.state, selected) && layerPublished(layer))
+}
+
+function overlayLayerIds(): string[] {
+  return publishedPresetLayers().map(layer => layer.id)
+}
+
+function currentlyOnLayers(): string[] {
+  const on = [...document.querySelectorAll<HTMLInputElement>('input[data-layer]')]
+    .filter(input => input.checked)
+    .map(input => input.dataset.layer || '')
+    .filter(Boolean)
+  if (managersShown() && !on.includes(MANAGER_LAYER_ID)) on.push(MANAGER_LAYER_ID)
+  return on
+}
+
+function setOverlayLayer(layerId: string, on: boolean) {
+  if (layerId === MANAGER_LAYER_ID) {
+    managerOverlay = on && currentBasemap() !== 'managers'
+    if (on && currentBasemap() !== 'managers') {
+      syncManagerRaster()
+    } else if (!on && currentBasemap() === 'managers') {
+      setBasemap('satellite')
+    } else {
+      syncManagerRaster()
+    }
+    return
+  }
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+  if (input) input.checked = on
+  setLayerVisible(layerId, on)
+}
+
+function applyViewPreset(preset: ViewPresetId) {
+  const layers = publishedPresetLayers()
+  const available = overlayLayerIds()
+  const next = new Set(applyPresetLayers(available, currentlyOnLayers(), presetLayerIds(layers, preset)))
+  for (const id of available) setOverlayLayer(id, next.has(id))
+  syncLayerVisibility()
+  syncGroupMasters()
+  syncOverlayOpacity()
+  void refreshViewportLayers()
+  writeHash()
+  syncPresetButtons()
+}
+
+function renderViewPresets() {
+  const host = document.getElementById('view-presets')
+  if (!host) return
+  host.replaceChildren()
+  for (const preset of VIEW_PRESETS) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'preset-btn'
+    button.dataset.preset = preset.id
+    button.textContent = preset.label
+    button.addEventListener('click', () => applyViewPreset(preset.id))
+    host.append(button)
+  }
+  syncPresetButtons()
+}
+
+function syncPresetButtons() {
+  const host = document.getElementById('view-presets')
+  if (!host || !registry) return
+  const active = activePresetId(overlayLayerIds(), currentlyOnLayers(), publishedPresetLayers())
+  for (const button of host.querySelectorAll<HTMLButtonElement>('.preset-btn')) {
+    const on = button.dataset.preset === active
+    button.classList.toggle('active', on)
+    button.setAttribute('aria-pressed', on ? 'true' : 'false')
+  }
+}
+
+function cutoffYearValue(): number | null {
+  const input = document.getElementById('cutoff-year') as HTMLInputElement | null
+  const typed = input ? Number(input.value) : Number.NaN
+  if (Number.isFinite(typed) && typed >= 1800 && typed <= 2100) return typed
+  const area = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
+  const cutoff = earliestCutoff(activeCutoffs(curtailmentRecords, selectedStateId(), area))
+  if (!cutoff) return null
+  return Number(cutoff.slice(0, 4))
+}
+
+function syncCutoffControl() {
+  const input = document.getElementById('cutoff-year') as HTMLInputElement | null
+  const note = document.getElementById('cutoff-note')
+  if (!input) return
+  const area = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
+  const cutoff = earliestCutoff(activeCutoffs(curtailmentRecords, selectedStateId(), area))
+  if (cutoff && !input.value) input.value = cutoff.slice(0, 4)
+  if (note) {
+    note.textContent = cutoff
+      ? `Active cutoff ${cutoff}. Junior rights have a later priority year.`
+      : 'No active curtailment cutoff is published for this area. Enter a year to highlight junior rights.'
+  }
+}
+
+function paintKey(paintId: string, prop: string): string {
+  return `${paintId}:${prop}`
+}
+
+function applyJuniorHighlight() {
+  if (!map) return
+  const toggle = document.getElementById('highlight-junior') as HTMLInputElement | null
+  const year = cutoffYearValue()
+  const on = Boolean(toggle?.checked && year != null)
+  for (const [paintId, layer] of paintOf) {
+    if (!map.getLayer(paintId)) continue
+    const water = layer.id.endsWith('-pods') || layer.id.endsWith('-pou') || layer.id.endsWith('-wells')
+    if (!water) continue
+    const type = map.getLayer(paintId)?.type
+    const prop = type === 'circle' ? 'circle-color' : type === 'fill' ? 'fill-color' : type === 'line' ? 'line-color' : ''
+    if (!prop) continue
+    const key = paintKey(paintId, prop)
+    if (!originalPaint.has(key)) originalPaint.set(key, map.getPaintProperty(paintId, prop))
+    const base = originalPaint.get(key)
+    map.setPaintProperty(
+      paintId,
+      prop,
+      (on && year != null ? highlightJuniorPaint(base, year, '#dc2626') : base) as string,
+    )
+  }
 }
 
 function setLayerVisible(layerId: string, on: boolean) {
@@ -1649,6 +1843,7 @@ function applyFilters() {
     const filter = (parts.length ? ['all', ...parts] : null) as FilterSpecification | null
     map.setFilter(paintId, filter)
   }
+  applyJuniorHighlight()
 }
 
 function fitState(duration = 0) {
@@ -2900,6 +3095,7 @@ async function openSpotReport(lat: number, lng: number) {
     line.setAttribute('role', 'status')
     line.textContent = elevationLine(feet)
     where.after(line)
+    if (lastDossier) lastDossier.elevation = elevationLine(feet)
   })
   const status = document.createElement('p')
   status.className = 'fine'
@@ -3013,7 +3209,11 @@ async function openSpotReport(lat: number, lng: number) {
     }
     collected.push(...await wildlifeAtPoint(selectedStateId(), lng, lat))
   }
-    fillSpotReport(host, status, spotRows(collected))
+    const rows = spotRows(collected)
+    fillSpotReport(host, status, rows)
+    host.classList.add('dossier-card')
+    lastDossier = dossierFromSpotRows(formatSpot(lat, lng).replace(',', ', '), rows)
+    void enrichSpotDossier(lat, lng, collected)
   } catch {
     if (status.isConnected && status.textContent === SPOT_LOOKUP_STATUS) {
       status.textContent = ''
@@ -4100,6 +4300,8 @@ async function loadCurtailments(): Promise<void> {
   if (!curtailmentLoad) {
     curtailmentLoad = loadCurtailmentCatalog().then(catalog => {
       curtailmentRecords = catalog.records
+      syncCutoffControl()
+      applyJuniorHighlight()
     }).catch(() => {
       curtailmentRecords = []
     })
@@ -4471,6 +4673,9 @@ function openDetails(
   cite.textContent = sourceName(layer)
   host.append(cite)
   void appendPublishedAccounting(host, detailToken, focusLonLat(props, focus), props)
+  host.classList.add('dossier-card')
+  lastDossier = dossierFromRecord(layer, props)
+  void enrichRecordDossier(host, props, focus)
   $('details').classList.add('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = isPouLayer(layer.id) ? pouStateId({ id: focus.id, properties: props }) : null
@@ -4485,8 +4690,93 @@ function openDetails(
   if (anchor) keepFocusVisible(anchor)
 }
 
+function dossierFromRecord(layer: RegistryLayer, props: Record<string, unknown>): DossierFacts {
+  const wr = props.wr == null ? '' : String(props.wr)
+  const owner = props.o == null ? '' : String(props.o)
+  const acres = props.ac == null || props.ac === '' ? '' : String(props.ac)
+  const year = props.pd ? String(props.pd) : (props.y == null || props.y === '' ? '' : String(props.y))
+  const facts: DossierFacts = {
+    title: wr || owner || layer.title,
+    owner: owner || undefined,
+    acres: acres || undefined,
+  }
+  if (wr) {
+    facts.rights = [{
+      id: wr,
+      owner: owner || undefined,
+      priority: year || undefined,
+      cfs: props.cfs == null || props.cfs === '' ? undefined : String(props.cfs),
+      af: props.af == null || props.af === '' ? undefined : String(props.af),
+    }]
+  }
+  const href = officialRecordUrl(layer.officialRecord, props)
+  if (href) facts.links = [{ label: 'Official record', href }]
+  return facts
+}
+
+async function enrichSpotDossier(lat: number, lng: number, collected: SpotFeature[]) {
+  await loadCurtailments()
+  if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng || !lastDossier) return
+  const rights = collected.flatMap(feature => {
+    const wr = feature.properties.wr || feature.properties.wrs
+    return wr ? [String(wr)] : []
+  })
+  const inspect = {
+    rights,
+    state: selectedStateId(),
+    basin: '',
+    lon: lng,
+    lat,
+    priorityDate: null as string | null,
+    priorityYear: null as number | null,
+  }
+  const hits = curtailmentsForInspect(curtailmentRecords, inspect)
+  lastDossier.curtailment = hits.length
+    ? hits.map(record => `${record.title} (${record.status}${record.priorityCutoff ? `, cutoff ${record.priorityCutoff}` : ''})`).join('; ')
+    : undefined
+  const host = document.getElementById('details-content')
+  if (host && hits.length && !host.querySelector('.curtailment-marks')) {
+    const badge = document.createElement('p')
+    badge.className = `curtailment-status curtailment-status-${hits[0].status}`
+    badge.textContent = hits[0].status === 'active' ? 'Active curtailment / call' : hits[0].title
+    host.prepend(badge)
+  }
+  const disputes = disputesForRights(disputeRecords, rights, selectedStateId())
+  if (disputes.length) lastDossier.disputes = disputes.map(item => item.caseNumber || item.detail || item.wr)
+}
+
+async function enrichRecordDossier(
+  host: HTMLElement,
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null },
+) {
+  await Promise.all([loadCurtailments(), loadDisputes()])
+  if (!lastDossier || !host.isConnected) return
+  const anchor = focusAnchor(props, focus)
+  const inspect = inspectFromFeature(props, {
+    lon: anchor?.lon ?? null,
+    lat: anchor?.lat ?? null,
+    state: selectedStateId(),
+  })
+  const hits = curtailmentsForInspect(curtailmentRecords, inspect)
+  if (hits.length) {
+    const junior = hits.some(record => record.status === 'active' && juniorToCutoffYear(inspect.priorityYear, record.priorityCutoff, inspect.priorityDate))
+    lastDossier.curtailment = `${hits[0].title} (${hits[0].status}${hits[0].priorityCutoff ? `, cutoff ${hits[0].priorityCutoff}` : ''})${junior ? '. Junior to cutoff.' : ''}`
+  }
+  const disputes = disputesForRights(disputeRecords, disputeRights(props), selectedStateId())
+  if (disputes.length) lastDossier.disputes = disputes.map(item => item.caseNumber || item.detail || item.wr)
+}
+
+function panelSummaryText(): string {
+  if (lastDossier) return formatDossierSummary(lastDossier)
+  const heading = $('details-heading').textContent || 'Record'
+  const body = ($('details-content').innerText || '').trim()
+  return body ? `${heading}\n${body}` : heading
+}
+
 function closeDetails() {
   elevationToken += 1
+  lastDossier = null
   openSpot = null
   $('details').classList.remove('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
@@ -4568,6 +4858,12 @@ function buildMap() {
   })
   map.on('error', event => handleMapError(event))
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  const collapseAttrib = () => {
+    document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+  }
+  map.on('load', collapseAttrib)
+  map.once('idle', collapseAttrib)
+  window.setTimeout(collapseAttrib, 800)
   landPopup = new maplibregl.Popup({
     closeButton: false,
     closeOnClick: false,
@@ -4849,28 +5145,58 @@ async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
 
 type SearchResult =
   | { kind: 'place'; name: string; lat: number; lon: number }
+  | { kind: 'coord'; lat: number; lon: number }
   | { kind: 'basin'; b: number; id?: string; name?: string }
   | { kind: 'record'; layerId: string; hit: SearchHit }
 
+function searchHits(): HTMLButtonElement[] {
+  return [...$('search-results').querySelectorAll<HTMLButtonElement>('.search-hit')]
+}
+
+function markSearchActive(index: number) {
+  const hits = searchHits()
+  searchActive = hits.length ? Math.max(0, Math.min(index, hits.length - 1)) : -1
+  hits.forEach((button, i) => {
+    const on = i === searchActive
+    button.classList.toggle('active', on)
+    button.setAttribute('aria-selected', on ? 'true' : 'false')
+    if (on) button.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+function goToCoord(lat: number, lon: number) {
+  closeDetails()
+  map.flyTo({ center: [lon, lat], zoom: 13 })
+  void openSpotReport(lat, lon)
+}
+
 function renderResults(items: SearchResult[], note: string) {
   const host = $('search-results')
+  const input = $('q') as HTMLInputElement
   host.replaceChildren()
+  searchActive = -1
   if (note) {
     const p = document.createElement('p')
     p.className = 'fine'
     p.textContent = note
     host.append(p)
   }
-  for (const item of items.slice(0, 20)) {
+  items.slice(0, 20).forEach((item, index) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'search-hit'
+    button.id = `search-hit-${index}`
+    button.setAttribute('role', 'option')
+    button.setAttribute('aria-selected', 'false')
     if (item.kind === 'place') {
       button.textContent = item.name
       button.addEventListener('click', () => {
         closeDetails()
         map.flyTo({ center: [item.lon, item.lat], zoom: 11 })
       })
+    } else if (item.kind === 'coord') {
+      button.textContent = `Go to ${formatLatLon(item.lat, item.lon)}`
+      button.addEventListener('click', () => goToCoord(item.lat, item.lon))
     } else if (item.kind === 'basin') {
       const division = item.id?.startsWith('d')
       const prefix = division ? 'Division' : (activeState?.areaLabel || 'Area')
@@ -4894,14 +5220,21 @@ function renderResults(items: SearchResult[], note: string) {
       })
     }
     host.append(button)
-  }
+  })
   host.hidden = host.childElementCount === 0
+  input.setAttribute('aria-expanded', host.hidden ? 'false' : 'true')
 }
 
 async function runSearch(raw: string) {
   const query = raw.trim()
   if (query.length < 2) {
     $('search-results').hidden = true
+    ;($('q') as HTMLInputElement).setAttribute('aria-expanded', 'false')
+    return
+  }
+  const coord = parseLatLon(query)
+  if (coord) {
+    renderResults([{ kind: 'coord', ...coord }], '')
     return
   }
   const parsed = parseWaterRight(query)
@@ -5078,6 +5411,9 @@ async function applyShare(state: ShareState) {
   } finally {
     syncStateBorders()
     syncCountyCoverage()
+    syncPresetButtons()
+    syncCutoffControl()
+    applyJuniorHighlight()
     suppressHash = false
     writeHash()
   }
@@ -5800,7 +6136,7 @@ function wire() {
   $('area-watch').addEventListener('submit', event => event.preventDefault())
   wireWaypointEvents()
   $('close-details').addEventListener('click', closeDetails)
-  $('sheet-handle').addEventListener('click', () => {
+  const toggleSheet = () => {
     const open = document.body.classList.toggle('sheet-expanded')
     const narrow = window.matchMedia('(max-width: 768px)').matches
     document.body.classList.toggle('sheet-collapsed', narrow && !open)
@@ -5808,6 +6144,18 @@ function wire() {
     handle.setAttribute('aria-expanded', open ? 'true' : 'false')
     const label = handle.querySelector('.sheet-handle-label')
     if (label) label.textContent = open ? 'Hide tools' : 'Show tools'
+    $('layers-fab').setAttribute('aria-expanded', open ? 'true' : 'false')
+  }
+  $('sheet-handle').addEventListener('click', toggleSheet)
+  $('layers-fab').addEventListener('click', toggleSheet)
+  $('locate-me').addEventListener('click', () => { void locateMe() })
+  $('copy-summary').addEventListener('click', () => {
+    void copyText($('copy-summary') as HTMLButtonElement, panelSummaryText())
+  })
+  $('print-summary').addEventListener('click', () => {
+    document.body.classList.add('printing-dossier')
+    window.print()
+    window.setTimeout(() => document.body.classList.remove('printing-dossier'), 500)
   })
   document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(button => {
     button.addEventListener('change', () => {
@@ -5819,8 +6167,11 @@ function wire() {
     closeDetails()
     activeState = stateById(catalog, selectedStateId()) || activeState
     syncStateBorders()
+    const cutoff = document.getElementById('cutoff-year') as HTMLInputElement | null
+    if (cutoff) cutoff.value = ''
     void loadAreas().then(() => {
       renderToggles()
+      syncCutoffControl()
       applyFilters()
       fitState(900)
       renderActivity()
@@ -5828,6 +6179,9 @@ function wire() {
     })
   })
   $('area').addEventListener('change', () => {
+    const cutoff = document.getElementById('cutoff-year') as HTMLInputElement | null
+    if (cutoff) cutoff.value = ''
+    syncCutoffControl()
     applyFilters()
     fitBasin(basinNumber())
     renderActivity()
@@ -5843,11 +6197,37 @@ function wire() {
   for (const id of ['filter-gw', 'filter-sw', 'year-min', 'year-max']) {
     $(id).addEventListener('change', applyFilters)
   }
+  $('highlight-junior').addEventListener('change', applyJuniorHighlight)
+  $('cutoff-year').addEventListener('change', applyJuniorHighlight)
   let timer = 0
   $('q').addEventListener('input', () => {
     window.clearTimeout(timer)
     const value = (document.getElementById('q') as HTMLInputElement).value
     timer = window.setTimeout(() => { void runSearch(value) }, 200)
+  })
+  $('q').addEventListener('keydown', event => {
+    const key = (event as KeyboardEvent).key
+    const hits = searchHits()
+    if (key === 'ArrowDown' && hits.length) {
+      event.preventDefault()
+      markSearchActive(searchActive + 1)
+      return
+    }
+    if (key === 'ArrowUp' && hits.length) {
+      event.preventDefault()
+      markSearchActive(searchActive <= 0 ? hits.length - 1 : searchActive - 1)
+      return
+    }
+    if (key === 'Enter' && hits.length) {
+      event.preventDefault()
+      const pick = hits[searchActive >= 0 ? searchActive : 0]
+      pick?.click()
+      return
+    }
+    if (key === 'Escape') {
+      $('search-results').hidden = true
+      ;($('q') as HTMLInputElement).setAttribute('aria-expanded', 'false')
+    }
   })
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {

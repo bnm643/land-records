@@ -15,13 +15,13 @@
     },
     {
       "state": "WA",
-      "names": "hide",
-      "terms": "Not loaded. Washington Department of Ecology terms restrict commercial use. Names stay off unless a later review finds they may be shown."
+      "names": "show",
+      "terms": "Washington Department of Ecology Category 1 GIS data can be shared publicly with attribution. Water-right party names and well-report owner names are shown as published. Mailing addresses, well-site streets, parcel situs lines, phones, and emails are not copied. The public WaTech parcel layer has no owner-name column. This project does not sell these records."
     },
     {
       "state": "NM",
-      "names": "hide",
-      "terms": "Not loaded. The NMWRRS disclaimer says the data will not be furnished by the recipient to any third party."
+      "names": "show",
+      "terms": "Office of the State Engineer owner names on the public WATERS points-of-diversion GIS layer are shown as published. Mailing addresses, contact names, phones, and emails are not copied. The NMWRRS reporting system is linked as the official record and is not downloaded. A statewide place-of-use polygon service and a clean statewide parcel service were not on the public endpoints."
     },
     {
       "state": "UT",
@@ -47,6 +47,16 @@
       "state": "NV",
       "names": "show",
       "terms": "Nevada Division of Water Resources current permit owner names from the owners table are shown as published. That table has no mailing address, phone, or email. County parcel GIS is excluded by NRS 250. Well-log owner addresses and contractor addresses are not copied."
+    },
+    {
+      "state": "CA",
+      "names": "show",
+      "terms": "State Water Resources Control Board owner names on eWRIMS points of diversion and CalWATRS claim names are shown as published. Well completion reports have no owner field. Well-site streets, cities, APNs, parcel numbers, and driller names are not copied. Owner parcels stay off: California publishes no verified free statewide owner-parcel service."
+    },
+    {
+      "state": "AZ",
+      "names": "show",
+      "terms": "Arizona Department of Water Resources owner names on the Wells 55 registry and applicant names on surface-water filings are shown as published. Well mailing addresses, filing mailing addresses, and driller license numbers are not copied. Statewide parcel owner names are not on the AZGeo parcel cache."
     }
   ],
   "layers": [
@@ -5551,7 +5561,7 @@
       "ready": true,
       "id": "nfhl-flood",
       "title": "Flood zones",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "hazards",
       "sourceUrl": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
@@ -5674,7 +5684,7 @@
       "ready": true,
       "id": "ssurgo-soils",
       "title": "Soils",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "hazards",
       "sourceUrl": "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms",
@@ -5797,7 +5807,7 @@
       "ready": true,
       "id": "nhd-streams",
       "title": "Streams",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
@@ -5912,7 +5922,7 @@
       "ready": true,
       "id": "nhd-waterbodies",
       "title": "Waterbodies",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
@@ -6036,7 +6046,7 @@
       "ready": true,
       "id": "nhd-canals",
       "title": "Canals and ditches",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
@@ -6121,7 +6131,7 @@
     {
       "id": "plss-grid",
       "title": "Township and section",
-      "state": "ID,CO,UT,MT,WY,OR,NV",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
       "kind": "service",
       "group": "reference",
       "sourceUrl": "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer",
@@ -6443,7 +6453,7 @@
         }
       ]
     },
-      {
+    {
         "id": "id-gmu",
         "title": "Game management units",
         "state": "ID",
@@ -6563,7 +6573,7 @@
           "minzoom": 5
         }
       },
-      {
+    {
         "id": "co-gmu",
         "title": "Game management units",
         "state": "CO",
@@ -6683,7 +6693,7 @@
           "minzoom": 5
         }
       },
-      {
+    {
         "id": "mt-hunt",
         "title": "Hunting districts",
         "state": "MT",
@@ -6803,7 +6813,7 @@
           "minzoom": 5
         }
       },
-      {
+    {
         "id": "ut-gmu",
         "title": "Mule deer units",
         "state": "UT",
@@ -6923,10 +6933,10 @@
           "minzoom": 5
         }
       },
-      {
+    {
         "id": "blm-sma",
         "title": "Land manager",
-        "state": "ID,CO,UT,MT,WY,OR,NV",
+        "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
         "kind": "service",
         "group": "hunting",
         "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer",
@@ -6980,7 +6990,7 @@
           "stack": "under"
         }
       },
-      {
+    {
         "id": "id-access",
         "title": "Access Yes!",
         "state": "ID",
@@ -7104,7 +7114,7 @@
           "stack": "under"
         }
       },
-      {
+    {
         "id": "co-trust",
         "title": "State trust land access",
         "state": "CO",
@@ -7228,7 +7238,7 @@
           "stack": "under"
         }
       },
-      {
+    {
         "id": "mt-block",
         "title": "Block Management",
         "state": "MT",
@@ -9017,7 +9027,7 @@
         }
       ]
     },
-        {
+    {
       "id": "or-pods",
       "title": "Points of diversion",
       "state": "OR",
@@ -9179,7 +9189,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "or-pou",
       "title": "Places of use",
       "state": "OR",
@@ -9633,7 +9643,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "or-wells",
       "title": "Wells",
       "state": "OR",
@@ -9690,7 +9700,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "or-basins",
       "title": "Administrative basins",
       "state": "OR",
@@ -9734,7 +9744,7 @@
       ],
       "group": "water"
     },
-        {
+    {
       "id": "nv-pods",
       "title": "Points of diversion",
       "state": "NV",
@@ -9896,7 +9906,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "nv-pou",
       "title": "Places of use",
       "state": "NV",
@@ -10350,7 +10360,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "nv-wells",
       "title": "Wells",
       "state": "NV",
@@ -10407,7 +10417,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "nv-basins",
       "title": "Administrative basins",
       "state": "NV",
@@ -10451,7 +10461,7 @@
       ],
       "group": "water"
     },
-        {
+    {
       "id": "wy-wells",
       "title": "Wells",
       "state": "WY",
@@ -10459,7 +10469,7 @@
       "sourceUrl": "https://portal.wsgs.wyo.gov/ags/rest/services/Hosted/Groundwater_Right_Permits/FeatureServer/1",
       "officialRecord": "https://seo.wyo.gov/e-permit",
       "license": "Free to view with attribution. This project does not sell these records.",
-      "attribution": "Wyoming State Engineer's Office",
+      "attribution": "Wyoming State Engineer's Office; Arizona Department of Water Resources",
       "disclaimer": "Groundwater permits compiled by the Wyoming State Geological Survey from the State Engineer's e-Permit system. One point per permit. This is not a survey.",
       "names": "show",
       "namesNote": "Owner is the permit company, or first and last name, as published.",
@@ -10508,7 +10518,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "wy-springs",
       "title": "Spring permits",
       "state": "WY",
@@ -10670,7 +10680,7 @@
       "group": "water",
       "downloaded": null
     },
-        {
+    {
       "id": "wy-parcels",
       "title": "Parcels",
       "state": "WY",
@@ -10813,7 +10823,7 @@
       ],
       "downloaded": null
     },
-        {
+    {
       "id": "or-public-land",
       "title": "Oregon public land",
       "state": "OR",
@@ -11061,7 +11071,7 @@
       ],
       "group": "ownership"
     },
-        {
+    {
       "id": "or-grazing",
       "title": "Oregon grazing allotments",
       "state": "OR",
@@ -11185,7 +11195,7 @@
       ],
       "group": "grazing"
     },
-        {
+    {
       "id": "or-easements",
       "title": "Oregon conservation easements",
       "state": "OR",
@@ -11305,7 +11315,7 @@
       ],
       "group": "grazing"
     },
-        {
+    {
       "id": "nv-public-land",
       "title": "Nevada public land",
       "state": "NV",
@@ -11553,7 +11563,7 @@
       ],
       "group": "ownership"
     },
-        {
+    {
       "id": "nv-grazing",
       "title": "Nevada grazing allotments",
       "state": "NV",
@@ -11677,7 +11687,7 @@
       ],
       "group": "grazing"
     },
-        {
+    {
       "id": "nv-easements",
       "title": "Nevada conservation easements",
       "state": "NV",
@@ -11797,7 +11807,7 @@
       ],
       "group": "grazing"
     },
-        {
+    {
       "id": "wy-public-land",
       "title": "Wyoming public land",
       "state": "WY",
@@ -12045,7 +12055,7 @@
       ],
       "group": "ownership"
     },
-        {
+    {
       "id": "wy-grazing",
       "title": "Wyoming grazing allotments",
       "state": "WY",
@@ -12169,7 +12179,7 @@
       ],
       "group": "grazing"
     },
-        {
+    {
       "id": "wy-easements",
       "title": "Wyoming conservation easements",
       "state": "WY",
@@ -14140,13 +14150,13 @@
     {
       "id": "water-curtailment",
       "title": "Curtailment & Calls",
-      "state": "ID,CO,UT,MT,OR,NV,WY",
+      "state": "ID,CO,UT,MT,OR,NV,WY,AZ,WA,NM,CA",
       "kind": "geojson",
       "group": "water",
       "sourceUrl": "https://idwr.idaho.gov/legal-matters/curtailments/",
       "officialRecord": "{sourceUrl}",
       "license": "Free to view with attribution. This project does not sell these records.",
-      "attribution": "Idaho Department of Water Resources; Colorado Division of Water Resources; Utah Division of Water Rights; Montana Department of Natural Resources and Conservation; Oregon Water Resources Department; Nevada Division of Water Resources; Wyoming State Engineer's Office",
+      "attribution": "Idaho Department of Water Resources; Colorado Division of Water Resources; Utah Division of Water Rights; Montana Department of Natural Resources and Conservation; Oregon Water Resources Department; Nevada Division of Water Resources; Wyoming State Engineer's Office; Arizona Department of Water Resources; Washington State Department of Ecology; New Mexico Office of the State Engineer; California State Water Resources Control Board; California Department of Water Resources",
       "disclaimer": "Curtailment orders, priority calls, mitigation zones, and critical groundwater areas from the published state files.",
       "names": "hide",
       "namesNote": "Owner names are omitted from curtailment marks.",
@@ -14301,8 +14311,5385 @@
           }
         }
       ]
+    },
+    {
+      "id": "az-pods",
+      "title": "Points of diversion",
+      "state": "AZ",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/C34zQ7veRS0V1t04/ArcGIS/rest/services/Filing_POD/FeatureServer/0",
+      "officialRecord": "https://www.azwater.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Department of Water Resources",
+      "disclaimer": "Arizona Department of Water Resources surface-water filing points and statement-of-claimant diversion points. Place-of-use polygons are not published statewide. Verify the filing at the Department.",
+      "names": "show",
+      "namesNote": "Owner is the published applicant name. Mailing addresses are not copied.",
+      "fetched": null,
+      "tilePath": "/data/tiles/az-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "az-wells",
+      "title": "Wells",
+      "state": "AZ",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/C34zQ7veRS0V1t04/ArcGIS/rest/services/Well_Registry_2024/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Department of Water Resources",
+      "disclaimer": "Wells 55 registry locations published by the Department. The link opens the well registry record. Mailing addresses and driller license numbers are not copied.",
+      "names": "show",
+      "namesNote": "Owner is the well-registry OWNER_NAME field, as published.",
+      "fetched": null,
+      "tilePath": "/data/tiles/az-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "az-basins",
+      "title": "Groundwater basins",
+      "state": "AZ",
+      "kind": "geojson",
+      "sourceUrl": "https://azwatermaps.azwater.gov/arcgis/rest/services/Groundwater_Basin_2025/FeatureServer/0",
+      "officialRecord": "https://www.azwater.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Department of Water Resources",
+      "disclaimer": "Groundwater basins published by the Department. The area menu uses these basins.",
+      "names": "show",
+      "namesNote": "Basin names are the published BASIN_NAME field. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": "/data/az-basins.geojson",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true
+    },
+    {
+      "id": "az-ama",
+      "title": "AMA and INA",
+      "state": "AZ",
+      "kind": "geojson",
+      "sourceUrl": "https://azwatermaps.azwater.gov/arcgis/rest/services/General/AMA_and_INA_2024/FeatureServer/0",
+      "officialRecord": "https://www.azwater.gov/ama/active-management-area-overview",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Department of Water Resources",
+      "disclaimer": "Active Management Areas and Irrigation Non-Expansion Areas published by the Department. Assured-water-supply rules apply inside AMAs.",
+      "names": "show",
+      "namesNote": "Area names are the published BASIN_NAME field. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": "/data/az-ama.geojson",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true
+    },
+    {
+      "id": "az-public-land",
+      "title": "Arizona public land",
+      "state": "AZ",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey public-land map",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/az-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership",
+      "ready": false
+    },
+    {
+      "id": "az-grazing",
+      "title": "Arizona grazing allotments",
+      "state": "AZ",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/az-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "az-easements",
+      "title": "Arizona conservation easements",
+      "state": "AZ",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/az-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "az-gmu",
+      "title": "Game management units",
+      "state": "AZ",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/os1CphwIyxBDDUGn/ArcGIS/rest/services/Game_Management_Units/FeatureServer/0",
+      "officialRecord": "https://www.azgfd.com/hunting/",
+      "license": "Copyright Arizona Game and Fish Department. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Game and Fish Department",
+      "disclaimer": "Game management units are requested for the current view. The hunting regulations carry the legal description of the unit.",
+      "names": "hide",
+      "namesNote": "Labels are the published unit number. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Hunt unit",
+          "color": "#9a3412",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.05,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "az-wma",
+      "title": "Wildlife areas",
+      "state": "AZ",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/os1CphwIyxBDDUGn/ArcGIS/rest/services/Wildlife_Areas/FeatureServer/0",
+      "officialRecord": "https://www.azgfd.com/",
+      "license": "Copyright Arizona Game and Fish Department. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona Game and Fish Department",
+      "disclaimer": "Wildlife areas are requested for the current view. A polygon is not permission to enter. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Wildlife area",
+          "color": "#134e4a",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#7c3aed",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#7c3aed",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "az-trust",
+      "title": "State Trust Land",
+      "state": "AZ",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gisdata.azland.gov/server/rest/services/ASLD/Arizona_State_Trust_Land_Parcels/FeatureServer/0",
+      "officialRecord": "https://land.az.gov/",
+      "license": "Arizona State Land Department. Access is granted for non-commercial purpose. Commercial use follows A.R.S. 39-121.03. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Arizona State Land Department",
+      "disclaimer": "Surface State Trust Land parcels are requested for the current view. A recreational permit is required for many uses. A polygon is not permission to enter.",
+      "names": "hide",
+      "namesNote": "The label is the published parcel identifier. There is no owner-name field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "State Trust Land",
+          "color": "#9f1239",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#7c3aed",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#7c3aed",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "wa-pods",
+      "title": "Points of diversion",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://gis.ecology.wa.gov/serverext/rest/services/Authoritative/WR/MapServer/1",
+      "officialRecord": "{doc}",
+      "license": "Category 1 public information. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington State Department of Ecology",
+      "disclaimer": "Washington Department of Ecology surface points of diversion snapped to the National Hydrography Dataset. Groundwater device points on the public map service publish a location id without the water-right document. Verify the right at the Water Right Tracking System.",
+      "names": "show",
+      "namesNote": "Owner is the published business name, or first and last name. Mailing lines are not copied.",
+      "fetched": null,
+      "tilePath": "/data/tiles/wa-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "wa-pou",
+      "title": "Places of use",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://gis.ecology.wa.gov/serverext/rest/services/WR/Water_Resources_Map_Service/MapServer/197",
+      "officialRecord": "{doc}",
+      "license": "Category 1 public information. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington State Department of Ecology",
+      "disclaimer": "Washington Department of Ecology active places of use. Verify the right at the Water Right Tracking System.",
+      "names": "show",
+      "namesNote": "Owner is the published PersonLastOrOrganizationNM field.",
+      "fetched": null,
+      "tilePath": "/data/tiles/wa-pou.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pou",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Place of use",
+          "color": "#3fae5a",
+          "shape": "square",
+          "stroke": "#1b7a34",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "layout": {
+            "fill-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
+          "paint": {
+            "fill-color": "#3fae5a",
+            "fill-opacity": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "to-number",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "a"
+                      ],
+                      [
+                        "get",
+                        "ac"
+                      ],
+                      0
+                    ]
+                  ],
+                  0,
+                  0.55,
+                  80,
+                  0.5,
+                  400,
+                  0.4,
+                  2000,
+                  0.25,
+                  10000,
+                  0.14
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "to-number",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "a"
+                      ],
+                      [
+                        "get",
+                        "ac"
+                      ],
+                      0
+                    ]
+                  ],
+                  0,
+                  0.18,
+                  80,
+                  0.16,
+                  400,
+                  0.12,
+                  2000,
+                  0.07,
+                  10000,
+                  0.04
+                ]
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "to-number",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "a"
+                      ],
+                      [
+                        "get",
+                        "ac"
+                      ],
+                      0
+                    ]
+                  ],
+                  0,
+                  0.5,
+                  80,
+                  0.46,
+                  400,
+                  0.36,
+                  2000,
+                  0.22,
+                  10000,
+                  0.12
+                ],
+                [
+                  "interpolate",
+                  [
+                    "linear"
+                  ],
+                  [
+                    "to-number",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "a"
+                      ],
+                      [
+                        "get",
+                        "ac"
+                      ],
+                      0
+                    ]
+                  ],
+                  0,
+                  0.16,
+                  80,
+                  0.15,
+                  400,
+                  0.11,
+                  2000,
+                  0.06,
+                  10000,
+                  0.03
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 10,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#14532d",
+              "#1b7a34"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.45
+              ],
+              13,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                0.8
+              ],
+              15,
+              [
+                "case",
+                [
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
+                ],
+                2.25,
+                1.15
+              ]
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.72
+            ]
+          },
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "maxzoom": 10,
+          "filter": [
+            ">=",
+            [
+              "to-number",
+              [
+                "coalesce",
+                [
+                  "get",
+                  "a"
+                ],
+                [
+                  "get",
+                  "ac"
+                ],
+                0
+              ]
+            ],
+            20
+          ],
+          "layout": {
+            "line-sort-key": [
+              "*",
+              -1,
+              [
+                "to-number",
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "a"
+                  ],
+                  [
+                    "get",
+                    "ac"
+                  ],
+                  0
+                ]
+              ]
+            ]
+          },
+          "paint": {
+            "line-color": "#1b7a34",
+            "line-width": 1.05,
+            "line-opacity": 0.85,
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "wa-wells",
+      "title": "Wells",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://gis.ecology.wa.gov/serverext/rest/services/WR/Well_Construction_Web_Map_Service/MapServer/16",
+      "officialRecord": "https://appswr.ecology.wa.gov/wellconstruction/WellConstructionHome",
+      "license": "Category 1 public information. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington State Department of Ecology",
+      "disclaimer": "Well-report locations published by the Department. Street addresses, parcel numbers, and driller license numbers are not copied.",
+      "names": "show",
+      "namesNote": "Owner is the well-report OwnerName field, as published.",
+      "fetched": null,
+      "tilePath": "/data/tiles/wa-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "wa-basins",
+      "title": "Water resource inventory areas",
+      "state": "WA",
+      "kind": "geojson",
+      "sourceUrl": "https://gis.ecology.wa.gov/serverext/rest/services/Authoritative/ECY/MapServer/11",
+      "officialRecord": "https://ecology.wa.gov/water-shorelines/water-supply/water-availability",
+      "license": "Category 1 public information. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington State Department of Ecology",
+      "disclaimer": "Water Resource Inventory Areas published by Ecology. Water rights and wells are tagged with the WRIA that contains them.",
+      "names": "show",
+      "namesNote": "WRIA names are the published WRIA_NM field. There is no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": "/data/wa-basins.geojson",
+      "sourceLayer": null,
+      "count": 62,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "WRIA",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true
+    },
+    {
+      "id": "wa-parcels",
+      "title": "Parcels",
+      "state": "WA",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://services.arcgis.com/jsIt88o09Q0r1j8h/arcgis/rest/services/Current_Parcels/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington Technology Solutions (WaTech)",
+      "disclaimer": "Statewide parcels from the WaTech Current Parcels service. All 39 counties are on the 2026 layer. Owner names are on a GeoPortal ownership service that requires a state account and are absent here. Situs addresses and values are not copied.",
+      "names": "hide",
+      "namesNote": "The public parcel layer has no owner-name column. The popup shows parcel id, county, and the county record link.",
+      "fetched": null,
+      "tilePath": "/data/tiles/wa-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "wa-public-land",
+      "title": "Washington public land",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey public-land map",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/wa-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership",
+      "ready": false
+    },
+    {
+      "id": "wa-grazing",
+      "title": "Washington grazing allotments",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/wa-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "wa-easements",
+      "title": "Washington conservation easements",
+      "state": "WA",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/wa-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "wa-gmu",
+      "title": "Game management units",
+      "state": "WA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/LocatorsWM/MapServer/5",
+      "officialRecord": "https://wdfw.wa.gov/hunting/locations",
+      "license": "Copyright Washington Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington Department of Fish and Wildlife",
+      "disclaimer": "Game management units are requested for the current view. The boundary follows the published unit. The legal description in the hunting regulations controls.",
+      "names": "hide",
+      "namesNote": "Labels are the published unit number and name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Wildlife management unit",
+          "color": "#9a3412",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.05,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "wa-access",
+      "title": "Private lands hunting access",
+      "state": "WA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/HOPubMapService1/MapServer/2",
+      "officialRecord": "https://wdfw.wa.gov/hunting/locations/private-lands",
+      "license": "Copyright Washington Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington Department of Fish and Wildlife",
+      "disclaimer": "Feel Free to Hunt, Register to Hunt, Hunt by Reservation, and Hunt by Written Permission areas are requested for the current view. A polygon is not permission to enter. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Private lands hunting access",
+          "color": "#0369a1",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0369a1",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0369a1",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "wa-wla",
+      "title": "WDFW managed lands",
+      "state": "WA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/HOReferenceService/MapServer/6",
+      "officialRecord": "https://wdfw.wa.gov/places-to-go",
+      "license": "Copyright Washington Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington Department of Fish and Wildlife",
+      "disclaimer": "Washington Department of Fish and Wildlife managed lands are requested for the current view. A polygon is not permission to enter. Follow the posted rules.",
+      "names": "hide",
+      "namesNote": "The label is the published wildlife area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "WDFW managed land",
+          "color": "#0369a1",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0369a1",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0369a1",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "wa-dnr",
+      "title": "DNR managed lands",
+      "state": "WA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gis.dnr.wa.gov/site3/rest/services/Public_Boundaries/WADNR_PUBLIC_Managed_Lands/MapServer/1",
+      "officialRecord": "https://www.dnr.wa.gov/managed-lands",
+      "license": "Copyright Washington Department of Natural Resources. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Washington Department of Natural Resources",
+      "disclaimer": "Department of Natural Resources managed surface lands are requested for the current view. A polygon is not permission to enter. Follow the posted rules.",
+      "names": "hide",
+      "namesNote": "The label is the published parcel or trust name. Owner-agent fields are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "DNR managed land",
+          "color": "#0369a1",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0369a1",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0369a1",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "nm-pods",
+      "title": "Points of diversion",
+      "state": "NM",
+      "kind": "vector",
+      "sourceUrl": "https://services2.arcgis.com/qXZbWTdPDbTjl7Dy/arcgis/rest/services/Points_of_Diversion/FeatureServer/0",
+      "officialRecord": "https://www.ose.nm.gov/WRAB/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico Office of the State Engineer",
+      "disclaimer": "OSE points of diversion extracted from WATERS, including wells, surface declarations, and surface permits. Verify the right at the Office of the State Engineer. Not a survey.",
+      "names": "show",
+      "namesNote": "Owner is the published first and last name. Mailing addresses and contact names are not copied.",
+      "fetched": null,
+      "tilePath": "/data/tiles/nm-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "nm-wells",
+      "title": "Wells",
+      "state": "NM",
+      "kind": "vector",
+      "sourceUrl": "https://services2.arcgis.com/qXZbWTdPDbTjl7Dy/arcgis/rest/services/Points_of_Diversion/FeatureServer/0",
+      "officialRecord": "https://www.ose.nm.gov/WRAB/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico Office of the State Engineer",
+      "disclaimer": "Groundwater points of diversion with a published well depth. The same WATERS extract feeds the point-of-diversion layer. Contact names are not copied.",
+      "names": "show",
+      "namesNote": "Owner is the published first and last name. Mailing addresses are not copied.",
+      "fetched": null,
+      "tilePath": "/data/tiles/nm-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "nm-basins",
+      "title": "Declared underground water basins",
+      "state": "NM",
+      "kind": "geojson",
+      "sourceUrl": "https://services2.arcgis.com/qXZbWTdPDbTjl7Dy/arcgis/rest/services/OSE_declared_gw_basin_dissolve/FeatureServer/0",
+      "officialRecord": "https://www.ose.nm.gov/GIS/maps.php",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico Office of the State Engineer",
+      "disclaimer": "Declared underground water basins published by the Office of the State Engineer. Water rights carry the basin code.",
+      "names": "show",
+      "namesNote": "Basin names are the published basin description. There is no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": "/data/nm-basins.geojson",
+      "sourceLayer": null,
+      "count": 40,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Declared underground water basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true
+    },
+    {
+      "id": "nm-public-land",
+      "title": "New Mexico public land",
+      "state": "NM",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey public-land map",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/nm-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership",
+      "ready": false
+    },
+    {
+      "id": "nm-grazing",
+      "title": "New Mexico grazing allotments",
+      "state": "NM",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/nm-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "nm-easements",
+      "title": "New Mexico conservation easements",
+      "state": "NM",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/nm-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "nm-gmu",
+      "title": "Game management units",
+      "state": "NM",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services/NMDGF_Game_Management_Units_I_E__v2_WFL1/FeatureServer/0",
+      "officialRecord": "https://wildlife.dgf.nm.gov/hunting/maps/big-game-unit-maps-pdfs/",
+      "license": "New Mexico Department of Wildlife spatial data, provided as a courtesy for general location. Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico Department of Wildlife",
+      "disclaimer": "Game management units are requested for the current view. The boundary follows the published unit. The hunting regulations carry the legal description.",
+      "names": "hide",
+      "namesNote": "Labels are the published GMU number. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Game management unit",
+          "color": "#9a3412",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.05,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "nm-trust",
+      "title": "State trust land access",
+      "state": "NM",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://mapservice.nmstatelands.org/arcgis/rest/services/Public/LandStatus_t/MapServer/0",
+      "officialRecord": "https://www.nmstatelands.org/",
+      "license": "New Mexico State Land Office. Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico State Land Office",
+      "disclaimer": "State trust land polygons are requested for the current view. A polygon is not permission to enter. Follow State Land Office rules for hunting and access.",
+      "names": "hide",
+      "namesNote": "The label is the published township, range, and section. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "State trust land access",
+          "color": "#7c3aed",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#7c3aed",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#7c3aed",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "nm-access",
+      "title": "State trust land hunting access",
+      "state": "NM",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://mapservice.nmstatelands.org/arcgis/rest/services/Public/Hunting_/MapServer/2",
+      "officialRecord": "https://www.nmstatelands.org/",
+      "license": "NMDGF and New Mexico State Land Office. Free to view with attribution. This project does not sell these records.",
+      "attribution": "New Mexico State Land Office",
+      "disclaimer": "Hunting access points on state trust land are requested for the current view. Open points only. A point is not permission to enter beyond the published access mode.",
+      "names": "hide",
+      "namesNote": "The label is the published structure and access mode. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "State trust land hunting access",
+          "color": "#0f766e",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              8,
+              6
+            ],
+            "circle-color": "#ea580c",
+            "circle-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "ca-pods",
+      "title": "Points of diversion",
+      "state": "CA",
+      "kind": "vector",
+      "sourceUrl": "https://gispublic.waterboards.ca.gov/arcgis/rest/services/Water_Rights/Points_of_Diversion/FeatureServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "California State Water Resources Control Board",
+      "disclaimer": "State Water Board eWRIMS points of diversion, joined to CalWATRS priority dates, claim types, and face values. Verify the right at the linked record. The published location can sit as far as half a PLSS section from the diversion.",
+      "names": "show",
+      "namesNote": "Owner is the published first and last name, or the CalWATRS claim name. Parcel numbers are not copied.",
+      "fetched": null,
+      "tilePath": "/data/tiles/ca-pods.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "right",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "ca-wells",
+      "title": "Wells",
+      "state": "CA",
+      "kind": "vector",
+      "sourceUrl": "https://utility.arcgis.com/usrsvcs/servers/c074ca40fd684e41babd776eebefd009/rest/services/Environment/i07_WellCompletionReports/MapServer/0",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Water Resources",
+      "disclaimer": "Well completion report index points published by the Department of Water Resources. Most locations are the center of the PLSS section. The link opens the report. Street locations, cities, APNs, and driller names are not copied.",
+      "names": "show",
+      "namesNote": "The well-completion index has no owner field.",
+      "fetched": null,
+      "tilePath": "/data/tiles/ca-wells.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "placeLink": "none",
+      "group": "water",
+      "downloaded": null,
+      "ready": false
+    },
+    {
+      "id": "ca-basins",
+      "title": "Hydrologic regions",
+      "state": "CA",
+      "kind": "geojson",
+      "sourceUrl": "https://gis.water.ca.gov/arcgis/rest/services/boundaries/i03_Hydrologic_Regions/FeatureServer/0",
+      "officialRecord": "https://water.ca.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Water Resources",
+      "disclaimer": "Department of Water Resources hydrologic regions. Water rights and wells are tagged with the region that contains them.",
+      "names": "show",
+      "namesNote": "Region names are the published HR_NAME field. There is no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": "/data/ca-basins.geojson",
+      "sourceLayer": null,
+      "count": 10,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Administrative basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true
+    },
+    {
+      "id": "ca-public-land",
+      "title": "California public land",
+      "state": "CA",
+      "kind": "vector",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey public-land map",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "PAD-US 4.1",
+      "tilePath": "/data/tiles/ca-public-land.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership",
+      "ready": false
+    },
+    {
+      "id": "ca-grazing",
+      "title": "California grazing allotments",
+      "state": "CA",
+      "kind": "vector",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/range/BLM_Natl_Grazing_Allotment/FeatureServer/12",
+      "officialRecord": "https://www.blm.gov/programs/natural-resources/rangelands-and-grazing/livestock-grazing",
+      "license": "U.S. government work. Public grazing-allotment polygons as published.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Allotment name and number are the BLM fields, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "BLM national grazing allotment polygons",
+      "tilePath": "/data/tiles/ca-grazing.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "grazing",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Grazing allotment",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.12
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#d97706",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ],
+            "line-dasharray": [
+              2,
+              1.2
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "ca-easements",
+      "title": "California conservation easements",
+      "state": "CA",
+      "kind": "vector",
+      "sourceUrl": "https://server5.tplgis.org/arcgis5/rest/services/National/NCED_CompleteDB/MapServer/0",
+      "officialRecord": "https://www.conservationeasement.us/downloads/",
+      "license": "Public download of unrestricted easements. Withheld and no-download records are excluded.",
+      "attribution": "National Conservation Easement Database",
+      "disclaimer": "This is a discovery view of the published polygon, not a survey or a legal boundary. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Holder is the NCED easement-holder field, as published.",
+      "fetched": null,
+      "downloaded": null,
+      "version": "NCED Complete dataset as of 05/31/2022.",
+      "tilePath": "/data/tiles/ca-easements.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "easements",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Conservation easement",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.16
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.16
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "grazing",
+      "ready": false
+    },
+    {
+      "id": "ca-deer",
+      "title": "Deer hunt zones",
+      "state": "CA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds342_fpu/FeatureServer/0",
+      "officialRecord": "https://wildlife.ca.gov/Hunting/Deer",
+      "license": "Creative Commons Attribution. California Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Fish and Wildlife",
+      "disclaimer": "Deer hunt zones from Title 14 section 360 are requested for the current view. The legal description in the hunting regulations controls.",
+      "names": "hide",
+      "namesNote": "Labels are the published zone name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Game management unit",
+          "color": "#9a3412",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.05,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "ca-wildlife",
+      "title": "Wildlife areas",
+      "state": "CA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0",
+      "officialRecord": "https://wildlife.ca.gov/Lands",
+      "license": "Creative Commons Attribution. California Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Fish and Wildlife",
+      "disclaimer": "CDFW wildlife areas are requested for the current view. A polygon is not permission to enter. Follow the published access note and the regional office.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Access Yes!",
+          "color": "#0f766e",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "ca-reserve",
+      "title": "Ecological reserves",
+      "state": "CA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0",
+      "officialRecord": "https://wildlife.ca.gov/Lands",
+      "license": "Creative Commons Attribution. California Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Fish and Wildlife",
+      "disclaimer": "CDFW ecological reserves are requested for the current view. Some reserves limit entry to protect habitat. Follow the published access note.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Access Yes!",
+          "color": "#0f766e",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "ca-access",
+      "title": "Public access lands",
+      "state": "CA",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3077_fpu/FeatureServer/0",
+      "officialRecord": "https://wildlife.ca.gov/Lands",
+      "license": "Creative Commons Attribution. California Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Fish and Wildlife",
+      "disclaimer": "CDFW public access lands, including fishing access, are requested for the current view. A polygon is not permission to enter.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Access Yes!",
+          "color": "#0f766e",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
     }
-
   ],
   "groups": [
     {
@@ -14340,7 +19727,7 @@
       "title": "Elevation",
       "open": false
     },
-        {
+    {
       "id": "sage-grouse",
       "title": "Sage-grouse habitat",
       "open": false
@@ -14350,7 +19737,7 @@
       "title": "Winter range",
       "open": false
     },
-{
+    {
       "id": "imagery",
       "title": "Imagery",
       "open": true,

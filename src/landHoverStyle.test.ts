@@ -57,6 +57,12 @@ describe('land designation hover paint', () => {
 
   it('reuses that hover fill and outline on public land, grazing, and easements', () => {
     expect(landLayers.map(layer => layer.id).sort()).toEqual([
+      'az-easements',
+      'az-grazing',
+      'az-public-land',
+      'ca-easements',
+      'ca-grazing',
+      'ca-public-land',
       'co-easements',
       'co-grazing',
       'co-public-land',
@@ -66,6 +72,9 @@ describe('land designation hover paint', () => {
       'mt-easements',
       'mt-grazing',
       'mt-public-land',
+      'nm-easements',
+      'nm-grazing',
+      'nm-public-land',
       'nv-easements',
       'nv-grazing',
       'nv-public-land',
@@ -75,6 +84,9 @@ describe('land designation hover paint', () => {
       'ut-easements',
       'ut-grazing',
       'ut-public-land',
+      'wa-easements',
+      'wa-grazing',
+      'wa-public-land',
       'wy-easements',
       'wy-grazing',
       'wy-public-land',

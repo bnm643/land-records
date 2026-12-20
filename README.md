@@ -6,7 +6,7 @@
 
 Click a place of use to see the water right and where it's diverted.
 
-A multi-state map of public land and water records for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. It finds a published record and opens it at the agency.
+A multi-state map of public land and water records for 11 western states: Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California. It finds a published record and opens it at the agency.
 
 ## Run
 
@@ -19,9 +19,18 @@ npm run build
 
 ## Using the map
 
-Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color, and an on-map key lists the legend for the layers that are on. State borders outline all seven states. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Star a right or a place to keep it in the Starred list in this browser.
+Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color, and an on-map key lists the legend for the layers that are on. State borders outline all 11 states. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Star a right or a place to keep it in the Starred list in this browser.
 
 A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
+
+### Field use
+
+- **Phone layout.** On a narrow screen the map fills the page. The layer and search panel is a collapsed bottom sheet. Layers and My location are floating buttons.
+- **My location.** One tap centers the map on the device's GPS position.
+- **What's here dossier.** Click or tap a point to see the rights, parcel, unit, and area records there. Copy summary puts a plain-text version on the clipboard. Print / Save PDF opens the print dialog. An open What's here report is part of the shared link.
+- **View presets.** Four one-click layer sets: Water & Curtailment, Ownership & Parcels, Hunting & Access, and Due Diligence. Presets match layers by id and source, so every state is included.
+- **Unified search.** One typeahead box takes a water-right number, owner, area, place, or a pasted latitude and longitude.
+- **Priority cutoff filter.** For a state and area with an active curtailment, the priority cutoff highlights rights junior to the cutoff date on the map.
 
 ### Waypoints
 
@@ -65,12 +74,18 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | `WY` Wyoming | State Engineer's Office (SEO) | Wells and springs. No statewide point-of-diversion or place-of-use service |
 | `OR` Oregon | Water Resources Department (OWRD) | Basins, places of use, points of diversion, wells |
 | `NV` Nevada | Division of Water Resources (NDWR) | Basins, places of use, points of diversion, wells |
+| `AZ` Arizona | Arizona Department of Water Resources (ADWR) | 52 groundwater basins and 11 Active Management Area and Irrigation Non-Expansion Area outlines. Wells 55 registry (about 241,800), surface-water filing points (about 99,800), and statement-of-claimant points (about 108,200). Places of use are cadastral points only, with no statewide polygons |
+| `WA` Washington | Washington State Department of Ecology | 62 Water Resource Inventory Areas. Surface diversions (about 36,500), active places of use (about 162,000), and well reports (about 1,187,000) |
+| `NM` New Mexico | Office of the State Engineer (OSE) | 40 declared underground water basins. WATERS points of diversion and wells with a published depth. No statewide place-of-use polygon service |
+| `CA` California | State Water Resources Control Board (SWRCB) and Department of Water Resources (DWR) | 10 hydrologic regions. eWRIMS points of diversion (about 64,000) with CalWATRS priority date, claim type, and face value, and DWR well completion reports (about 1,113,500). Places of use stay off because CalWATRS lists them without shapes |
+
+Counts for Arizona, Washington, New Mexico, and California were queried on 2026-12-20. Their water-right point, well, place-of-use, and parcel layers, and their public land, grazing, and easement layers, are registered but marked not ready in `public/data/layers.json` until the PMTiles archives are built and uploaded. The administrative areas, hunting and access layers, and curtailment records for these four states work without those archives.
 
 | Layer | Source |
 | --- | --- |
-| Public land, grazing allotments | PAD-US and the Bureau of Land Management. All seven states |
-| Conservation easements | National Conservation Easement Database. All seven states |
-| Parcels (owner names where the source publishes them) | `ID`: Idaho counties and the Idaho Office of Information Technology Services (not statewide). `CO`: State of Colorado Office of Information Technology (twenty counties are not in the aggregate). `WY`: Wyoming Office of State Lands and Investments. `MT`: Montana State Library and Department of Revenue. `UT`: Utah Geospatial Resource Center (no owner names). Mailing addresses are not copied |
+| Public land, grazing allotments | PAD-US and the Bureau of Land Management. All 11 states |
+| Conservation easements | National Conservation Easement Database. All 11 states |
+| Parcels (owner names where the source publishes them) | `ID`: Idaho counties and the Idaho Office of Information Technology Services (not statewide). `CO`: State of Colorado Office of Information Technology (twenty counties are not in the aggregate). `WY`: Wyoming Office of State Lands and Investments. `MT`: Montana State Library and Department of Revenue. `UT`: Utah Geospatial Resource Center (no owner names). Mailing addresses are not copied. `WA`: WaTech Current Parcels, all 39 counties, geometry only, because owner names sit behind a state account (tile archive not built yet). `AZ`, `NM`, and `CA` have no parcel layer: the AZGeo cache has no owner-name column, New Mexico has no clean statewide parcel service, and California has no verified free statewide owner-parcel service |
 | PLSS township, range, and section | Bureau of Land Management, CadNSDI / National PLSS. Public domain |
 | Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. A place of use asks for it with Show water use. Monthly mean ET for the latest complete calendar year, in inches and acre-feet. Results are cached in `OPENET_KV` by place id and year. Omitted when the key is unset |
 | Stream gauges | U.S. Geological Survey NWIS active streamflow sites for the current view |
@@ -78,7 +93,7 @@ State names, agencies, and field labels live in `public/data/states.json`. Layer
 | Hillshade, slope, and point elevation | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
 | Plant hardiness zones | USDA Plant Hardiness Zone Map (2023) from USDA ARS and PRISM Climate Group, Oregon State University. Half-zones clipped to Idaho, Colorado, Utah, and Montana. Not the official USDA map |
 | Disputes | Montana DNRC Water Court cases, Nevada permits with status ready for action, protested, Idaho basin adjudication hearings, filed objections, and open contested subcases, and active IDWR contested cases that name a matching water right. `ID`, `MT`, `NV`. Owner names are omitted |
-| Curtailment & Calls | Curtailment orders, priority calls, mitigation zones, and critical groundwater areas from the published state files: IDWR, Colorado DWR, Utah Division of Water Rights, Montana DNRC, Oregon WRD, Nevada DWR, and the Wyoming State Engineer. All seven states. Owner names are omitted |
+| Curtailment & Calls | Curtailment orders, priority calls, mitigation zones, and critical groundwater areas from the published state files: IDWR, Colorado DWR, Utah Division of Water Rights, Montana DNRC, Oregon WRD, Nevada DWR, the Wyoming State Engineer, the Arizona Department of Water Resources (Active Management Areas and Irrigation Non-Expansion Areas), Washington Ecology (drought declaration, Yakima Basin curtailment, instream-flow closures), the New Mexico Office of the State Engineer (Active Water Resource Management basins, critical management areas, closure areas), and the California State Water Board (Scott River and Shasta River curtailment, critically overdrafted basins). All 11 states. Owner names are omitted |
 | Surface management | Bureau of Land Management (public domain). Surface manager only. It is not a survey and it is not the mineral estate |
 
 A water-right popup shows diversion rate in cubic feet per second and annual volume in acre-feet. Place-of-use polygons do not carry those fields. The map joins them from `public/data/links/q{area}.json`.
@@ -96,7 +111,11 @@ These are in the Hunting & access group and start off. Units and access polygons
 | `WY` | Elk hunt areas, Walk-in hunting, Hunter management areas, Public access areas, Walk-in fishing (Wyoming Game and Fish Department) |
 | `OR` | Wildlife management units, Access and Habitat, Wildlife areas (Oregon Department of Fish and Wildlife) |
 | `NV` | Hunt units, Wildlife management areas (Nevada Department of Wildlife) |
-| All seven | Land manager (BLM Surface Management Agency cached map, including private land) |
+| `AZ` | Game management units, Wildlife areas (Arizona Game and Fish Department), State Trust Land (Arizona State Land Department) |
+| `WA` | Game management units, Private lands hunting access, WDFW managed lands (Washington Department of Fish and Wildlife), DNR managed lands (Washington Department of Natural Resources) |
+| `NM` | Game management units (New Mexico Department of Wildlife), State trust land access and State trust land hunting access (State Land Office) |
+| `CA` | Deer hunt zones, Wildlife areas, Ecological reserves, Public access lands (California Department of Fish and Wildlife) |
+| All 11 | Land manager (BLM Surface Management Agency cached map, including private land) |
 | US | Public access easements (BLM MAPLand public access data, easements where the right is public access) |
 
 Sage-grouse habitat (BLM) covers `ID`, `CO`, `MT`, `UT`. Winter range covers `CO`, `MT`, `UT`, with mule deer, elk, pronghorn, and moose layers from each state wildlife agency. What's here asks for the unit and the land manager at the point even when those layers are off.
@@ -142,7 +161,7 @@ python3 scripts/etl/fetch_blm_grazing.py --state ID
 STATE=ID bash scripts/etl/build_land_tiles.sh
 ```
 
-Utah, Montana, Wyoming, Oregon, and Nevada use the same national-land commands with their postal code. Their water-right and parcel extracts are:
+Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California use the same national-land commands with their postal code. Their water-right and parcel extracts are:
 
 ```bash
 python3 scripts/etl/fetch_ut_water.py
@@ -159,9 +178,22 @@ python3 scripts/etl/fetch_or_water.py
 bash scripts/etl/build_or_tiles.sh
 python3 scripts/etl/fetch_nv_water.py
 bash scripts/etl/build_nv_tiles.sh
+python3 scripts/etl/fetch_az_water.py --areas-only
+python3 scripts/etl/fetch_az_water.py
+bash scripts/etl/build_az_tiles.sh
+python3 scripts/etl/fetch_wa_water.py --areas-only
+python3 scripts/etl/fetch_wa_water.py
+python3 scripts/etl/fetch_wa_parcels.py
+bash scripts/etl/build_wa_tiles.sh
+python3 scripts/etl/fetch_nm_water.py --areas-only
+python3 scripts/etl/fetch_nm_water.py
+bash scripts/etl/build_nm_tiles.sh
+python3 scripts/etl/fetch_ca_water.py --areas-only
+python3 scripts/etl/fetch_ca_water.py
+bash scripts/etl/build_ca_tiles.sh
 ```
 
-Owner parcels for Idaho and Colorado:
+Arizona publishes surface-water places of use as cadastral points, so statewide place-of-use polygons are absent. California places of use stay off. Arizona, New Mexico, and California parcels are not collected. Owner parcels for Idaho and Colorado:
 
 ```bash
 ETL_WORKERS=6 python3 scripts/etl/fetch_id_parcels.py
@@ -183,6 +215,10 @@ python3 scripts/etl/fetch_disputes.py          # public/data/disputes.json, disp
 node scripts/collect-curtailment-id.mjs        # public/data/curtailment-id.json
 node scripts/collect-curtailment-co.mjs        # public/data/curtailment-co.json
 node scripts/collect-curtailment-west.mjs      # public/data/curtailment-west.json (UT, MT, OR, NV, WY)
+node scripts/collect-curtailment-az.mjs        # public/data/curtailment-az.json
+node scripts/collect-curtailment-wa.mjs        # public/data/curtailment-wa.json
+node scripts/collect-curtailment-nm.mjs        # public/data/curtailment-nm.json
+node scripts/collect-curtailment-ca.mjs        # public/data/curtailment-ca.json
 ```
 
 `fetch_disputes.py` reads Montana DNRC WRQS cases, Nevada ready-for-action protested permits, Idaho basin adjudication dockets and subcase reports (SRBA, CSRBA, PRBA, CFPRBA, BRBA), and IDWR contested cases. The curtailment collectors read live agency pages, PDFs, and ArcGIS layers and copy dates, priority cutoffs, and polygons from them. Nothing is inferred when the official text is silent. Both layers stay a snapshot until the scripts are run again. Nothing is scheduled in cron.

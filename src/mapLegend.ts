@@ -39,6 +39,8 @@ export interface LegendSection {
 const BOUNDARY_LABEL: Record<string, string> = {
   'co-districts': 'Water district',
   'ut-areas': 'Water right area',
+  'wa-basins': 'WRIA',
+  'ca-basins': 'Hydrologic region',
 }
 
 const HUNT_LABEL: Record<string, string> = {
@@ -49,6 +51,10 @@ const HUNT_LABEL: Record<string, string> = {
   'or-wmu': 'Wildlife management unit',
   'nv-hunt': 'Hunt unit',
   'wy-elk': 'Elk hunt area',
+  'az-gmu': 'Game management unit',
+  'wa-gmu': 'Game management unit',
+  'nm-gmu': 'Game management unit',
+  'ca-deer': 'Deer hunt zone',
 }
 
 /** Checkbox text. The same kind of layer uses one name in every state. */
@@ -89,6 +95,7 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.sourceLayer === 'pou') return 'Places of use'
   if (layer.id === 'co-districts') return 'Water districts'
   if (layer.id === 'ut-areas') return 'Water right areas'
+  if (layer.id === 'nm-basins') return 'Declared underground water basins'
   if (layer.id.endsWith('-basins')) return 'Administrative basins'
   return layerMenuTitle(layer)
 }

@@ -78,7 +78,7 @@ describe('curtailment catalog', () => {
     expect(CURTAILMENT_KINDS).toContain(parsed[0].kind)
   })
 
-  it('loads the three state files in parallel and ignores a missing file', async () => {
+  it('loads the state files in parallel and ignores a missing file', async () => {
     const fetcher = (async (input: RequestInfo | URL) => {
       const path = String(input)
       if (path.endsWith('curtailment-id.json')) {
@@ -93,6 +93,10 @@ describe('curtailment catalog', () => {
       '/data/curtailment-id.json',
       '/data/curtailment-co.json',
       '/data/curtailment-west.json',
+      '/data/curtailment-az.json',
+      '/data/curtailment-wa.json',
+      '/data/curtailment-nm.json',
+      '/data/curtailment-ca.json',
     ])
   })
 

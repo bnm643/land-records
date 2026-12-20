@@ -50,6 +50,10 @@ const STATE_NAME: Record<string, string> = {
   WY: 'Wyoming',
   OR: 'Oregon',
   NV: 'Nevada',
+  AZ: 'Arizona',
+  WA: 'Washington',
+  NM: 'New Mexico',
+  CA: 'California',
 }
 
 /** Services used by the viewer or the ETL that are not rows in the layer registry. */
@@ -169,6 +173,111 @@ const EXTRA_SOURCES: AboutSource[] = [
     dataset: 'Water administration',
     href: 'https://seo.wyo.gov/home',
   },
+  {
+    publisher: 'Arizona Department of Water Resources',
+    dataset: 'Active Management Areas and Irrigation Non-Expansion Areas',
+    href: 'https://www.azwater.gov/ama/active-management-area-overview',
+  },
+  {
+    publisher: 'Arizona Department of Water Resources',
+    dataset: 'Wells 55 registry search',
+    href: 'https://www.azwater.gov/permitting-wells/well-record-search',
+  },
+  {
+    publisher: 'Arizona Game and Fish Department',
+    dataset: 'Hunting regulations and game management units',
+    href: 'https://www.azgfd.com/hunting/',
+  },
+  {
+    publisher: 'Arizona State Land Department',
+    dataset: 'State Trust Land',
+    href: 'https://land.az.gov/',
+  },
+  {
+    publisher: 'Washington State Department of Ecology',
+    dataset: 'Drought response',
+    href: 'https://ecology.wa.gov/water-shorelines/water-supply/water-availability/statewide-conditions/drought-response',
+  },
+  {
+    publisher: 'Washington State Department of Ecology',
+    dataset: 'Yakima Basin water supply',
+    href: 'https://ecology.wa.gov/water-shorelines/water-supply/water-availability/yakima-basin',
+  },
+  {
+    publisher: 'Washington State Department of Ecology',
+    dataset: 'Curtailing water use',
+    href: 'https://ecology.wa.gov/regulations-permits/compliance-enforcement/water-use-compliance/curtailing-water-use',
+  },
+  {
+    publisher: 'Washington State Department of Ecology',
+    dataset: 'Water Right Tracking System',
+    href: 'https://appswr.ecology.wa.gov/waterrighttrackingsystem/WaterRights/WaterRightSearch.aspx',
+  },
+  {
+    publisher: 'Washington Department of Fish and Wildlife',
+    dataset: 'Hunting locations',
+    href: 'https://wdfw.wa.gov/hunting/locations',
+  },
+  {
+    publisher: 'Washington Department of Natural Resources',
+    dataset: 'Managed lands',
+    href: 'https://www.dnr.wa.gov/managed-lands',
+  },
+  {
+    publisher: 'New Mexico Office of the State Engineer',
+    dataset: 'Active Water Resource Management',
+    href: 'https://www.ose.nm.gov/AWRM/index.php',
+  },
+  {
+    publisher: 'New Mexico Office of the State Engineer',
+    dataset: 'WATERS and water rights lookup',
+    href: 'https://www.ose.nm.gov/WRAB/',
+  },
+  {
+    publisher: 'New Mexico Department of Wildlife',
+    dataset: 'Game management units',
+    href: 'https://wildlife.dgf.nm.gov/hunting/maps/big-game-unit-maps-pdfs/',
+  },
+  {
+    publisher: 'New Mexico State Land Office',
+    dataset: 'State trust land',
+    href: 'https://www.nmstatelands.org/',
+  },
+  {
+    publisher: 'California State Water Resources Control Board',
+    dataset: 'CalWATRS water-right records',
+    href: 'https://www.waterboards.ca.gov/upward/calwatrs/',
+  },
+  {
+    publisher: 'California State Water Resources Control Board',
+    dataset: 'CalWATRS geospatial relationships',
+    href: 'https://publish.data.ca.gov/dataset/calwatrs-geospatial',
+  },
+  {
+    publisher: 'California Department of Water Resources',
+    dataset: 'Well completion reports',
+    href: 'https://water.ca.gov/Programs/Groundwater-Management/Wells/Well-Completion-Reports',
+  },
+  {
+    publisher: 'California Department of Water Resources',
+    dataset: 'Critically overdrafted basins',
+    href: 'https://water.ca.gov/Programs/Groundwater-Management/Bulletin-118/Critically-Overdrafted-Basins',
+  },
+  {
+    publisher: 'California State Water Resources Control Board',
+    dataset: 'Scott River watershed curtailment orders',
+    href: 'https://www.waterboards.ca.gov/drought/scott_shasta_rivers/curtailment_addenda/',
+  },
+  {
+    publisher: 'California State Water Resources Control Board',
+    dataset: 'Shasta River watershed curtailment orders',
+    href: 'https://www.waterboards.ca.gov/drought/scott_shasta_rivers/shasta_curtailment.html',
+  },
+  {
+    publisher: 'California Department of Fish and Wildlife',
+    dataset: 'Deer hunting',
+    href: 'https://wildlife.ca.gov/Hunting/Deer',
+  },
 ]
 
 function byId(layers: AboutLayerRef[], id: string): AboutLayerRef | undefined {
@@ -220,9 +329,9 @@ function versionSentence(layers: AboutLayerRef[], ids: string[]): string {
 export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
   const intro = [
     'This map is a free viewer of public land and water records for western states.',
-    'The published states are Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.',
+    'The published states are Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California.',
     'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
-    'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code.',
+    'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code. New Mexico basin codes are the letters the Office of the State Engineer publishes.',
   ]
 
   const sections: AboutSection[] = [
@@ -236,32 +345,46 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
       'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts on.',
-      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods', 'or-pods', 'nv-pods'], 'points'),
+      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods', 'or-pods', 'nv-pods', 'az-pods', 'wa-pods', 'nm-pods', 'ca-pods'], 'points'),
       'Idaho points come from the IDWR WaterRightPods service. Appropriation applications and permits are separate IDWR services. Those services feed the filings list and are omitted from this layer.',
       'Colorado points are HydroBase net amounts. The diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule, in acre-feet.',
       'Oregon points come from the Water Resources Department water-rights service, including municipal rights. Nevada points come from the Division of Water Resources points-of-diversion service.',
       'Wyoming has no statewide surface point-of-diversion service on this map. Spring permits are a separate layer and stay off until turned on.',
+      'Arizona points come from the Department of Water Resources surface-water filing points and from statement-of-claimant diversion points. Programs 33, 36, and 38 are on the filing service. Statements of claimant are the 39-series claims.',
+      'Washington points come from the Department of Ecology WaterDiversionsNHD surface diversion layer. Groundwater device points on the public map service publish a location id without the water-right document.',
+      'New Mexico points come from the Office of the State Engineer WATERS points-of-diversion service. That layer includes wells, surface declarations, and surface permits.',
+      'California points come from the State Water Board eWRIMS points-of-diversion service. Priority dates, claim types, and face values come from the weekly CalWATRS geospatial file. Appropriative, riparian, and pre-1914 claim types are stored as published.',
     ]),
     section('Places of use', [
       'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
       'Click a polygon to open the water right. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
-      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou', 'or-pou', 'nv-pou'], 'places'),
+      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou', 'or-pou', 'nv-pou', 'wa-pou'], 'places'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
       'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
       'Wyoming has no statewide place-of-use service on this map.',
+      'Arizona publishes surface-water places of use as cadastral points. Statewide place-of-use polygons are absent from the public Department services, so this map does not draw Arizona place-of-use polygons.',
+      'Washington places of use are the Department of Ecology active joined place-of-use layer.',
+      'New Mexico has no statewide place-of-use polygon service on the public Office of the State Engineer endpoints. District 1 publishes a local place-of-use service, and that local service stays off this map.',
+      'California places of use stay off this map. CalWATRS lists place-of-use records without polygon shapes, and the public Water Board GIS folder publishes points of diversion.',
     ]),
     section('Wells', [
       'Wells are a separate layer from water-right points. The layer starts on.',
-      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells'], 'wells'),
+      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells', 'az-wells', 'wa-wells', 'nm-wells', 'ca-wells'], 'wells'),
       'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
       'Colorado wells are well permits. Contact names are omitted.',
       'Utah wells are well logs. Montana wells are Montana Bureau of Mines and Geology GWIC sites. The GWIC layer used here has no owner, depth, or static water level.',
       'Oregon wells are well reports. Nevada wells are well driller reports. Wyoming wells are groundwater permits from the State Engineer\'s Office.',
+      'Arizona wells are the Wells 55 registry. Mailing addresses and driller license numbers are omitted.',
+      'Washington wells are Department of Ecology well reports. Street addresses, parcel numbers, and driller license numbers are omitted.',
+      'New Mexico wells are groundwater points of diversion with a published well depth from the same WATERS extract.',
+      'California wells are Department of Water Resources well completion reports. Most points sit at the center of the PLSS section. Street locations, cities, APNs, and driller names are omitted.',
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
-      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins'], 'areas'),
-      'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. Wyoming has no official water-division polygon on this map.',
+      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins', 'az-basins', 'wa-basins', 'nm-basins', 'ca-basins'], 'areas'),
+      'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. New Mexico uses declared underground water basins. California uses Department of Water Resources hydrologic regions. Wyoming has no official water-division polygon on this map.',
+      'Arizona uses groundwater basins in the area menu. Active Management Areas and Irrigation Non-Expansion Areas are a separate outline layer.',
+      'Washington uses Water Resource Inventory Areas.',
     ]),
     section('Disputes', [
       'Dispute marks are open Montana Water Court cases and Nevada permits the Division of Water Resources lists as ready for action, protested. The mark starts on in Montana, Nevada, and Idaho and appears from zoom 6.',
@@ -271,6 +394,10 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts on. The State and Area menus limit the marks to the selected state and basin.',
       'A mark opens the agency, status, priority-date cutoff, effective date, calling right, affected summary, mitigation note, and the official order. A water right named on a curtailment record, or a right whose priority date is junior to an active curtailment covering its state, basin, or mapped place, shows a Curtailment / Call mark on the record.',
       'Idaho orders come from the Idaho Department of Water Resources curtailment notices. Colorado calls come from the Division of Water Resources administrative calls. Utah, Montana, Oregon, Nevada, and Wyoming marks come from each state engineer or water resources agency distribution and regulation pages.',
+      'Arizona marks are Active Management Areas and Irrigation Non-Expansion Areas from the Department of Water Resources. Inside an AMA, new subdivisions need an assured water supply. INA rules limit new irrigated acres.',
+      'Washington marks come from the Department of Ecology drought declaration, Yakima Basin curtailment map, and instream-flow rule closures.',
+      'New Mexico marks come from Office of the State Engineer Active Water Resource Management basins, critical management areas, and closure areas.',
+      'California marks come from State Water Board Scott River and Shasta River curtailment pages, fully appropriated stream watersheds, Russian River regulated tributaries, and Department of Water Resources critically overdrafted groundwater basins.',
     ]),
     section('Transfers and filings', [
       'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
@@ -282,38 +409,45 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Utah filings are absent from the feed. Points of diversion store priority as text, and well logs have no construction date.',
     ]),
     section('Parcels', [
-      'Parcels are published for Idaho, Utah, and Montana. The layer starts on in those states.',
-      copySentence(layers, ['id-parcels', 'ut-parcels', 'mt-parcels'], 'parcels'),
+      'Parcels are published for Idaho, Utah, Montana, Wyoming, and Washington. The layer starts on in those states.',
+      copySentence(layers, ['id-parcels', 'ut-parcels', 'mt-parcels', 'wy-parcels', 'wa-parcels'], 'parcels'),
       'Idaho parcels come from county assessor open services and the Idaho Office of Information Technology Services. Owner names are shown when the county publishes them. Mailing addresses, phones, and emails are omitted.',
       'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
       'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
+      'Arizona parcels stay off this map. The AZGeo statewide parcel cache publishes a parcel number, a place name, and a situs address, and the cache has no owner-name column. The ADWR county parcel service omits several counties.',
+      'Washington parcels are the WaTech Current Parcels service. All 39 counties are on the 2026 layer. The public layer publishes parcel id, county, and the county record link. Owner names stay on the GeoPortal ownership service. Situs addresses and values are omitted. The layer stays off until the parcel tile archive is built.',
+      'New Mexico has no clean public statewide parcel REST service. RGIS has no statewide property lines. The Office of the State Engineer parcel folder requires a token. The University of New Mexico parcel layer is a campus extract. County rolls stay with the county offices.',
+      'California owner parcels stay off this map. County public parcel layers omit owner names, and a verified free statewide owner-parcel service is absent.',
       MISSING_COUNTIES_NOTE,
     ]),
     section('Public land', [
       'Public land is the fee-manager layer of PAD-US, the U.S. Geological Survey Protected Areas Database. The layer starts off.',
-      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land'], 'polygons'),
-      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land']),
+      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land', 'az-public-land', 'wa-public-land', 'ca-public-land'], 'polygons'),
+      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land', 'az-public-land', 'wa-public-land', 'ca-public-land']),
     ]),
     section('Grazing allotments', [
       'Grazing allotments are Bureau of Land Management allotment polygons. The layer starts off.',
-      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing'], 'allotments'),
-      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing']),
+      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing', 'ca-grazing'], 'allotments'),
+      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing', 'ca-grazing']),
     ]),
     section('Conservation easements', [
       'Conservation easements are the National Conservation Easement Database complete dataset. The layer starts off.',
-      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements'], 'easements'),
-      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements']),
+      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements', 'az-easements', 'wa-easements', 'ca-easements'], 'easements'),
+      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements', 'az-easements', 'wa-easements', 'ca-easements']),
       'Withheld records and records marked no-download are excluded.',
     ]),
     section('Land managers', [
       'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in Map style, next to Satellite, Streets, and Topo map.',
       'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
-      'Coverage is Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
+      'Coverage is Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
     ]),
     section('Hunting units', [
       'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
       'Idaho uses Idaho Fish and Game game management units. Colorado uses Colorado Parks and Wildlife game management units. Montana uses Montana Fish, Wildlife & Parks hunting districts for deer, elk, and mountain lion. Utah uses Utah Division of Wildlife Resources mule deer wildlife management units.',
-      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. Oregon wildlife management units are registered. The Oregon unit service omits the browser access header, so that layer stays blank.',
+      'Arizona uses Game and Fish Department game management units.',
+      'Washington uses Department of Fish and Wildlife game management units.',
+      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. New Mexico uses Department of Wildlife game management units. Oregon wildlife management units are registered. The Oregon unit service omits the browser access header, so that layer stays blank.',
+      'California uses Department of Fish and Wildlife deer hunt zones from Title 14 section 360.',
       'The line is the boundary in the agency service. The hunting regulations carry the legal description of the unit.',
     ]),
     section('Public access', [
@@ -323,7 +457,11 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Oregon Access and Habitat areas and wildlife areas come from the Department of Fish and Wildlife ArcGIS Online service. The department NRIMP server omits the browser access header.',
       'Nevada wildlife management areas come from the Department of Wildlife. A statewide private-land walk-in service is absent.',
       'Utah wildlife management areas come from the Division of Wildlife Resources.',
-      'Public access easements are Bureau of Land Management MAPLand lines whose interest is a public access easement. The lines cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.',
+      'Arizona wildlife areas come from the Game and Fish Department. Arizona State Trust Land comes from the State Land Department. A recreational permit is required for many Trust Land uses.',
+      'Washington private-lands hunting access includes Feel Free to Hunt, Register to Hunt, Hunt by Reservation, and Hunt by Written Permission. WDFW managed lands and DNR managed lands are separate layers.',
+      'New Mexico state trust land polygons and hunting access points come from the State Land Office. Open access points only.',
+      'California wildlife areas, ecological reserves, and public access lands come from the Department of Fish and Wildlife public access lands service.',
+      'Public access easements are Bureau of Land Management MAPLand lines whose interest is a public access easement. The lines cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California.',
       'Enrollment changes. The area links to the agency rules for entry.',
     ]),
     section('Sage-grouse habitat', [
@@ -372,7 +510,10 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Colorado shows structure names on water-right net amounts. Well-permit contact names are omitted.',
       'Utah shows owner names on points of diversion and well logs. Phone numbers are omitted.',
       'Montana shows water-right owner names from the Department of Natural Resources and Conservation and parcel owner names from the cadastral layer. Phone numbers, emails, mailing addresses, and permit contact persons are omitted.',
-      'Washington and New Mexico are not loaded. Washington Department of Ecology terms restrict commercial use. The New Mexico Water Rights Reporting System terms say the recipient will not furnish the data to any third party.',
+      'Arizona shows Wells 55 owner names and surface-water applicant names as the Department published them. Mailing addresses and driller license numbers are omitted.',
+      'Washington shows Department of Ecology water-right party names and well-report owner names as published. Mailing addresses, well-site streets, and parcel situs lines are omitted.',
+      'New Mexico shows owner names from the Office of the State Engineer WATERS points-of-diversion GIS layer. Mailing addresses and contact names are omitted. The Water Rights Reporting System stays the official record lookup.',
+      'California shows State Water Board owner names on points of diversion. Well completion reports have no owner field. Well-site streets, cities, APNs, and driller names are omitted.',
     ]),
     section('Published accounting', [
       'The record panel can show published accounting for Idaho water districts included in the accounting index. Measured history comes from IDWR WaterServices. The index stores each district page.',
