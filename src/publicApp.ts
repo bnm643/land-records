@@ -114,7 +114,7 @@ import {
   stateFeedNote,
 } from './liveLayers'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
-import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
+import { applyGroupCheck, formatGroupCount, groupActiveCount, groupHasMasterToggle } from './groupToggle'
 import { GAUGE_LAYER_ID, gaugeCollection } from './streamGauges'
 import {
   BLM_ROUTES_LAYER_ID,
@@ -1456,6 +1456,8 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
             map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
           }
           writeHash()
+          syncGroupMaster(groupId)
+          syncGroupCounts()
           syncPresetButtons()
           void refreshViewportLayers()
         },
@@ -1476,6 +1478,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         writeHash()
         syncMapLegend()
         syncGroupMaster(groupId)
+        syncGroupCounts()
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
         if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
@@ -1514,7 +1517,7 @@ function mountImageryGroup(section: HTMLElement, groups: LayerGroupDef[]) {
   const shot = fixtureParcel() || stage2Fixture()
   if (imageryDef?.open || shot) details.open = true
   const summary = document.createElement('summary')
-  summary.textContent = imageryDef?.title || 'Imagery'
+  fillGroupSummary(summary, imageryDef?.title || 'Imagery', 'imagery')
   const body = document.createElement('div')
   body.className = 'layer-group-body'
   const basemap = document.getElementById('basemap-control')
@@ -1581,7 +1584,7 @@ function renderToggles() {
     const opened = group.open || (shot && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery' || group.id === 'hazards'))
     if (opened) details.open = true
     const summary = document.createElement('summary')
-    summary.textContent = group.title
+    fillGroupSummary(summary, group.title, group.id)
     const body = document.createElement('div')
     body.className = 'layer-group-body'
     if (group.id === 'water' && empty) body.append(empty)
@@ -1594,7 +1597,9 @@ function renderToggles() {
       const imagery = document.getElementById('imagery-controls')
       if (imagery) body.append(imagery)
     }
-    if ((MASTER_GROUPS as readonly string[]).includes(group.id)) mountGroupMaster(group.id, body)
+    if (groupHasMasterToggle(group.id) && body.querySelector('input[type="checkbox"][data-layer]')) {
+      mountGroupMaster(group.id, body)
+    }
     details.append(summary, body)
     section.append(details)
   }
@@ -1792,10 +1797,25 @@ function setLayerVisible(layerId: string, on: boolean) {
   syncBasinPicker()
 }
 
+function fillGroupSummary(summary: HTMLElement, title: string, groupId: string) {
+  const name = document.createElement('span')
+  name.className = 'layer-group-title'
+  name.textContent = title
+  const count = document.createElement('span')
+  count.className = 'layer-group-count'
+  count.dataset.groupCount = groupId
+  summary.replaceChildren(name, count)
+}
+
 function groupLayerInputs(groupId: string): HTMLInputElement[] {
   const group = document.getElementById(`group-${groupId}`)
   if (!group) return []
   return [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-layer]')]
+}
+
+function sectionLayerInputs(groupId: string): HTMLInputElement[] {
+  if (groupId === 'imagery') return groupLayerInputs('terrain')
+  return groupLayerInputs(groupId)
 }
 
 function syncGroupMaster(groupId: string) {
@@ -1804,8 +1824,29 @@ function syncGroupMaster(groupId: string) {
   applyGroupCheck(input, groupLayerInputs(groupId).map(box => box.checked))
 }
 
+function syncGroupCount(groupId: string) {
+  const node = document.querySelector<HTMLElement>(`[data-group-count="${groupId}"]`)
+  if (!node) return
+  const { on, total } = groupActiveCount(sectionLayerInputs(groupId).map(box => box.checked))
+  node.hidden = total === 0
+  node.textContent = formatGroupCount(on, total)
+  node.classList.toggle('is-active', on > 0)
+  node.setAttribute('aria-label', `${on} of ${total} layers on`)
+}
+
+function syncGroupCounts() {
+  for (const node of document.querySelectorAll<HTMLElement>('[data-group-count]')) {
+    const groupId = node.dataset.groupCount
+    if (groupId) syncGroupCount(groupId)
+  }
+}
+
 function syncGroupMasters() {
-  for (const id of MASTER_GROUPS) syncGroupMaster(id)
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[data-group-toggle]')) {
+    const groupId = input.dataset.groupToggle
+    if (groupId) syncGroupMaster(groupId)
+  }
+  syncGroupCounts()
 }
 
 function mountGroupMaster(groupId: string, body: HTMLElement) {
@@ -1826,6 +1867,8 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
     writeHash()
     syncMapLegend()
     syncGroupMaster(groupId)
+    syncGroupCounts()
+    syncPresetButtons()
     syncOverlayOpacity()
     syncBasinPicker()
     void refreshViewportLayers()

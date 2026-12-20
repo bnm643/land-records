@@ -1576,6 +1576,31 @@ body.public-viewer .layer-group > summary {
   font-weight: 600;
   padding-block: 0.35rem;
   min-block-size: 2.25rem;
+  min-inline-size: 0;
+  flex-wrap: nowrap;
+}
+body.public-viewer .layer-group-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.public-viewer .layer-group-count {
+  flex: none;
+  margin-inline-start: auto;
+  font-weight: 500;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+body.public-viewer .layer-group-count.is-active {
+  color: var(--accent-dark);
+  font-weight: 650;
+}
+body.public-viewer .layer-group-count[hidden] {
+  display: none;
 }
 body.public-viewer .layer-group > summary::-webkit-details-marker {
   display: none;
