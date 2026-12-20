@@ -129,3 +129,7 @@ Activity notices:
 ```bash
 python3 scripts/etl/build_events.py --input path/to/events.jsonl
 ```
+
+## License
+
+The code in this repository is under the MIT + NO CLAUDE License (`MITNC-1.0`). See [LICENSE](LICENSE). Public records and map layers from agencies and other providers stay under their own terms, listed under About & sources in the app.
