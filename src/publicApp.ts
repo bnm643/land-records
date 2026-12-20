@@ -33,10 +33,11 @@ import {
 } from './viewportStates'
 import {
   SMART_FEEDS_KEY,
+  SMART_FEED_EMPTY_HINT,
   SMART_FEED_TOPICS,
-  defaultTopics,
   diffCheck,
   emptySmartFeeds,
+  emptyTopics,
   evaluateLocalHits,
   federalRegisterUrl,
   geometryToFeature,
@@ -45,11 +46,14 @@ import {
   parseSmartFeeds,
   removeArea,
   saveSmartFeeds,
+  smartFeedReady,
   smartFeedRss,
   smartFeedSpec,
+  smartFeedStatusCopy,
   upsertArea,
   watchBounds,
   watchCenter,
+  type FeedEvaluation,
   type FeedHit,
   type SmartFeedArea,
   type SmartFeedRadius,
@@ -531,6 +535,8 @@ let smartFeedHits: FeedHit[] = []
 let smartFeedDraw: Array<[number, number]> = []
 let smartFeedDrawing = false
 let smartFeedEditingId = ''
+let smartFeedPin: { lat: number; lng: number } | null = null
+let smartFeedEvalToken = 0
 const MANAGER_LAYER_ID = 'blm-sma'
 /** An older share link turned the surface-management layer on over another style. */
 let managerOverlay = false
@@ -956,6 +962,7 @@ function renderShell(reg: Registry) {
         <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
       </search>
       <div class="header-actions">
+        <button type="button" id="area-watch-btn" class="header-btn header-btn-primary" title="Save a named watch area and check published updates." aria-description="Save a named watch area and check published updates.">Smart Feeds</button>
         <span class="copy">
           <button type="button" id="copy-view" class="header-btn" title="Copy a link that reopens this map view." aria-description="Copy a link that reopens this map view.">Copy link</button>
           <span class="tip" role="status"></span>
@@ -1034,7 +1041,6 @@ function renderShell(reg: Registry) {
               <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
               <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
               <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
-              <button type="button" id="area-watch-btn" class="header-btn" title="Save a named watch area and check published updates." aria-description="Save a named watch area and check published updates.">Smart Feeds</button>
             </div>
             <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
             <p id="pin-note" class="fine" hidden></p>
@@ -1081,8 +1087,13 @@ function renderShell(reg: Registry) {
       <form method="dialog"><button type="submit" class="header-btn" autofocus>Close</button></form>
     </dialog>
     <dialog id="area-watch" aria-labelledby="area-watch-title">
-      <h1 id="area-watch-title">Smart Feeds</h1>
+      <div class="smart-feed-head">
+        <h1 id="area-watch-title">Smart Feeds</h1>
+        <button type="button" id="area-watch-close" class="header-btn smart-feed-close" aria-label="Close Smart Feeds">× Close</button>
+      </div>
+      <div class="smart-feed-body">
       <p class="fine">Named watch areas. Checks use published records. Unwired topics stay marked coming soon.</p>
+      <p id="smart-feed-empty" class="fine">${SMART_FEED_EMPTY_HINT}</p>
       <div id="smart-feed-saved"></div>
       <form>
         <label for="smart-feed-name">Name</label>
@@ -1100,7 +1111,7 @@ function renderShell(reg: Registry) {
             <label><input type="radio" name="watch-miles" value="25" /> 25 mi</label>
             <label><input type="radio" name="watch-miles" value="50" /> 50 mi</label>
           </div>
-          <p id="watch-point" class="fine">Click the map to set the pin. The panel stays open.</p>
+          <p id="watch-point" class="fine">${SMART_FEED_EMPTY_HINT}</p>
         </fieldset>
         <div id="watch-polygon" hidden>
           <p id="watch-polygon-note" class="fine">Draw on the map: click to add corners, then Finish polygon.</p>
@@ -1118,7 +1129,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="smart-feed-check" class="header-btn">Check updates</button>
         </div>
         <h2>What's here now</h2>
-        <p id="whats-new-count" class="fine"></p>
+        <p id="whats-new-count" class="fine">${SMART_FEED_EMPTY_HINT}</p>
         <ul id="whats-new"></ul>
         <p id="watch-coverage" class="fine"></p>
         <p id="smart-feed-diff" class="fine" hidden></p>
@@ -1131,8 +1142,8 @@ function renderShell(reg: Registry) {
         </div>
         <h2>Hosted delivery</h2>
         <p class="fine">Email digest, SMS, and webhook / x402 delivery are coming soon. Saved areas stay in this browser.</p>
-        <button type="button" id="area-watch-close" class="header-btn">Close</button>
       </form>
+      </div>
     </dialog>
     <dialog id="activity-dialog" closedby="any" aria-labelledby="activity-title">
       <div class="activity-head">
@@ -1158,8 +1169,19 @@ function renderShell(reg: Registry) {
   areaDialog.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return
     event.stopPropagation()
-    areaDialog.close()
+    closeSmartFeedDialog()
   })
+  areaDialog.addEventListener('close', () => {
+    smartFeedDrawing = false
+    paintSmartFeedOverlay()
+  })
+}
+
+function closeSmartFeedDialog() {
+  smartFeedDrawing = false
+  const dialog = document.getElementById('area-watch') as HTMLDialogElement | null
+  if (dialog?.open) dialog.close()
+  paintSmartFeedOverlay()
 }
 
 function syncSheet() {
@@ -6661,36 +6683,49 @@ function persistSmartFeeds() {
 
 function draftGeometry(): WatchGeometry | null {
   if (watchMode() === 'polygon') {
-    if (smartFeedDraw.length < 3) return null
+    if (smartFeedDrawing || smartFeedDraw.length < 3) return null
     const ring = smartFeedDraw.slice()
     const first = ring[0]
     const last = ring[ring.length - 1]
     if (first[0] !== last[0] || first[1] !== last[1]) ring.push([first[0], first[1]])
     return { kind: 'polygon', ring }
   }
-  if (!lastMapPoint) return null
-  return { kind: 'radius', lat: lastMapPoint.lat, lng: lastMapPoint.lng, miles: watchMiles() }
+  if (!smartFeedPin) return null
+  return { kind: 'radius', lat: smartFeedPin.lat, lng: smartFeedPin.lng, miles: watchMiles() }
 }
 
-function currentDraftArea(): SmartFeedArea | null {
-  const geometry = draftGeometry()
-  if (!geometry) return null
+function draftAreaRecord(geometry: WatchGeometry, topics: SmartFeedTopicId[]): SmartFeedArea {
   const name = (($('smart-feed-name') as HTMLInputElement).value || '').trim() || 'Watch area'
   return {
     id: smartFeedEditingId || smartFeedDraft?.id || newAreaId(),
     name,
     geometry,
-    topics: selectedTopics().length ? selectedTopics() : defaultTopics(),
+    topics,
     createdAt: smartFeedDraft?.createdAt || new Date().toISOString().slice(0, 10),
     lastCheckAt: smartFeedDraft?.lastCheckAt || '',
     lastItemIds: smartFeedDraft?.lastItemIds || [],
   }
 }
 
+function currentDraftArea(): SmartFeedArea | null {
+  const geometry = draftGeometry()
+  const topics = selectedTopics()
+  if (!smartFeedReady(geometry, topics) || !geometry) return null
+  return draftAreaRecord(geometry, topics)
+}
+
+function draftOverlayArea(): SmartFeedArea | null {
+  const geometry = draftGeometry()
+  if (!geometry) return null
+  return draftAreaRecord(geometry, selectedTopics())
+}
+
 function paintSmartFeedOverlay() {
   if (!map) return
-  const features: GeoJSON.Feature[] = smartFeedStore.areas.map(area => geometryToFeature(area))
-  const draft = currentDraftArea()
+  const features: GeoJSON.Feature[] = smartFeedStore.areas
+    .filter(area => area.id !== smartFeedEditingId)
+    .map(area => geometryToFeature(area))
+  const draft = draftOverlayArea()
   if (draft) features.push(geometryToFeature(draft))
   if (smartFeedDrawing && smartFeedDraw.length) {
     features.push({
@@ -6728,7 +6763,7 @@ function renderSavedFeeds() {
   if (!smartFeedStore.areas.length) {
     const empty = document.createElement('p')
     empty.className = 'fine'
-    empty.textContent = 'No saved areas yet. Name one, set a pin or polygon, then Save area.'
+    empty.textContent = 'No saved areas yet. Place a pin or polygon, pick topics, then Save area.'
     host.append(empty)
     return
   }
@@ -6769,8 +6804,9 @@ function renderSavedFeeds() {
     del.addEventListener('click', () => {
       smartFeedStore = removeArea(smartFeedStore, area.id)
       persistSmartFeeds()
+      if (smartFeedEditingId === area.id) resetSmartFeedDraft()
       renderSavedFeeds()
-      paintSmartFeedOverlay()
+      refreshSmartFeedDraft()
     })
     row.append(jump, edit, check, del)
     item.append(row)
@@ -6779,7 +6815,7 @@ function renderSavedFeeds() {
   host.append(list)
 }
 
-function renderTopicToggles(selected = defaultTopics()) {
+function renderTopicToggles(selected = emptyTopics()) {
   const host = $('smart-feed-topics')
   host.replaceChildren()
   for (const topic of SMART_FEED_TOPICS) {
@@ -6793,20 +6829,70 @@ function renderTopicToggles(selected = defaultTopics()) {
   }
 }
 
+function smartFeedPrompt(): string {
+  return smartFeedStatusCopy({
+    mode: watchMode(),
+    hasGeometry: draftGeometry() != null,
+    topicCount: selectedTopics().length,
+  })
+}
+
+function showSmartFeedPrompt(message = smartFeedPrompt()) {
+  smartFeedEvalToken += 1
+  smartFeedHits = []
+  $('whats-new').replaceChildren()
+  $('whats-new-count').textContent = message
+  $('watch-coverage').textContent = ''
+  $('smart-feed-empty').textContent = message
+  $('smart-feed-empty').hidden = !message
+}
+
 function renderAreaWatch() {
   const polygon = watchMode() === 'polygon'
   $('watch-radius').hidden = polygon
   $('watch-polygon').hidden = !polygon
-  const point = lastMapPoint
+  const point = smartFeedPin
   $('watch-point').textContent = point
     ? `Pin ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}. Click the map to move it.`
-    : 'Click the map to set the pin. The panel stays open.'
+    : SMART_FEED_EMPTY_HINT
   $('watch-polygon-note').textContent = smartFeedDrawing
     ? `${smartFeedDraw.length} corners. Click the map, then Finish polygon.`
     : smartFeedDraw.length >= 3
       ? `${smartFeedDraw.length} corners saved.`
       : 'Draw on the map: click to add corners, then Finish polygon.'
+  const prompt = smartFeedPrompt()
+  $('smart-feed-empty').textContent = prompt || SMART_FEED_EMPTY_HINT
+  $('smart-feed-empty').hidden = !prompt
   paintSmartFeedOverlay()
+}
+
+function refreshSmartFeedDraft() {
+  renderAreaWatch()
+  const area = currentDraftArea()
+  if (area) void evaluateArea(area)
+  else showSmartFeedPrompt()
+}
+
+function resetSmartFeedDraft() {
+  smartFeedDraft = null
+  smartFeedHits = []
+  smartFeedDraw = []
+  smartFeedDrawing = false
+  smartFeedEditingId = ''
+  smartFeedPin = null
+  smartFeedEvalToken += 1
+  const name = document.getElementById('smart-feed-name') as HTMLInputElement | null
+  if (name) name.value = ''
+  const radiusMode = document.querySelector<HTMLInputElement>('input[name="watch-mode"][value="radius"]')
+  if (radiusMode) radiusMode.checked = true
+  const miles = document.querySelector<HTMLInputElement>('input[name="watch-miles"][value="15"]')
+  if (miles) miles.checked = true
+  renderTopicToggles(emptyTopics())
+  const diff = document.getElementById('smart-feed-diff')
+  if (diff) {
+    diff.hidden = true
+    diff.textContent = ''
+  }
 }
 
 function hitRow(hit: FeedHit): HTMLLIElement {
@@ -6855,7 +6941,7 @@ async function loadDisputePoints(): Promise<Array<{ id: string; title: string; u
   }
 }
 
-async function evaluateArea(area: SmartFeedArea): Promise<FeedHit[]> {
+async function collectAreaHits(area: SmartFeedArea): Promise<FeedEvaluation> {
   await Promise.all([loadCurtailments(), loadChanges()])
   const disputes = await loadDisputePoints()
   const curtailments = curtailmentRecords.map(record => ({
@@ -6917,6 +7003,13 @@ async function evaluateArea(area: SmartFeedArea): Promise<FeedHit[]> {
     wildfire = []
   }
   const evaluation = evaluateLocalHits(area, { disputes, curtailments, transfers, permits, wildfire })
+  return evaluation
+}
+
+async function evaluateArea(area: SmartFeedArea): Promise<FeedHit[]> {
+  const token = ++smartFeedEvalToken
+  const evaluation = await collectAreaHits(area)
+  if (token !== smartFeedEvalToken) return evaluation.hits
   smartFeedHits = evaluation.hits
   const list = $('whats-new')
   list.replaceChildren()
@@ -6925,6 +7018,7 @@ async function evaluateArea(area: SmartFeedArea): Promise<FeedHit[]> {
     ? `${evaluation.hits.length.toLocaleString('en-US')} published items in this area.`
     : 'No published items matched this area.'
   $('watch-coverage').textContent = evaluation.topics.map(topic => `${topic.label}: ${topic.note}`).join(' ')
+  $('smart-feed-empty').hidden = true
   return evaluation.hits
 }
 
@@ -6949,39 +7043,46 @@ async function checkFeed(area: SmartFeedArea) {
   smartFeedDraft = next
 }
 
-function jumpToFeed(area: SmartFeedArea) {
-  const center = watchCenter(area.geometry)
-  const zoom = area.geometry.kind === 'radius' ? (area.geometry.miles >= 25 ? 8 : 10) : 11
-  map.flyTo({ center: [center.lng, center.lat], zoom })
-  smartFeedDraft = area
-  paintSmartFeedOverlay()
-}
-
-function editFeed(area: SmartFeedArea) {
+function loadFeedIntoForm(area: SmartFeedArea) {
   smartFeedEditingId = area.id
   smartFeedDraft = area
+  smartFeedDrawing = false
   ;($('smart-feed-name') as HTMLInputElement).value = area.name
   const mode = document.querySelector<HTMLInputElement>(`input[name="watch-mode"][value="${area.geometry.kind}"]`)
   if (mode) mode.checked = true
   if (area.geometry.kind === 'radius') {
-    lastMapPoint = { lat: area.geometry.lat, lng: area.geometry.lng }
+    smartFeedPin = { lat: area.geometry.lat, lng: area.geometry.lng }
     const miles = document.querySelector<HTMLInputElement>(`input[name="watch-miles"][value="${area.geometry.miles}"]`)
     if (miles) miles.checked = true
     smartFeedDraw = []
   } else {
+    smartFeedPin = null
     smartFeedDraw = area.geometry.ring.slice(0, -1)
   }
   renderTopicToggles(area.topics)
   renderAreaWatch()
+}
+
+function jumpToFeed(area: SmartFeedArea) {
+  loadFeedIntoForm(area)
+  const center = watchCenter(area.geometry)
+  const zoom = area.geometry.kind === 'radius' ? (area.geometry.miles >= 25 ? 8 : 10) : 11
+  map.flyTo({ center: [center.lng, center.lat], zoom })
+  void evaluateArea(area)
+}
+
+function editFeed(area: SmartFeedArea) {
   jumpToFeed(area)
 }
 
 function saveCurrentFeed() {
   const area = currentDraftArea()
   if (!area) {
-    $('whats-new-count').textContent = watchMode() === 'polygon'
-      ? 'Finish a polygon with at least three corners.'
-      : 'Click the map to set the pin.'
+    showSmartFeedPrompt(smartFeedPrompt() || (
+      selectedTopics().length
+        ? (watchMode() === 'polygon' ? 'Finish a polygon with at least three corners.' : 'Click the map to set your pin.')
+        : 'Select one or more topics to see matching items.'
+    ))
     return
   }
   smartFeedStore = upsertArea(smartFeedStore, area)
@@ -6995,18 +7096,12 @@ function saveCurrentFeed() {
 
 async function openAreaWatch() {
   ensureSmartFeedLayers()
-  renderTopicToggles(smartFeedDraft?.topics || defaultTopics())
+  resetSmartFeedDraft()
   renderSavedFeeds()
-  if (!lastMapPoint && map) {
-    const center = map.getCenter()
-    lastMapPoint = { lat: center.lat, lng: center.lng }
-  }
-  renderAreaWatch()
+  refreshSmartFeedDraft()
   const dialog = $('area-watch') as HTMLDialogElement
   if (!dialog.open) dialog.show()
   ;($('smart-feed-name') as HTMLInputElement).focus()
-  const draft = currentDraftArea()
-  if (draft) void evaluateArea(draft)
 }
 
 function handleSmartFeedMapClick(lng: number, lat: number): boolean {
@@ -7018,10 +7113,8 @@ function handleSmartFeedMapClick(lng: number, lat: number): boolean {
     return true
   }
   if (watchMode() === 'radius') {
-    lastMapPoint = { lat, lng }
-    renderAreaWatch()
-    const draft = currentDraftArea()
-    if (draft) void evaluateArea(draft)
+    smartFeedPin = { lat, lng }
+    refreshSmartFeedDraft()
     return true
   }
   return false
@@ -7299,25 +7392,28 @@ function wire() {
   $('watchlist-btn').addEventListener('click', () => openStarred())
   $('area-activity-btn').addEventListener('click', () => openActivityDialog())
   $('area-watch-btn').addEventListener('click', () => { void openAreaWatch() })
-  $('area-watch-close').addEventListener('click', () => {
-    smartFeedDrawing = false
-    ;($('area-watch') as HTMLDialogElement).close()
+  $('area-watch-close').addEventListener('click', () => closeSmartFeedDialog())
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    const dialog = document.getElementById('area-watch') as HTMLDialogElement | null
+    if (!dialog?.open) return
+    event.preventDefault()
+    closeSmartFeedDialog()
   })
   $('smart-feed-save').addEventListener('click', () => saveCurrentFeed())
   $('smart-feed-check').addEventListener('click', () => {
     const area = currentDraftArea()
     if (area) void checkFeed(area)
+    else showSmartFeedPrompt()
   })
   $('smart-feed-draw').addEventListener('click', () => {
     smartFeedDrawing = true
     smartFeedDraw = []
-    renderAreaWatch()
+    refreshSmartFeedDraft()
   })
   $('smart-feed-finish').addEventListener('click', () => {
     smartFeedDrawing = false
-    renderAreaWatch()
-    const draft = currentDraftArea()
-    if (draft) void evaluateArea(draft)
+    refreshSmartFeedDraft()
   })
   $('smart-feed-geojson').addEventListener('click', () => {
     const area = currentDraftArea()
@@ -7337,7 +7433,7 @@ function wire() {
     if (!area) return
     downloadText(`${area.name.replace(/\s+/g, '-').toLowerCase()}-smart-feed.rss`, 'application/rss+xml', smartFeedRss(area, smartFeedHits))
   })
-  $('area-watch').addEventListener('change', () => renderAreaWatch())
+  $('area-watch').addEventListener('change', () => refreshSmartFeedDraft())
   $('area-watch').addEventListener('submit', event => event.preventDefault())
   wireWaypointEvents()
   wireOfflineUi({
