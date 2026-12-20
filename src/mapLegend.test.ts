@@ -65,7 +65,7 @@ describe('on-map legend', () => {
       'Administrative basin',
       'Administrative basin',
       'Administrative basin',
-      'WRIA',
+      'Water resource inventory area',
       'Declared underground water basin',
       'Hydrologic region',
     ])

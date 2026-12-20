@@ -1,4 +1,4 @@
-/* Land Records service worker.
+/* Open Land Records service worker.
  * Precaches the app shell and core UI data. Runtime strategies:
  * - navigations: network first, cache fallback
  * - hashed JS/CSS/workers: cache first

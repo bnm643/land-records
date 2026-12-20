@@ -107,7 +107,7 @@ async function sendEmail(env: Env, fields: { name: string; email: string; messag
   const text = messageText(fields, when)
   const payload: Record<string, unknown> = {
     to,
-    from: { email: from, name: 'Land Records' },
+    from: { email: from, name: 'Open Land Records' },
     subject,
     text,
     html: `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap">${escapeHtml(text)}</pre>`,

@@ -9,7 +9,7 @@ const text = aboutPlainText(doc)
 
 describe('about reference copy', () => {
   it('opens with what the map is and one section per published data type', () => {
-    expect(text).toContain('free viewer of public land and water records')
+    expect(text).toContain('Open Land Records is a free viewer of public land, parcel, and water records')
     expect(doc.sections.map(section => section.title)).toEqual([
       'Map styles',
       'Points of diversion',

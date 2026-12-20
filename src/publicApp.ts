@@ -861,18 +861,30 @@ function renderShell(reg: Registry) {
   const app = $('app')
   app.innerHTML = `
     <header>
-      <div>
+      <div class="brand">
         <h1>${reg.name}</h1>
         <p class="subtitle">${reg.tagline}</p>
       </div>
+      <search class="header-search">
+        <label for="q">Search</label>
+        <input id="q" type="search" placeholder="Place, parcel, owner, water right, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
+        <p id="search-hint" class="visually-hidden">Search a place, parcel, owner, water-right number, or latitude and longitude. Choose a basin under Water to limit an owner search.</p>
+        <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
+      </search>
       <div class="header-actions">
         <span class="copy">
           <button type="button" id="copy-view" class="header-btn" title="Copy a link that reopens this map view." aria-description="Copy a link that reopens this map view.">Copy link</button>
           <span class="tip" role="status"></span>
         </span>
-        <button type="button" id="watchlist-btn" class="header-btn" title="Saved in this browser. Does not send alerts." aria-description="Saved in this browser. Does not send alerts.">Starred</button>
-        <button type="button" id="offline-open" class="header-btn" aria-expanded="false" aria-controls="offline-drawer" title="Download this map view for field use with no cell service." aria-description="Download this map view for field use with no cell service.">Offline</button>
-        <button type="button" id="support-btn" class="header-btn" title="Payment addresses for this map." aria-description="Payment addresses for this map.">Support this map</button>
+        <details id="more-menu" class="more-menu">
+          <summary class="header-btn">More</summary>
+          <div class="more-menu-panel">
+            <button type="button" id="watchlist-btn" class="header-btn" title="Saved in this browser. Does not send alerts." aria-description="Saved in this browser. Does not send alerts.">Starred</button>
+            <button type="button" id="offline-open" class="header-btn" aria-expanded="false" aria-controls="offline-drawer" title="Download this map view for field use with no cell service." aria-description="Download this map view for field use with no cell service.">Offline</button>
+            <button type="button" id="about-btn" class="header-btn">About &amp; sources</button>
+            <button type="button" id="support-btn" class="header-btn" title="Payment addresses for this map." aria-description="Payment addresses for this map.">Support this map</button>
+          </div>
+        </details>
       </div>
     </header>
     <main>
@@ -882,7 +894,6 @@ function renderShell(reg: Registry) {
           <span class="sheet-handle-label">Show tools</span>
         </button>
         <section id="explore-panel">
-          <div id="view-presets" class="view-presets" role="toolbar" aria-label="View presets"></div>
           <div class="picker-row picker-row-state">
             <div class="picker">
               <label for="state">State</label>
@@ -897,27 +908,19 @@ function renderShell(reg: Registry) {
               </select>
             </div>
           </div>
-          <search>
-            <label for="q">Search records</label>
-            <p id="search-hint" class="fine">A number, a name, a place, or lat, lon. Choose a basin under Water to limit an owner search.</p>
-            <input id="q" type="search" placeholder="Water right, owner, place, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
-          </search>
-          <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
-          <div class="tool-row">
-            <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
-            <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
-            <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
-            <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
-            <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
+          <div class="preset-block">
+            <div class="preset-head">
+              <h2 id="presets-heading">Views</h2>
+              <button type="button" id="reset-layers" class="text-link" title="Restore the default layers for this state.">Reset layers</button>
+            </div>
+            <div id="view-presets" class="view-presets" role="toolbar" aria-labelledby="presets-heading"></div>
           </div>
-          <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
-          <p id="pin-note" class="fine" hidden></p>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
           <div id="layer-toggles"></div>
           <div id="filters-slot">
             <details>
-              <summary>Filters</summary>
+              <summary>Water filters</summary>
               <label><input type="checkbox" id="filter-gw" checked /> Groundwater</label>
               <label><input type="checkbox" id="filter-sw" checked /> Surface water</label>
               <fieldset class="year-range">
@@ -945,9 +948,18 @@ function renderShell(reg: Registry) {
               <span id="imagery-year-ends" class="fine">2014–now</span>
             </div>
           </div>
-          <nav class="site-links" aria-label="About this map">
-            <button type="button" id="about-btn" class="text-link">About &amp; sources</button>
-          </nav>
+          <details id="field-tools" class="field-tools">
+            <summary>Field tools</summary>
+            <div class="tool-row">
+              <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
+              <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
+              <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
+              <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
+              <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
+            </div>
+            <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
+            <p id="pin-note" class="fine" hidden></p>
+          </details>
           <p class="site-license">
             <a class="text-link" href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0 (MIT + NO CLAUDE)</a>
           </p>
@@ -1476,6 +1488,25 @@ function applyViewPreset(preset: ViewPresetId) {
   syncPresetButtons()
 }
 
+function resetLayersToDefaults() {
+  if (!registry) return
+  const selected = selectedStateId()
+  for (const layer of registry.layers) {
+    if (!layerMatchesState(layer.state, selected) || !layerPublished(layer)) continue
+    setOverlayLayer(layer.id, Boolean(layer.defaultOn))
+  }
+  const satellite = document.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')
+  if (satellite) satellite.checked = true
+  setBasemap('satellite')
+  syncLayerVisibility()
+  syncGroupMasters()
+  syncOverlayOpacity()
+  syncBasinPicker()
+  void refreshViewportLayers()
+  writeHash()
+  syncPresetButtons()
+}
+
 function syncBasinPicker() {
   const slot = document.getElementById('area-slot')
   if (!slot) return
@@ -1729,7 +1760,7 @@ function syncMapLegend() {
     body.setAttribute('aria-label', 'Map key')
     details.append(summary, body)
     figure.append(details)
-    details.open = window.innerWidth > 768
+    details.open = false
     figure.addEventListener('wheel', event => event.stopPropagation())
     figure.addEventListener('pointerdown', event => event.stopPropagation())
     wrap.append(figure)
@@ -1769,7 +1800,7 @@ function mountHardiness(): Promise<boolean> {
     hardinessLoad = (async () => {
       try {
         const res = await fetch(layer.dataPath || '', { priority: 'high' })
-        if (!res.ok) return false
+        if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) return false
         const data = await res.json()
         if (!map.getSource(sourceId)) {
           map.addSource(sourceId, {
@@ -5811,7 +5842,10 @@ async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
   const key = `${statePrefix()}:${prefix}${basin}`
   let pending = searchCache.get(key)
   if (!pending) {
-    pending = fetch(dataFile('search', prefix, basin)).then(async (res) => res.ok ? await res.json() as SearchHit[] : [])
+    pending = fetch(dataFile('search', prefix, basin)).then(async (res) => {
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) return []
+      return await res.json() as SearchHit[]
+    }).catch(() => [])
     searchCache.set(key, pending)
   }
   return pending
@@ -5838,8 +5872,19 @@ function markSearchActive(index: number) {
   })
 }
 
+let searchGen = 0
+
+function closeSearchResults() {
+  searchGen += 1
+  const host = document.getElementById('search-results')
+  const input = document.getElementById('q') as HTMLInputElement | null
+  if (host) host.hidden = true
+  input?.setAttribute('aria-expanded', 'false')
+}
+
 function goToCoord(lat: number, lon: number) {
   closeDetails()
+  closeSearchResults()
   map.flyTo({ center: [lon, lat], zoom: 13 })
   void openSpotReport(lat, lon)
 }
@@ -5866,6 +5911,7 @@ function renderResults(items: SearchResult[], note: string) {
       button.textContent = item.name
       button.addEventListener('click', () => {
         closeDetails()
+        closeSearchResults()
         map.flyTo({ center: [item.lon, item.lat], zoom: 11 })
       })
     } else if (item.kind === 'coord') {
@@ -5882,6 +5928,7 @@ function renderResults(items: SearchResult[], note: string) {
         applyFilters()
         fitBasin(item.b)
         writeHash()
+        closeSearchResults()
       })
     } else {
       const layer = registry.layers.find(entry => entry.id === item.layerId)
@@ -5889,6 +5936,7 @@ function renderResults(items: SearchResult[], note: string) {
       const label = item.hit.wr || item.hit.id || 'Record'
       button.textContent = who ? `${label} — ${who}` : label
       button.addEventListener('click', () => {
+        closeSearchResults()
         map.flyTo({ center: [item.hit.lon, item.hit.lat], zoom: 13 })
         if (layer) openDetails(layer, { ...item.hit })
       })
@@ -5901,6 +5949,7 @@ function renderResults(items: SearchResult[], note: string) {
 
 async function runSearch(raw: string) {
   const query = raw.trim()
+  const gen = ++searchGen
   if (query.length < 2) {
     $('search-results').hidden = true
     ;($('q') as HTMLInputElement).setAttribute('aria-expanded', 'false')
@@ -5916,6 +5965,7 @@ async function runSearch(raw: string) {
   if (parsed || (montana && /[A-Za-z]/.test(montana))) {
     const area = parsed ? parsed.basin : montana || ''
     const rows = await loadIndex('p', area)
+    if (gen !== searchGen) return
     const needle = query.replace(/\s/g, '').toUpperCase()
     const hits = rows.filter(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
     const podsId = waterLayer('pods')?.id || 'id-pods'
@@ -5937,6 +5987,7 @@ async function runSearch(raw: string) {
   const areaCode = selectedArea()
   const indexKey = basin != null ? String(basin) : areaCode?.kind === 'code' ? areaCode.code : null
   // Places and areas first, then owner records, so the list appears quickly.
+  if (gen !== searchGen) return
   renderResults(items, '')
   const podsId = waterLayer('pods')?.id || 'id-pods'
   const wellsId = waterLayer('wells')?.id || 'id-wells'
@@ -5959,7 +6010,10 @@ async function runSearch(raw: string) {
     const loadShard = (path: string): Promise<OwnerSearchHit[]> => {
       let pending = ownerShardCache.get(path)
       if (!pending) {
-        pending = fetch(path).then(async res => res.ok ? await res.json() as OwnerSearchHit[] : [])
+        pending = fetch(path).then(async res => {
+          if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) return []
+          return await res.json() as OwnerSearchHit[]
+        }).catch(() => [])
         ownerShardCache.set(path, pending)
       }
       return pending
@@ -5981,6 +6035,7 @@ async function runSearch(raw: string) {
       : indexKey == null
         ? 'No matching record in this state.'
         : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
+  if (gen !== searchGen) return
   renderResults(items, note)
 }
 
@@ -6756,7 +6811,7 @@ async function fetchActivity() {
   }
   try {
     const indexRes = await fetch('/data/events/index.json')
-    if (indexRes.ok) {
+    if (indexRes.ok && (indexRes.headers.get('content-type') || '').includes('json')) {
       const index = await indexRes.json() as { count?: number; example?: boolean; log?: string }
       if (index.count) {
         const logRes = await fetch(index.log || '/data/events/all.jsonl')
@@ -6781,7 +6836,23 @@ function wire() {
     dialog.showModal()
     dialog.scrollTop = 0
     $('about-title').focus()
+    const more = document.getElementById('more-menu')
+    if (more instanceof HTMLDetailsElement) more.open = false
   })
+  const resetLayers = document.getElementById('reset-layers')
+  resetLayers?.addEventListener('click', () => resetLayersToDefaults())
+  const moreMenu = document.getElementById('more-menu')
+  if (moreMenu instanceof HTMLDetailsElement) {
+    moreMenu.addEventListener('click', event => {
+      const target = event.target
+      if (target instanceof HTMLButtonElement) moreMenu.open = false
+    })
+    document.addEventListener('pointerdown', event => {
+      if (!moreMenu.open) return
+      if (event.target instanceof Node && moreMenu.contains(event.target)) return
+      moreMenu.open = false
+    })
+  }
   $('copy-view').addEventListener('click', () => {
     writeHash()
     void copyText($('copy-view') as HTMLButtonElement, location.href)
@@ -6911,10 +6982,7 @@ function wire() {
       pick?.click()
       return
     }
-    if (key === 'Escape') {
-      $('search-results').hidden = true
-      ;($('q') as HTMLInputElement).setAttribute('aria-expanded', 'false')
-    }
+    if (key === 'Escape') closeSearchResults()
   })
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {

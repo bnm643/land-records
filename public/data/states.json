@@ -111,7 +111,7 @@
       "agency": "Washington State Department of Ecology",
       "source": "Ecology",
       "bounds": [[-124.76, 45.54], [-116.92, 49.00]],
-      "areaLabel": "WRIA",
+      "areaLabel": "Water resource area",
       "areasPath": "/data/wa-areas.json",
       "ready": true
     },

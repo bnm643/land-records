@@ -1,8 +1,8 @@
-# Land Records
+# Open Land Records
 
 Open-source map of Western US land, parcel, terrain, public-land, field, and water records for Arizona, California, Colorado, Idaho, Montana, Nevada, New Mexico, Oregon, Utah, Washington, and Wyoming.
 
-**Live app:** [https://land-records.pages.dev](https://land-records.pages.dev)
+**Live app:** [https://openlandrecords.org](https://openlandrecords.org) · [https://land-records.pages.dev](https://land-records.pages.dev)
 
 This is a discovery map. Each record links to the publishing agency. It is not a survey, a legal opinion, or the system of record.
 
