@@ -37,4 +37,21 @@ describe('share hash', () => {
   it('keeps an empty layer list', () => {
     expect(parseShare(serializeShare({ layers: [] }))).toEqual({ layers: [] })
   })
+
+  it('round-trips hunting, sage-grouse, and winter-range layer ids', () => {
+    const hash = serializeShare({
+      lat: 45.677,
+      lng: -111.043,
+      z: 10,
+      state: 'MT',
+      layers: ['mt-hunt', 'mt-block', 'mt-sage-grouse', 'mt-winter-elk'],
+    })
+    expect(parseShare(hash)).toEqual({
+      lat: 45.677,
+      lng: -111.043,
+      z: 10,
+      state: 'MT',
+      layers: ['mt-hunt', 'mt-block', 'mt-sage-grouse', 'mt-winter-elk'],
+    })
+  })
 })

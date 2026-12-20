@@ -360,7 +360,7 @@ describe('hunting units and public access', () => {
       layers: Array<{ id: string; group?: string; defaultOn?: boolean; sourceUrl?: string; license?: string; attribution?: string }>
     }
     expect(registry.groups.find(group => group.id === 'hunting')).toMatchObject({
-      title: 'Hunting & access',
+      title: 'Hunting & Wildlife',
       open: false,
     })
     const ids = [
@@ -386,10 +386,13 @@ describe('hunting units and public access', () => {
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
       'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
-      'ca-wildlife', 'co-gmu', 'co-trust', 'co-walkin', 'id-access', 'id-fish', 'id-gmu', 'mt-block',
-      'mt-fas', 'mt-hunt', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma', 'or-access', 'or-wildlife',
-      'or-wmu', 'ut-gmu', 'ut-wma', 'wa-access', 'wa-dnr', 'wa-gmu', 'wa-wla', 'wy-elk', 'wy-hma', 'wy-paa',
-      'wy-walkin', 'wy-wif',
+      'ca-wildlife', 'co-gmu', 'co-sage-grouse', 'co-trust', 'co-walkin', 'co-winter-elk', 'co-winter-moose',
+      'co-winter-mule-deer', 'co-winter-pronghorn', 'id-access', 'id-fish', 'id-gmu', 'id-sage-grouse',
+      'mt-block', 'mt-fas', 'mt-hunt', 'mt-sage-grouse', 'mt-winter-elk', 'mt-winter-moose',
+      'mt-winter-mule-deer', 'mt-winter-pronghorn', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma',
+      'or-access', 'or-wildlife', 'or-wmu', 'ut-gmu', 'ut-sage-grouse', 'ut-winter-elk', 'ut-winter-moose',
+      'ut-winter-mule-deer', 'ut-winter-pronghorn', 'ut-wma', 'wa-access', 'wa-dnr', 'wa-gmu', 'wa-wla',
+      'wy-elk', 'wy-hma', 'wy-paa', 'wy-walkin', 'wy-wif',
     ])
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

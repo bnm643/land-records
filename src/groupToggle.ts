@@ -1,9 +1,9 @@
 /** One checkbox that turns every layer in a group on or off.
- * Water, hunting, terrain, sage-grouse, and winter range are lists of
- * independent layers, so each gets one.
+ * Water, hunting, and terrain are lists of independent layers, so each gets one.
+ * Sage-grouse habitat and winter range sit in the hunting group.
  */
 
-export const MASTER_GROUPS = ['water', 'hunting', 'terrain', 'sage-grouse', 'winter-range'] as const
+export const MASTER_GROUPS = ['water', 'hunting', 'terrain'] as const
 
 export type GroupCheck = 'on' | 'off' | 'mixed'
 

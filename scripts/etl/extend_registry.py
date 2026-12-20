@@ -23,10 +23,8 @@ GROUPS = [
     {"id": "grazing", "title": "Grazing & conservation", "open": False},
     {"id": "hazards", "title": "Hazards & soils", "open": False},
     {"id": "reference", "title": "Land & reference", "open": False},
-    {"id": "hunting", "title": "Hunting & access", "open": False},
+    {"id": "hunting", "title": "Hunting & Wildlife", "open": False},
     {"id": "terrain", "title": "Elevation", "open": False},
-    {"id": "sage-grouse", "title": "Sage-grouse habitat", "open": False},
-    {"id": "winter-range", "title": "Winter range", "open": False},
     {"id": "imagery", "title": "Imagery", "open": True, "slot": "imagery"},
 ]
 
@@ -58,10 +56,12 @@ CO_PARCEL_NOTE = (
 
 def group_for(layer: dict) -> str:
     current = layer.get("group")
-    if current in {"hunting", "sage-grouse", "winter-range", "imagery"}:
+    if current in {"sage-grouse", "winter-range"}:
+        return "hunting"
+    if current in {"hunting", "imagery"}:
         return current
     source = layer.get("sourceLayer") or ""
-    if source in {"hunt", "access", "manager"}:
+    if source in {"hunt", "access", "manager", "sagegrouse", "winter"}:
         return "hunting"
     layer_id = layer.get("id") or ""
     if source == "parcels" or layer_id.endswith("-parcels"):
