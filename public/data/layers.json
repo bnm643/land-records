@@ -161,38 +161,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -673,38 +696,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -3349,38 +3395,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -3816,38 +3885,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -8603,38 +8695,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -9117,38 +9232,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
@@ -15059,38 +15197,61 @@
           "paint": {
             "fill-color": "#5eead4",
             "fill-opacity": [
-              "case",
+              "interpolate",
               [
-                "any",
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "hover"
-                  ],
-                  false
-                ],
-                [
-                  "boolean",
-                  [
-                    "feature-state",
-                    "selected"
-                  ],
-                  false
-                ]
+                "linear"
               ],
-              0.18,
               [
-                "interpolate",
+                "zoom"
+              ],
+              9,
+              [
+                "case",
                 [
-                  "linear"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
+                0.24,
+                0.15
+              ],
+              13,
+              [
+                "case",
                 [
-                  "zoom"
+                  "any",
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "hover"
+                    ],
+                    false
+                  ],
+                  [
+                    "boolean",
+                    [
+                      "feature-state",
+                      "selected"
+                    ],
+                    false
+                  ]
                 ],
-                9,
-                0.15,
-                13,
+                0.26,
                 0.18
               ]
             ]
