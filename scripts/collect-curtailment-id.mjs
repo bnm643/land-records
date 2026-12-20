@@ -245,6 +245,27 @@ export function waterRightIdsFromText(text) {
   return ids
 }
 
+// Water-right IDs named in a continuing/amending order, excluding rights the order
+// only mentions as rescinded (e.g. the Dec 15, 2026 continuing order recounts the
+// July 24, 2026 rescission of DOE 34-10901 but does not curtail it).
+// A right is dropped only when every mention of it sits in a sentence that says the
+// curtailment was rescinded as to that right.
+export function continuingOrderWaterRightIds(text) {
+  const flat = String(text || '').replace(/\s+/g, ' ')
+  const sentences = flat.split(/(?<=\.)\s+(?=[A-Z“"(])/)
+  const rescindedOnly = new Map()
+  for (const sentence of sentences) {
+    const ids = waterRightIdsFromText(sentence)
+    if (!ids.length) continue
+    const rescinds = /\brescind(?:ed|s)\b[^.]{0,200}\bas to\b/i.test(sentence)
+      || /\brescind(?:ed|s|ing)\s+(?:the\s+)?(?:\d{4}\s+)?curtailment\s+of\b/i.test(sentence)
+    for (const id of ids) {
+      rescindedOnly.set(id, (rescindedOnly.get(id) ?? true) && rescinds)
+    }
+  }
+  return waterRightIdsFromText(flat).filter(id => !rescindedOnly.get(id))
+}
+
 export function roundCoord(value) {
   return Number(Number(value).toFixed(PRECISION))
 }
@@ -625,7 +646,7 @@ async function collect() {
     || /shall remain curtailed/i.test(currentPdf)
     || /shall continue to be curtailed/i.test(swcSummaryHtml)
   const mitigatedSafeHarbor = /approved mitigation plan/i.test(`${curtailPdf} ${currentPdf} ${swcSummaryHtml}`)
-  const namedRights = waterRightIdsFromText(currentPdf).filter(id => /^(34|35|36)-/.test(id)).slice(0, 12)
+  const namedRights = continuingOrderWaterRightIds(currentPdf).filter(id => /^(34|35|36)-/.test(id)).slice(0, 12)
 
   records.push(record({
     id: 'id-idwr-swc-delivery-call-cm-dc-2010-001',

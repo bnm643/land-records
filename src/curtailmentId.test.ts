@@ -10,6 +10,7 @@ import {
   parseMonthDayYear,
   parsePriorityCutoff,
   parseUrlDate,
+  continuingOrderWaterRightIds,
   uniqueWaterRightIds,
   waterRightIdsFromText,
 } from '../scripts/collect-curtailment-id.mjs'
@@ -95,6 +96,25 @@ describe('Idaho curtailment parsers', () => {
     expect(uniqueWaterRightIds(['36-07210', '36-7210', '36-07427'])).toEqual(['36-07210', '36-07427'])
   })
 
+  it('drops rights a continuing order only mentions as rescinded', () => {
+    const dec15 = [
+      'On July 24, 2026, the Director issued the Order Rescinding 2026 Curtailment of',
+      'DOE Water Right No. 34-10901; Order Denying Request for Hearing ("July 24 Order"). The',
+      'Director rescinded the Curtailment Order solely as to the United States Department of Energy',
+      'Water Right No. 34-10901 because the DOE had joined the Big Lost River Ground Water District.',
+      'As of May 12, 2026, the Department split Water Right No. 35-2205E into Water',
+      'Right Nos. 35-2205E and 35-14955.',
+      'IT IS FURTHER ORDERED that Attachment A to the May 14, 2026 Curtailment Order',
+      'is hereby amended to account for the split of Water Right No. 35-2205E, through the inclusion',
+      'of Water Right No. 35-14955.',
+    ].join('\n')
+    expect(waterRightIdsFromText(dec15)).toEqual(['34-10901', '35-2205E', '35-14955'])
+    expect(continuingOrderWaterRightIds(dec15)).toEqual(['35-2205E', '35-14955'])
+    // A right named as rescinded in background but mentioned as curtailed elsewhere is kept.
+    expect(continuingOrderWaterRightIds(dec15 + '\nWater Right No. 34-10901 remains subject to curtailment.'))
+      .toEqual(['34-10901', '35-2205E', '35-14955'])
+  })
+
   it('rounds GeoJSON rings and computes a centroid inside Idaho', () => {
     const geometry = normalizeGeometry({
       type: 'Polygon',
@@ -155,6 +175,9 @@ describe('public/data/curtailment-id.json', () => {
     expect(byId['id-idwr-swc-delivery-call-cm-dc-2010-001']?.priorityCutoff).toBe('1900-10-11')
     expect(byId['id-idwr-swc-curtailment-2026-05-14']?.status).toBe('active')
     expect(byId['id-idwr-swc-curtailment-continuing-2026-12-15']?.status).toBe('active')
+    expect(byId['id-idwr-swc-curtailment-continuing-2026-12-15']?.waterRightIds).not.toContain('34-10901')
+    expect(byId['id-idwr-swc-curtailment-continuing-2026-12-15']?.waterRightIds).toContain('35-14955')
+    expect(byId['id-idwr-swc-delivery-call-cm-dc-2010-001']?.waterRightIds).not.toContain('34-10901')
     expect(byId['id-idwr-wd34-doe-34-10901-curtailment-rescinded']?.waterRightIds).toContain('34-10901')
     expect(byId['id-idwr-wd34-measurement-curtailment-2018']?.status).toBe('historical')
     expect(byId['id-idwr-basin34-cgwa-petition-dismissed']?.effectiveDate).toBe('2017-06-23')
