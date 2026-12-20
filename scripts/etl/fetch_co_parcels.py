@@ -3,8 +3,10 @@
 
   https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0
 
-Owner and owner2 are copied after the contact-fragment scrub. Mailing
-addresses, situs addresses, sale prices, and assessed values are not copied.
+Owner and owner2 are scrubbed, then the joined owner line is scrubbed
+again so a phone or mail code in the second field does not survive.
+Mailing addresses, situs addresses, sale prices, and assessed values are
+not copied.
 Attribution belongs on the PMTiles / layer registry, not on each feature
 (beyond src=Colorado OIT).
 

@@ -131,11 +131,21 @@ const SERVICES: ServiceDef[] = [
   {
     id: 'or-access',
     kind: 'access',
-    query: 'https://nrimp.dfw.state.or.us/arcgis/rest/services/ORHAM/Access_and_Habitat_Areas/FeatureServer/0/query',
-    outFields: 'NAME,Acres,OpenAccess',
+    query: 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Access_and_Habitat_Boundaries_and_Open_Roads/FeatureServer/1/query',
+    outFields: 'NAME,Full_name,Acres,OpenAccess',
     where: 'OpenAccess=1',
     agency: 'Oregon Department of Fish and Wildlife',
     program: 'Access and Habitat',
+    cap: '200',
+  },
+  {
+    id: 'or-wildlife',
+    kind: 'access',
+    query: 'https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/ODFW_Wildlife_Areas_v250417/FeatureServer/0/query',
+    outFields: 'AreaName,TractName,GIS_acres,OpenAccess',
+    where: 'OpenAccess=1',
+    agency: 'Oregon Department of Fish and Wildlife',
+    program: 'Wildlife area',
     cap: '200',
   },
   {
@@ -157,6 +167,82 @@ const SERVICES: ServiceDef[] = [
     agency: 'Wyoming Game and Fish Department',
     program: 'Hunter management area',
     cap: '200',
+  },
+  {
+    id: 'wy-paa',
+    kind: 'access',
+    query: 'https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/PublicAccessAreaBoundaries/FeatureServer/0/query',
+    outFields: 'PAA_Name,Acres',
+    agency: 'Wyoming Game and Fish Department',
+    program: 'Public access area',
+    cap: '400',
+  },
+  {
+    id: 'wy-wif',
+    kind: 'access',
+    query: 'https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/WalkInFishingBoundaries/FeatureServer/0/query',
+    outFields: 'WIA_NO,Label,Acres,WaterName,WIF_Name',
+    where: "Type='Boundary'",
+    agency: 'Wyoming Game and Fish Department',
+    program: 'Walk-in fishing',
+    cap: '200',
+  },
+  {
+    id: 'nv-wma',
+    kind: 'access',
+    query: 'https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/NDOWWMAs/FeatureServer/0/query',
+    outFields: 'WMA_NAME,WMA_CODE,GISACRES,STATUS',
+    where: "STATUS IN ('Designated','Undesignated')",
+    agency: 'Nevada Department of Wildlife',
+    program: 'Wildlife management area',
+    cap: '50',
+  },
+  {
+    id: 'co-walkin',
+    kind: 'access',
+    query: 'https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/12/query',
+    outFields: 'COVER,URL,CLOSEDATE,BigGame',
+    agency: 'Colorado Parks and Wildlife',
+    program: 'Walk-in access',
+    cap: '800',
+  },
+  {
+    id: 'mt-fas',
+    kind: 'access',
+    query: 'https://fwp-gis.mt.gov/arcgis/rest/services/fwplnd/fwpLands/MapServer/2/query',
+    outFields: 'NAME,ACRES,WEB_PAGE,PDFMAP',
+    agency: 'Montana Fish, Wildlife & Parks',
+    program: 'Fishing access site',
+    cap: '400',
+  },
+  {
+    id: 'id-fish',
+    kind: 'access',
+    query: 'https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/IDFG_Fishing_and_Boating_Access_Sites_Public/FeatureServer/0/query',
+    outFields: 'site_name,county,status,fishing_boating',
+    where: "status='Active'",
+    agency: 'Idaho Fish and Game',
+    program: 'Fishing and boating access',
+    cap: '400',
+  },
+  {
+    id: 'ut-wma',
+    kind: 'access',
+    query: 'https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/WMAs_WFL1/FeatureServer/0/query',
+    outFields: 'Property_N,SUM_Area_ACRES',
+    agency: 'Utah Division of Wildlife Resources',
+    program: 'Wildlife management area',
+    cap: '400',
+  },
+  {
+    id: 'blm-access',
+    kind: 'access',
+    query: 'https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_PLAD_Line/FeatureServer/0/query',
+    outFields: 'GEO_NAME,LEGAL_USE_TYPE,ESMNT_RIGHT_TYPE,PRPRTY_INTRST_TYPE,ACS_RGHTS_TYPE',
+    where: "ACS_RGHTS_TYPE='Public' AND PRPRTY_INTRST_TYPE='Access Easement'",
+    agency: 'Bureau of Land Management',
+    program: 'Public access easement',
+    cap: '800',
   },
   {
     id: 'blm-sma',
@@ -398,9 +484,22 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
     return blank(service, { unit, name, label: unit || name, note, noteLabel: note ? 'Herd' : '' })
   }
   if (service.id === 'or-access') {
-    const name = text(attrs.NAME)
+    const name = text(attrs.Full_name) || text(attrs.NAME)
     if (!name) return null
     return blank(service, { name, label: name, acres: acresLabel(attrs.Acres) })
+  }
+  if (service.id === 'or-wildlife') {
+    const name = text(attrs.AreaName)
+    if (!name) return null
+    const tract = text(attrs.TractName)
+    const note = tract && tract !== name ? tract : ''
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.GIS_acres),
+      note,
+      noteLabel: note ? 'Tract' : '',
+    })
   }
   if (service.id === 'wy-walkin') {
     const name = text(attrs.WIH_Name) || text(attrs.Label)
@@ -427,6 +526,92 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
       acres: acresLabel(attrs.Acres),
       note: species,
       noteLabel: species ? 'Species' : '',
+    })
+  }
+  if (service.id === 'wy-paa') {
+    const name = text(attrs.PAA_Name)
+    if (!name) return null
+    return blank(service, { name, label: name, acres: acresLabel(attrs.Acres) })
+  }
+  if (service.id === 'wy-wif') {
+    const name = text(attrs.WIF_Name) || text(attrs.Label)
+    if (!name) return null
+    const water = text(attrs.WaterName)
+    return blank(service, {
+      unit: text(attrs.WIA_NO),
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      note: water,
+      noteLabel: water ? 'Water' : '',
+    })
+  }
+  if (service.id === 'nv-wma') {
+    const name = text(attrs.WMA_NAME)
+    if (!name) return null
+    const status = text(attrs.STATUS)
+    if (status === 'Pending' || status === 'Unknown') return null
+    return blank(service, {
+      unit: text(attrs.WMA_CODE),
+      name,
+      label: name,
+      acres: acresLabel(attrs.GISACRES),
+      note: status,
+      noteLabel: status ? 'Status' : '',
+    })
+  }
+  if (service.id === 'co-walkin') {
+    const cover = text(attrs.COVER)
+    const close = text(attrs.CLOSEDATE)
+    const big = text(attrs.BigGame).toUpperCase() === 'Y' ? 'Big game' : ''
+    const note = [cover, close, big].filter(Boolean).join(', ')
+    return blank(service, {
+      name: 'Walk-in access',
+      label: 'Walk-in access',
+      href: safeHttpsUrl(attrs.URL),
+      note,
+      noteLabel: note ? 'Season' : '',
+    })
+  }
+  if (service.id === 'mt-fas') {
+    const name = text(attrs.NAME)
+    if (!name) return null
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.ACRES),
+      href: safeHttpsUrl(attrs.WEB_PAGE) || safeHttpsUrl(attrs.PDFMAP),
+    })
+  }
+  if (service.id === 'id-fish') {
+    if (text(attrs.status) && text(attrs.status) !== 'Active') return null
+    const name = text(attrs.site_name)
+    if (!name) return null
+    const use = text(attrs.fishing_boating)
+    const county = text(attrs.county)
+    const note = [use, county ? `${county} County` : ''].filter(Boolean).join(', ')
+    return blank(service, {
+      name,
+      label: name,
+      note,
+      noteLabel: note ? 'Site' : '',
+    })
+  }
+  if (service.id === 'ut-wma') {
+    const name = text(attrs.Property_N)
+    if (!name) return null
+    return blank(service, { name, label: name, acres: acresLabel(attrs.SUM_Area_ACRES) })
+  }
+  if (service.id === 'blm-access') {
+    if (text(attrs.ACS_RGHTS_TYPE) && text(attrs.ACS_RGHTS_TYPE) !== 'Public') return null
+    if (text(attrs.PRPRTY_INTRST_TYPE) && text(attrs.PRPRTY_INTRST_TYPE) !== 'Access Easement') return null
+    const name = text(attrs.GEO_NAME) || 'Public access easement'
+    const use = text(attrs.LEGAL_USE_TYPE)
+    return blank(service, {
+      name,
+      label: name,
+      note: use,
+      noteLabel: use ? 'Use' : '',
     })
   }
   if (service.id === 'blm-sma') {
@@ -479,7 +664,7 @@ export function viewQueryUrl(
 
 interface EsriFeature {
   attributes?: Record<string, unknown>
-  geometry?: { rings?: number[][][] }
+  geometry?: { rings?: number[][][]; paths?: number[][][]; x?: number; y?: number }
 }
 
 function asFeatures(payload: unknown): EsriFeature[] {
@@ -576,6 +761,35 @@ export function geometryFromRings(rings: number[][][] | undefined): GeoJSON.Poly
   return { type: 'MultiPolygon', coordinates: polygons }
 }
 
+function cleanPath(path: number[][]): [number, number][] {
+  const line: [number, number][] = []
+  for (const pair of path) {
+    if (!pair || pair.length < 2 || !Number.isFinite(pair[0]) || !Number.isFinite(pair[1])) continue
+    const next: [number, number] = [round5(pair[0]), round5(pair[1])]
+    const prev = line.at(-1)
+    if (prev && prev[0] === next[0] && prev[1] === next[1]) continue
+    line.push(next)
+  }
+  return line.length >= 2 ? line : []
+}
+
+/** Esri polyline paths. Access easements are published as lines. */
+export function geometryFromPaths(paths: number[][][] | undefined): GeoJSON.LineString | GeoJSON.MultiLineString | null {
+  const cleaned = (paths || []).map(cleanPath).filter(path => path.length >= 2)
+  if (!cleaned.length) return null
+  if (cleaned.length === 1) return { type: 'LineString', coordinates: cleaned[0] }
+  return { type: 'MultiLineString', coordinates: cleaned }
+}
+
+/** Esri point. Fishing access sites are published as points. */
+export function geometryFromPoint(x: unknown, y: unknown): GeoJSON.Point | null {
+  const lon = Number(x)
+  const lat = Number(y)
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null
+  if (Math.abs(lon) > 180 || Math.abs(lat) > 90) return null
+  return { type: 'Point', coordinates: [round5(lon), round5(lat)] }
+}
+
 export function featuresFromEsri(id: string, payload: unknown): GeoJSON.FeatureCollection {
   const service = byId.get(id)
   const features: GeoJSON.Feature[] = []
@@ -584,6 +798,8 @@ export function featuresFromEsri(id: string, payload: unknown): GeoJSON.FeatureC
   for (const feature of asFeatures(payload)) {
     const record = recordFromAttributes(service, feature.attributes || {})
     const geometry = geometryFromRings(feature.geometry?.rings)
+      || geometryFromPaths(feature.geometry?.paths)
+      || geometryFromPoint(feature.geometry?.x, feature.geometry?.y)
     if (!record || !geometry) continue
     const fid = accessFid(record, index)
     index += 1

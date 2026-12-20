@@ -81,6 +81,32 @@ import {
   type PouLink,
 } from './pouPodLinks'
 import { officialRecordUrl } from './recordLink'
+import {
+  DISPUTE_LAYER_ID,
+  appendDisputeChips,
+  disputeChips,
+  disputeRights,
+  disputesForRights,
+  parseDisputeIndex,
+  protestWindowFromNotice,
+  protestWindowsForRights,
+  type DisputeRecord,
+} from './disputes'
+import {
+  CURTAILMENT_HATCH_IMAGE,
+  CURTAILMENT_LAYER_ID,
+  appendCurtailmentChips,
+  combinedCurtailmentCollection,
+  curtailmentChips,
+  curtailmentDetailRows,
+  curtailmentHatchImage,
+  curtailmentsForInspect,
+  inspectFromFeature,
+  loadCurtailmentCatalog,
+  recordFromProperties,
+  statusLabel,
+  type CurtailmentRecord,
+} from './curtailment'
 import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
 import { parseWaterRight } from './wrLinks'
@@ -188,7 +214,39 @@ import {
   type WatchItem,
   type WatchStore,
 } from './browserWatch'
-import { PIN_KEY, loadPin, savePin, type PinnedPlace } from './pinPlace'
+import { PIN_KEY } from './pinPlace'
+import { syncWaypointMarkers } from './waypointMarkers'
+import { renderWaypointList, waypointsDrawerHtml } from './waypointPanel'
+import { waypointPinSvg } from './waypointIcons'
+import {
+  WAYPOINT_CATEGORIES,
+  WAYPOINTS_KEY,
+  appleMapsUrl,
+  categoryDef,
+  createWaypoint,
+  deleteWaypoint,
+  emptyWaypointState,
+  filteredWaypoints,
+  formatCoords,
+  formatTimestamp,
+  googleMapsUrl,
+  importSummary,
+  importWaypoints,
+  insertWaypoint,
+  isCategory,
+  loadWaypointState,
+  mergeImported,
+  nextWaypointTitle,
+  normalizeColor,
+  saveWaypointState,
+  updateWaypoint,
+  visibleWaypoints,
+  waypointsToGeoJSON,
+  waypointsToGpx,
+  withCategoryFilter,
+  withShowPins,
+  type WaypointState,
+} from './waypoints'
 import { boundsOf, diversionStatus } from './rightFocus'
 import {
   TRANSFER_EMPTY,
@@ -331,6 +389,11 @@ const MANAGER_LAYER_ID = 'blm-sma'
 /** An older share link turned the surface-management layer on over another style. */
 let managerOverlay = false
 let activityEvents: ActivityEvent[] = []
+let disputeRecords: DisputeRecord[] = []
+let disputeLoad: Promise<void> | null = null
+let curtailmentRecords: CurtailmentRecord[] = []
+let curtailmentLoad: Promise<void> | null = null
+let curtailmentMount: Promise<boolean> | null = null
 let activityNotices: AreaNotice[] = []
 let selectedTransferId = ''
 let activityExample = false
@@ -340,7 +403,15 @@ let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
 let openSpot: { lat: number; lng: number } | null = null
 let elevationToken = 0
-let pin: PinnedPlace | null = null
+let waypointState: WaypointState = emptyWaypointState()
+let selectedWaypointId: string | null = null
+let dropPinArmed = false
+let formWaypointId: string | null = null
+let suppressMapClickUntil = 0
+let touchDropTimer = 0
+let touchDropPoint: { x: number; y: number; lat: number; lng: number } | null = null
+let lastDrop = { at: 0, lat: 0, lng: 0 }
+const waypointMarkers = new Map<string, maplibregl.Marker>()
 let starStore: WatchStore = emptyWatch()
 let changesCatalog: ChangeCatalog | null = null
 let lastMapPoint: { lat: number; lng: number } | null = null
@@ -665,10 +736,12 @@ function renderShell(reg: Registry) {
           <div id="search-results" hidden></div>
           <div class="tool-row">
             <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
+            <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
+            <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
             <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
             <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
           </div>
-          <p id="pin-help" class="fine">Uses the center of the map. Device location stays off.</p>
+          <p id="pin-help" class="fine">Pin map center adds a waypoint. Drop pin, then click or tap the map. Right-click or a long press also drops one. Device location stays off.</p>
           <p id="pin-note" class="fine" hidden></p>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
@@ -703,10 +776,14 @@ function renderShell(reg: Registry) {
           <nav class="site-links" aria-label="About this map">
             <button type="button" id="about-btn" class="text-link">About &amp; sources</button>
           </nav>
+          <p class="site-license">
+            <a class="text-link" href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0 (MIT + NO CLAUDE)</a>
+          </p>
         </section>
       </aside>
       <div id="map-wrap">
         <div id="map"></div>
+        ${waypointsDrawerHtml()}
       </div>
       <aside id="details">
         <div class="details-header">
@@ -1122,6 +1199,10 @@ function setLayerVisible(layerId: string, on: boolean) {
     syncHardinessLayer()
     return
   }
+  if (layerId === CURTAILMENT_LAYER_ID) {
+    syncCurtailmentLayer()
+    return
+  }
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
@@ -1189,6 +1270,7 @@ function syncLayerVisibility() {
   }
   syncMapLegend()
   syncHardinessLayer()
+  syncCurtailmentLayer()
   syncOverlayOpacity()
   syncCountyCoverage()
 }
@@ -1539,6 +1621,19 @@ function applyFilters() {
       continue
     }
     if (style?.filter) parts.push(style.filter)
+    if (layer.id === CURTAILMENT_LAYER_ID) {
+      parts.push(['==', ['get', 'st'], selectedStateId()])
+      if (area?.kind === 'division') {
+        parts.push(['any', ['!', ['has', 'div']], ['==', ['get', 'div'], area.n]])
+      }
+      if (area?.kind === 'district') {
+        parts.push(['any', ['!', ['has', 'b']], ['==', ['to-number', ['get', 'b']], area.n], ['==', ['to-string', ['get', 'b']], String(area.n)]])
+      }
+      if (area?.kind === 'code') parts.push(['any', ['!', ['has', 'b']], ['==', ['to-string', ['get', 'b']], area.code]])
+      const filter = (parts.length ? ['all', ...parts] : null) as FilterSpecification | null
+      map.setFilter(paintId, filter)
+      continue
+    }
     if (area?.kind === 'division') parts.push(['==', ['get', 'div'], area.n])
     if (area?.kind === 'district') parts.push(['==', ['get', 'b'], area.n])
     if (area?.kind === 'code') parts.push(['==', ['to-string', ['get', 'b']], area.code])
@@ -1755,7 +1850,11 @@ function visiblePaintIds(layerIds: string[]): string[] {
 }
 
 function raisePointLayers() {
-  const pointPaint = [...paintOf.keys()].filter(id => isPointLayer(paintOf.get(id)?.id))
+  const pointPaint = [...paintOf.keys()].filter(id => {
+    const owner = paintOf.get(id)?.id
+    if (isPointLayer(owner)) return true
+    return owner === CURTAILMENT_LAYER_ID && map.getLayer(id)?.type === 'circle'
+  })
   const ids = paintStack([
     ...pouLinkLayerIds(),
     'link-casing',
@@ -1817,33 +1916,422 @@ function emptyCollection(): GeoJSON.FeatureCollection {
   return { type: 'FeatureCollection', features: [] }
 }
 
-function drawPin() {
-  const source = map?.getSource('stage-pin') as maplibregl.GeoJSONSource | undefined
-  source?.setData(pin
-    ? {
-      type: 'FeatureCollection',
-      features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [pin.lng, pin.lat] }, properties: {} }],
-    }
-    : emptyCollection())
-  const note = document.getElementById('pin-note')
-  if (note) {
-    note.hidden = !pin
-    note.textContent = pin ? `Pinned ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : ''
+function referencePin(): { lat: number; lng: number } | null {
+  const selected = waypointState.waypoints.find(wp => wp.id === selectedWaypointId)
+  if (selected) return { lat: selected.lat, lng: selected.lng }
+  if (waypointState.waypoints.length === 1) {
+    const only = waypointState.waypoints[0]
+    return { lat: only.lat, lng: only.lng }
   }
-  const button = document.getElementById('pin-place')
-  if (button) button.textContent = pin ? 'Clear pin' : 'Pin map center'
+  return null
 }
 
-function togglePin() {
-  if (pin) {
-    pin = null
-    try { localStorage.removeItem(PIN_KEY) } catch { /* private mode */ }
-  } else {
-    const center = map.getCenter()
-    pin = { lat: center.lat, lng: center.lng }
-    writeStorage(PIN_KEY, savePin(pin))
+function selectedWaypoint() {
+  return waypointState.waypoints.find(wp => wp.id === selectedWaypointId) || null
+}
+
+function rememberWaypoints() {
+  writeStorage(WAYPOINTS_KEY, saveWaypointState(waypointState))
+}
+
+function drawWaypoints() {
+  if (!mapLive || !map) return
+  syncWaypointMarkers(map, visibleWaypoints(waypointState), selectedWaypointId, waypointMarkers, selectWaypoint)
+}
+
+function syncWaypointUi(refill = true) {
+  ensureWaypointChoices()
+  drawWaypoints()
+  const list = document.getElementById('waypoints-list')
+  if (list) {
+    const empty = waypointState.waypoints.length
+      ? 'No waypoints in this category.'
+      : 'No waypoints yet. Pin the map center or drop a pin.'
+    renderWaypointList(list, filteredWaypoints(waypointState), selectedWaypointId, empty)
   }
-  drawPin()
+  const show = document.getElementById('waypoints-show') as HTMLInputElement | null
+  if (show) show.checked = waypointState.showPins
+  const filter = document.getElementById('waypoints-filter') as HTMLSelectElement | null
+  if (filter && filter.value !== waypointState.categoryFilter) filter.value = waypointState.categoryFilter
+  const count = waypointState.waypoints.length
+  const open = document.getElementById('waypoints-open')
+  const drawer = document.getElementById('waypoints-drawer')
+  if (open) {
+    open.textContent = count ? `Waypoints (${count})` : 'Waypoints'
+    open.setAttribute('aria-expanded', drawer && !drawer.hidden ? 'true' : 'false')
+  }
+  const headerCount = document.getElementById('waypoints-count')
+  if (headerCount) headerCount.textContent = count ? `(${count})` : ''
+  const note = document.getElementById('pin-note')
+  if (note) {
+    note.hidden = count === 0
+    const filterLabel = waypointState.categoryFilter === 'all' ? '' : ` · ${categoryDef(waypointState.categoryFilter).label}`
+    const hidden = waypointState.showPins ? '' : ' · hidden on the map'
+    note.textContent = count ? `${count} waypoint${count === 1 ? '' : 's'}${filterLabel}${hidden}` : ''
+  }
+  const drop = document.getElementById('pin-drop')
+  if (drop) drop.setAttribute('aria-pressed', dropPinArmed ? 'true' : 'false')
+  if (refill) syncWaypointForm()
+  else updateWaypointMeta()
+}
+
+function persistWaypoints(refill = true) {
+  rememberWaypoints()
+  syncWaypointUi(refill)
+}
+
+function setDropMode(armed: boolean) {
+  dropPinArmed = armed
+  const button = document.getElementById('pin-drop')
+  if (button) button.setAttribute('aria-pressed', armed ? 'true' : 'false')
+  if (mapLive && map) map.getCanvas().style.cursor = armed ? 'crosshair' : ''
+}
+
+function openWaypointDrawer() {
+  const drawer = document.getElementById('waypoints-drawer')
+  if (!drawer) return
+  drawer.hidden = false
+  const open = document.getElementById('waypoints-open')
+  if (open) open.setAttribute('aria-expanded', 'true')
+}
+
+function closeWaypointDrawer() {
+  const drawer = document.getElementById('waypoints-drawer')
+  if (drawer) drawer.hidden = true
+  const open = document.getElementById('waypoints-open')
+  if (open) open.setAttribute('aria-expanded', 'false')
+}
+
+function selectWaypoint(id: string) {
+  if (!waypointState.waypoints.some(wp => wp.id === id)) return
+  selectedWaypointId = id
+  formWaypointId = null
+  openWaypointDrawer()
+  syncWaypointUi(true)
+}
+
+function addWaypointAt(lat: number, lng: number) {
+  const nowMs = Date.now()
+  if (nowMs - lastDrop.at < 800 && Math.abs(lat - lastDrop.lat) < 1e-5 && Math.abs(lng - lastDrop.lng) < 1e-5) return
+  const created = createWaypoint({
+    lat,
+    lng,
+    title: nextWaypointTitle(waypointState.waypoints),
+    category: 'custom',
+  })
+  if (!created) return
+  lastDrop = { at: nowMs, lat: created.lat, lng: created.lng }
+  waypointState = insertWaypoint(waypointState, created)
+  selectedWaypointId = created.id
+  formWaypointId = null
+  openWaypointDrawer()
+  persistWaypoints(true)
+}
+
+function pinMapCenter() {
+  if (!map) return
+  const center = map.getCenter()
+  addWaypointAt(center.lat, center.lng)
+}
+
+function ensureWaypointChoices() {
+  const category = document.getElementById('waypoint-category') as HTMLSelectElement | null
+  const filter = document.getElementById('waypoints-filter') as HTMLSelectElement | null
+  const swatches = document.getElementById('waypoint-swatches')
+  if (category && !category.options.length) {
+    for (const item of WAYPOINT_CATEGORIES) {
+      const option = document.createElement('option')
+      option.value = item.id
+      option.textContent = item.label
+      category.append(option)
+    }
+  }
+  if (filter && filter.options.length < 2) {
+    filter.replaceChildren()
+    const all = document.createElement('option')
+    all.value = 'all'
+    all.textContent = 'All categories'
+    filter.append(all)
+    for (const item of WAYPOINT_CATEGORIES) {
+      const option = document.createElement('option')
+      option.value = item.id
+      option.textContent = item.label
+      filter.append(option)
+    }
+  }
+  if (swatches && !swatches.childElementCount) {
+    for (const item of WAYPOINT_CATEGORIES) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'waypoint-swatch'
+      button.style.background = item.color
+      button.dataset.color = item.color
+      button.title = item.label
+      button.setAttribute('aria-label', `${item.label} color`)
+      swatches.append(button)
+    }
+  }
+}
+
+function paintSwatchPressed(color: string) {
+  const normalized = normalizeColor(color, color).toLowerCase()
+  document.querySelectorAll<HTMLButtonElement>('#waypoint-swatches .waypoint-swatch').forEach(button => {
+    button.setAttribute('aria-pressed', button.dataset.color?.toLowerCase() === normalized ? 'true' : 'false')
+  })
+}
+
+function updateWaypointMeta() {
+  const wp = selectedWaypoint()
+  const meta = document.getElementById('waypoint-meta')
+  const coords = document.getElementById('waypoint-coords')
+  const google = document.getElementById('waypoint-google') as HTMLAnchorElement | null
+  const apple = document.getElementById('waypoint-apple') as HTMLAnchorElement | null
+  const icon = document.getElementById('waypoint-icon')
+  if (!wp || !meta || !coords || !google || !apple) return
+  coords.textContent = formatCoords(wp.lat, wp.lng)
+  const created = formatTimestamp(wp.createdAt)
+  const updated = formatTimestamp(wp.updatedAt)
+  meta.textContent = created === updated || !updated ? `Created ${created}` : `Created ${created} · Updated ${updated}`
+  google.href = googleMapsUrl(wp.lat, wp.lng)
+  apple.href = appleMapsUrl(wp.lat, wp.lng, wp.title)
+  if (icon) icon.innerHTML = waypointPinSvg(wp.category, wp.color, true)
+}
+
+function syncWaypointForm() {
+  ensureWaypointChoices()
+  const form = document.getElementById('waypoint-form')
+  if (!form) return
+  const wp = selectedWaypoint()
+  if (!wp) {
+    form.hidden = true
+    formWaypointId = null
+    return
+  }
+  form.hidden = false
+  const title = document.getElementById('waypoint-title') as HTMLInputElement
+  const notes = document.getElementById('waypoint-notes') as HTMLTextAreaElement
+  const category = document.getElementById('waypoint-category') as HTMLSelectElement
+  const color = document.getElementById('waypoint-color') as HTMLInputElement
+  const typing = form.contains(document.activeElement) && formWaypointId === wp.id
+  if (!typing) {
+    title.value = wp.title
+    notes.value = wp.notes
+    category.value = wp.category
+    color.value = normalizeColor(wp.color, categoryDef(wp.category).color)
+    formWaypointId = wp.id
+  }
+  updateWaypointMeta()
+  paintSwatchPressed(wp.color)
+}
+
+function onWaypointFormInput(event: Event) {
+  const current = selectedWaypoint()
+  if (!current) return
+  const title = document.getElementById('waypoint-title') as HTMLInputElement
+  const notes = document.getElementById('waypoint-notes') as HTMLTextAreaElement
+  const categorySelect = document.getElementById('waypoint-category') as HTMLSelectElement
+  const colorInput = document.getElementById('waypoint-color') as HTMLInputElement
+  const category = isCategory(categorySelect.value) ? categorySelect.value : current.category
+  let color = colorInput.value
+  if (event.target === categorySelect) {
+    const previous = categoryDef(current.category).color
+    const next = categoryDef(category).color
+    if (normalizeColor(current.color, previous) === previous) {
+      color = next
+      colorInput.value = next
+    }
+  }
+  waypointState = updateWaypoint(waypointState, current.id, {
+    title: title.value,
+    notes: notes.value,
+    category,
+    color,
+  })
+  persistWaypoints(false)
+  paintSwatchPressed(color)
+}
+
+function setWaypointStatus(message: string) {
+  const status = document.getElementById('waypoints-status')
+  if (status) status.textContent = message
+}
+
+function downloadText(filename: string, mime: string, body: string) {
+  const blob = new Blob([body], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+function exportWaypointFile(kind: 'gpx' | 'geojson') {
+  const rows = filteredWaypoints(waypointState)
+  const suffix = waypointState.categoryFilter === 'all' ? '' : `-${waypointState.categoryFilter}`
+  if (kind === 'gpx') downloadText(`land-records-waypoints${suffix}.gpx`, 'application/gpx+xml', waypointsToGpx(rows))
+  else downloadText(`land-records-waypoints${suffix}.geojson`, 'application/geo+json', JSON.stringify(waypointsToGeoJSON(rows), null, 2))
+  setWaypointStatus(`Exported ${rows.length} waypoint${rows.length === 1 ? '' : 's'}.`)
+}
+
+async function importWaypointFile(file: File) {
+  try {
+    const text = await file.text()
+    const result = importWaypoints(text, file.name, waypointState.waypoints)
+    waypointState = mergeImported(waypointState, result)
+    if (result.added[0]) {
+      selectedWaypointId = result.added[0].id
+      formWaypointId = null
+    }
+    openWaypointDrawer()
+    persistWaypoints(true)
+    setWaypointStatus(importSummary(result))
+  } catch {
+    setWaypointStatus('Could not read that file.')
+  }
+}
+
+function clearTouchDrop() {
+  window.clearTimeout(touchDropTimer)
+  touchDropTimer = 0
+  touchDropPoint = null
+}
+
+function wireMapWaypointGestures() {
+  // A right-click is handled here. MapLibre also emits contextmenu for a long
+  // press; that path is covered by the touch timer below, so this stays on the
+  // canvas and a single press does not drop two pins.
+  map.getCanvas().addEventListener('contextmenu', (event) => {
+    event.preventDefault()
+    if (!mapLive) return
+    const rect = map.getCanvas().getBoundingClientRect()
+    const lngLat = map.unproject([event.clientX - rect.left, event.clientY - rect.top])
+    addWaypointAt(lngLat.lat, lngLat.lng)
+  })
+  map.on('touchstart', (event) => {
+    if (event.originalEvent.touches.length !== 1) {
+      clearTouchDrop()
+      return
+    }
+    touchDropPoint = { x: event.point.x, y: event.point.y, lat: event.lngLat.lat, lng: event.lngLat.lng }
+    window.clearTimeout(touchDropTimer)
+    touchDropTimer = window.setTimeout(() => {
+      const point = touchDropPoint
+      touchDropPoint = null
+      if (!point) return
+      suppressMapClickUntil = Date.now() + 800
+      addWaypointAt(point.lat, point.lng)
+    }, 550)
+  })
+  map.on('touchmove', (event) => {
+    if (!touchDropPoint) return
+    const dx = event.point.x - touchDropPoint.x
+    const dy = event.point.y - touchDropPoint.y
+    if (dx * dx + dy * dy > 144) clearTouchDrop()
+  })
+  map.on('touchend', () => {
+    window.clearTimeout(touchDropTimer)
+    touchDropTimer = 0
+  })
+  map.on('touchcancel', () => clearTouchDrop())
+}
+
+function wireWaypointEvents() {
+  ensureWaypointChoices()
+  $('pin-place').addEventListener('click', () => pinMapCenter())
+  $('pin-drop').addEventListener('click', () => setDropMode(!dropPinArmed))
+  $('waypoints-open').addEventListener('click', () => {
+    const drawer = $('waypoints-drawer')
+    if (drawer.hidden) openWaypointDrawer()
+    else closeWaypointDrawer()
+  })
+  $('waypoints-hide').addEventListener('click', () => closeWaypointDrawer())
+  $('waypoints-show').addEventListener('change', () => {
+    waypointState = withShowPins(waypointState, ($('waypoints-show') as HTMLInputElement).checked)
+    persistWaypoints(false)
+  })
+  $('waypoints-filter').addEventListener('change', () => {
+    waypointState = withCategoryFilter(waypointState, ($('waypoints-filter') as HTMLSelectElement).value)
+    persistWaypoints(false)
+  })
+  $('waypoints-export-gpx').addEventListener('click', () => exportWaypointFile('gpx'))
+  $('waypoints-export-geojson').addEventListener('click', () => exportWaypointFile('geojson'))
+  $('waypoints-import').addEventListener('change', () => {
+    const input = $('waypoints-import') as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (file) void importWaypointFile(file)
+  })
+  $('waypoints-list').addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const row = target.closest<HTMLElement>('[data-id]')
+    const id = row?.dataset.id
+    if (!id) return
+    const action = target.closest<HTMLElement>('[data-action]')?.dataset.action
+    if (action === 'delete') {
+      waypointState = deleteWaypoint(waypointState, id)
+      if (selectedWaypointId === id) {
+        selectedWaypointId = null
+        formWaypointId = null
+      }
+      persistWaypoints(true)
+      setWaypointStatus('Waypoint deleted.')
+      return
+    }
+    if (action === 'fly') {
+      const wp = waypointState.waypoints.find(item => item.id === id)
+      if (!wp || !map) return
+      selectWaypoint(id)
+      map.flyTo({ center: [wp.lng, wp.lat], zoom: Math.max(map.getZoom(), 14) })
+      return
+    }
+    selectWaypoint(id)
+  })
+  const form = $('waypoint-form')
+  form.addEventListener('submit', (event) => event.preventDefault())
+  form.addEventListener('input', onWaypointFormInput)
+  form.addEventListener('change', onWaypointFormInput)
+  form.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget
+    if (next instanceof Node && form.contains(next)) return
+    formWaypointId = null
+    syncWaypointForm()
+  })
+  $('waypoint-swatches').addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const color = target.closest<HTMLButtonElement>('.waypoint-swatch')?.dataset.color
+    if (!color || !selectedWaypointId) return
+    const input = $('waypoint-color') as HTMLInputElement
+    input.value = color
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  $('waypoint-color-reset').addEventListener('click', () => {
+    const wp = selectedWaypoint()
+    if (!wp) return
+    const input = $('waypoint-color') as HTMLInputElement
+    input.value = categoryDef(wp.category).color
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  $('waypoint-copy').addEventListener('click', () => {
+    const wp = selectedWaypoint()
+    if (!wp) return
+    void copyText($('waypoint-copy') as HTMLButtonElement, formatCoords(wp.lat, wp.lng))
+  })
+  $('waypoint-fly').addEventListener('click', () => {
+    const wp = selectedWaypoint()
+    if (!wp || !map) return
+    map.flyTo({ center: [wp.lng, wp.lat], zoom: Math.max(map.getZoom(), 14) })
+  })
+  $('waypoint-delete').addEventListener('click', () => {
+    if (!selectedWaypointId) return
+    waypointState = deleteWaypoint(waypointState, selectedWaypointId)
+    selectedWaypointId = null
+    formWaypointId = null
+    persistWaypoints(true)
+    setWaypointStatus('Waypoint deleted.')
+  })
 }
 
 function drawHuc(polygon: { type: 'Polygon'; coordinates: number[][][] } | null) {
@@ -2345,7 +2833,7 @@ async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number
       item.applicant,
       amountLine(item),
       statusText,
-      item.protest ? `Protest deadline ${formatCalendarDate(item.protest)}` : '',
+      item.protest ? `Protest window ${formatCalendarDate(item.protest)}` : '',
     ].filter(Boolean).join(', ')
     button.setAttribute('aria-label', label)
     button.append(transferLine(formatCalendarDate(item.date), 'transfer-date'))
@@ -2368,7 +2856,7 @@ async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number
       const open = protestOpen(item.protest, today)
       deadline.className = open ? 'protest-open' : 'fine'
       const lead = document.createElement(open ? 'strong' : 'span')
-      lead.textContent = 'Protest deadline '
+      lead.textContent = 'Protest window '
       deadline.append(lead, document.createTextNode(formatCalendarDate(item.protest)))
       row.append(deadline)
     }
@@ -2675,7 +3163,8 @@ async function focusLinkedRight(wr: string) {
   let relation: ReturnType<typeof relateWatershed> = 'unknown'
   if (stage2Fixture()) {
     record = FIXTURE_HUC
-    const pinCode = pin ? FIXTURE_HUC.code : null
+    const here = referencePin()
+    const pinCode = here ? FIXTURE_HUC.code : null
     relation = relateWatershed(pinCode, record.code, [], [])
     const file = await loadStage2File()
     const huc = (file?.features || []).find(feature => feature.properties?.layer === 'huc')
@@ -2685,8 +3174,9 @@ async function focusLinkedRight(wr: string) {
     const hit = await fetchHucAt(points[0].lon, points[0].lat)
     record = hit?.record || null
     drawHuc(hit?.polygon || null)
-    if (pin && record) {
-      const pinHit = await fetchHucAt(pin.lng, pin.lat)
+    const here = referencePin()
+    if (here && record) {
+      const pinHit = await fetchHucAt(here.lng, here.lat)
       const downPin = pinHit ? await chainFrom(pinHit.record) : []
       const downRight = await chainFrom(record)
       relation = relateWatershed(pinHit?.record.code || null, record.code, downPin, downRight)
@@ -2796,8 +3286,18 @@ async function openStage2() {
     return
   }
   if (panel === 'right') {
-    pin = { lat: 43.615, lng: -116.202 }
-    drawPin()
+    const created = createWaypoint({
+      lat: 43.615,
+      lng: -116.202,
+      title: 'Pinned place',
+      category: 'custom',
+      color: '#b45309',
+    })
+    if (created) {
+      waypointState = insertWaypoint(waypointState, created)
+      selectedWaypointId = created.id
+      syncWaypointUi()
+    }
     await focusLinkedRight('34-600')
     return
   }
@@ -2941,7 +3441,12 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 }
 
 function activePointLayerIds(): string[] {
-  return [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID].filter((id): id is string => !!id)
+  const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID]
+  const disputes = registry.layers.find(layer => layer.id === DISPUTE_LAYER_ID)
+  if (disputes && layerMatchesState(disputes.state, selectedStateId())) ids.push(disputes.id)
+  const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
+  if (curtailment && layerMatchesState(curtailment.state, selectedStateId())) ids.push(curtailment.id)
+  return ids.filter((id): id is string => !!id)
 }
 
 function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
@@ -2951,10 +3456,12 @@ function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature
   const hits = map.queryRenderedFeatures(pointHitBox(point.x, point.y), { layers })
   const located = []
   for (const feature of hits) {
+    const owner = feature.layer.id === 'link-points' ? '' : paintOf.get(feature.layer.id)?.id
+    if (owner === CURTAILMENT_LAYER_ID && feature.geometry?.type !== 'Point') continue
     const at = screenOf(feature)
     if (!at) continue
-    const layerId = feature.layer.id === 'link-points' ? '' : paintOf.get(feature.layer.id)?.id
-    located.push({ item: feature, x: at.x, y: at.y, rank: isPointLayer(layerId) ? 2 : 0 })
+    const layerId = owner
+    located.push({ item: feature, x: at.x, y: at.y, rank: isPointLayer(layerId) || owner === CURTAILMENT_LAYER_ID ? 2 : 0 })
   }
   return closestLocated(point.x, point.y, located)
 }
@@ -3118,14 +3625,15 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   // A parcel wins over the county coverage polygon under the same pixel.
   const parcelHit = chooseHit(null, parcels, [])
   const countyHit = countyCoverageHits(point)[0] || null
-  const otherHit = others[0] || null
+  const curtailmentHit = others.find(feature => paintOf.get(feature.layer.id)?.id === CURTAILMENT_LAYER_ID) || null
+  const otherHit = others.find(feature => paintOf.get(feature.layer.id)?.id !== CURTAILMENT_LAYER_ID) || others[0] || null
   const mapped = parcelOverCounty([
     ...(parcelHit ? [{ kind: 'parcel' as const, item: parcelHit }] : []),
     ...(countyHit ? [{ kind: 'county' as const, item: countyHit }] : []),
     ...(otherHit ? [{ kind: 'other' as const, item: otherHit }] : []),
   ])
   return hitBeforeCanal(
-    chooseHit(null, polygons, []) || mapped,
+    chooseHit(null, polygons, []) || curtailmentHit || mapped,
     canalAt(point),
   ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
 }
@@ -3202,6 +3710,10 @@ function clearLandHover() {
 }
 
 function applyHover(point: { x: number; y: number }) {
+  if (dropPinArmed) {
+    map.getCanvas().style.cursor = 'crosshair'
+    return
+  }
   if (topPoint(point)) {
     hideZonePopup()
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
@@ -3573,6 +4085,146 @@ function loadQuantities(basin: string): Promise<Record<string, RightQuantity>> {
   return next
 }
 
+async function loadDisputes(): Promise<void> {
+  if (!disputeLoad) {
+    disputeLoad = fetch('/data/disputes.json').then(async res => {
+      disputeRecords = res.ok ? parseDisputeIndex(await res.json()) : []
+    }).catch(() => {
+      disputeRecords = []
+    })
+  }
+  await disputeLoad
+}
+
+async function loadCurtailments(): Promise<void> {
+  if (!curtailmentLoad) {
+    curtailmentLoad = loadCurtailmentCatalog().then(catalog => {
+      curtailmentRecords = catalog.records
+    }).catch(() => {
+      curtailmentRecords = []
+    })
+  }
+  await curtailmentLoad
+}
+
+function curtailmentChecked(): boolean {
+  const layer = registry.layers.find(item => item.id === CURTAILMENT_LAYER_ID)
+  if (!layer || !layerPublished(layer) || !layerMatchesState(layer.state, selectedStateId())) return false
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CURTAILMENT_LAYER_ID}"]`)
+  return input ? input.checked : layer.defaultOn
+}
+
+function mountCurtailment(): Promise<boolean> {
+  const layer = registry.layers.find(item => item.id === CURTAILMENT_LAYER_ID)
+  if (!layer || !map) return Promise.resolve(false)
+  const sourceId = `src-${layer.id}`
+  if (map.getSource(sourceId)) return Promise.resolve(true)
+  if (!curtailmentMount) {
+    curtailmentMount = (async () => {
+      try {
+        await loadCurtailments()
+        if (!map) return false
+        try {
+          const image = curtailmentHatchImage()
+          if (image && !map.hasImage(CURTAILMENT_HATCH_IMAGE)) map.addImage(CURTAILMENT_HATCH_IMAGE, image)
+        } catch {
+          /* hatch is optional; outlined fills still draw */
+        }
+        if (!map.getSource(sourceId)) {
+          map.addSource(sourceId, {
+            type: 'geojson',
+            data: combinedCurtailmentCollection(curtailmentRecords) as maplibregl.GeoJSONSourceSpecification['data'],
+            attribution: layer.attribution,
+          })
+        }
+        const visible = curtailmentChecked()
+        layer.styles.forEach((style, index) => {
+          const paintId = `${layer.id}--${index}`
+          if (map.getLayer(paintId)) return
+          paintOf.set(paintId, layer)
+          const paint = { ...style.paint }
+          if (paint['fill-pattern'] === CURTAILMENT_HATCH_IMAGE && !map.hasImage(CURTAILMENT_HATCH_IMAGE)) {
+            delete paint['fill-pattern']
+            paint['fill-color'] = style.filter && JSON.stringify(style.filter).includes('mitigation_zone') ? '#0f766e' : '#1d4ed8'
+            paint['fill-opacity'] = 0.18
+          }
+          map.addLayer({
+            id: paintId,
+            type: style.type,
+            source: sourceId,
+            paint,
+            layout: { ...(style.layout || {}), visibility: visible ? 'visible' : 'none' },
+            ...(style.minzoom != null ? { minzoom: style.minzoom } : {}),
+            ...(style.maxzoom != null ? { maxzoom: style.maxzoom } : {}),
+            ...(style.filter ? { filter: style.filter } : {}),
+          } as maplibregl.LayerSpecification)
+        })
+        applyFilters()
+        raisePointLayers()
+        return true
+      } catch {
+        curtailmentMount = null
+        return false
+      }
+    })()
+  }
+  return curtailmentMount
+}
+
+function syncCurtailmentLayer() {
+  if (!mapLive) return
+  if (!curtailmentChecked()) {
+    for (const [paintId, owner] of paintOf) {
+      if (owner.id !== CURTAILMENT_LAYER_ID || !map.getLayer(paintId)) continue
+      map.setLayoutProperty(paintId, 'visibility', 'none')
+    }
+    return
+  }
+  void mountCurtailment().then(ok => {
+    if (!ok) return
+    const on = curtailmentChecked()
+    for (const [paintId, owner] of paintOf) {
+      if (owner.id !== CURTAILMENT_LAYER_ID || !map.getLayer(paintId)) continue
+      map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
+    }
+    if (on) applyFilters()
+  })
+}
+
+async function fillDisputes(host: HTMLElement, props: Record<string, unknown>, token: number) {
+  await Promise.all([loadDisputes(), loadActivity()])
+  if (token !== panelToken || !host.isConnected) return
+  const rights = disputeRights(props)
+  const chips = disputeChips(
+    disputesForRights(disputeRecords, rights, props.st == null ? '' : String(props.st)),
+    protestWindowsForRights(activityNotices, rights),
+  )
+  for (const stale of host.querySelectorAll('.dispute-marks')) {
+    if (!stale.classList.contains('curtailment-marks')) stale.remove()
+  }
+  appendDisputeChips(host, chips)
+}
+
+async function fillCurtailments(
+  host: HTMLElement,
+  props: Record<string, unknown>,
+  token: number,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null } = {},
+) {
+  await loadCurtailments()
+  if (token !== panelToken || !host.isConnected) return
+  const anchor = focusAnchor(props, focus)
+  const inspect = inspectFromFeature(props, {
+    lon: anchor?.lon ?? null,
+    lat: anchor?.lat ?? null,
+    state: selectedStateId(),
+  })
+  const chips = curtailmentChips(curtailmentsForInspect(curtailmentRecords, inspect))
+  const stale = host.querySelector('.curtailment-marks')
+  if (stale) stale.remove()
+  appendCurtailmentChips(host, chips)
+}
+
 async function fillMissingQuantities(
   host: HTMLElement,
   props: Record<string, unknown>,
@@ -3668,6 +4320,25 @@ function openDetails(
     note.textContent = copy?.disclaimer || layer.disclaimer
     host.append(note)
   }
+  if (layer.id === CURTAILMENT_LAYER_ID) {
+    const record = recordFromProperties(curtailmentRecords, props)
+    heading.textContent = record?.title || String(props.title || layer.title)
+    if (record) {
+      const badge = document.createElement('p')
+      badge.className = `curtailment-status curtailment-status-${record.status}`
+      badge.textContent = statusLabel(record.status)
+      host.append(badge)
+      appendRecordRows(host, curtailmentDetailRows(record).filter(([label]) => label !== 'Title' && label !== 'Status').map(([label, value]) => ({ label, value })))
+      if (record.sourceUrl) {
+        const link = document.createElement('a')
+        link.href = record.sourceUrl
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'Official order'
+        host.append(link)
+      }
+    }
+  }
   if (layer.sourceLayer === 'plss') {
     const line = document.createElement('p')
     line.textContent = String(props.plss || props.label || layer.title)
@@ -3719,7 +4390,7 @@ function openDetails(
     host.append(row)
   }
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
-  else for (const key of order) addField(key, props[key])
+  else if (layer.id !== CURTAILMENT_LAYER_ID) for (const key of order) addField(key, props[key])
   if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
     void fillMissingQuantities(host, props, addField)
   }
@@ -3752,6 +4423,10 @@ function openDetails(
     else void fillPodLinks(token, list, status, props, focus, note).catch(failed)
   }
   appendAlsoHere(host, layer, props, focus)
+  void fillDisputes(host, props, detailToken)
+  if (layer.id !== CURTAILMENT_LAYER_ID && (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells'))) {
+    void fillCurtailments(host, props, detailToken, focus)
+  }
   const etAnchor = focusAnchor(props, focus)
   if (isPouLayer(layer.id) && etAnchor) {
     appendWaterUse(host, etToken, {
@@ -3762,7 +4437,7 @@ function openDetails(
       placeId: placeEtId(layer.id, props, focus.id),
     })
   }
-  const href = layer.id === GAUGE_LAYER_ID ? null : officialRecordUrl(layer.officialRecord, props)
+  const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID ? null : officialRecordUrl(layer.officialRecord, props)
   if (href) {
     const link = document.createElement('a')
     link.href = href
@@ -3782,7 +4457,7 @@ function openDetails(
     spotBtn.addEventListener('click', () => { void openSpotReport(here.lat, here.lon) })
     host.append(spotBtn)
   }
-  const watchId = props.wr == null || props.wr === '' ? '' : String(props.wr)
+  const watchId = layer.id === CURTAILMENT_LAYER_ID || props.wr == null || props.wr === '' ? '' : String(props.wr)
   if (watchId) {
     appendStar(host, {
       kind: 'right',
@@ -4007,18 +4682,6 @@ function buildMap() {
     applyFilters()
     syncLayerVisibility()
     addLinkLayers()
-    map.addSource('stage-pin', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-    map.addLayer({
-      id: 'stage-pin',
-      type: 'circle',
-      source: 'stage-pin',
-      paint: {
-        'circle-radius': 7,
-        'circle-color': '#b45309',
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#ffffff',
-      },
-    })
     map.addSource('stage-huc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     map.addLayer({
       id: 'stage-huc-fill',
@@ -4032,7 +4695,7 @@ function buildMap() {
       source: 'stage-huc',
       paint: { 'line-color': '#0369a1', 'line-width': 2 },
     })
-    drawPin()
+    drawWaypoints()
     map.addSource('canal-names', { type: 'geojson', data: emptyCollection() })
     map.addLayer({
       id: 'canal-names',
@@ -4089,11 +4752,16 @@ function buildMap() {
       clearAccessHover()
       hideZonePopup()
       hideLandPopupSoon()
-      map.getCanvas().style.cursor = ''
+      map.getCanvas().style.cursor = dropPinArmed ? 'crosshair' : ''
     })
   })
   map.on('click', async (event) => {
     lastMapPoint = { lat: event.lngLat.lat, lng: event.lngLat.lng }
+    if (Date.now() < suppressMapClickUntil) return
+    if (dropPinArmed) {
+      addWaypointAt(event.lngLat.lat, event.lngLat.lng)
+      return
+    }
     if (($('area-watch') as HTMLDialogElement).open) {
       renderAreaWatch()
       return
@@ -4137,6 +4805,7 @@ function buildMap() {
     }
     const layer = paintOf.get(hit.layer.id)
     if (!layer) return
+    if (layer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
     if (isOutlineLayer(layer.id) && hit.properties.b != null) {
       const select = $('area') as HTMLSelectElement
       const value = String(hit.properties.b)
@@ -4165,6 +4834,7 @@ function buildMap() {
     }
     openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
   })
+  wireMapWaypointGestures()
 }
 
 async function loadIndex(prefix: string, basin: string): Promise<SearchHit[]> {
@@ -4977,7 +5647,7 @@ function renderActivity() {
     const meta = document.createElement('span')
     meta.className = 'activity-meta'
     meta.textContent = notice.protest
-      ? `${notice.date} · ${noticeLabel(notice.type)} · Protest ${notice.protest}`
+      ? `${notice.date} · ${noticeLabel(notice.type)} · Protest window ${formatCalendarDate(notice.protest)}`
       : `${notice.date} · ${noticeLabel(notice.type)}`
     const title = document.createElement('span')
     title.className = 'activity-title'
@@ -5010,7 +5680,10 @@ function showNotice(notice: AreaNotice) {
     ['Place', noticePlace(notice)],
     ['Title', notice.title],
   ]
-  if (notice.protest) fields.push(['Protest deadline', notice.protest])
+  if (notice.protest) {
+    const window = protestWindowFromNotice({ ...notice, recordId: notice.recordId || notice.id })
+    if (window) appendDisputeChips(host, disputeChips([], [window]))
+  }
   if (notice.applicationDate) fields.push(['Application date', notice.applicationDate])
   if (notice.summary) fields.push(['Summary', notice.summary])
   if (notice.source) fields.push(['Source', notice.source])
@@ -5057,7 +5730,14 @@ function openActivityDialog() {
   $('activity-title').focus()
 }
 
+let activityLoad: Promise<void> | null = null
+
 async function loadActivity() {
+  if (!activityLoad) activityLoad = fetchActivity()
+  await activityLoad
+}
+
+async function fetchActivity() {
   try {
     const res = await fetch('/data/activity/notices.json')
     if (res.ok) activityNotices = parseNoticeCatalog(await res.json())
@@ -5118,7 +5798,7 @@ function wire() {
     renderAreaWatch()
   })
   $('area-watch').addEventListener('submit', event => event.preventDefault())
-  $('pin-place').addEventListener('click', () => togglePin())
+  wireWaypointEvents()
   $('close-details').addEventListener('click', closeDetails)
   $('sheet-handle').addEventListener('click', () => {
     const open = document.body.classList.toggle('sheet-expanded')
@@ -5172,6 +5852,17 @@ function wire() {
   $('activity-days').addEventListener('change', renderActivity)
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+    if (dropPinArmed) {
+      setDropMode(false)
+      return
+    }
+    if (!$('details').classList.contains('open')) {
+      const drawer = document.getElementById('waypoints-drawer')
+      if (drawer && !drawer.hidden) {
+        closeWaypointDrawer()
+        return
+      }
+    }
     zonePopupZone = null
     landPopup?.remove()
     closeDetails()
@@ -5239,7 +5930,9 @@ async function main() {
     }
   }
   try {
-    pin = loadPin(localStorage.getItem(PIN_KEY))
+    const stored = loadWaypointState(localStorage.getItem(WAYPOINTS_KEY), localStorage.getItem(PIN_KEY))
+    waypointState = stored.state
+    if (stored.migrated) rememberWaypoints()
     const loaded = loadStarred(localStorage.getItem(STAR_KEY), localStorage.getItem(WATCH_KEY))
     starStore = loaded.store
     if (loaded.migrated) {
@@ -5247,9 +5940,10 @@ async function main() {
       localStorage.removeItem(WATCH_KEY)
     }
   } catch {
-    pin = null
+    waypointState = emptyWaypointState()
     starStore = emptyWatch()
   }
+  syncWaypointUi()
   renderToggles()
   renderAbout()
   wire()
@@ -5259,6 +5953,8 @@ async function main() {
   void loadImageryYears()
   await applyShare(parseShare(location.hash))
   await openFixtureParcel()
+  await loadDisputes()
+  await loadCurtailments()
   await loadActivity()
   await loadChanges()
   await openStage2()

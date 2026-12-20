@@ -16,6 +16,8 @@ describe('about reference copy', () => {
       'Places of use',
       'Wells',
       'Administrative areas',
+      'Disputes',
+      'Curtailment and calls',
       'Transfers and filings',
       'Parcels',
       'Public land',
@@ -62,6 +64,10 @@ describe('about reference copy', () => {
     expect(hrefs.has('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer')).toBe(true)
     expect(hrefs.has('https://openet-api.org/raster/timeseries/polygon')).toBe(true)
     expect(hrefs.has('https://research.idwr.idaho.gov/apps/waterrights/querynewtransfers/Home/DownloadExcel')).toBe(true)
+    expect(hrefs.has('https://idwr.idaho.gov/legal-matters/curtailments/')).toBe(true)
+    expect(hrefs.has('https://dwr.state.co.us/Tools/AdministrativeCalls')).toBe(true)
+    expect(doc.sources.some(source => source.href === 'https://idwr.idaho.gov/legal-matters/curtailments/' && source.publisher === 'Idaho Department of Water Resources' && source.dataset === 'Curtailment notices and orders')).toBe(true)
+    expect(text).toContain('Curtailment and call marks')
     expect(doc.sources.every(source => source.publisher && source.dataset && source.href.startsWith('https://'))).toBe(true)
   })
 
@@ -73,5 +79,11 @@ describe('about reference copy', () => {
     expect(text.replaceAll(MISSING_COUNTIES_NOTE, '')).not.toMatch(/\?/)
     expect(text).not.toMatch(/\bbnm\b/i)
     expect(text).not.toMatch(/\/home\//)
+  })
+
+  it('states the MITNC-1.0 project license', () => {
+    expect(text).toContain('MITNC-1.0 (MIT + NO CLAUDE)')
+    expect(text).toContain('https://github.com/the-shop/mitnc')
+    expect(text).toContain('/LICENSE')
   })
 })

@@ -929,6 +929,82 @@ class OwnerPrivacyTests(unittest.TestCase):
         self.assertNotIn("o", bare)
         self.assertEqual(bare["pid"], "100")
 
+    def test_colorado_trust_date_street_and_mail_locators(self):
+        # A trust date glued to a house number still keeps the date.
+        # Suites, mail stops, hash numbers, and spaced lockboxes are locators.
+        # An ATTN tail is removed only when it is a mail code. A contact name
+        # or department stays, including a second name after that contact.
+        # Names, interest clauses, and a street that is itself the entity name
+        # stay. Idaho entity-street names stay.
+        cases = {
+            "OLIVER, SCOTT & LEAH TRUST DTD 5/14/181725 GLENCOE ST": "OLIVER, SCOTT & LEAH TRUST DTD 5/14/18",
+            "VILLAGE HILL TRUST SUITE C18432": "VILLAGE HILL TRUST",
+            "SRP SUB LLC / C/O INVITATION HOMES STE 300": "SRP SUB LLC / C/O INVITATION HOMES",
+            "PENNEY PROPERTY SUB HOLDINGS LLC MS 5213": "PENNEY PROPERTY SUB HOLDINGS LLC",
+            "WAL-MART REAL ESTATE BUSINESS TRUST MS 0555": "WAL-MART REAL ESTATE BUSINESS TRUST",
+            "SAM'S REAL ESTATE BUSINESS TRUST MS 0555": "SAM'S REAL ESTATE BUSINESS TRUST",
+            "MDC COAST 12 LLC / ATTN PM DEPT #17504": "MDC COAST 12 LLC",
+            "WOODHAMS SCOTT A / #20591": "WOODHAMS SCOTT A",
+            "DILL, FRED H & RUSSELL K (1/2 UND INTEREST EACH) ATTN: #2.44 (14)": "DILL, FRED H & RUSSELL K (1/2 UND INTEREST EACH)",
+            "RANGELY & RAVEN PAT. PLACER CLAIMS ETAL / C/O WHITING PETROLEUM LB 78": "RANGELY & RAVEN PAT. PLACER CLAIMS ETAL / C/O WHITING PETROLEUM",
+            "SSC PROPERTY HOLDINGS INC / C/O DEPT PT CO 08215": "SSC PROPERTY HOLDINGS INC",
+            "PARTNERS PREFERRED YIELD II INC / C/O DEPT-PT-CO 23206": "PARTNERS PREFERRED YIELD II INC",
+        }
+        self.assertEqual(scrub_owner_text("PETUNINA INNA V / 3039951728"), "PETUNINA INNA V")
+        self.assertFalse(is_contact_fragment("PETUNINA INNA V"))
+        for raw, kept in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(scrub_owner_text(raw), kept)
+                self.assertEqual(owner({"OWNER": raw}), kept)
+                self.assertTrue(is_contact_fragment(raw))
+                self.assertEqual(street_address_status(raw), "address")
+                self.assertFalse(is_contact_fragment(kept))
+                self.assertNotEqual(street_address_status(kept), "address")
+        parcel = co_parcel({
+            "OBJECTID": 18,
+            "parcel_id": "glencoe",
+            "countyName": "Denver",
+            "owner": "OLIVER, SCOTT & LEAH TRUST DTD 5/14/181725 GLENCOE ST",
+        })
+        self.assertEqual(parcel["o"], "OLIVER, SCOTT & LEAH TRUST DTD 5/14/18")
+        self.assertNotIn("GLENCOE", parcel["o"])
+        self.assertNotIn("1725", parcel["o"])
+        phone = co_parcel({
+            "OBJECTID": 19,
+            "parcel_id": "phone",
+            "countyName": "Broomfield",
+            "owner": "PETUNINA INNA V",
+            "owner2": "3039951728",
+        })
+        self.assertEqual(phone["o"], "PETUNINA INNA V")
+        self.assertNotIn("3039951728", phone["o"])
+        for name in (
+            "7705 W 108TH AVE SUITE 300 LLC",
+            "LARAMIE ENERGY, LLC 10433",
+            "10150 E VIRGINIA AVENUE 6-104 TR DTD 7/1/2021",
+            "HARRIS ALAN W HFP PARTNERS LTD. LB-293",
+            "C/O 7 ELEVEN INC",
+            "C/O 1963 TILNEY TRUST",
+            "18 CHESTNUT STREET L L C",
+            "KIMPTOM ACRES WATER ASSOC UNIT #3",
+            "CITY OF AURORA / ATTN REAL PROPERTY SERVICES",
+            "VOLK RANCH LLLP ATTN: GARY VOLK",
+            "DMTST TRUST THE / ATTN SCOTT OPIE TRUSTEE OF DMTST TRUST",
+            "US WEST INC / ATTN PROPERTY TAX (, QWEST CORPORATION",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(scrub_owner_text(name), name)
+                self.assertFalse(is_contact_fragment(name))
+                self.assertNotEqual(street_address_status(name), "address")
+        idaho = id_parcel({
+            "OBJECTID": 7,
+            "PARCEL_ID": "RP7",
+            "OWNER": "US WEST INC / ATTN PROPERTY TAX (, QWEST CORPORATION",
+        }, county="Ada", fips="16001", source="Ada County")
+        self.assertEqual(idaho["o"], "US WEST INC / ATTN PROPERTY TAX (, QWEST CORPORATION")
+        self.assertIn("QWEST CORPORATION", idaho["o"])
+        self.assertIn("ATTN PROPERTY TAX", idaho["o"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -94,8 +94,8 @@ Land layers for all three states use the commands in the table above.
 
 These layers are requested for the current map view. A download would not make them more current.
 
-- Hunting units and private-land access for every state, including Oregon wildlife management units, Oregon Access and Habitat, Nevada hunt units, Wyoming elk hunt areas, Wyoming walk-in areas, and Wyoming hunter management areas
+- Hunting units and private-land access for every state, including Oregon wildlife management units, Oregon Access and Habitat, Oregon wildlife areas, Nevada hunt units, Nevada wildlife management areas, Wyoming elk hunt areas, Wyoming walk-in areas, Wyoming hunter management areas, Wyoming public access areas, Wyoming walk-in fishing, Colorado walk-in access, Montana fishing access sites, Idaho fishing and boating access sites, Utah wildlife management areas, and BLM public access easements
 - Flood zones, soils, streams, waterbodies, canals, PLSS, BLM surface management, gauges
 - Imagery and elevation
 
-Nevada has no official private-land hunting access service on the map. Idaho and Colorado have no statewide parcel layer. Sage-grouse habitat and winter range are not registered for Wyoming, Oregon, or Nevada: the habitat script only clips Idaho, Colorado, Montana, and Utah, and the seasonal-range services were not confirmed as a winter-only layer. Do not add them to cron until that script grows a checked source for those states.
+Nevada wildlife management areas are requested for the current view. A Nevada private-land walk-in service is absent. Idaho and Colorado have no statewide parcel layer. Sage-grouse habitat and winter range are not registered for Wyoming, Oregon, or Nevada: the habitat script only clips Idaho, Colorado, Montana, and Utah, and the seasonal-range services were not confirmed as a winter-only layer. Do not add them to cron until that script grows a checked source for those states.

@@ -65,6 +65,8 @@ export function layerMenuTitle(layer: LegendLayer): string {
  * Definitions stay off this list. Zoom and view limits stay on it.
  */
 export function sidebarNote(layer: LegendLayer): string {
+  if (layer.id === 'water-disputes') return 'Appears from zoom 6.'
+  if (layer.id === 'water-curtailment') return ''
   if (layer.sourceLayer === 'canals') return `Appears from zoom ${CANAL_MIN_ZOOM}. Names appear as you zoom in.`
   if (layer.id === GAUGE_LAYER_ID) return `In this view, from about zoom ${GAUGE_MIN_ZOOM}.`
   if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
@@ -81,6 +83,8 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.sourceLayer === 'wells') return 'Wells'
   if (layer.sourceLayer === 'sagegrouse') return 'Sage-grouse habitat'
   if (layer.id === 'wy-springs') return 'Spring permits'
+  if (layer.id === 'water-disputes') return 'Disputes'
+  if (layer.id === 'water-curtailment') return 'Curtailment & Calls'
   if (layer.sourceLayer === 'pods') return 'Points of diversion'
   if (layer.sourceLayer === 'pou') return 'Places of use'
   if (layer.id === 'co-districts') return 'Water districts'
@@ -101,6 +105,9 @@ function sectionNotes(layer: LegendLayer): string[] {
   if (layer.id === 'blm-sma') return ['Bureau of Land Management']
   if (layer.id === 'usgs-slope') return ['U.S. Geological Survey']
   if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
+  if (layer.id === 'water-disputes') {
+    return ['Open court cases and filed protests. Protest windows stay on the notice.']
+  }
   return []
 }
 

@@ -5118,12 +5118,12 @@
       "disclaimer": "Colorado Public Parcels aggregated by the Governor's Office of Information Technology. Owner names are the published owner field. Mailing and situs addresses and values are not copied. This is not a survey. Twenty counties are not in the aggregate, and some included counties have no owner names.",
       "names": "show",
       "namesNote": "Owner is the OIT owner field, as published.",
-      "fetched": null,
+      "fetched": "2026-12-18",
       "tilePath": "/data/tiles/co-parcels.pmtiles",
       "dataPath": null,
       "sourceLayer": "parcels",
-      "count": null,
-      "bytes": null,
+      "count": 2599954,
+      "bytes": 370250138,
       "defaultOn": true,
       "placeLink": "none",
       "legend": [
@@ -5253,7 +5253,7 @@
           }
         }
       ],
-      "ready": false
+      "ready": true
     },
     {
       "id": "ut-parcels",
@@ -12415,11 +12415,11 @@
       "state": "OR",
       "kind": "service",
       "group": "hunting",
-      "sourceUrl": "https://nrimp.dfw.state.or.us/arcgis/rest/services/ORHAM/Access_and_Habitat_Areas/FeatureServer/0",
+      "sourceUrl": "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Access_and_Habitat_Boundaries_and_Open_Roads/FeatureServer/1",
       "officialRecord": "https://myodfw.com/articles/access-and-habitat-program",
       "license": "Copyright Oregon Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
       "attribution": "Oregon Department of Fish and Wildlife",
-      "disclaimer": "Open Access and Habitat areas are requested for the current view. A polygon is not permission to enter. Follow the rules for that area.",
+      "disclaimer": "Open Access and Habitat areas are requested for the current view from the Department of Fish and Wildlife ArcGIS Online service. A polygon is not permission to enter. Follow the rules for that area.",
       "names": "hide",
       "namesNote": "The label is the published area name. Contact names are not copied.",
       "fetched": null,
@@ -13020,7 +13020,1289 @@
         "minzoom": 7,
         "stack": "under"
       }
+    },
+    {
+      "id": "or-wildlife",
+      "title": "Wildlife areas",
+      "state": "OR",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/ODFW_Wildlife_Areas_v250417/FeatureServer/0",
+      "officialRecord": "https://myodfw.com/wildlife-areas",
+      "license": "Copyright Oregon Department of Fish and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oregon Department of Fish and Wildlife",
+      "disclaimer": "Open wildlife areas are requested for the current view from the Department of Fish and Wildlife ArcGIS Online service. A polygon is not permission to enter. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Wildlife area",
+          "color": "#0e7490",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0e7490",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0e7490",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "nv-wma",
+      "title": "Wildlife management areas",
+      "state": "NV",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/NDOWWMAs/FeatureServer/0",
+      "officialRecord": "https://www.ndow.org/",
+      "license": "Copyright Nevada Department of Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nevada Department of Wildlife",
+      "disclaimer": "Designated and undesignated wildlife management areas are requested for the current view. Pending and unknown areas are omitted. A polygon is not a permit. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Wildlife management area",
+          "color": "#9333ea",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#9333ea",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#9333ea",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "co-walkin",
+      "title": "Walk-in access",
+      "state": "CO",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/12",
+      "officialRecord": "https://cpw.state.co.us/hunting/walk-access-program",
+      "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "Walk-in access properties are requested for the current view. The published service has no property name. A polygon is not a permit. Follow the program brochure.",
+      "names": "hide",
+      "namesNote": "The service publishes cover and season, not a property name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Walk-in access",
+          "color": "#15803d",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#15803d",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#15803d",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "wy-paa",
+      "title": "Public access areas",
+      "state": "WY",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/PublicAccessAreaBoundaries/FeatureServer/0",
+      "officialRecord": "https://wgfd.wyo.gov/hunting",
+      "license": "Copyright Wyoming Game and Fish Department. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Wyoming Game and Fish Department",
+      "disclaimer": "2024 public access areas are requested for the current view. These are long-term easements or commission land. A polygon is not permission to enter outside the published rules.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Public access area",
+          "color": "#c2410c",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#c2410c",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#c2410c",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "wy-wif",
+      "title": "Walk-in fishing",
+      "state": "WY",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services6.arcgis.com/cWzdqIyxbijuhPLw/ArcGIS/rest/services/WalkInFishingBoundaries/FeatureServer/0",
+      "officialRecord": "https://wgfd.wyo.gov/fishing",
+      "license": "Copyright Wyoming Game and Fish Department. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Wyoming Game and Fish Department",
+      "disclaimer": "2025 walk-in fishing areas on private land are requested for the current view. Enrollment changes. A polygon is not permission to enter outside the published rules.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Coordinator names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Walk-in fishing",
+          "color": "#0891b2",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0891b2",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0891b2",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "mt-fas",
+      "title": "Fishing access sites",
+      "state": "MT",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/fwplnd/fwpLands/MapServer/2",
+      "officialRecord": "https://fwp.mt.gov/fish/fishing-access",
+      "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "Fishing access site boundaries are requested for the current view. A polygon is not a permit. Follow the rules for that site.",
+      "names": "hide",
+      "namesNote": "The label is the published site name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Fishing access site",
+          "color": "#db2777",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#db2777",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#db2777",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "id-fish",
+      "title": "Fishing and boating access",
+      "state": "ID",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/IDFG_Fishing_and_Boating_Access_Sites_Public/FeatureServer/0",
+      "officialRecord": "https://idfg.idaho.gov/fish",
+      "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho Fish and Game",
+      "disclaimer": "Active fishing and boating access sites are requested for the current view. Closed and inactive sites are omitted. A point is not a permit. Follow the rules for that site.",
+      "names": "hide",
+      "namesNote": "The label is the published site name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Fishing and boating access",
+          "color": "#ea580c",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              8,
+              6
+            ],
+            "circle-color": "#ea580c",
+            "circle-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "ut-wma",
+      "title": "Wildlife management areas",
+      "state": "UT",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/WMAs_WFL1/FeatureServer/0",
+      "officialRecord": "https://wildlife.utah.gov/",
+      "license": "Copyright Utah Division of Wildlife Resources. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "Wildlife management areas are requested for the current view. A polygon is not a permit. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. Manager and contact fields are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Wildlife management area",
+          "color": "#a16207",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#a16207",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "blm-access",
+      "title": "Public access easements",
+      "state": "US",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_PLAD_Line/FeatureServer/0",
+      "officialRecord": "https://www.blm.gov/programs/lands-and-realty",
+      "license": "Bureau of Land Management public data. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management, MAPLand public access data",
+      "disclaimer": "Public access easements are requested for the current view. The line is a MAPLand interest where the right is a public access easement. A line is not a survey or a permit.",
+      "names": "hide",
+      "namesNote": "The label is the published geographic name. There is no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Public access easement",
+          "color": "#4d7c0f",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#4d7c0f",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              3.25,
+              2.25
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "water-disputes",
+      "title": "Disputes",
+      "state": "ID,MT,NV",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://gis.dnrc.mt.gov/arcgis/rest/services/WRD/WRQS/MapServer/8",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Department of Natural Resources and Conservation; Nevada Division of Water Resources; Idaho water adjudications; Idaho Department of Water Resources",
+      "disclaimer": "Open Montana Water Court cases from the DNRC Cases table, Nevada permits whose status is ready for action, protested, Idaho basin adjudication hearings, filed objections, and open contested subcases, and active IDWR contested cases that name a matching water right. Compact case numbers that start with WC- are omitted. A protest window is the deadline on an Idaho notice.",
+      "names": "hide",
+      "namesNote": "Owner names are omitted from dispute marks.",
+      "fetched": "2026-12-18",
+      "tilePath": null,
+      "dataPath": "/data/disputes.geojson",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "ready": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Open Water Court case",
+          "color": "#b45309",
+          "shape": "circle",
+          "stroke": "#7c2d12"
+        },
+        {
+          "label": "Filed protest",
+          "color": "#9f1239",
+          "shape": "circle",
+          "stroke": "#4c0519"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 6,
+          "filter": ["==", ["get", "kind"], "court-case"],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 6.5],
+            "circle-color": "#b45309",
+            "circle-opacity": 0.92,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        },
+        {
+          "type": "circle",
+          "minzoom": 6,
+          "filter": ["in", ["get", "kind"], ["literal", ["filed-protest", "filed-objection"]]],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 6.5],
+            "circle-color": "#9f1239",
+            "circle-opacity": 0.92,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ]
+    },
+    {
+      "id": "water-curtailment",
+      "title": "Curtailment & Calls",
+      "state": "ID,CO,UT,MT,OR,NV,WY",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://idwr.idaho.gov/legal-matters/curtailments/",
+      "officialRecord": "{sourceUrl}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho Department of Water Resources; Colorado Division of Water Resources; Utah Division of Water Rights; Montana Department of Natural Resources and Conservation; Oregon Water Resources Department; Nevada Division of Water Resources; Wyoming State Engineer's Office",
+      "disclaimer": "Curtailment orders, priority calls, mitigation zones, and critical groundwater areas from the published state files.",
+      "names": "hide",
+      "namesNote": "Owner names are omitted from curtailment marks.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": "/data/curtailment-id.json",
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "ready": true,
+      "lazy": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Curtailment order",
+          "color": "#b91c1c",
+          "shape": "square",
+          "stroke": "#7f1d1d",
+          "opacity": 0.45
+        },
+        {
+          "label": "Priority call",
+          "color": "#d97706",
+          "shape": "circle",
+          "stroke": "#92400e"
+        },
+        {
+          "label": "Mitigation zone",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#115e59",
+          "opacity": 0.35
+        },
+        {
+          "label": "Critical groundwater area",
+          "color": "#1d4ed8",
+          "shape": "outline",
+          "stroke": "#1e3a8a"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "curtailment_order"]],
+          "paint": {
+            "fill-color": "#b91c1c",
+            "fill-opacity": ["match", ["get", "status"], "active", 0.32, "seasonal", 0.22, "stayed", 0.16, 0.1]
+          }
+        },
+        {
+          "type": "fill",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "priority_call"]],
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": ["match", ["get", "status"], "active", 0.32, "seasonal", 0.22, "stayed", 0.16, 0.1]
+          }
+        },
+        {
+          "type": "fill",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "paint": {
+            "fill-pattern": "curtailment-zone-hatch",
+            "fill-opacity": 0.85
+          }
+        },
+        {
+          "type": "fill",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "paint": {
+            "fill-color": "#1d4ed8",
+            "fill-opacity": ["match", ["get", "status"], "active", 0.16, "seasonal", 0.12, "stayed", 0.08, 0.05]
+          }
+        },
+        {
+          "type": "line",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "curtailment_order"]],
+          "paint": {
+            "line-color": "#7f1d1d",
+            "line-width": 2,
+            "line-opacity": 0.95
+          }
+        },
+        {
+          "type": "line",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "priority_call"]],
+          "paint": {
+            "line-color": "#92400e",
+            "line-width": 2,
+            "line-opacity": 0.95
+          }
+        },
+        {
+          "type": "line",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "paint": {
+            "line-color": "#115e59",
+            "line-width": 1.75,
+            "line-dasharray": [2, 1.5]
+          }
+        },
+        {
+          "type": "line",
+          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "paint": {
+            "line-color": "#1e3a8a",
+            "line-width": 2
+          }
+        },
+        {
+          "type": "circle",
+          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "curtailment_order"]],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7],
+            "circle-color": "#b91c1c",
+            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        },
+        {
+          "type": "circle",
+          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "priority_call"]],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7],
+            "circle-color": "#d97706",
+            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        },
+        {
+          "type": "circle",
+          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 6],
+            "circle-color": "#0f766e",
+            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        },
+        {
+          "type": "circle",
+          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 6],
+            "circle-color": "#1d4ed8",
+            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ]
     }
+
   ],
   "groups": [
     {

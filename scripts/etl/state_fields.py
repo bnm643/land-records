@@ -188,7 +188,7 @@ _STATE_ZIP = re.compile(rf"\b(?:{_STATE_NAMES})\s+\d{{5}}(?:-\d{{4}})?\b")
 # Private mailbox ("PMB 124") and a suite marker ("STE 101", "SUITE 100").
 _PMB = re.compile(r"\bPMB\s*#?\d+", re.I)
 _PMB_TAIL = re.compile(r"(?:^|\s+)PMB\s*#?\d+[A-Z]?\s*$", re.I)
-_SUITE_MARK = re.compile(r"\b(?:STE|SUITE|UNIT|APT|APARTMENT)\b\.?\s+[A-Z0-9]", re.I)
+_SUITE_MARK = re.compile(r"\b(?:STE|SUITE|UNIT|APT|APARTMENT)\b\.?\s+#?\s*[A-Z0-9]", re.I)
 # Organization words, including spaced or truncated suffixes from assessor rolls
 # ("L L C", "LCC", "LLLC", "LC", "LL", "RLLP", "LMT", "TR", "TRUS").
 _ENTITY_WORD = re.compile(
@@ -602,6 +602,63 @@ def _bare_address_tokens(text: str) -> bool:
     )
 
 
+# "FOR" and "AT" mark a development name ("MORNING STAR AT CASTLE PINES"), not a person.
+_PLACE_NAME = {"FOR", "AT", "OF", "THE"}
+# Diplomatic and military post offices are mailing addresses, not names.
+_POST_OFFICE = {"DPO", "APO", "FPO"}
+# "DORFSTRASSE 32", "BAHNHOFSTR. 210", "42 RUE DE L'ATHENEE", "LA GOLETA 465".
+# STR requires the abbreviating period so "BFPSTR 2" stays a structure name.
+# The article form is one street word, so "LA JUNTA WELL NO 1" stays.
+_FOREIGN_STREET = re.compile(
+    r"^(?:"
+    r"[A-Z]{3,}(?:STRASSE|GASSE|WEG|PLATZ|ALLEE|CHAUSSEE)\s+\d{1,6}"
+    r"|[A-Z]{3,}STR\.\s+\d{1,6}"
+    r"|"
+    r"\d{1,6}\s+(?:RUE|VIA|CALLE|AVENIDA|CAMINO|STRASSE|GASSE)\b"
+    r"(?:\s+[A-Z0-9][A-Z0-9'.-]*){1,6}"
+    r"|"
+    r"(?:LA|EL|LOS|LAS|LE|LES)\s+[A-Z][A-Z'.-]{2,}\s+\d{1,6}"
+    r")$",
+    re.I,
+)
+# "SOUTH HIGHWAY 21": a whole street word with the number at the end.
+# The leading boundary keeps "DISTRICT 13" and "POST 85" from matching.
+_NUMBER_LAST_STREET = re.compile(
+    rf"(?:^|\s+)(?:{_DIR}\b\.?\s+)?(?:{_SUFFIX})\b\.?\s+(?P<num>\d{{1,6}})\s*$",
+    re.I,
+)
+# "QMAX PROPERTIES LLC SUITE # 200-134", "TRUST SUITE C18432", or "LLC MS 0555".
+# A letter may lead the suite id. "MS" is a mail stop. "SUITE 300 LLC" is the
+# entity's own name, so a suite that is not at the end stays.
+_ENTITY_MAIL_TAIL = re.compile(
+    r"(?:^|\s+)(?:"
+    r"(?:STE|SUITE|APT|APARTMENT)\b\.?\s+#?\s*[A-Z]?\d[A-Z0-9-]*"
+    r"|(?:MAIL\s*STOP|MAILSTOP|MSC|MS)\b\.?\s+#?\s*\d[A-Z0-9-]*"
+    r")\s*$",
+    re.I,
+)
+# "WOODHAMS SCOTT A / #20591": the segment is only a hash number.
+_HASH_LOCATOR = re.compile(r"^#\s*[A-Z]?\d[\dA-Z-]*$", re.I)
+# "ATTN PM DEPT #17504" or "ATTN: #2.44 (14)" is a mail code.
+# "ATTN: GARY VOLK" and "ATTN REAL PROPERTY SERVICES" are a contact and a department.
+_ATTN_TAIL = re.compile(r"(?:^|\s+)ATTN\b\s*:?\s*(?P<payload>.*)$", re.I)
+_ATTN_HASH = re.compile(r"#\s*\d")
+# "LB 78" is a lockbox. Hyphenated "LB-293" stays with the name.
+_LOCKBOX_TAIL = re.compile(r"(?:^|\s+)LB\s+#?\d+\s*$", re.I)
+# "DTD 5/14/181725 GLENCOE ST": the year runs into the house number.
+_TRUST_DATED_TAIL = re.compile(
+    r"^(?P<head>.*\bDTD\s+)(?P<md>\d{1,2}/\d{1,2}/)(?P<tail>\d{2,}.*)$",
+    re.I,
+)
+# A company suffix, not a water association. "WATER ASSOC UNIT #3" is a system name.
+_COMPANY_MAIL = re.compile(
+    r"\b(?:LLC(?:[A-Z]+)?|L\s+L\s+C|L\.L\.C\.?|INC|INCORPORATED|LTD|LIMITED|"
+    r"CORP|CORPORATION|LP|LLP|LLLP)\b",
+    re.I,
+)
+_ENTITY_UNIT_TAIL = re.compile(r"(?:^|\s+)UNIT\s+#?\s*\d[A-Z0-9-]*\s*$", re.I)
+
+
 def is_bare_street_address(text: str) -> bool:
     """A value that is only a street address, not a company or person named for one.
 
@@ -617,6 +674,7 @@ def is_bare_street_address(text: str) -> bool:
         or _LEGACY_BARE.match(text)
         or _BARE_STREET.match(text)
         or _CAMINO_TAIL.fullmatch(text)
+        or _FOREIGN_STREET.fullmatch(text)
     )
 
 
@@ -687,7 +745,12 @@ def _strip_unit_tail(text: str) -> str:
     prefix = text[: match.start()].strip(" \t,;/")
     if not prefix:
         return ""
-    if any(_token_key(part) in _BUSINESS_NAME for part in prefix.split()):
+    keys = [_token_key(part) for part in prefix.split()]
+    # "DPO UNIT 9800" is a mailing address. Drop the whole segment.
+    if keys and all(key in _POST_OFFICE for key in keys):
+        return ""
+    # "MORNING STAR AT CASTLE PINES BUILDING 12" is the owner name.
+    if any(key in _PLACE_NAME or key in _BUSINESS_NAME for key in keys):
         return text
     digits = re.search(r"\d+", match.group(0))
     house = int(digits.group()) if digits else 100
@@ -718,23 +781,130 @@ def _strip_appended_address(text: str) -> str:
     return text
 
 
+def _strip_trust_date_street(text: str) -> str:
+    """Drop a street glued to or following a trust date. Keep the date.
+
+    "DTD 5/14/181725 GLENCOE ST" is 5/14/18 and then 1725 GLENCOE ST.
+    A four-digit year from 1900 through 2099 stays whole, so
+    "TR DTD 7/1/2021" is unchanged. A street before DTD stays.
+    """
+    match = _TRUST_DATED_TAIL.match(text)
+    if not match:
+        return text
+    year_match = re.match(r"\d+", match.group("tail"))
+    if not year_match:
+        return text
+    raw = year_match.group(0)
+    rest = match.group("tail")[year_match.end():]
+    if len(raw) >= 4 and raw[:2] in {"19", "20"}:
+        year, glued = raw[:4], raw[4:]
+    else:
+        year, glued = raw[:2], raw[2:]
+    remainder = f"{glued}{rest}".strip()
+    if not remainder or not is_bare_street_address(remainder):
+        return text
+    return f"{match.group('head')}{match.group('md')}{year}"
+
+
+def _attn_payload_is_locator(payload: str) -> bool:
+    """True when the text after ATTN is a mailing code, not a person or department.
+
+    "PM DEPT #17504" and "#2.44 (14)" are locators. "GARY VOLK",
+    "REAL PROPERTY SERVICES", and "PROPERTY TAX" are published contacts.
+    """
+    payload = " ".join(payload.strip(" \t,;/").split())
+    if not payload:
+        return False
+    if _ATTN_HASH.search(payload):
+        return True
+    if _HASH_LOCATOR.fullmatch(payload) or _BARE_BOX.fullmatch(payload):
+        return True
+    if _LOCKBOX_TAIL.fullmatch(payload) or _ENTITY_MAIL_TAIL.fullmatch(payload):
+        return True
+    if _POBOX.search(payload):
+        return True
+    return is_bare_street_address(payload)
+
+
+def _strip_attn(text: str) -> str:
+    """Drop an ATTN tail only when it is a mailing code. Keep a contact or department."""
+    match = _ATTN_TAIL.search(text)
+    if not match or not _attn_payload_is_locator(match.group("payload")):
+        return text
+    return text[: match.start()].strip(" \t,;/")
+
+
+def _strip_lockbox(text: str) -> str:
+    """Drop a spaced lockbox number. Leave hyphenated "LB-293" on the name."""
+    match = _LOCKBOX_TAIL.search(text)
+    if not match:
+        return text
+    return text[: match.start()].strip(" \t,;/")
+
+
+def _strip_entity_mail_tail(text: str) -> str:
+    """Drop a suite, mail stop, or company unit number. Leave "WATER ASSOC UNIT #3"."""
+    match = _ENTITY_MAIL_TAIL.search(text)
+    if not match and _COMPANY_MAIL.search(text):
+        match = _ENTITY_UNIT_TAIL.search(text)
+    if not match:
+        return text
+    return text[: match.start()].strip(" \t,;/")
+
+
+def _strip_care_of(text: str) -> str:
+    """Keep a care-of name. Drop a suite, mail stop, lockbox, or state/ZIP."""
+    if _zip_hit(text):
+        return ""
+    text = _strip_pmb(text)
+    text = _strip_entity_mail_tail(text)
+    return _strip_lockbox(text)
+
+
+def _strip_number_last_street(text: str) -> str:
+    """Drop "SOUTH HIGHWAY 21" after a comma-form person's name."""
+    match = _NUMBER_LAST_STREET.search(text)
+    if not match:
+        return text
+    prefix = text[: match.start()].strip(" \t,;/")
+    if prefix and _PERSON_COMMA.match(prefix):
+        return prefix
+    return text
+
+
 def _scrub_segment(segment: str) -> str:
     segment = segment.strip()
     if not segment:
         return ""
+    # "#20591" alone is a mail locator, not an owner name.
+    if _HASH_LOCATOR.fullmatch(segment):
+        return ""
     # Care-of lines such as "C/O 7 ELEVEN INC" are names, including when they contain a number.
+    # A suite, mail stop, or lockbox after that name is still a mailing locator.
     if _CARE_OF.match(segment):
-        return segment
+        return _strip_care_of(segment)
     # A city/state/ZIP is a mailing address, even when a trust word shares the segment.
     if _zip_hit(segment):
         return ""
     # Street, suite, and city with only a cut-off "LL" is not an owner name.
     if _CUTOFF_LL_ADDRESS.match(segment):
         return ""
-    # A segment with an organization word is a name, even when a street is part of that name.
-    if _ENTITY_WORD.search(segment):
-        return segment
+    # PMB is a mailbox even when the rest of the segment is an organization name.
     segment = _strip_pmb(segment)
+    if not segment:
+        return ""
+    # "ATTN PM DEPT #17504" is a mail code. "ATTN: GARY VOLK" is a contact and stays.
+    segment = _strip_attn(segment)
+    if not segment:
+        return ""
+    # A street glued onto a trust date is a mailing address. The date stays.
+    segment = _strip_trust_date_street(segment)
+    if not segment:
+        return ""
+    # A segment with an organization word is a name, even when a street is part of that name.
+    # A suite, mail stop, or unit after that name is still a mailing address.
+    if _ENTITY_WORD.search(segment):
+        return _strip_lockbox(_strip_entity_mail_tail(segment))
     segment = _strip_bare_box(segment)
     if not segment:
         return ""
@@ -750,6 +920,9 @@ def _scrub_segment(segment: str) -> str:
         if _name_beside_address(rest, int(grid.group("num"))):
             return rest
     trimmed = _strip_appended_address(segment)
+    if trimmed != segment:
+        return trimmed
+    trimmed = _strip_number_last_street(segment)
     if trimmed != segment:
         return trimmed
     trimmed = _strip_camino(segment)
@@ -854,15 +1027,22 @@ def scrub_owner_text(text: str) -> str:
     """Owner text safe to publish.
 
     A formatted phone, email, or PO box drops the whole value. A bare BOX
-    number or PMB after a person's name is removed and the name stays. A
+    number or PMB is removed and the name stays, including when the name is
+    an organization. A suite, mail stop, or unit number after an organization
+    is removed, including a lettered suite id and an "MS" mail stop. A
     city/state/ZIP drops that segment, so a DBA name after the address stays.
     A bare 10-digit phone beside a name is removed and the name stays. A
     10-digit schedule number that is part of a name is not a phone. A suite,
     building, or unit number after a person's name is removed. A street,
-    including one that uses CAMINO, is removed. A list separated by ';' or
-    ' / ' is handled one segment at a time. A leftover that is only a suffix
-    such as INC is dropped. Entity names, including ones that contain a
-    street, and care-of names stay as published. An ambiguous segment is kept.
+    including one that uses CAMINO or one glued to a trust date, is removed
+    and the trust date stays. A list separated by ';' or ' / ' is handled one
+    segment at a time. A leftover that is only a suffix such as INC is dropped.
+    A hash-number segment and a spaced lockbox are mailing locators and are
+    removed. An ATTN tail is removed only when that tail is itself a mailing
+    code. A contact name or department after ATTN stays. Entity names,
+    including ones that contain a street, and care-of names stay as published.
+    A hyphenated lockbox and a bare number after a name stay. An ambiguous
+    segment is kept.
     """
     if not text:
         return ""
@@ -889,7 +1069,8 @@ _PHONE_ONLY = re.compile(
 )
 _LOCAL_PHONE = re.compile(r"(?<!\d)[1-9]\d{2}-\d{4}(?!\d)")
 _WY_TEN_DIGIT = re.compile(r"(?<!\d)307\d{7}(?!\d)")
-_CARE_OF = re.compile(r"^(?:C/O|CARE OF|%)[:\s]+(.+)$", re.I)
+# Wyoming care-of lines. The shared owner scrub keeps the earlier _CARE_OF.
+_WY_CARE_OF = re.compile(r"^(?:C/O|CARE OF|%)[:\s]+(.+)$", re.I)
 _CARE_TAIL = re.compile(
     r"\s+(?:C/O|CARE OF)\s+((?:[A-Z]{2,6}|LOCATION)\s*#\s*\d+)\s*$",
     re.I,
@@ -940,7 +1121,7 @@ def _wy_care_of_address(text: str) -> bool:
 
     "C/O ABC #12345" is a mailbox. "C/O DOE, JANE" and "C/O 1022 SAMPLE AVE MHP LLC" are names.
     """
-    match = _CARE_OF.match(text)
+    match = _WY_CARE_OF.match(text)
     if not match:
         return False
     rest = clean(match.group(1))
@@ -1725,7 +1906,10 @@ def co_parcel(props: dict) -> dict:
     """Colorado Public Parcels. Owner names only; mailing and situs addresses and values are not copied."""
     raw = flatten_props(props)
     out = {}
-    who = owner_names(raw)
+    # Each owner field is scrubbed, then the joined line is scrubbed again.
+    # A phone or mail code in owner2 is not a contact fragment on its own,
+    # and it would otherwise be glued back onto the name.
+    who = scrub_owner_text(owner_names(raw))
     if who:
         out["o"] = who
     pid = _lookup(raw, "parcel_id", "PARCEL_ID", "account")

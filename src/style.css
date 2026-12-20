@@ -1799,6 +1799,18 @@ body.public-viewer .site-links .text-link {
   padding: 0.15rem 0.2rem;
   border-radius: 3px;
 }
+body.public-viewer .site-license {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+}
+body.public-viewer .site-license .text-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  padding: 0.15rem 0.2rem;
+  text-decoration: none;
+}
+body.public-viewer .site-license .text-link:focus-visible,
 body.public-viewer .site-links .text-link:focus-visible {
   outline: 2px solid var(--accent-dark);
   outline-offset: 2px;
@@ -2155,9 +2167,250 @@ body.public-viewer .activity-row .search-hit {
 .transfer-nearby .protest-open {
   font-weight: 700;
 }
+.dispute-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.dispute-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+}
+.dispute-chip-court-case,
+.dispute-chip-filed-objection {
+  border-color: #b45309;
+}
+.dispute-chip-filed-protest {
+  border-color: #9f1239;
+}
+.dispute-chip-protest-window {
+  border-color: #0369a1;
+}
+.curtailment-chip-curtailment_order {
+  border-color: #b91c1c;
+}
+.curtailment-chip-priority_call {
+  border-color: #d97706;
+}
+.curtailment-chip-mitigation_zone {
+  border-color: #0f766e;
+}
+.curtailment-chip-critical_groundwater_area {
+  border-color: #1d4ed8;
+}
+.curtailment-status {
+  display: inline-block;
+  margin: 0 0 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.curtailment-status-active {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+.curtailment-status-seasonal {
+  border-color: #d97706;
+  color: #b45309;
+}
+.curtailment-status-stayed {
+  border-color: #0369a1;
+  color: #0369a1;
+}
+.curtailment-status-historical {
+  border-color: #64748b;
+  color: #475569;
+}
+.dispute-detail {
+  display: block;
+}
 @media (pointer: coarse) {
   .transfer-nearby button,
   .transfer-nearby a {
     min-block-size: 44px;
+  }
+}
+
+body.public-viewer #pin-drop[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent-dark);
+  color: #fff;
+}
+
+.waypoints-drawer {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, calc(100% - 7rem));
+  max-height: min(52vh, 34rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.2);
+}
+.waypoints-drawer[hidden] { display: none !important; }
+.waypoints-header,
+.waypoints-toolbar,
+.waypoint-links,
+.waypoint-actions,
+.waypoint-color-row,
+.waypoint-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.waypoints-header {
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem 0.2rem;
+}
+.waypoints-header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.waypoints-toolbar {
+  padding: 0.35rem 0.75rem 0;
+}
+.waypoints-body {
+  overflow: auto;
+  padding: 0 0.75rem 0.75rem;
+}
+.waypoints-drawer .fine { margin: 0.35rem 0; }
+.waypoint-check,
+.waypoint-filter,
+.waypoint-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.waypoint-filter { flex: 1; min-width: 8rem; }
+.waypoint-field { flex: 1; min-width: 0; }
+.waypoints-drawer input[type="text"],
+.waypoints-drawer select,
+.waypoints-drawer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--control-bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0.35rem 0.45rem;
+  font: inherit;
+}
+.waypoints-drawer textarea { resize: vertical; }
+.waypoints-drawer input[type="color"] {
+  width: 3rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--control-bg);
+}
+.waypoint-import { cursor: pointer; }
+.waypoint-swatches { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.35rem 0; }
+.waypoint-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+}
+.waypoint-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.waypoint-coords {
+  margin: 0.45rem 0 0.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.waypoint-links a.header-btn { text-decoration: none; }
+.waypoints-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+.waypoint-empty {
+  padding: 0.45rem 0;
+  color: var(--text-muted);
+}
+.waypoint-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+.waypoint-row.is-selected {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.waypoint-row-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.waypoint-row-title {
+  display: block;
+  font-weight: 650;
+}
+.waypoint-row-meta {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.waypoint-mini { width: 18px; height: 24px; flex: none; }
+.waypoint-mini svg { display: block; width: 18px; height: 24px; }
+.waypoint-marker {
+  display: block;
+  width: 32px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 1px 1.5px rgba(15, 23, 42, 0.45));
+}
+.waypoint-marker svg { display: block; width: 32px; height: 42px; }
+
+@media (max-width: 768px) {
+  .waypoints-drawer {
+    position: fixed;
+    z-index: 1250;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: min(58dvh, 520px);
+    border-radius: 14px 14px 0 0;
+  }
+}
+@media (pointer: coarse) {
+  .waypoints-drawer .header-btn,
+  .waypoint-row-main {
+    min-height: 44px;
   }
 }

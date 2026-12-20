@@ -2,6 +2,7 @@
   "name": "basin34-water-transparency",
   "private": true,
   "version": "0.0.0",
+  "license": "LicenseRef-MITNC-1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

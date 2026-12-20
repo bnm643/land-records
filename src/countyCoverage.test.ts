@@ -182,7 +182,7 @@ describe('Idaho and Colorado parcel registration', () => {
     expect(idaho?.styles).toEqual(utah?.styles)
     expect(colorado?.styles).toEqual(utah?.styles)
     expect(idaho?.ready).not.toBe(false)
-    expect(colorado?.ready).toBe(false)
+    expect(colorado?.ready).toBe(true)
     const wyoming = registry.layers.find(layer => layer.id === 'wy-parcels')
     expect(wyoming?.ready).not.toBe(false)
     const blob = JSON.stringify({ idaho, colorado })

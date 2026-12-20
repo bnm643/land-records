@@ -1,5 +1,5 @@
 /** Click and hover picking for the land-records map.
- * Point layers (diversions and wells) win over polygons under the same pixel.
+ * Point layers (diversions, wells, gauges, and dispute marks) win over polygons under the same pixel.
  */
 
 export const POINT_HIT_PX = 6
@@ -9,7 +9,7 @@ export const CANAL_HIT_PX = 8
 export function isPointLayer(layerId: string | null | undefined): boolean {
   if (!layerId) return false
   const base = layerId.split('--')[0]
-  return base.endsWith('-pods') || base.endsWith('-wells') || base === 'usgs-gauges'
+  return base.endsWith('-pods') || base.endsWith('-wells') || base === 'usgs-gauges' || base === 'id-fish' || base === 'water-disputes'
 }
 
 export function isCanalLayer(layerId: string | null | undefined, sourceLayer?: string | null): boolean {

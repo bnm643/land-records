@@ -1,4 +1,7 @@
-/** The viewer's pinned place, stored in the browser. */
+/**
+ * The single map pin saved by older builds (`land-records-pin`).
+ * Waypoints read this once and keep their own list. This key stays put.
+ */
 
 export const PIN_KEY = 'land-records-pin'
 

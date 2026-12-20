@@ -87,16 +87,28 @@ describe('on-map legend', () => {
     expect(layerMenuTitle(byId('ut-gmu'))).toBe('Mule deer units')
   })
 
-  it('keeps access program names and does not invent a Utah access layer', () => {
+  it('keeps one legend entry and one color for each access program', () => {
     expect(section('id-access').entries[0].label).toBe('Access Yes!')
     expect(section('co-trust').entries[0].label).toBe('State trust land access')
+    expect(section('co-walkin').entries[0].label).toBe('Walk-in access')
     expect(section('mt-block').entries[0].label).toBe('Block Management')
+    expect(section('mt-fas').entries[0].label).toBe('Fishing access site')
     expect(section('or-access').entries[0].label).toBe('Access and Habitat')
+    expect(section('or-wildlife').entries[0].label).toBe('Wildlife area')
     expect(section('wy-walkin').entries[0].label).toBe('Walk-in hunting')
     expect(section('wy-hma').entries[0].label).toBe('Hunter management area')
-    expect(registry.layers.some(layer => layer.id.startsWith('ut-') && layer.sourceLayer === 'access')).toBe(false)
-    expect(registry.layers.some(layer => layer.id.startsWith('nv-') && layer.sourceLayer === 'access')).toBe(false)
-    const colors = ['id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma'].map(id => section(id).entries[0].swatch.color)
+    expect(section('wy-paa').entries[0].label).toBe('Public access area')
+    expect(section('wy-wif').entries[0].label).toBe('Walk-in fishing')
+    expect(section('nv-wma').entries[0].label).toBe('Wildlife management area')
+    expect(section('ut-wma').entries[0].label).toBe('Wildlife management area')
+    expect(section('id-fish').entries[0].label).toBe('Fishing and boating access')
+    expect(section('blm-access').entries[0].label).toBe('Public access easement')
+    const off = mapLegendSections(registry.layers, new Set())
+    expect(off.some(item => item.id === 'nv-wma')).toBe(false)
+    const colors = [
+      'id-access', 'co-trust', 'co-walkin', 'mt-block', 'mt-fas', 'or-access', 'or-wildlife',
+      'wy-walkin', 'wy-hma', 'wy-paa', 'wy-wif', 'nv-wma', 'ut-wma', 'id-fish', 'blm-access',
+    ].map(id => section(id).entries[0].swatch.color)
     expect(new Set(colors).size).toBe(colors.length)
   })
 
@@ -164,6 +176,31 @@ describe('on-map legend', () => {
     expect(sidebarNote(byId('or-wmu'))).toBe('The number shows as you zoom in.')
     expect(section('wy-springs').title).toBe('Spring permits')
     expect(section('wy-springs').title).not.toBe('Points of diversion')
+  })
+
+  it('keys open court cases and filed protests, and leaves protest windows off the marks', () => {
+    const disputes = section('water-disputes')
+    expect(disputes.title).toBe('Disputes')
+    expect(disputes.entries.map(entry => entry.label)).toEqual(['Open Water Court case', 'Filed protest'])
+    expect(disputes.entries.map(entry => entry.swatch.color)).toEqual(['#b45309', '#9f1239'])
+    expect(disputes.notes).toEqual(['Open court cases and filed protests. Protest windows stay on the notice.'])
+    expect(sidebarNote(byId('water-disputes'))).toBe('Appears from zoom 6.')
+    expect(byId('water-disputes').defaultOn).toBe(true)
+  })
+
+  it('keys curtailment orders, priority calls, and groundwater zones', () => {
+    const curtailment = section('water-curtailment')
+    expect(curtailment.title).toBe('Curtailment & Calls')
+    expect(curtailment.entries.map(entry => entry.label)).toEqual([
+      'Curtailment order',
+      'Priority call',
+      'Mitigation zone',
+      'Critical groundwater area',
+    ])
+    expect(curtailment.entries.map(entry => entry.swatch.color)).toEqual(['#b91c1c', '#d97706', '#0f766e', '#1d4ed8'])
+    expect(curtailment.notes).toEqual([])
+    expect(sidebarNote(byId('water-curtailment'))).toBe('')
+    expect(byId('water-curtailment').defaultOn).toBe(true)
   })
 
   it('hides a layer with no key and an empty selection', () => {

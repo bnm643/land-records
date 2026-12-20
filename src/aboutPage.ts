@@ -35,6 +35,13 @@ export interface AboutDocument {
   sources: AboutSource[]
 }
 
+/** Project license shown in About & sources. */
+export const PROJECT_LICENSE = {
+  label: 'MITNC-1.0 (MIT + NO CLAUDE)',
+  href: 'https://github.com/the-shop/mitnc',
+  fileHref: '/LICENSE',
+} as const
+
 const STATE_NAME: Record<string, string> = {
   ID: 'Idaho',
   CO: 'Colorado',
@@ -111,6 +118,56 @@ const EXTRA_SOURCES: AboutSource[] = [
     publisher: 'Idaho Department of Water Resources',
     dataset: 'Water rights accounting history',
     href: 'https://research.idwr.idaho.gov/apps/Shared/WaterServices/Accounting/History',
+  },
+  {
+    publisher: 'Snake River Basin Adjudication',
+    dataset: 'Subcase summary report',
+    href: 'https://srba.idaho.gov/SREPT.HTM',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'Curtailment notices and orders',
+    href: 'https://idwr.idaho.gov/legal-matters/curtailments/',
+  },
+  {
+    publisher: 'Idaho Department of Water Resources',
+    dataset: 'Surface Water Coalition delivery call',
+    href: 'https://idwr.idaho.gov/legal-matters/swc-delivery-call/',
+  },
+  {
+    publisher: 'Colorado Division of Water Resources',
+    dataset: 'Administrative calls',
+    href: 'https://dwr.state.co.us/Tools/AdministrativeCalls',
+  },
+  {
+    publisher: 'Colorado Division of Water Resources',
+    dataset: 'Active administrative calls',
+    href: 'https://dwr.state.co.us/Tools/AdministrativeCalls/Active',
+  },
+  {
+    publisher: 'Utah Division of Water Rights',
+    dataset: 'Drought updates and priority distribution',
+    href: 'https://waterrights.utah.gov/drought/',
+  },
+  {
+    publisher: 'Montana Department of Natural Resources and Conservation',
+    dataset: 'Water distribution and commissioner resources',
+    href: 'https://dnrc.mt.gov/Water-Resources/Water-Rights/Water-Distribution-and-Commissioner-Resources',
+  },
+  {
+    publisher: 'Oregon Water Resources Department',
+    dataset: 'Distribution and regulation',
+    href: 'https://www.oregon.gov/owrd/programs/regulation/pages/default.aspx',
+  },
+  {
+    publisher: 'Nevada Division of Water Resources',
+    dataset: 'Water administration',
+    href: 'https://water.nv.gov/',
+  },
+  {
+    publisher: 'Wyoming State Engineer\'s Office',
+    dataset: 'Water administration',
+    href: 'https://seo.wyo.gov/home',
   },
 ]
 
@@ -206,6 +263,15 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins'], 'areas'),
       'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. Wyoming has no official water-division polygon on this map.',
     ]),
+    section('Disputes', [
+      'Dispute marks are open Montana Water Court cases and Nevada permits the Division of Water Resources lists as ready for action, protested. The mark starts on in Montana, Nevada, and Idaho and appears from zoom 6.',
+      'Idaho marks come from the Snake River, Coeur d\'Alene-Spokane, Palouse, Clark Fork-Pend Oreille, and Bear River basin adjudication dockets, objection registers, and open contested subcase reports. An active IDWR contested case is included when the official page names a water right that matches an IDWR point of diversion. A protest window is the published deadline to file an objection, and it stays on the Idaho notice.',
+    ]),
+    section('Curtailment and calls', [
+      'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts on. The State and Area menus limit the marks to the selected state and basin.',
+      'A mark opens the agency, status, priority-date cutoff, effective date, calling right, affected summary, mitigation note, and the official order. A water right named on a curtailment record, or a right whose priority date is junior to an active curtailment covering its state, basin, or mapped place, shows a Curtailment / Call mark on the record.',
+      'Idaho orders come from the Idaho Department of Water Resources curtailment notices. Colorado calls come from the Division of Water Resources administrative calls. Utah, Montana, Oregon, Nevada, and Wyoming marks come from each state engineer or water resources agency distribution and regulation pages.',
+    ]),
     section('Transfers and filings', [
       'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
       'What\'s here lists Idaho transfer applications within 5 miles. The place is the current right\'s existing point of diversion or place of use.',
@@ -247,13 +313,17 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Hunting units', [
       'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
       'Idaho uses Idaho Fish and Game game management units. Colorado uses Colorado Parks and Wildlife game management units. Montana uses Montana Fish, Wildlife & Parks hunting districts for deer, elk, and mountain lion. Utah uses Utah Division of Wildlife Resources mule deer wildlife management units.',
-      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. Oregon wildlife management units are registered. The Oregon service omits the browser access header, so that layer stays blank.',
+      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. Oregon wildlife management units are registered. The Oregon unit service omits the browser access header, so that layer stays blank.',
       'The line is the boundary in the agency service. The hunting regulations carry the legal description of the unit.',
     ]),
     section('Public access', [
       'Public access areas are colored for the current view, from about zoom 7. The layer starts off.',
-      'Idaho is Access Yes!, the Idaho Fish and Game private-land hunting access program. Colorado is state trust land, the Colorado Parks and Wildlife features with property type STL. Montana is Block Management.',
-      'Wyoming walk-in hunting and hunter management areas come from the Game and Fish Department. Oregon Access and Habitat areas are registered. That service also omits the browser access header, so the layer stays blank. Nevada has no private-land hunting access layer.',
+      'Idaho is Access Yes!, the Idaho Fish and Game private-land hunting access program, and fishing and boating access sites. Colorado is state trust land, the Colorado Parks and Wildlife features with property type STL, and the Walk-in Access program. Montana is Block Management and fishing access sites.',
+      'Wyoming walk-in hunting, hunter management areas, public access areas, and walk-in fishing areas come from the Game and Fish Department.',
+      'Oregon Access and Habitat areas and wildlife areas come from the Department of Fish and Wildlife ArcGIS Online service. The department NRIMP server omits the browser access header.',
+      'Nevada wildlife management areas come from the Department of Wildlife. A statewide private-land walk-in service is absent.',
+      'Utah wildlife management areas come from the Division of Wildlife Resources.',
+      'Public access easements are Bureau of Land Management MAPLand lines whose interest is a public access easement. The lines cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.',
       'Enrollment changes. The area links to the agency rules for entry.',
     ]),
     section('Sage-grouse habitat', [
@@ -322,8 +392,14 @@ export function sourceList(layers: AboutLayerRef[]): AboutSource[] {
     rows.push(layer)
     grouped.set(href, rows)
   }
+  const extraByHref = new Map(EXTRA_SOURCES.map(source => [source.href, source]))
   const sources: AboutSource[] = []
   for (const [href, rows] of grouped) {
+    const extra = extraByHref.get(href)
+    if (extra && rows.every(row => row.id === 'water-curtailment')) {
+      sources.push(extra)
+      continue
+    }
     const publisher = rows.find(row => row.attribution?.trim())?.attribution?.trim() || 'Publisher'
     const labels = rows.length === 1
       ? [datasetLabel(rows[0])]
@@ -349,6 +425,7 @@ export function aboutPlainText(doc: AboutDocument): string {
   for (const source of doc.sources) {
     parts.push(`${source.publisher} ${source.dataset} ${source.href}`)
   }
+  parts.push('License', PROJECT_LICENSE.label, PROJECT_LICENSE.href, PROJECT_LICENSE.fileHref)
   return parts.join('\n')
 }
 
@@ -403,4 +480,25 @@ export function fillAbout(host: HTMLElement, doc: AboutDocument): void {
     sources.append(name, list)
   }
   host.append(sources)
+
+  const license = document.createElement('section')
+  license.setAttribute('aria-labelledby', 'about-license-heading')
+  const licenseHeading = document.createElement('h2')
+  licenseHeading.id = 'about-license-heading'
+  licenseHeading.textContent = 'License'
+  const licenseLead = document.createElement('p')
+  licenseLead.append('This map is published under ')
+  const licenseLink = document.createElement('a')
+  licenseLink.href = PROJECT_LICENSE.href
+  licenseLink.target = '_blank'
+  licenseLink.rel = 'noopener noreferrer'
+  licenseLink.textContent = PROJECT_LICENSE.label
+  licenseLead.append(licenseLink, '.')
+  const licenseFile = document.createElement('p')
+  const fileLink = document.createElement('a')
+  fileLink.href = PROJECT_LICENSE.fileHref
+  fileLink.textContent = 'LICENSE'
+  licenseFile.append('Full terms: ', fileLink, '.')
+  license.append(licenseHeading, licenseLead, licenseFile)
+  host.append(license)
 }

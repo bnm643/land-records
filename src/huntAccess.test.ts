@@ -5,6 +5,8 @@ import {
   accessDetailRows,
   featuresFromEsri,
   firstHttpsUrl,
+  geometryFromPaths,
+  geometryFromPoint,
   geometryFromRings,
   managerLabel,
   outlineOffsetDegrees,
@@ -157,6 +159,111 @@ describe('hunting units and public access', () => {
     expect(JSON.stringify(walk)).not.toContain('Pokallus')
   })
 
+  it('reads the verified access programs and skips closed or non-public records', () => {
+    expect(recordFromPayload('or-access', {
+      features: [{ attributes: { Full_name: 'Alvord Access Area', NAME: 'Alvord', Acres: 3523.3, OpenAccess: 1 } }],
+    })).toMatchObject({ name: 'Alvord Access Area', acres: '3,523' })
+    expect(recordFromPayload('or-wildlife', {
+      features: [{ attributes: { AreaName: 'Wenaha', TractName: ' ', GIS_acres: 11234.9, OpenAccess: 1 } }],
+    })).toMatchObject({ name: 'Wenaha', acres: '11,235' })
+    expect(recordFromPayload('nv-wma', {
+      features: [{ attributes: { WMA_NAME: 'Carson Lake Pasture', STATUS: 'Pending' } }],
+    })).toBeNull()
+    expect(recordFromPayload('nv-wma', {
+      features: [{ attributes: { WMA_NAME: 'Mason Valley', WMA_CODE: ' ', STATUS: 'Designated', GISACRES: 1200 } }],
+    })).toMatchObject({ name: 'Mason Valley', note: 'Designated', acres: '1,200', unit: '' })
+    expect(recordFromPayload('id-fish', {
+      features: [{ attributes: { site_name: 'Moyie River', status: 'Inactive', public_info_notes: 'Hidden' } }],
+    })).toBeNull()
+    const site = recordFromPayload('id-fish', {
+      features: [{ attributes: { site_name: 'C.J. Strike', status: 'Active', county: 'Owyhee', fishing_boating: 'Fishing' } }],
+    })
+    expect(site).toMatchObject({ name: 'C.J. Strike', note: 'Fishing, Owyhee County' })
+    expect(recordFromPayload('blm-access', {
+      features: [{ attributes: { GEO_NAME: 'Red Canyon Trail', LEGAL_USE_TYPE: 'Road', ACS_RGHTS_TYPE: 'Agency', PRPRTY_INTRST_TYPE: 'Access Easement' } }],
+    })).toBeNull()
+    expect(recordFromPayload('blm-access', {
+      features: [{ attributes: { GEO_NAME: 'Red Canyon Trail', LEGAL_USE_TYPE: 'Road', ACS_RGHTS_TYPE: 'Public', PRPRTY_INTRST_TYPE: 'Access Easement' } }],
+    })).toMatchObject({ name: 'Red Canyon Trail', program: 'Public access easement', note: 'Road' })
+    expect(recordFromPayload('co-walkin', {
+      features: [{ attributes: { COVER: 'Grass', CLOSEDATE: 'End of February', BigGame: 'Y', URL: 'https://cpw.state.co.us/hunting/walk-access-program' } }],
+    })).toMatchObject({
+      name: 'Walk-in access',
+      href: 'https://cpw.state.co.us/hunting/walk-access-program',
+      note: 'Grass, End of February, Big game',
+    })
+    expect(recordFromPayload('mt-fas', {
+      features: [{ attributes: { NAME: 'Glen Lake', ACRES: 1.7, WEB_PAGE: 'https://myfwp.mt.gov/fishMT/fas/39753961' } }],
+    })).toMatchObject({ name: 'Glen Lake', href: 'https://myfwp.mt.gov/fishMT/fas/39753961' })
+    expect(recordFromPayload('wy-paa', {
+      features: [{ attributes: { PAA_Name: 'Grayrocks Reservoir', Acres: 5584 } }],
+    })).toMatchObject({ name: 'Grayrocks Reservoir', acres: '5,584' })
+    expect(recordFromPayload('wy-wif', {
+      features: [{ attributes: { WIF_Name: 'Powder River 2', WaterName: 'North Fork Buffalo Creek', Acres: 270, COORD: 'Hidden' } }],
+    })).toMatchObject({ name: 'Powder River 2', note: 'North Fork Buffalo Creek' })
+    const wma = recordFromPayload('ut-wma', {
+      features: [{ attributes: { Property_N: 'Currant Creek WMA', SUM_Area_ACRES: 4627.6, Manager: 'Hidden' } }],
+    })
+    expect(wma).toMatchObject({ name: 'Currant Creek WMA', acres: '4,628' })
+    expect(JSON.stringify(wma)).not.toContain('Hidden')
+    expect(JSON.stringify(recordFromPayload('wy-wif', {
+      features: [{ attributes: { WIF_Name: 'Powder River 2', COORD: 'Hidden' } }],
+    }))).not.toContain('Hidden')
+  })
+
+  it('draws easement lines and fishing access points', () => {
+    expect(geometryFromPaths([[[-114.4, 43.5], [-114.4, 43.5], [-114.3, 43.6]]])?.type).toBe('LineString')
+    expect(geometryFromPoint(-116.2, 43.6)).toEqual({ type: 'Point', coordinates: [-116.2, 43.6] })
+    expect(geometryFromPoint(400, 10)).toBeNull()
+    const line = featuresFromEsri('blm-access', {
+      features: [{
+        attributes: { GEO_NAME: 'Trail', LEGAL_USE_TYPE: 'Road', ACS_RGHTS_TYPE: 'Public', PRPRTY_INTRST_TYPE: 'Access Easement' },
+        geometry: { paths: [[[-114.41, 43.51], [-114.3, 43.6]]] },
+      }],
+    })
+    expect(line.features).toHaveLength(1)
+    expect(line.features[0].geometry.type).toBe('LineString')
+    const point = featuresFromEsri('id-fish', {
+      features: [{
+        attributes: { site_name: 'Site', status: 'Active', county: 'Elmore' },
+        geometry: { x: -116.2, y: 43.6 },
+      }],
+    })
+    expect(point.features).toHaveLength(1)
+    expect(point.features[0].geometry).toEqual({ type: 'Point', coordinates: [-116.2, 43.6] })
+  })
+
+  it('asks the verified services and leaves contact fields off the query', () => {
+    const shown = (url: string) => decodeURIComponent(url.replaceAll('+', ' '))
+    const habitat = shown(viewQueryUrl('or-access', -118.6, 42.5, -118.3, 42.8, 0.006) || '')
+    expect(habitat).toContain('services.arcgis.com/uUvqNMGPm7axC2dD')
+    expect(habitat).toContain('OpenAccess=1')
+    expect(habitat).not.toContain('nrimp')
+    const walk = shown(viewQueryUrl('wy-walkin', -104.2, 43.8, -104, 44, 0.006) || '')
+    expect(walk).toContain('WalkInHuntingBoundaries')
+    expect(walk).toContain("Type='Boundary'")
+    expect(walk).not.toContain('COORD')
+    const hma = shown(viewQueryUrl('wy-hma', -107.2, 44.7, -106.9, 45, 0.006) || '')
+    expect(hma).toContain('HunterManagementAreaBoundaries')
+    expect(hma).not.toContain('Coord')
+    const fishing = shown(viewQueryUrl('wy-wif', -107.3, 43.4, -107.1, 43.5, 0.006) || '')
+    expect(fishing).toContain('WalkInFishingBoundaries')
+    expect(fishing).not.toContain('COORD')
+    const easement = shown(viewQueryUrl('blm-access', -114.5, 43.4, -114.2, 43.7, 0.006) || '')
+    expect(easement).toContain('BLM_Natl_PLAD_Line')
+    expect(easement).toContain("PRPRTY_INTRST_TYPE='Access Easement'")
+    expect(easement).not.toContain('NOTES')
+    expect(easement).not.toContain('GRANTOR')
+    const sites = shown(viewQueryUrl('id-fish', -116.4, 43.4, -115.9, 43.8, 0.002) || '')
+    expect(sites).toContain('IDFG_Fishing_and_Boating_Access_Sites_Public')
+    expect(sites).toContain("status='Active'")
+    expect(sites).not.toContain('public_info_notes')
+    const nevada = shown(viewQueryUrl('nv-wma', -119.4, 38.7, -119, 39.1, 0.006) || '')
+    expect(nevada).toContain('NDOWWMAs')
+    expect(nevada).toContain('Designated')
+    expect(nevada).not.toContain('Pending')
+  })
+
   it('registers the hunting group off by default, with a source for each layer', () => {
     const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as {
       groups: Array<{ id: string; title: string; open?: boolean }>
@@ -169,6 +276,7 @@ describe('hunting units and public access', () => {
     const ids = [
       'id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk',
       'blm-sma', 'id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
+      'or-wildlife', 'nv-wma', 'co-walkin', 'wy-paa', 'wy-wif', 'mt-fas', 'id-fish', 'ut-wma', 'blm-access',
     ]
     for (const id of ids) {
       const layer = registry.layers.find(item => item.id === id)
@@ -185,8 +293,9 @@ describe('hunting units and public access', () => {
     }
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
-      'blm-sma', 'co-gmu', 'co-trust', 'id-access', 'id-gmu', 'mt-block', 'mt-hunt',
-      'nv-hunt', 'or-access', 'or-wmu', 'ut-gmu', 'wy-elk', 'wy-hma', 'wy-walkin',
+      'blm-access', 'blm-sma', 'co-gmu', 'co-trust', 'co-walkin', 'id-access', 'id-fish', 'id-gmu',
+      'mt-block', 'mt-fas', 'mt-hunt', 'nv-hunt', 'nv-wma', 'or-access', 'or-wildlife', 'or-wmu',
+      'ut-gmu', 'ut-wma', 'wy-elk', 'wy-hma', 'wy-paa', 'wy-walkin', 'wy-wif',
     ])
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

@@ -5,7 +5,7 @@
   fill count and bytes, stamp fetched, and mark the layer ready false when its
   tile archive is missing.
 - Other Idaho and Colorado layers restore committed counts and ready from git HEAD.
-- co-parcels and wy-parcels stay ready false.
+- wy-parcels stay ready false in this pass. co-parcels follow the tile on disk.
 
   python3 scripts/etl/finalize_registry.py [--fetched YYYY-MM-DD]
 """
@@ -90,8 +90,8 @@ def main() -> None:
             layer["count"] = line_count(os.path.join(WORK, rows))
         if layer_id in ROWS:
             layer["fetched"] = args.fetched
-        # Colorado still has mailing-address leftovers. Wyoming parcels stay off.
-        if layer_id in ("co-parcels", "wy-parcels"):
+        # Wyoming parcels stay off in this pass. Colorado owner names are scrubbed.
+        if layer_id == "wy-parcels":
             layer["ready"] = False
         else:
             layer.pop("ready", None)

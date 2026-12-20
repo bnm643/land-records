@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -59,6 +60,35 @@ function devWatchlistPlugin(): Plugin {
   }
 }
 
+/** Serve the project LICENSE as UTF-8 plain text in dev and preview. */
+function licenseTextPlugin(): Plugin {
+  const serveLicense = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (req.url?.split('?')[0] !== '/LICENSE') {
+      next()
+      return
+    }
+    const file = [path.resolve(process.cwd(), 'dist/LICENSE'), path.resolve(process.cwd(), 'public/LICENSE')]
+      .find(candidate => fs.existsSync(candidate))
+    if (!file) {
+      res.statusCode = 404
+      res.end()
+      return
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    fs.createReadStream(file).pipe(res)
+  }
+  return {
+    name: 'license-text',
+    configureServer(server) {
+      server.middlewares.use(serveLicense)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serveLicense)
+    },
+  }
+}
+
 /** The public site is dist/ only. Basin-34 investigative extracts stay in the repo and are not shipped. */
 function omitPrivateExtracts(): Plugin {
   const drop = [
@@ -92,6 +122,7 @@ function omitPrivateExtracts(): Plugin {
 export default defineConfig({
   plugins: [
     tailwindcss(),
+    licenseTextPlugin(),
     devAreaFeedPlugin(),
     devWatchlistPlugin(),
     omitPrivateExtracts(),
