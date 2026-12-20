@@ -45,7 +45,7 @@ function renderMount(about: HTMLElement) {
   const button = document.createElement('button')
   button.type = 'button'
   button.id = 'contact-btn'
-  button.className = 'text-link'
+  button.className = about.classList.contains('header-btn') ? 'header-btn' : 'text-link'
   button.textContent = 'Contact'
   const nav = about.closest('.site-links')
   if (nav) {

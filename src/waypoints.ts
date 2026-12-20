@@ -410,8 +410,8 @@ export function waypointsToGpx(waypoints: readonly Waypoint[]): string {
   }).join('\n')
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<gpx version="1.1" creator="land-records" xmlns="http://www.topografix.com/GPX/1/1" xmlns:lr="https://land-records.pages.dev/gpx/1">\n` +
-    `  <metadata><name>Land Records waypoints</name></metadata>\n` +
+    `<gpx version="1.1" creator="open-land-records" xmlns="http://www.topografix.com/GPX/1/1" xmlns:lr="https://openlandrecords.org/gpx/1">\n` +
+    `  <metadata><name>Open Land Records waypoints</name></metadata>\n` +
     (points ? `${points}\n` : '') +
     `</gpx>\n`
   )

@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://land-records.pages.dev/sitemap.xml
+# MITNC-1.0 reserves rights against Anthropic crawlers and training systems.
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+Sitemap: https://openlandrecords.org/sitemap.xml

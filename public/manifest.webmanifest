@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Land Records",
-  "short_name": "Land Records",
-  "description": "A map of public land and water records for field use, including offline.",
+  "name": "Open Land Records",
+  "short_name": "Open Land Records",
+  "description": "A map of public land, parcel, and water records for field use, including offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

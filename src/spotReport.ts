@@ -300,8 +300,18 @@ function spotLine(row: SpotRow): HTMLParagraphElement {
   return line
 }
 
+/** Drop a previous What's here paint so a later lookup cannot stack the same sections. */
+export function clearSpotGroups(host: HTMLElement): void {
+  for (const node of [...host.querySelectorAll('h3.spot-group, p.dossier-row')]) node.remove()
+  for (const node of [...host.querySelectorAll('details')]) {
+    const summary = node.querySelector('summary')?.textContent || ''
+    if (summary.startsWith('Show all ')) node.remove()
+  }
+}
+
 /** Replace the lookup status with the grouped rows. The loading sentence does not stay. */
 export function fillSpotReport(host: HTMLElement, status: HTMLElement, rows: SpotRow[]): void {
+  clearSpotGroups(host)
   status.textContent = ''
   status.hidden = true
   if (!rows.length) {

@@ -184,6 +184,28 @@ describe('spot report', () => {
     expect(SPOT_POINT_PX).toBe(8)
   })
 
+  it('keeps one heading per section when two parcels share the same overlays', () => {
+    const rows = spotRows([
+      { layerId: 'mt-parcels', title: 'Parcels', sourceLayer: 'parcels', properties: { pid: '100', o: 'North parcel' } },
+      { layerId: 'mt-hunt', title: 'Hunting districts', sourceLayer: 'hunt', properties: { unit: '309', agency: 'Montana Fish, Wildlife & Parks' } },
+      { layerId: 'blm-sma', title: 'Land managers', sourceLayer: 'manager', properties: { manager: 'Private', agency: 'Bureau of Land Management map' } },
+      { layerId: 'plss-grid', title: 'Township and section', sourceLayer: 'plss', properties: { plss: 'T2S R5E Sec 12' } },
+      { layerId: 'nfhl-flood', title: 'Flood zones', sourceLayer: 'flood', properties: { zone: 'X', subtype: 'AREA OF MINIMAL FLOOD HAZARD' } },
+      { layerId: 'ssurgo-soils', title: 'Soils', sourceLayer: 'soils', properties: { muname: 'Urban land', mukey: '155784' } },
+      { layerId: 'mt-parcels', title: 'Parcels', sourceLayer: 'parcels', properties: { pid: '200', o: 'South parcel' } },
+      { layerId: 'mt-hunt', title: 'Hunting districts', sourceLayer: 'hunt', properties: { unit: '309', agency: 'Montana Fish, Wildlife & Parks' } },
+      { layerId: 'blm-sma', title: 'Land managers', sourceLayer: 'manager', properties: { manager: 'Private', agency: 'Bureau of Land Management map' } },
+      { layerId: 'plss-grid', title: 'Township and section', sourceLayer: 'plss', properties: { plss: 'T2S R5E Sec 12' } },
+      { layerId: 'nfhl-flood', title: 'Flood zones', sourceLayer: 'flood', properties: { zone: 'X', subtype: 'AREA OF MINIMAL FLOOD HAZARD' } },
+      { layerId: 'ssurgo-soils', title: 'Soils', sourceLayer: 'soils', properties: { muname: 'Urban land', mukey: '155784' } },
+    ])
+    expect(capSpotGroups(rows).map(slice => slice.heading)).toEqual([
+      'Parcel', 'Hunt unit', 'Land manager', 'Public land survey', 'Flood zone', 'Soils',
+    ])
+    expect(rows.filter(row => row.heading === 'Parcel')).toHaveLength(2)
+    expect(rows.filter(row => row.heading === 'Hunt unit')).toHaveLength(1)
+  })
+
   it('collapses repeated copies of the same water right', () => {
     const right = (wr: string): SpotFeature => ({
       layerId: 'id-pou',
@@ -238,5 +260,24 @@ describe('spot report status', () => {
     expect(shown).toHaveLength(25)
     expect(host.querySelector('details')?.querySelectorAll('strong')).toHaveLength(1)
     expect(host.querySelector('summary')?.textContent).toBe('Show all 26')
+  })
+
+  it('paints each section once when the same lookup is filled twice', () => {
+    const host = document.createElement('div')
+    const status = document.createElement('p')
+    status.textContent = SPOT_LOOKUP_STATUS
+    host.append(status)
+    const rows = spotRows([
+      { layerId: 'mt-parcels', title: 'Parcels', sourceLayer: 'parcels', properties: { pid: '100', o: 'North parcel' } },
+      { layerId: 'mt-hunt', title: 'Hunting districts', sourceLayer: 'hunt', properties: { unit: '12' } },
+      { layerId: 'blm-sma', title: 'Land managers', sourceLayer: 'manager', properties: { manager: 'Private' } },
+      { layerId: 'plss-grid', title: 'Township and section', sourceLayer: 'plss', properties: { plss: 'T1N R1E Sec 1' } },
+      { layerId: 'nfhl-flood', title: 'Flood zones', sourceLayer: 'flood', properties: { zone: 'X' } },
+      { layerId: 'ssurgo-soils', title: 'Soils', sourceLayer: 'soils', properties: { muname: 'Loam' } },
+    ])
+    fillSpotReport(host, status, rows)
+    fillSpotReport(host, status, rows)
+    const headings = [...host.querySelectorAll('h3.spot-group')].map(node => node.textContent)
+    expect(headings).toEqual(['Parcel', 'Hunt unit', 'Land manager', 'Public land survey', 'Flood zone', 'Soils'])
   })
 })

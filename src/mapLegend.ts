@@ -39,7 +39,7 @@ export interface LegendSection {
 const BOUNDARY_LABEL: Record<string, string> = {
   'co-districts': 'Water district',
   'ut-areas': 'Water right area',
-  'wa-basins': 'WRIA',
+  'wa-basins': 'Water resource inventory area',
   'ca-basins': 'Hydrologic region',
 }
 

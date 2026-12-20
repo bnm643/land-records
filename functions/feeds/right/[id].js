@@ -64,7 +64,7 @@ export async function onRequest(context) {
       .sort((a, b) => String(b.filed).localeCompare(String(a.filed)))
   }
   const selfUrl = `${origin}/feeds/right/${encodeURIComponent(raw)}.xml`
-  return new Response(atom(events, `Land Records activity for ${raw}`, selfUrl), {
+  return new Response(atom(events, `Open Land Records activity for ${raw}`, selfUrl), {
     headers: {
       'content-type': 'application/atom+xml; charset=utf-8',
       'cache-control': 'public, max-age=300',

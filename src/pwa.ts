@@ -1,4 +1,4 @@
-/** Register the Land Records service worker for offline boot. */
+/** Register the Open Land Records service worker for offline boot. */
 
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return

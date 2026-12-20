@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  VIEW_PRESETS,
   activePresetId,
   applyPresetLayers,
   layerMatchesPreset,
@@ -19,10 +20,13 @@ const idaho: ViewPresetLayer[] = [
   { id: 'id-parcels', sourceLayer: 'parcels', group: 'ownership' },
   { id: 'tax-lots', sourceLayer: 'taxlots', group: 'ownership' },
   { id: 'blm-sma', sourceLayer: 'manager', group: 'hunting' },
+  { id: 'id-public-land', sourceLayer: 'publicland', group: 'hunting' },
   { id: 'plss-grid', sourceLayer: 'plss', group: 'reference' },
   { id: 'id-gmu', sourceLayer: 'hunt', group: 'hunting' },
   { id: 'id-access', sourceLayer: 'access', group: 'hunting' },
   { id: 'id-easements', sourceLayer: 'easements', group: 'grazing' },
+  { id: 'id-sage-grouse', sourceLayer: 'sagegrouse', group: 'sage-grouse' },
+  { id: 'id-winter-elk', sourceLayer: 'winter', group: 'winter-range' },
   { id: 'nfhl-flood', sourceLayer: 'flood', group: 'hazards' },
   { id: 'ssurgo-soils', sourceLayer: 'soils', group: 'hazards' },
   { id: 'nhd-streams', sourceLayer: 'streams', group: 'water' },
@@ -34,7 +38,10 @@ describe('view presets', () => {
       'id-pou', 'id-pods', 'id-wells', 'usgs-gauges', 'water-curtailment',
     ])
     expect(presetLayerIds(idaho, 'ownership')).toEqual(['id-parcels', 'tax-lots', 'blm-sma', 'plss-grid'])
-    expect(presetLayerIds(idaho, 'hunting')).toEqual(['blm-sma', 'id-gmu', 'id-access', 'id-easements'])
+    expect(VIEW_PRESETS.find(preset => preset.id === 'hunting')?.label).toBe('Hunting & Wildlife')
+    expect(presetLayerIds(idaho, 'hunting')).toEqual([
+      'blm-sma', 'id-public-land', 'id-gmu', 'id-access', 'id-easements', 'id-sage-grouse', 'id-winter-elk',
+    ])
     expect(presetLayerIds(idaho, 'diligence')).toEqual([
       'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'id-parcels', 'tax-lots', 'nfhl-flood', 'ssurgo-soils',
     ])
@@ -55,5 +62,8 @@ describe('view presets', () => {
     expect(presetIsActive(available, afterManual, water)).toBe(false)
     expect(activePresetId(available, afterManual, idaho)).toBeNull()
     expect(layerMatchesPreset({ id: 'co-gmu', sourceLayer: 'hunt' }, 'hunting')).toBe(true)
+    expect(layerMatchesPreset({ id: 'mt-sage-grouse', sourceLayer: 'sagegrouse' }, 'hunting')).toBe(true)
+    expect(layerMatchesPreset({ id: 'mt-winter-elk', sourceLayer: 'winter' }, 'hunting')).toBe(true)
+    expect(layerMatchesPreset({ id: 'mt-public-land', sourceLayer: 'publicland' }, 'hunting')).toBe(true)
   })
 })

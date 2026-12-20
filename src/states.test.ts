@@ -41,7 +41,7 @@ describe('state catalog', () => {
     expect(stateById(catalog, 'AZ')?.areasPath).toBe('/data/az-areas.json')
     expect(stateById(catalog, 'AZ')?.ready).toBe(true)
     expect(stateById(catalog, 'WA')?.source).toBe('Ecology')
-    expect(stateById(catalog, 'WA')?.areaLabel).toBe('WRIA')
+    expect(stateById(catalog, 'WA')?.areaLabel).toBe('Water resource area')
     expect(stateById(catalog, 'WA')?.areasPath).toBe('/data/wa-areas.json')
     expect(stateById(catalog, 'WA')?.ready).toBe(true)
     expect(stateById(catalog, 'NM')?.source).toBe('OSE')

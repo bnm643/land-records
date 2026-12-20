@@ -11,11 +11,42 @@ export interface AboutLayerRef {
   state?: string | null
   sourceUrl?: string
   attribution?: string
+  disclaimer?: string
   fetched?: string | null
   downloaded?: string | null
   version?: string | null
   count?: number | null
   ready?: boolean
+  defaultOn?: boolean
+  group?: string | null
+  sourceLayer?: string | null
+}
+
+export interface AboutStateRef {
+  id: string
+  name: string
+  agency?: string
+  areaLabel?: string
+  ready?: boolean
+}
+
+export interface AboutNamePolicy {
+  state: string
+  names: string
+  terms: string
+}
+
+export interface AboutDisputeSource {
+  title: string
+  url: string
+}
+
+export interface AboutInput {
+  layers: AboutLayerRef[]
+  states?: AboutStateRef[]
+  groups?: Array<{ id: string; title: string }>
+  namePolicy?: AboutNamePolicy[]
+  disputeSources?: AboutDisputeSource[]
 }
 
 export interface AboutSection {
@@ -289,6 +320,106 @@ function byId(layers: AboutLayerRef[], id: string): AboutLayerRef | undefined {
   return layers.find(layer => layer.id === id && layer.ready !== false)
 }
 
+function readyLayers(layers: AboutLayerRef[]): AboutLayerRef[] {
+  return layers.filter(layer => layer.ready !== false)
+}
+
+function stateName(id: string, states: AboutStateRef[]): string {
+  return states.find(state => state.id === id)?.name || STATE_NAME[id] || id
+}
+
+function joinNames(names: string[]): string {
+  const unique = [...new Set(names.filter(Boolean))]
+  if (unique.length === 0) return ''
+  if (unique.length === 1) return unique[0]
+  if (unique.length === 2) return `${unique[0]} and ${unique[1]}`
+  return `${unique.slice(0, -1).join(', ')}, and ${unique[unique.length - 1]}`
+}
+
+function layerStateIds(layer: AboutLayerRef): string[] {
+  const raw = (layer.state || '').trim()
+  if (!raw || raw === 'US') return []
+  return raw.split(',').map(part => part.trim()).filter(Boolean)
+}
+
+function namesForIds(ids: string[], states: AboutStateRef[]): string[] {
+  return ids.map(id => stateName(id, states))
+}
+
+function publishedStateNames(layers: AboutLayerRef[], states: AboutStateRef[]): string[] {
+  const ready = states.filter(state => state.ready !== false)
+  if (ready.length) return ready.map(state => state.name)
+  const ids = new Set<string>()
+  for (const layer of readyLayers(layers)) {
+    for (const id of layerStateIds(layer)) ids.add(id)
+  }
+  return [...ids].map(id => stateName(id, states))
+}
+
+function familyCoverage(
+  layers: AboutLayerRef[],
+  states: AboutStateRef[],
+  match: (layer: AboutLayerRef) => boolean,
+  noun: string,
+): string {
+  const parts: string[] = []
+  for (const layer of readyLayers(layers)) {
+    if (!match(layer)) continue
+    const ids = layerStateIds(layer)
+    const label = ids.length === 1 ? stateName(ids[0], states) : (ids.length ? joinNames(namesForIds(ids, states)) : layer.title)
+    const count = layer.count == null ? '' : `, ${layer.count.toLocaleString('en-US')} ${noun}`
+    const fetched = layer.fetched ? `, fetched ${layer.fetched}` : ''
+    const downloaded = layer.downloaded && layer.downloaded !== layer.fetched
+      ? `, downloaded ${layer.downloaded}`
+      : ''
+    parts.push(`${label}${count}${fetched}${downloaded}`)
+  }
+  return parts.length ? `${parts.join('. ')}.` : ''
+}
+
+function familyStates(layers: AboutLayerRef[], states: AboutStateRef[], match: (layer: AboutLayerRef) => boolean): string {
+  const ids: string[] = []
+  for (const layer of readyLayers(layers)) {
+    if (!match(layer)) continue
+    ids.push(...layerStateIds(layer))
+  }
+  return joinNames(namesForIds(ids, states))
+}
+
+function pendingFamily(layers: AboutLayerRef[], states: AboutStateRef[], match: (layer: AboutLayerRef) => boolean): string {
+  const labels: string[] = []
+  for (const layer of layers) {
+    if (layer.ready !== false || !match(layer)) continue
+    const ids = layerStateIds(layer)
+    const state = ids.length === 1 ? stateName(ids[0], states) : layer.title
+    labels.push(`${state} ${layer.title.toLowerCase()}`)
+  }
+  return labels.length ? `Registered and waiting on a published archive: ${joinNames(labels)}.` : ''
+}
+
+function layerInventory(layers: AboutLayerRef[], states: AboutStateRef[], groups: Array<{ id: string; title: string }>): string[] {
+  const titles = new Map(groups.map(group => [group.id, group.title]))
+  const byGroup = new Map<string, AboutLayerRef[]>()
+  for (const layer of readyLayers(layers)) {
+    const group = layer.group || 'water'
+    const rows = byGroup.get(group) || []
+    rows.push(layer)
+    byGroup.set(group, rows)
+  }
+  const paragraphs: string[] = []
+  for (const [group, rows] of byGroup) {
+    const heading = titles.get(group) || group
+    const items = rows.map(layer => {
+      const ids = layerStateIds(layer)
+      const where = ids.length ? joinNames(namesForIds(ids, states)) : 'the current view'
+      const start = layer.defaultOn ? 'starts on' : 'starts off'
+      return `${layer.title} (${where}, ${start})`
+    })
+    paragraphs.push(`${heading}: ${items.join('; ')}.`)
+  }
+  return paragraphs
+}
+
 function cleanUrl(raw: string | null | undefined): string {
   const href = (raw || '').trim()
   if (!/^https:\/\//.test(href) || href.includes('{')) return ''
@@ -306,22 +437,6 @@ function datasetLabel(layer: AboutLayerRef): string {
   return `${titled}. ${version}`
 }
 
-function copySentence(layers: AboutLayerRef[], ids: string[], noun: string): string {
-  const parts: string[] = []
-  for (const id of ids) {
-    const layer = byId(layers, id)
-    if (!layer) continue
-    const state = STATE_NAME[layer.state || ''] || layer.state || id
-    const count = layer.count == null ? '' : `, ${layer.count.toLocaleString('en-US')} ${noun}`
-    const fetched = layer.fetched ? `, fetched ${layer.fetched}` : ''
-    const downloaded = layer.downloaded && layer.downloaded !== layer.fetched
-      ? `, downloaded ${layer.downloaded}`
-      : ''
-    parts.push(`${state}${count}${fetched}${downloaded}`)
-  }
-  return parts.length ? `${parts.join('. ')}.` : ''
-}
-
 function section(title: string, paragraphs: Array<string | undefined>): AboutSection {
   return { title, paragraphs: paragraphs.filter((item): item is string => Boolean(item && item.trim())) }
 }
@@ -331,15 +446,32 @@ function versionSentence(layers: AboutLayerRef[], ids: string[]): string {
   return versions.length ? `Dataset: ${versions.join('; ')}.` : ''
 }
 
-export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
+function asAboutInput(input: AboutLayerRef[] | AboutInput): AboutInput {
+  return Array.isArray(input) ? { layers: input } : input
+}
+
+export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocument {
+  const registry = asAboutInput(input)
+  const layers = registry.layers
+  const states = registry.states || []
+  const groups = registry.groups || []
+  const published = joinNames(publishedStateNames(layers, states))
+  const disputeLayer = layers.find(layer => layer.id === 'water-disputes')
+  const curtailmentLayer = layers.find(layer => layer.id === 'water-curtailment')
+  const disputeStates = disputeLayer ? joinNames(namesForIds(layerStateIds(disputeLayer), states)) : ''
+  const curtailmentStates = curtailmentLayer ? joinNames(namesForIds(layerStateIds(curtailmentLayer), states)) : ''
   const intro = [
-    'This map is a free viewer of public land and water records for western states.',
-    'The published states are Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California.',
+    'Open Land Records is a free viewer of public land, parcel, and water records for western states.',
+    published ? `The published states are ${published}.` : '',
     'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
     'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code. New Mexico basin codes are the letters the Office of the State Engineer publishes.',
-  ]
+  ].filter(Boolean)
 
   const sections: AboutSection[] = [
+    section('Published layers', [
+      'This list is the live layer registry. A later registry change updates this section.',
+      ...layerInventory(layers, states, groups),
+    ]),
     section('Map styles', [
       'Satellite is the default style. It uses Esri World Imagery.',
       'The Imagery control in the layer menu selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
@@ -350,7 +482,8 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
       'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts on.',
-      copySentence(layers, ['id-pods', 'co-pods', 'ut-pods', 'mt-pods', 'or-pods', 'nv-pods', 'az-pods', 'wa-pods', 'nm-pods', 'ca-pods'], 'points'),
+      familyCoverage(layers, states, layer => layer.id.endsWith('-pods'), 'points'),
+      pendingFamily(layers, states, layer => layer.id.endsWith('-pods')),
       'Idaho points come from the IDWR WaterRightPods service. Appropriation applications and permits are separate IDWR services. Those services feed the filings list and are omitted from this layer.',
       'Colorado points are HydroBase net amounts. The diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule, in acre-feet.',
       'Oregon points come from the Water Resources Department water-rights service, including municipal rights. Nevada points come from the Division of Water Resources points-of-diversion service.',
@@ -363,7 +496,8 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Places of use', [
       'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
       'Click a polygon to open the water right. The popup shows the priority date and priority year first. When a place-of-use polygon omits that date, the map joins it from the linked point of diversion, the search index, or the agency record. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
-      copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou', 'or-pou', 'nv-pou', 'wa-pou'], 'places'),
+      familyCoverage(layers, states, layer => layer.id.endsWith('-pou') || layer.sourceLayer === 'pou', 'places'),
+      pendingFamily(layers, states, layer => layer.id.endsWith('-pou') || layer.sourceLayer === 'pou'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
       'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
       'Wyoming has no statewide place-of-use service on this map.',
@@ -374,7 +508,8 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Wells', [
       'Wells are a separate layer from water-right points. The layer starts on.',
-      copySentence(layers, ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells', 'az-wells', 'wa-wells', 'nm-wells', 'ca-wells'], 'wells'),
+      familyCoverage(layers, states, layer => layer.id.endsWith('-wells') || layer.sourceLayer === 'wells', 'wells'),
+      pendingFamily(layers, states, layer => layer.id.endsWith('-wells') || layer.sourceLayer === 'wells'),
       'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
       'Colorado wells are well permits. Contact names are omitted.',
       'Utah wells are well logs. Montana wells are Montana Bureau of Mines and Geology GWIC sites. The GWIC layer used here has no owner, depth, or static water level.',
@@ -386,23 +521,28 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
-      copySentence(layers, ['id-basins', 'co-districts', 'ut-areas', 'mt-basins', 'or-basins', 'nv-basins', 'az-basins', 'wa-basins', 'nm-basins', 'ca-basins'], 'areas'),
+      familyCoverage(layers, states, layer => /-(basins|districts|areas)$/.test(layer.id), 'areas'),
+      pendingFamily(layers, states, layer => /-(basins|districts|areas)$/.test(layer.id)),
       'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. New Mexico uses declared underground water basins. California uses Department of Water Resources hydrologic regions. Wyoming has no official water-division polygon on this map.',
       'Arizona uses groundwater basins in the area menu. Active Management Areas and Irrigation Non-Expansion Areas are a separate outline layer.',
       'Washington uses Water Resource Inventory Areas.',
     ]),
     section('Disputes', [
-      'Dispute marks are open Montana Water Court cases and Nevada permits the Division of Water Resources lists as ready for action, protested. The mark starts off and appears from zoom 6. Turn Disputes on, or pick Due Diligence.',
+      disputeStates
+        ? `Dispute marks cover ${disputeStates}.`
+        : 'Dispute marks appear where the dispute layer is published.',
+      disputeLayer?.disclaimer || '',
+      disputeLayer?.defaultOn ? 'The layer starts on.' : 'The layer starts off.',
+      'The mark appears from zoom 6. Turn Disputes on, or pick Due Diligence.',
       'Idaho marks come from the Snake River, Coeur d\'Alene-Spokane, Palouse, Clark Fork-Pend Oreille, and Bear River basin adjudication dockets, objection registers, and open contested subcase reports. An active IDWR contested case is included when the official page names a water right that matches an IDWR point of diversion. A protest window is the published deadline to file an objection, and it stays on the Idaho notice.',
+      ...(registry.disputeSources || []).map(source => source.title),
     ]),
     section('Curtailment and calls', [
       'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts off so the polygons do not cover the rest of the map. Turn Curtailment & Calls on, or pick Water & Curtailment. The State menu stays at the top. The basin or water-area menu sits under Water.',
+      curtailmentStates ? `Published coverage is ${curtailmentStates}.` : '',
+      curtailmentLayer?.disclaimer || '',
+      curtailmentLayer?.attribution ? `Sources: ${curtailmentLayer.attribution}.` : '',
       'A mark opens the agency, status, priority-date cutoff, effective date, calling right, affected summary, mitigation note, and the official order. A water right named on a curtailment record, or a right whose priority date is junior to an active curtailment covering its state, basin, or mapped place, shows a Curtailment / Call mark on the record.',
-      'Idaho orders come from the Idaho Department of Water Resources curtailment notices. Colorado calls come from the Division of Water Resources administrative calls. Utah, Montana, Oregon, Nevada, and Wyoming marks come from each state engineer or water resources agency distribution and regulation pages.',
-      'Arizona marks are Active Management Areas and Irrigation Non-Expansion Areas from the Department of Water Resources. Inside an AMA, new subdivisions need an assured water supply. INA rules limit new irrigated acres.',
-      'Washington marks come from the Department of Ecology drought declaration, Yakima Basin curtailment map, and instream-flow rule closures.',
-      'New Mexico marks come from Office of the State Engineer Active Water Resource Management basins, critical management areas, and closure areas.',
-      'California marks come from State Water Board Scott River and Shasta River curtailment pages, fully appropriated stream watersheds, Russian River regulated tributaries, and Department of Water Resources critically overdrafted groundwater basins.',
     ]),
     section('Transfers and filings', [
       'Transfer applications are listed for Idaho. The source is the IDWR new-transfers workbook: received date, applicant, amounts, protest deadline, and document link. Applicant names from that workbook are shown.',
@@ -418,8 +558,11 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Montana, Utah, Washington, and Wyoming publish statewide cadastral attributes. Idaho, Colorado, and Oregon publish county-gated or participating-county lots. Arizona publishes parcel geometry and a parcel number, without owner names or assessed values. Nevada, New Mexico, and California have no open statewide assessor feed on this map.',
     ]),
     section('Parcels', [
-      'Parcels are published for Idaho, Utah, Montana, Wyoming, and Washington. The layer starts on in those states.',
-      copySentence(layers, ['id-parcels', 'ut-parcels', 'mt-parcels', 'wy-parcels', 'wa-parcels'], 'parcels'),
+      familyStates(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'))
+        ? `Parcels are published for ${familyStates(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'))}.`
+        : '',
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'), 'parcels'),
+      pendingFamily(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels')),
       'Idaho parcels come from county assessor open services and the Idaho Office of Information Technology Services. Owner names are shown when the county publishes them. Mailing addresses, phones, and emails are omitted.',
       'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
       'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
@@ -431,32 +574,39 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Public land', [
       'Public land is the fee-manager layer of PAD-US, the U.S. Geological Survey Protected Areas Database. The layer starts off.',
-      copySentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land', 'az-public-land', 'wa-public-land', 'ca-public-land'], 'polygons'),
-      versionSentence(layers, ['id-public-land', 'co-public-land', 'mt-public-land', 'ut-public-land', 'wy-public-land', 'or-public-land', 'nv-public-land', 'az-public-land', 'wa-public-land', 'ca-public-land']),
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land'), 'polygons'),
+      pendingFamily(layers, states, layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')),
+      versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')).map(layer => layer.id)),
     ]),
     section('Grazing allotments', [
       'Grazing allotments are Bureau of Land Management allotment polygons. The layer starts off.',
-      copySentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing', 'ca-grazing'], 'allotments'),
-      versionSentence(layers, ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing', 'ca-grazing']),
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'grazing' || layer.id.endsWith('-grazing'), 'allotments'),
+      pendingFamily(layers, states, layer => layer.sourceLayer === 'grazing' || layer.id.endsWith('-grazing')),
+      versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'grazing' || layer.id.endsWith('-grazing')).map(layer => layer.id)),
     ]),
     section('Conservation easements', [
       'Conservation easements are the National Conservation Easement Database complete dataset. The layer starts off.',
-      copySentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements', 'az-easements', 'wa-easements', 'ca-easements'], 'easements'),
-      versionSentence(layers, ['id-easements', 'co-easements', 'mt-easements', 'ut-easements', 'wy-easements', 'or-easements', 'nv-easements', 'az-easements', 'wa-easements', 'ca-easements']),
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'easements' || layer.id.endsWith('-easements'), 'easements'),
+      pendingFamily(layers, states, layer => layer.sourceLayer === 'easements' || layer.id.endsWith('-easements')),
+      versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'easements' || layer.id.endsWith('-easements')).map(layer => layer.id)),
       'Withheld records and records marked no-download are excluded.',
     ]),
     section('Land managers', [
       'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in Map style, next to Satellite, Streets, and Topo map.',
       'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
-      'Coverage is Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California. The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
+      published ? `Coverage is ${published}.` : '',
+      'The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
     ]),
     section('Hunting units', [
       'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
-      'Idaho uses Idaho Fish and Game game management units. Colorado uses Colorado Parks and Wildlife game management units. Montana uses Montana Fish, Wildlife & Parks hunting districts for deer, elk, and mountain lion. Utah uses Utah Division of Wildlife Resources mule deer wildlife management units.',
-      'Arizona uses Game and Fish Department game management units.',
-      'Washington uses Department of Fish and Wildlife game management units.',
-      'Nevada uses Department of Wildlife hunt units. Wyoming uses Game and Fish elk hunt areas. New Mexico uses Department of Wildlife game management units. Oregon wildlife management units are registered. The Oregon unit service omits the browser access header, so that layer stays blank.',
-      'California uses Department of Fish and Wildlife deer hunt zones from Title 14 section 360.',
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'hunt', 'units'),
+      pendingFamily(layers, states, layer => layer.sourceLayer === 'hunt'),
+      ...readyLayers(layers).filter(layer => layer.sourceLayer === 'hunt').map(layer => {
+        const ids = layerStateIds(layer)
+        const state = ids.length === 1 ? stateName(ids[0], states) : layer.title
+        const agency = layer.attribution?.trim()
+        return agency ? `${state} uses ${layer.title} from ${agency}.` : `${state} uses ${layer.title}.`
+      }),
       'The line is the boundary in the agency service. The hunting regulations carry the legal description of the unit.',
     ]),
     section('Public access', [
@@ -475,18 +625,14 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Sage-grouse habitat', [
       'Sage-grouse habitat is greater sage-grouse habitat on Bureau of Land Management and Forest Service land, from the February 2026 habitat management areas. The layer starts off.',
-      copySentence(layers, ['id-sage-grouse', 'co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse'], 'polygons'),
-      versionSentence(layers, ['id-sage-grouse', 'co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse']),
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse'), 'polygons'),
+      versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')).map(layer => layer.id)),
       'The classes drawn are priority habitat, general habitat, and important habitat. Important habitat connects priority areas in Idaho. Other classes in that service are omitted: LCHMA, CHMA, LMHMA, SCHMA, OHMA, SHMA, and Anthro Mountain.',
     ]),
     section('Winter range', [
       'Winter range is where the mapped species gathers in a typical winter, from the wildlife agency polygon. The layer starts off.',
       'Colorado, Montana, and Utah each have mule deer, elk, pronghorn, and moose. Utah keeps the seasons winter and winter/spring. Montana publishes the pronghorn layer as antelope winter range. Colorado pronghorn on this map is winter range. Severe winter range and winter concentration are separate Colorado layers and are omitted.',
-      copySentence(layers, [
-        'co-winter-mule-deer', 'co-winter-elk', 'co-winter-pronghorn', 'co-winter-moose',
-        'mt-winter-mule-deer', 'mt-winter-elk', 'mt-winter-pronghorn', 'mt-winter-moose',
-        'ut-winter-mule-deer', 'ut-winter-elk', 'ut-winter-pronghorn', 'ut-winter-moose',
-      ], 'polygons'),
+      familyCoverage(layers, states, layer => layer.sourceLayer === 'winter' || layer.id.includes('-winter-'), 'polygons'),
       'Idaho winter range is absent. The Idaho Fish and Game seasonal-range download is limited to signed-in agency users. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
     ]),
     section('Streams, waterbodies, and canals', [
@@ -520,25 +666,19 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year. The result is in inches and acre-feet.',
       'Show estimated water use sends that request.',
     ]),
-    section('Names', [
-      'Idaho shows owner and right-holder names as IDWR published them.',
-      'Colorado shows structure names on water-right net amounts. Well-permit contact names are omitted.',
-      'Utah shows owner names on points of diversion and well logs. Phone numbers are omitted.',
-      'Montana shows water-right owner names from the Department of Natural Resources and Conservation and parcel owner names from the cadastral layer. Phone numbers, emails, mailing addresses, and permit contact persons are omitted.',
-      'Arizona shows Wells 55 owner names and surface-water applicant names as the Department published them. Mailing addresses and driller license numbers are omitted.',
-      'Washington shows Department of Ecology water-right party names and well-report owner names as published. Mailing addresses, well-site streets, and parcel situs lines are omitted.',
-      'New Mexico shows owner names from the Office of the State Engineer WATERS points-of-diversion GIS layer. Mailing addresses and contact names are omitted. The Water Rights Reporting System stays the official record lookup.',
-      'California shows State Water Board owner names on points of diversion. Well completion reports have no owner field. Well-site streets, cities, APNs, and driller names are omitted.',
-    ]),
+    section('Names', (registry.namePolicy || []).map(policy => {
+      const state = stateName(policy.state, states)
+      return `${state}: ${policy.terms}`
+    })),
     section('Published accounting', [
       'The record panel can show published accounting for Idaho water districts included in the accounting index. Measured history comes from IDWR WaterServices. The index stores each district page.',
     ]),
   ]
 
-  return { intro, sections, sources: sourceList(layers) }
+  return { intro, sections, sources: sourceList(layers, registry.disputeSources) }
 }
 
-export function sourceList(layers: AboutLayerRef[]): AboutSource[] {
+export function sourceList(layers: AboutLayerRef[], disputeSources: AboutDisputeSource[] = []): AboutSource[] {
   const grouped = new Map<string, AboutLayerRef[]>()
   for (const layer of layers) {
     if (layer.ready === false) continue
@@ -567,6 +707,12 @@ export function sourceList(layers: AboutLayerRef[]): AboutSource[] {
     if (seen.has(extra.href)) continue
     seen.add(extra.href)
     sources.push(extra)
+  }
+  for (const source of disputeSources) {
+    const href = (source.url || '').trim()
+    if (!/^https:\/\//.test(href) || seen.has(href)) continue
+    seen.add(href)
+    sources.push({ publisher: source.title, dataset: source.title, href })
   }
   sources.sort((a, b) => a.publisher.localeCompare(b.publisher) || a.dataset.localeCompare(b.dataset))
   return sources
