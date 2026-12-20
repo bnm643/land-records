@@ -127,10 +127,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -159,184 +159,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -366,92 +223,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -474,8 +271,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -545,9 +342,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -842,10 +639,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -874,184 +671,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -1081,92 +735,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -1189,8 +783,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -1260,9 +854,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -3721,10 +3315,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -3753,184 +3347,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -3960,92 +3411,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -4068,8 +3459,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -4139,9 +3530,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -4391,10 +3782,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -4423,184 +3814,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -4630,92 +3878,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -4738,8 +3926,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -4809,9 +3997,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -9381,10 +8569,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -9413,184 +8601,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -9620,92 +8665,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -9728,8 +8713,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -9799,9 +8784,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -10098,10 +9083,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -10130,184 +9115,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -10337,92 +9179,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -10445,8 +9227,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -10516,9 +9298,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2
@@ -14390,7 +13172,7 @@
           "color": "#b91c1c",
           "shape": "square",
           "stroke": "#7f1d1d",
-          "opacity": 0.45
+          "opacity": 0.18
         },
         {
           "label": "Priority call",
@@ -14403,7 +13185,7 @@
           "color": "#0f766e",
           "shape": "square",
           "stroke": "#115e59",
-          "opacity": 0.35
+          "opacity": 0.32
         },
         {
           "label": "Critical groundwater area",
@@ -14443,12 +13225,12 @@
                 "status"
               ],
               "active",
-              0.32,
+              0.18,
               "seasonal",
-              0.22,
+              0.13,
               "stayed",
-              0.16,
-              0.1
+              0.09,
+              0.06
             ]
           }
         },
@@ -14482,12 +13264,12 @@
                 "status"
               ],
               "active",
-              0.32,
+              0.18,
               "seasonal",
-              0.22,
+              0.13,
               "stayed",
-              0.16,
-              0.1
+              0.09,
+              0.06
             ]
           }
         },
@@ -14514,7 +13296,7 @@
           ],
           "paint": {
             "fill-pattern": "curtailment-zone-hatch",
-            "fill-opacity": 0.85
+            "fill-opacity": 0.32
           }
         },
         {
@@ -14547,11 +13329,11 @@
                 "status"
               ],
               "active",
-              0.16,
+              0.14,
               "seasonal",
-              0.12,
+              0.1,
               "stayed",
-              0.08,
+              0.07,
               0.05
             ]
           }
@@ -14580,7 +13362,7 @@
           "paint": {
             "line-color": "#7f1d1d",
             "line-width": 2,
-            "line-opacity": 0.95
+            "line-opacity": 0.85
           }
         },
         {
@@ -16243,10 +15025,10 @@
       "legend": [
         {
           "label": "Place of use",
-          "color": "#3fae5a",
+          "color": "#7dd3fc",
           "shape": "square",
-          "stroke": "#1b7a34",
-          "opacity": 0.18
+          "stroke": "#38bdf8",
+          "opacity": 0.16
         }
       ],
       "styles": [
@@ -16275,184 +15057,41 @@
             ]
           },
           "paint": {
-            "fill-color": "#3fae5a",
+            "fill-color": "#7dd3fc",
             "fill-opacity": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              9,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
                 [
-                  "interpolate",
+                  "boolean",
                   [
-                    "linear"
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.55,
-                  80,
-                  0.5,
-                  400,
-                  0.4,
-                  2000,
-                  0.25,
-                  10000,
-                  0.14
-                ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.18,
-                  80,
-                  0.16,
-                  400,
-                  0.12,
-                  2000,
-                  0.07,
-                  10000,
-                  0.04
+                  false
                 ]
               ],
-              13,
+              0.18,
               [
-                "case",
+                "interpolate",
                 [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  "linear"
                 ],
                 [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.5,
-                  80,
-                  0.46,
-                  400,
-                  0.36,
-                  2000,
-                  0.22,
-                  10000,
-                  0.12
+                  "zoom"
                 ],
-                [
-                  "interpolate",
-                  [
-                    "linear"
-                  ],
-                  [
-                    "to-number",
-                    [
-                      "coalesce",
-                      [
-                        "get",
-                        "a"
-                      ],
-                      [
-                        "get",
-                        "ac"
-                      ],
-                      0
-                    ]
-                  ],
-                  0,
-                  0.16,
-                  80,
-                  0.15,
-                  400,
-                  0.11,
-                  2000,
-                  0.06,
-                  10000,
-                  0.03
-                ]
+                9,
+                0.16,
+                13,
+                0.18
               ]
             ]
           }
@@ -16482,92 +15121,32 @@
                   false
                 ]
               ],
-              "#14532d",
-              "#1b7a34"
+              "#0ea5e9",
+              "#38bdf8"
             ],
             "line-width": [
-              "interpolate",
+              "case",
               [
-                "linear"
-              ],
-              [
-                "zoom"
-              ],
-              10,
-              [
-                "case",
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                2.25,
-                0.45
-              ],
-              13,
-              [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                0.8
+                  false
+                ]
               ],
-              15,
-              [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.15
-              ]
+              1.75,
+              1.25
             ],
             "line-opacity": [
               "case",
@@ -16590,8 +15169,8 @@
                   false
                 ]
               ],
-              1,
-              0.72
+              0.9,
+              0.75
             ]
           },
           "layout": {
@@ -16661,9 +15240,9 @@
             ]
           },
           "paint": {
-            "line-color": "#1b7a34",
-            "line-width": 1.05,
-            "line-opacity": 0.85,
+            "line-color": "#38bdf8",
+            "line-width": 1.25,
+            "line-opacity": 0.75,
             "line-dasharray": [
               2,
               1.2

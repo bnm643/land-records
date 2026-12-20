@@ -95,10 +95,10 @@ describe('shared kind paint', () => {
     const pouFill = pou.styles?.find(style => style.type === 'fill')?.paint
     const parcelFill = parcels.styles?.find(style => style.type === 'fill')?.paint
     const encoded = JSON.stringify({ pouFill, parcelFill })
-    expect(pouFill?.['fill-color']).toBe('#3fae5a')
+    expect(pouFill?.['fill-color']).toBe('#7dd3fc')
     expect(parcelFill?.['fill-color']).toBe('#d6c49a')
     expect(encoded).toContain('["feature-state","hover"]')
-    expect(encoded).toContain('0.55')
+    expect(encoded).toContain('0.16')
     expect(encoded).toContain('0.18')
     const sortKey = ['*', -1, ['to-number', ['coalesce', ['get', 'a'], ['get', 'ac'], 0]]]
     const pouFillLayout = pou.styles?.find(style => style.type === 'fill')?.layout

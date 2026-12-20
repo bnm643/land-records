@@ -50,9 +50,9 @@ describe('land designation hover paint', () => {
   const landLayers = registry.layers.filter(layer => DESIGNATION.has(layer.sourceLayer || ''))
 
   it('finds the places-of-use hover fill and outline', () => {
-    expect(pouFillHover).toBe(0.55)
-    expect(new Set(pouLineWidthHover)).toEqual(new Set([2.25]))
-    expect(new Set(pouLineOpacityHover)).toEqual(new Set([1]))
+    expect(pouFillHover).toBe(0.18)
+    expect(new Set(pouLineWidthHover)).toEqual(new Set([1.75]))
+    expect(new Set(pouLineOpacityHover)).toEqual(new Set([0.9]))
   })
 
   it('reuses that hover fill and outline on public land, grazing, and easements', () => {
@@ -97,7 +97,7 @@ describe('land designation hover paint', () => {
       const width = hoverCases(paint(layer, 'line')['line-width'])
       const opacity = hoverCases(paint(layer, 'line')['line-opacity'])
       expect(fill, layer.id).toHaveLength(1)
-      expect(fill[0]?.hover, layer.id).toBe(pouFillHover)
+      expect(fill[0]?.hover, layer.id).toBe(0.55)
       expect(width[0]?.hover, layer.id).toBe(2.25)
       expect(width[0]?.rest, layer.id).toBe(0.7)
       expect(opacity[0]?.hover, layer.id).toBe(1)

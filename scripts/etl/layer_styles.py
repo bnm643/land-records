@@ -83,11 +83,16 @@ def _ramp(stops: tuple) -> list:
     return expr
 
 
+POU_FILL = "#7dd3fc"
+POU_LINE = "#38bdf8"
+POU_FILL_REST = 0.16
+POU_FILL_HOVER = 0.18
+
+
 def _pou_fill_opacity() -> list:
     return [
-        "interpolate", ["linear"], ["zoom"],
-        9, ["case", _HOVER_STATE, _ramp(_ACRES_HOVERS), _ramp(_ACRES_RESTS)],
-        13, ["case", _HOVER_STATE, _ramp(_ACRES_HOVERS_Z13), _ramp(_ACRES_RESTS_Z13)],
+        "case", _HOVER_STATE, POU_FILL_HOVER,
+        ["interpolate", ["linear"], ["zoom"], 9, POU_FILL_REST, 13, POU_FILL_HOVER],
     ]
 
 
@@ -146,7 +151,7 @@ STYLES = {
             "minzoom": 9,
             "layout": {"fill-sort-key": _AREA_SORT},
             "paint": {
-                "fill-color": "#3fae5a",
+                "fill-color": POU_FILL,
                 "fill-opacity": _pou_fill_opacity(),
             },
         },
@@ -154,14 +159,9 @@ STYLES = {
             "type": "line",
             "minzoom": 10,
             "paint": {
-                "line-color": ["case", _HOVER_STATE, "#14532d", "#1b7a34"],
-                "line-width": [
-                    "interpolate", ["linear"], ["zoom"],
-                    10, ["case", _HOVER_STATE, 2.25, 0.45],
-                    13, ["case", _HOVER_STATE, 2.25, 0.8],
-                    15, ["case", _HOVER_STATE, 2.25, 1.15],
-                ],
-                "line-opacity": ["case", _HOVER_STATE, 1, 0.72],
+                "line-color": ["case", _HOVER_STATE, "#0ea5e9", POU_LINE],
+                "line-width": ["case", _HOVER_STATE, 1.75, 1.25],
+                "line-opacity": ["case", _HOVER_STATE, 0.9, 0.75],
             },
             "layout": {"line-sort-key": _AREA_SORT},
         },
@@ -171,7 +171,7 @@ STYLES = {
             "maxzoom": 10,
             "filter": [">=", _ACRES, 20],
             "layout": {"line-sort-key": _AREA_SORT},
-            "paint": {"line-color": "#1b7a34", "line-width": 1.05, "line-opacity": 0.85, "line-dasharray": [2, 1.2]},
+            "paint": {"line-color": POU_LINE, "line-width": 1.25, "line-opacity": 0.75, "line-dasharray": [2, 1.2]},
         },
     ],
     "pods": [
@@ -288,10 +288,10 @@ STYLES = {
 LEGENDS = {
     "pou": [{
         "label": "Place of use",
-        "color": "#3fae5a",
+        "color": "#7dd3fc",
         "shape": "square",
-        "stroke": "#1b7a34",
-        "opacity": TYPICAL_FILL,
+        "stroke": "#38bdf8",
+        "opacity": 0.16,
     }],
     "pods": [
         {"label": "Surface diversion", "color": "#1e88e5", "shape": "circle", "stroke": "#ffffff"},
