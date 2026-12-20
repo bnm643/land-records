@@ -204,12 +204,46 @@ export function inheritLayerOn(
 ): boolean {
   if (previous.has(layer.id)) return Boolean(previous.get(layer.id))
   const kind = layerKindKey(layer)
+  let sawSibling = false
+  let siblingOn = false
   for (const sibling of siblings) {
     if (sibling.id === layer.id) continue
     if (layerKindKey(sibling) !== kind) continue
-    if (previous.get(sibling.id)) return true
+    if (!previous.has(sibling.id)) continue
+    sawSibling = true
+    if (previous.get(sibling.id)) siblingOn = true
   }
+  if (sawSibling) return siblingOn
   return Boolean(layer.defaultOn)
+}
+
+function hashKnowsState(shareLayers: readonly string[], state: string | null | undefined): boolean {
+  const id = (state || '').trim().toUpperCase()
+  if (!POSTAL.test(id)) return false
+  const prefix = `${id.toLowerCase()}-`
+  return shareLayers.some(layerId => layerId.toLowerCase().startsWith(prefix))
+}
+
+/** Share hashes written before every viewport state had a checkbox only list
+ *  the first state's ids. A missing sibling of the same kind stays on unless
+ *  the hash already names that state and left the layer out.
+ */
+export function shareLayerOn(
+  layer: { id: string; sourceLayer?: string | null; state?: string | null },
+  shareLayers: readonly string[] | undefined,
+  siblings: ReadonlyArray<{ id: string; sourceLayer?: string | null; state?: string | null }>,
+  fallback: boolean,
+): boolean {
+  if (!shareLayers) return fallback
+  if (shareLayers.includes(layer.id)) return true
+  if (!shareLayers.length) return false
+  if (hashKnowsState(shareLayers, layer.state)) return false
+  const kind = layerKindKey(layer)
+  return siblings.some(sibling => (
+    sibling.id !== layer.id
+    && layerKindKey(sibling) === kind
+    && shareLayers.includes(sibling.id)
+  ))
 }
 
 const EARTH_MILES = 3958.7613

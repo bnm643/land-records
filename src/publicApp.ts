@@ -25,6 +25,7 @@ import {
   parseStateQuery,
   parseStateShapes,
   sameStateSet,
+  shareLayerOn,
   stateAtPoint,
   statesIntersectingViewport,
   type StateShape,
@@ -70,6 +71,7 @@ import {
   stateBorderLayers,
 } from './stateBorders'
 import { layerChecked } from './layerDefaults'
+import { pmtilesArchiveUrl } from './tileBase'
 import { basinPickerVisible } from './basinNav'
 import {
   agencyPriorityQuery,
@@ -591,9 +593,7 @@ function $(id: string): HTMLElement {
 }
 
 function tileUrl(path: string): string {
-  const base = String((import.meta.env as Record<string, string | undefined>).VITE_TILE_BASE || '').replace(/\/$/, '')
-  const absolute = base ? `${base}${path}` : `${location.origin}${path}`
-  return `pmtiles://${absolute}`
+  return pmtilesArchiveUrl(path, (import.meta.env as Record<string, string | undefined>).VITE_TILE_BASE)
 }
 
 function statePrefix(): string {
@@ -1207,7 +1207,9 @@ function nestId(layerId: string): string {
 
 function initialChecked(layer: RegistryLayer): boolean {
   const fallback = layer.defaultOn || (stage2Fixture() && STAGE2_ON.has(layer.id))
-  return layerChecked(fallback, parseShare(location.hash).layers, layer.id)
+  const shareLayers = parseShare(location.hash).layers
+  if (!shareLayers) return layerChecked(fallback, shareLayers, layer.id)
+  return shareLayerOn(layer, shareLayers, registry.layers, fallback)
 }
 
 function initialOpacity(layer: RegistryLayer): number {
@@ -2080,6 +2082,7 @@ async function applyViewportScope(force = false) {
     syncViewportScopeLabel()
     syncStateBorders()
   }
+  writeHash()
 }
 
 function scheduleViewportScope() {
@@ -6286,32 +6289,37 @@ function waitForMapIdle(): Promise<void> {
   })
 }
 
+function applySharedLayers(layerIds: readonly string[]) {
+  for (const layer of registry.layers) {
+    const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layer.id)}"]`)
+    if (!input) continue
+    const visible = shareLayerOn(layer, layerIds, registry.layers, Boolean(layer.defaultOn))
+    input.checked = visible
+    for (const [paintId, owner] of paintOf) {
+      if (owner.id !== layer.id || !map.getLayer(paintId)) continue
+      map.setLayoutProperty(paintId, 'visibility', visible && layerInViewport(layer.state) ? 'visible' : 'none')
+    }
+  }
+}
+
 async function applyShare(state: ShareState) {
   suppressHash = true
   try {
     if (state.base) setBasemap(state.base)
     const requested = state.state ? stateById(catalog, state.state) : undefined
-    if (requested && requested.id !== activeState?.id) {
+    const cameraWins = state.lat != null && state.lng != null
+    if (requested && requested.id !== activeState?.id && !cameraWins) {
       activeState = requested
       await loadAreas()
       renderToggles()
     }
-    if (requested && state.lat == null && state.lng == null && !state.spot) {
+    if (requested && !cameraWins && !state.spot) {
       flyToState(requested, 0)
     }
     if (state.layers) {
-      const on = new Set(state.layers)
-      for (const input of document.querySelectorAll<HTMLInputElement>('input[data-layer]')) {
-        const id = input.dataset.layer || ''
-        const visible = on.has(id)
-        input.checked = visible
-        for (const [paintId, owner] of paintOf) {
-          if (owner.id !== id) continue
-          map.setLayoutProperty(paintId, 'visibility', visible ? 'visible' : 'none')
-        }
-      }
-      if (on.has(MANAGER_LAYER_ID) && state.base && state.base !== 'managers') managerOverlay = true
-      else if (on.has(MANAGER_LAYER_ID) && currentBasemap() !== 'managers') setBasemap('managers')
+      applySharedLayers(state.layers)
+      if (state.layers.includes(MANAGER_LAYER_ID) && state.base && state.base !== 'managers') managerOverlay = true
+      else if (state.layers.includes(MANAGER_LAYER_ID) && currentBasemap() !== 'managers') setBasemap('managers')
       restoreOverlaySliders(state)
       syncLayerVisibility()
       syncGroupMasters()
@@ -7533,6 +7541,13 @@ async function main() {
   if (deep && !parseShare(location.hash).lat) flyToState(deep, 0)
   await applyShare(parseShare(location.hash))
   await applyViewportScope(true)
+  const shared = parseShare(location.hash)
+  if (shared.layers) {
+    applySharedLayers(shared.layers)
+    syncLayerVisibility()
+    syncGroupMasters()
+  }
+  writeHash()
   await openFixtureParcel()
   await loadDisputes()
   await loadCurtailments()
