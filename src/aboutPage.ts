@@ -617,6 +617,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Nevada wildlife management areas come from the Department of Wildlife. A statewide private-land walk-in service is absent.',
       'Utah wildlife management areas come from the Division of Wildlife Resources.',
       'Arizona wildlife areas come from the Game and Fish Department. Arizona State Trust Land comes from the State Land Department. A recreational permit is required for many Trust Land uses.',
+      'Colorado state wildlife areas come from the Colorado Parks and Wildlife managed-properties service, property type SWA.',
       'Washington private-lands hunting access includes Feel Free to Hunt, Register to Hunt, Hunt by Reservation, and Hunt by Written Permission. WDFW managed lands and DNR managed lands are separate layers.',
       'New Mexico state trust land polygons and hunting access points come from the State Land Office. Open access points only.',
       'California wildlife areas, ecological reserves, and public access lands come from the Department of Fish and Wildlife public access lands service.',
@@ -628,6 +629,14 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       familyCoverage(layers, states, layer => layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse'), 'polygons'),
       versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')).map(layer => layer.id)),
       'The classes drawn are priority habitat, general habitat, and important habitat. Important habitat connects priority areas in Idaho. Other classes in that service are omitted: LCHMA, CHMA, LMHMA, SCHMA, OHMA, SHMA, and Anthro Mountain.',
+    ]),
+    section('Wildlife and field access', [
+      'Wildfire burn scars, Forest Service motor vehicle use roads and trails, Bureau of Land Management routes, National Wetlands Inventory wetlands, U.S. Fish and Wildlife Service critical habitat, and published big-game migration corridors sit in Hunting and Wildlife. Each layer starts off. The Hunting and Wildlife view turns them on with the hunt units and public access areas.',
+      'Wildfire burn scars are National Interagency Fire Center historic and current perimeters for the current view, from about zoom 5. Perimeters are colored by burn age: this year or last year, 1 to 3 years, 4 to 7 years, and more than 7 years. Active perimeters and incidents use a separate mark. Incident commander names stay off the inspect panel. The inspect panel names the fire, year, and acres.',
+      'Forest Service motor vehicle use roads and trails appear from zoom 8. Bureau of Land Management routes appear from zoom 7. A click names the route designation.',
+      'National Wetlands Inventory wetlands appear from zoom 10. A click names the wetland type.',
+      'Critical habitat is the U.S. Fish and Wildlife Service final designation, requested for the current view from about zoom 6. The inspect panel names the species, listing status, and habitat unit.',
+      'Idaho migration corridors are the Idaho Fish and Game mule deer migration and stopover analysis. Colorado migration corridors are the Colorado Parks and Wildlife elk, mule deer, and pronghorn corridor polygons. Wyoming migration corridors are the Game and Fish antelope, elk, and mule deer routes. Those layers start at about zoom 6. Montana publishes winter range and general distribution, and a public migration-corridor service was not on the agency endpoints used here.',
     ]),
     section('Winter range', [
       'Winter range is where the mapped species gathers in a typical winter, from the wildlife agency polygon. The layer starts off.',
@@ -652,10 +661,9 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'What\'s here reports the district at the clicked point when a feed covers that spot. Other locations show County zoning feed not yet published here, with a GIS portal link when one is known.',
     ]),
     section('Field overlays', [
-      'Field overlays cover wildfire perimeters, SNOTEL snowpack, the U.S. Drought Monitor, Forest Service motor vehicle use roads and trails, Bureau of Land Management routes, National Wetlands Inventory wetlands, and Forest Service range allotments, pastures, and improvements. Each layer starts off.',
-      'Wildfire perimeters are colored by burn age: this year or last year, 1 to 3 years, 4 to 7 years, and more than 7 years. Active perimeters and incidents use a separate mark. Incident commander names are omitted.',
+      'Field overlays cover SNOTEL snowpack, the U.S. Drought Monitor, and Forest Service range allotments, pastures, and improvements. Each layer starts off.',
       'SNOTEL stations show daily snow water equivalent and snow depth from the Natural Resources Conservation Service. Drought shading uses the current U.S. Drought Monitor classes D0 through D4.',
-      'A click on a forest road or trail can show seasonal open dates and surface type. Range popups show the allotment, pasture, feature type, condition, and last inspection date. Permittee identifiers are omitted.',
+      'Range popups show the allotment, pasture, feature type, condition, and last inspection date. Permittee identifiers are omitted.',
     ]),
     section('Flood zones', [
       'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and the zone at a clicked point. The layer starts off.',

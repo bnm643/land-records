@@ -52,18 +52,29 @@ describe('western field overlays', () => {
       title: 'Field overlays',
       open: false,
     })
-    const ids = [
-      FIRE_LAYER_ID,
+    expect(registry.groups.find(group => group.id === 'hunting')).toMatchObject({
+      title: 'Hunting & Wildlife',
+      open: false,
+    })
+    const fieldIds = [
       SNOTEL_LAYER_ID,
       DROUGHT_LAYER_ID,
+      RANGE_LAYER_ID,
+    ]
+    const huntingIds = [
+      FIRE_LAYER_ID,
       MVUM_LAYER_ID,
       BLM_ROUTES_LAYER_ID,
       WETLANDS_LAYER_ID,
-      RANGE_LAYER_ID,
     ]
-    for (const id of ids) {
+    for (const id of fieldIds) {
       const layer = registry.layers.find(item => item.id === id)
       expect(layer, id).toMatchObject({ group: 'field', defaultOn: false, state: 'US' })
+      expect(layer?.legend?.length, id).toBeGreaterThan(0)
+    }
+    for (const id of huntingIds) {
+      const layer = registry.layers.find(item => item.id === id)
+      expect(layer, id).toMatchObject({ group: 'hunting', defaultOn: false, state: 'US' })
       expect(layer?.legend?.length, id).toBeGreaterThan(0)
     }
     expect(registry.layers.find(layer => layer.id === FIRE_LAYER_ID)?.sourceUrl).toBe(FIRE_HISTORY)

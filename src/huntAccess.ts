@@ -234,6 +234,16 @@ const SERVICES: ServiceDef[] = [
     cap: '800',
   },
   {
+    id: 'co-swa',
+    kind: 'access',
+    query: 'https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/5/query',
+    outFields: 'PropName,PropType,Acres,CPW_URL',
+    where: "PropType='SWA'",
+    agency: 'Colorado Parks and Wildlife',
+    program: 'State wildlife area',
+    cap: '400',
+  },
+  {
     id: 'mt-fas',
     kind: 'access',
     query: 'https://fwp-gis.mt.gov/arcgis/rest/services/fwplnd/fwpLands/MapServer/2/query',
@@ -768,6 +778,17 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
       href: safeHttpsUrl(attrs.URL),
       note,
       noteLabel: note ? 'Season' : '',
+    })
+  }
+  if (service.id === 'co-swa') {
+    if (text(attrs.PropType) && text(attrs.PropType) !== 'SWA') return null
+    const name = text(attrs.PropName)
+    if (!name) return null
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      href: safeHttpsUrl(attrs.CPW_URL),
     })
   }
   if (service.id === 'mt-fas') {

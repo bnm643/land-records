@@ -21,11 +21,19 @@ export const VIEW_PRESETS: readonly ViewPreset[] = [
   { id: 'infrastructure', label: 'Infrastructure' },
 ]
 
-const HUNT_IDS = /(?:-gmu|-hunt|-wmu|-elk|-wma|-walkin|-fish|-fas|-paa|-wif|-hma)$/
+const HUNT_IDS = /(?:-gmu|-hunt|-wmu|-elk|-wma|-walkin|-fish|-fas|-paa|-wif|-hma|-swa)$/
 const ACCESS_IDS = /(?:-access|-trust|-block)$/
 const PUBLIC_LAND_IDS = /(?:-public-land)$/
 const SAGE_IDS = /(?:-sage-grouse)$/
 const WINTER_IDS = /(?:-winter-)/
+const MIGRATION_IDS = /(?:-migration)$/
+const WILDLIFE_FIELD_IDS = new Set([
+  'nifc-fires',
+  'usfs-mvum',
+  'blm-gtlf',
+  'nwi-wetlands',
+  'usfws-critical-habitat',
+])
 
 function waterRightLayer(layer: ViewPresetLayer): boolean {
   return layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells')
@@ -51,8 +59,11 @@ export function layerMatchesPreset(layer: ViewPresetLayer, preset: ViewPresetId)
   if (preset === 'hunting') {
     return source === 'hunt' || source === 'access' || source === 'easements'
       || source === 'publicland' || source === 'sagegrouse' || source === 'winter'
+      || source === 'fires' || source === 'mvum' || source === 'blm-routes' || source === 'wetlands'
+      || source === 'habitat' || source === 'migration'
       || HUNT_IDS.test(layer.id) || ACCESS_IDS.test(layer.id)
       || PUBLIC_LAND_IDS.test(layer.id) || SAGE_IDS.test(layer.id) || WINTER_IDS.test(layer.id)
+      || MIGRATION_IDS.test(layer.id) || WILDLIFE_FIELD_IDS.has(layer.id)
       || layer.id.endsWith('-easements')
       || layer.id === 'blm-sma'
   }

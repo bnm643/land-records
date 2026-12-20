@@ -3,6 +3,7 @@
 import { canalFacts } from './canals'
 import { fieldSpotLabel } from './fieldOverlays'
 import { safeHttpsUrl } from './huntAccess'
+import { wildlifeAccessSpotLabel } from './wildlifeAccess'
 import { infraSpotLabel, isInfraLayer } from './infraLayers'
 import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
 
@@ -28,6 +29,8 @@ export type SpotGroup =
   | 'route'
   | 'wetland'
   | 'range'
+  | 'habitat'
+  | 'migration'
   | 'infra'
   | 'zoning'
 
@@ -68,6 +71,8 @@ const HEADING: Record<SpotGroup, string> = {
   route: 'Road or trail',
   wetland: 'Wetland',
   range: 'Forest Service range',
+  habitat: 'Critical habitat',
+  migration: 'Migration corridor',
   infra: 'Infrastructure',
   zoning: 'Zoning',
 }
@@ -100,6 +105,8 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (id === 'usfs-mvum' || id === 'blm-gtlf' || source === 'mvum' || source === 'blm-routes') return 'route'
   if (id === 'nwi-wetlands' || source === 'wetlands') return 'wetland'
   if (id === 'usfs-range' || source === 'range') return 'range'
+  if (id === 'usfws-critical-habitat' || source === 'habitat') return 'habitat'
+  if (source === 'migration' || id.endsWith('-migration')) return 'migration'
   if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
   if (isZoningLayer(id) || source === 'zoning') return 'zoning'
   return 'water'
@@ -202,6 +209,9 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'fire' || group === 'snow' || group === 'drought' || group === 'route' || group === 'wetland' || group === 'range') {
     return fieldSpotLabel(layerId, props, title)
   }
+  if (group === 'habitat' || group === 'migration') {
+    return wildlifeAccessSpotLabel(props, title)
+  }
   if (group === 'infra') return infraSpotLabel(layerId, props, title)
   if (group === 'zoning') return zoningSpotLabel(props)
   const right = text(props.wr || props.wrs || props.sid || props.id)
@@ -264,7 +274,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     const href = safeHttpsUrl(feature.properties.href)
     rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'zoning', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'infra']
+  const order: SpotGroup[] = ['water', 'parcel', 'zoning', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'habitat', 'migration', 'infra']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 
