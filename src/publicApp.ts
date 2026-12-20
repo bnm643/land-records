@@ -3551,9 +3551,11 @@ async function openSpotReport(lat: number, lng: number) {
   host.append(status)
   $('details').classList.add('open')
   const collected: SpotFeature[] = []
+  const stale = () => detailToken !== panelToken || !host.isConnected || !openSpot || openSpot.lat !== lat || openSpot.lng !== lng
   try {
   if (stage2Fixture()) {
     const file = await loadStage2File()
+    if (stale()) return
     for (const feature of featuresAt(file?.features || [], lng, lat)) {
       const props = feature.properties || {}
       if (props.layer === 'huc') continue
@@ -3578,6 +3580,7 @@ async function openSpotReport(lat: number, lng: number) {
       fetch(plssPointUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
       fetch(canalQueryUrl(lng - canalPad, lat - canalPad, lng + canalPad, lat + canalPad, 0.0002), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
     ])
+    if (stale()) return
     if (flood.status === 'fulfilled' && flood.value) {
       for (const zone of parseFloodZones(flood.value)) {
         collected.push({
@@ -3654,10 +3657,12 @@ async function openSpotReport(lat: number, lng: number) {
         properties: { ...record },
       }
     }))
+    if (stale()) return
     for (const place of places) {
       if (place.status === 'fulfilled' && place.value) collected.push(place.value)
     }
     collected.push(...await wildlifeAtPoint(selectedStateId(), lng, lat))
+    if (stale()) return
     if (!collected.some(feature => feature.layerId === TAX_LOTS_LAYER_ID || feature.sourceLayer === 'taxlots')) {
       const taxUrl = taxLotPointUrl(selectedStateId(), lng, lat)
       if (taxUrl) {
@@ -3688,21 +3693,24 @@ async function openSpotReport(lat: number, lng: number) {
       }
     }
     collected.push(...await fieldHitsAt(lng, lat))
+    if (stale()) return
     }
   }
+    if (stale()) return
     const rows = spotRows(collected)
     fillSpotReport(host, status, rows)
     host.classList.add('dossier-card')
     lastDossier = dossierFromSpotRows(formatSpot(lat, lng).replace(',', ', '), rows)
     void enrichSpotDossier(lat, lng, collected)
   } catch {
-    if (status.isConnected && status.textContent === SPOT_LOOKUP_STATUS) {
+    if (!stale() && status.isConnected && status.textContent === SPOT_LOOKUP_STATUS) {
       status.textContent = ''
       status.hidden = true
     }
   }
+  if (stale()) return
   await appendTransfersNearby(host, lat, lng)
-  if (!host.isConnected || !openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+  if (stale()) return
   appendStar(host, {
     kind: 'spot',
     id: formatSpot(lat, lng),
