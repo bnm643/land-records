@@ -212,7 +212,10 @@ import {
   writeLinkNote,
   podIndexFromSearch,
   podsForRights,
+  pouFeatureGid,
   pouMatchFilter,
+  pouSelectionFilter,
+  pouSiblingLandLabel,
   rightsOnPlace,
   type LinkFeatureCollection,
   type LngLat,
@@ -5021,12 +5024,13 @@ async function fillPouLinks(
   list: HTMLElement,
   status: HTMLElement,
   props: Record<string, unknown>,
-  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null },
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
   note: HTMLElement | null,
 ) {
   const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
   const linkMode: 'right' | 'wdid' = mode === 'wdid' ? 'wdid' : 'right'
   const rights = rightsOnPlace(props)
+  const placeGid = pouFeatureGid(props, focus.id)
   if (!rights.length) {
     const wells = wellIds(props)
     const wellsLayer = registry.layers.find(item => item.sourceLayer === 'wells' && layerInViewport(item.state))
@@ -5071,7 +5075,7 @@ async function fillPouLinks(
   }
   if (!anchors.length) anchors = anchorsFromLoadedPou(rights)
   if (token !== linkToken) return
-  if (!props.gid) setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'place', rights, gid: placeGid }) as FilterSpecification)
   renderDiversionRows(
     list,
     status,
@@ -5083,6 +5087,27 @@ async function fillPouLinks(
     note,
     linkMode,
   )
+  if (rights.length) {
+    const siblings = document.createElement('button')
+    siblings.type = 'button'
+    siblings.className = 'text-link'
+    siblings.dataset.action = 'show-sibling-land'
+    let showingAll = false
+    const paint = () => {
+      siblings.textContent = pouSiblingLandLabel(linkMode, showingAll)
+    }
+    paint()
+    siblings.addEventListener('click', () => {
+      showingAll = !showingAll
+      setPouLinkFilter(pouSelectionFilter({
+        source: showingAll ? 'siblings' : 'place',
+        rights,
+        gid: placeGid,
+      }) as FilterSpecification)
+      paint()
+    })
+    list.append(siblings)
+  }
 }
 
 function showPlaceList(
@@ -5167,7 +5192,7 @@ async function fillPodLinks(
     if (!places.length) linkRefresh = { token, rights, pod: pod || { wr, lon: 0, lat: 0 }, list, status, note, mode: linkMode }
   }
   if (token !== linkToken) return
-  setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'diversion', rights }) as FilterSpecification)
   const empty = mode === 'wdid'
     ? 'Colorado does not list irrigated land for this diversion.'
     : 'No mapped land for this water right is on this map yet. Fields in view are outlined.'
@@ -5181,7 +5206,7 @@ function refreshLinkedPlaces() {
   if (!places.length) return
   linkRefresh = null
   if (job.token !== linkToken || !job.list.isConnected) return
-  setPouLinkFilter(pouMatchFilter(job.rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'diversion', rights: job.rights }) as FilterSpecification)
   showPlaceList(
     job.list,
     job.status,
