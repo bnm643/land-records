@@ -19,7 +19,11 @@ import {
   placeChoices,
   placesForRights,
   podsForRights,
+  pouFeatureGid,
   pouMatchFilter,
+  pouPlaceFilter,
+  pouSelectionFilter,
+  pouSiblingLandLabel,
   rightsOnPlace,
   writeLinkNote,
   wrsIncludes,
@@ -52,6 +56,37 @@ describe('place and diversion linkage', () => {
     expect(JSON.stringify(filter)).toContain(',63-1,')
     expect(JSON.stringify(filter)).not.toContain('63-10')
     expect(pouMatchFilter([])).toEqual(['==', ['literal', 1], 0])
+  })
+
+  it('keeps a Place of Use click on the clicked polygon and still lights sibling land from a diversion', () => {
+    const clicked = { id: 'field-a', properties: { gid: 'field-a', wr: '4100545', wrs: '4100545' } }
+    const sibling = { id: 'field-b', properties: { gid: 'field-b', wr: '4100545', wrs: '4100545' } }
+    const other = { id: 'field-c', properties: { gid: 'field-c', wr: '4100999', wrs: '4100999' } }
+    const rights = rightsOnPlace(clicked.properties)
+    const placeFilter = pouSelectionFilter({
+      source: 'place',
+      rights,
+      gid: pouFeatureGid(clicked.properties, clicked.id),
+    })
+    const diversionFilter = pouSelectionFilter({ source: 'diversion', rights })
+    expect(featureMatches(placeFilter, clicked)).toBe(true)
+    expect(featureMatches(placeFilter, sibling)).toBe(false)
+    expect(featureMatches(placeFilter, other)).toBe(false)
+    expect(featureMatches(diversionFilter, clicked)).toBe(true)
+    expect(featureMatches(diversionFilter, sibling)).toBe(true)
+    expect(featureMatches(diversionFilter, other)).toBe(false)
+    expect(featureMatches(pouSelectionFilter({ source: 'siblings', rights }), sibling)).toBe(true)
+    expect(pouPlaceFilter('field-a')).toEqual(placeFilter)
+    expect(pouSiblingLandLabel('wdid', false)).toBe('Show all land on this ditch')
+    expect(pouSiblingLandLabel('right', false)).toBe('Show all land on this right')
+    const promoted = { id: 'field-a', properties: { wr: '4100545', wrs: '4100545' } }
+    const promotedFilter = pouSelectionFilter({
+      source: 'place',
+      rights,
+      gid: pouFeatureGid(promoted.properties, promoted.id),
+    })
+    expect(featureMatches(promotedFilter, promoted)).toBe(true)
+    expect(featureMatches(promotedFilter, sibling)).toBe(false)
   })
 
   it('keeps every diversion for a right and ignores other basins', () => {
@@ -228,3 +263,38 @@ describe('place and diversion linkage', () => {
     expect(nearestDiversions(twenty, origin, 10).rest).toHaveLength(10)
   })
 })
+
+function featureMatches(
+  filter: unknown,
+  feature: { id?: unknown; properties?: Record<string, unknown> },
+): boolean {
+  const value = evalFilter(filter, feature)
+  return value === true
+}
+
+function evalFilter(
+  expr: unknown,
+  feature: { id?: unknown; properties?: Record<string, unknown> },
+): unknown {
+  if (!Array.isArray(expr)) return expr
+  const [op, ...args] = expr
+  if (op === '==') return evalFilter(args[0], feature) === evalFilter(args[1], feature)
+  if (op === '>=') return Number(evalFilter(args[0], feature)) >= Number(evalFilter(args[1], feature))
+  if (op === 'any') return args.some(item => evalFilter(item, feature) === true)
+  if (op === 'get') return feature.properties?.[String(args[0])]
+  if (op === 'id') return feature.id
+  if (op === 'literal') return args[0]
+  if (op === 'to-string') return String(evalFilter(args[0], feature) ?? '')
+  if (op === 'coalesce') {
+    for (const item of args) {
+      const value = evalFilter(item, feature)
+      if (value != null && value !== '') return value
+    }
+    return null
+  }
+  if (op === 'concat') return args.map(item => String(evalFilter(item, feature) ?? '')).join('')
+  if (op === 'index-of') {
+    return String(evalFilter(args[1], feature) ?? '').indexOf(String(evalFilter(args[0], feature) ?? ''))
+  }
+  throw new Error(`unsupported filter op ${String(op)}`)
+}

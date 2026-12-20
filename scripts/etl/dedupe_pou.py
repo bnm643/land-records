@@ -56,9 +56,12 @@ def merge_group(feats: list[dict], gid: str) -> dict:
             seen.add(wr)
             rights.append(wr)
     rights.sort(key=wr_sort_key)
-    base = feats[0]
+    primary = rights[0] if rights else str((feats[0].get("properties") or {}).get("wr") or "")
+    base = next(
+        (feat for feat in feats if str((feat.get("properties") or {}).get("wr") or "").strip() == primary),
+        feats[0],
+    )
     props = dict(base.get("properties") or {})
-    primary = rights[0] if rights else str(props.get("wr") or "")
     props["wr"] = primary
     props["n"] = len(rights) if rights else len(feats)
     if rights:

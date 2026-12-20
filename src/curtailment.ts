@@ -230,6 +230,93 @@ export function statusLabel(status: CurtailmentStatus): string {
   return 'Active'
 }
 
+const STATUS_RANK: Record<string, number> = {
+  active: 4,
+  seasonal: 3,
+  stayed: 2,
+  historical: 1,
+}
+
+export function curtailmentStatusRank(status: string): number {
+  return STATUS_RANK[status] ?? 0
+}
+
+function normalizeCoords(value: unknown): unknown {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.round(value * 1e6) / 1e6
+  if (Array.isArray(value)) return value.map(normalizeCoords)
+  return value
+}
+
+/** Stable signature so identical published polygons group together. */
+export function curtailmentGeometrySignature(geometry: CurtailmentGeometry): string {
+  return JSON.stringify({ type: geometry.type, coordinates: normalizeCoords(geometry.coordinates) })
+}
+
+export interface CurtailmentAreaGroup {
+  kind: CurtailmentKind
+  signature: string
+  records: CurtailmentRecord[]
+  representative: CurtailmentRecord
+}
+
+function pickRepresentative(records: readonly CurtailmentRecord[]): CurtailmentRecord {
+  return [...records].sort((left, right) => {
+    const rank = curtailmentStatusRank(right.status) - curtailmentStatusRank(left.status)
+    if (rank) return rank
+    const leftDate = left.effectiveDate || ''
+    const rightDate = right.effectiveDate || ''
+    if (leftDate !== rightDate) return rightDate.localeCompare(leftDate)
+    return left.id.localeCompare(right.id)
+  })[0]
+}
+
+/** One group per identical area geometry and kind. Point marks stay separate. */
+export function groupCurtailmentAreas(records: readonly CurtailmentRecord[]): CurtailmentAreaGroup[] {
+  const groups = new Map<string, CurtailmentRecord[]>()
+  for (const record of records) {
+    if (record.geometry.type === 'Point') continue
+    const signature = `${record.kind}|${curtailmentGeometrySignature(record.geometry)}`
+    const list = groups.get(signature)
+    if (list) list.push(record)
+    else groups.set(signature, [record])
+  }
+  return [...groups.entries()].map(([signature, grouped]) => ({
+    kind: grouped[0].kind,
+    signature,
+    records: grouped,
+    representative: pickRepresentative(grouped),
+  }))
+}
+
+function recordProperties(
+  record: CurtailmentRecord,
+  extras: { ids?: string[]; count?: number; geom: 'area' | 'point' },
+): Record<string, string | number> {
+  const basin = basinCode(record.basin)
+  const ids = extras.ids?.length ? extras.ids : [record.id]
+  const properties: Record<string, string | number> = {
+    id: record.id,
+    ids: ids.join(','),
+    n: extras.count ?? ids.length,
+    title: record.title,
+    kind: record.kind,
+    status: record.status,
+    st: record.state,
+    basin: record.basin,
+    agency: record.agency,
+    sourceUrl: record.sourceUrl,
+    affectedSummary: record.affectedSummary,
+    waterRightIds: record.waterRightIds.join(', '),
+    geom: extras.geom,
+  }
+  if (basin != null) properties.b = basin
+  if (record.priorityCutoff) properties.priorityCutoff = record.priorityCutoff
+  if (record.effectiveDate) properties.effectiveDate = record.effectiveDate
+  if (record.callingRight) properties.callingRight = record.callingRight
+  if (record.mitigationNote) properties.mitigationNote = record.mitigationNote
+  return properties
+}
+
 export function curtailmentCollection(records: readonly CurtailmentRecord[]): {
   type: 'FeatureCollection'
   features: Array<{
@@ -239,35 +326,28 @@ export function curtailmentCollection(records: readonly CurtailmentRecord[]): {
     geometry: CurtailmentGeometry
   }>
 } {
+  const areaGroups = groupCurtailmentAreas(records)
+  const points = records.filter(record => record.geometry.type === 'Point')
   return {
     type: 'FeatureCollection',
-    features: records.map(record => {
-      const basin = basinCode(record.basin)
-      const properties: Record<string, string | number> = {
+    features: [
+      ...areaGroups.map(group => ({
+        type: 'Feature' as const,
+        id: group.representative.id,
+        properties: recordProperties(group.representative, {
+          ids: group.records.map(record => record.id),
+          count: group.records.length,
+          geom: 'area',
+        }),
+        geometry: group.representative.geometry,
+      })),
+      ...points.map(record => ({
+        type: 'Feature' as const,
         id: record.id,
-        title: record.title,
-        kind: record.kind,
-        status: record.status,
-        st: record.state,
-        basin: record.basin,
-        agency: record.agency,
-        sourceUrl: record.sourceUrl,
-        affectedSummary: record.affectedSummary,
-        waterRightIds: record.waterRightIds.join(', '),
-        geom: record.geometry.type === 'Point' ? 'point' : 'area',
-      }
-      if (basin != null) properties.b = basin
-      if (record.priorityCutoff) properties.priorityCutoff = record.priorityCutoff
-      if (record.effectiveDate) properties.effectiveDate = record.effectiveDate
-      if (record.callingRight) properties.callingRight = record.callingRight
-      if (record.mitigationNote) properties.mitigationNote = record.mitigationNote
-      return {
-        type: 'Feature',
-        id: record.id,
-        properties,
+        properties: recordProperties(record, { geom: 'point' }),
         geometry: record.geometry,
-      }
-    }),
+      })),
+    ],
   }
 }
 
@@ -280,17 +360,30 @@ export function curtailmentPointCollection(records: readonly CurtailmentRecord[]
     geometry: { type: 'Point'; coordinates: [number, number] }
   }>
 } {
+  const areaGroups = groupCurtailmentAreas(records)
+  const points = records.filter(record => record.geometry.type === 'Point')
   return {
     type: 'FeatureCollection',
-    features: records.map(record => {
-      const area = curtailmentCollection([record]).features[0]
-      return {
+    features: [
+      ...areaGroups.map(group => ({
+        type: 'Feature' as const,
+        id: `${group.representative.id}-mark`,
+        properties: {
+          ...recordProperties(group.representative, {
+            ids: group.records.map(record => record.id),
+            count: group.records.length,
+            geom: 'point',
+          }),
+        },
+        geometry: { type: 'Point' as const, coordinates: group.representative.centroid },
+      })),
+      ...points.map(record => ({
         type: 'Feature' as const,
         id: `${record.id}-mark`,
-        properties: { ...area.properties, geom: 'point' },
+        properties: recordProperties(record, { geom: 'point' }),
         geometry: { type: 'Point' as const, coordinates: record.centroid },
-      }
-    }),
+      })),
+    ],
   }
 }
 
@@ -499,8 +592,34 @@ export function recordFromProperties(
   records: readonly CurtailmentRecord[],
   props: Record<string, unknown> | null | undefined,
 ): CurtailmentRecord | null {
-  const id = props?.id == null ? '' : String(props.id).replace(/-mark$/, '')
-  return records.find(record => record.id === id) || null
+  return recordsFromProperties(records, props)[0] || null
+}
+
+function listedIds(props: Record<string, unknown> | null | undefined): string[] {
+  const listed = typeof props?.ids === 'string' ? props.ids.split(',') : []
+  const ids = listed.map(value => value.trim().replace(/-mark$/, '')).filter(Boolean)
+  const single = props?.id == null ? '' : String(props.id).replace(/-mark$/, '')
+  if (single && !ids.includes(single)) ids.unshift(single)
+  return ids
+}
+
+/** Every stacked order or call that shares the clicked polygon. */
+export function recordsFromProperties(
+  records: readonly CurtailmentRecord[],
+  props: Record<string, unknown> | null | undefined,
+): CurtailmentRecord[] {
+  const ids = listedIds(props)
+  if (!ids.length) return []
+  const byId = new Map(records.map(record => [record.id, record]))
+  const hits: CurtailmentRecord[] = []
+  const seen = new Set<string>()
+  for (const id of ids) {
+    const record = byId.get(id)
+    if (!record || seen.has(record.id)) continue
+    seen.add(record.id)
+    hits.push(record)
+  }
+  return hits
 }
 
 export function curtailmentHatchImage(): ImageData | null {
@@ -511,10 +630,10 @@ export function curtailmentHatchImage(): ImageData | null {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   ctx.clearRect(0, 0, size, size)
-  ctx.fillStyle = 'rgba(15, 118, 110, 0.18)'
+  ctx.fillStyle = 'rgba(15, 118, 110, 0.08)'
   ctx.fillRect(0, 0, size, size)
-  ctx.strokeStyle = 'rgba(15, 118, 110, 0.85)'
-  ctx.lineWidth = 1.25
+  ctx.strokeStyle = 'rgba(15, 118, 110, 0.48)'
+  ctx.lineWidth = 1.15
   ctx.beginPath()
   ctx.moveTo(0, size)
   ctx.lineTo(size, 0)

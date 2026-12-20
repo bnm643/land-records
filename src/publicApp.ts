@@ -17,6 +17,7 @@ import {
   type AreaNotice,
 } from './activity'
 import { formatQuantity, parseQuantities, quantityFor, type RightQuantity } from './rightQuantities'
+import { pairPlaceRights, placeRightSummary, type PlaceRightFacts } from './pouRights'
 import { fieldLabel, layerMatchesState, parseCatalog, stateById, type Catalog, type CatalogState } from './states'
 import {
   focusedStateId,
@@ -211,7 +212,10 @@ import {
   writeLinkNote,
   podIndexFromSearch,
   podsForRights,
+  pouFeatureGid,
   pouMatchFilter,
+  pouSelectionFilter,
+  pouSiblingLandLabel,
   rightsOnPlace,
   type LinkFeatureCollection,
   type LngLat,
@@ -240,8 +244,10 @@ import {
   curtailmentHatchImage,
   curtailmentsForInspect,
   inspectFromFeature,
+  kindLabel,
   loadCurtailmentCatalog,
   recordFromProperties,
+  recordsFromProperties,
   statusLabel,
   type CurtailmentRecord,
 } from './curtailment'
@@ -4145,13 +4151,15 @@ async function openSpotReport(lat: number, lng: number) {
   if (stale()) return
   await appendTransfersNearby(host, lat, lng)
   if (stale()) return
-  appendStar(host, {
-    kind: 'spot',
-    id: formatSpot(lat, lng),
-    label: `Spot ${formatSpot(lat, lng)}`,
-    added: new Date().toISOString().slice(0, 10),
-    lat,
-    lng,
+  appendInspectorActions(host, {
+    star: {
+      kind: 'spot',
+      id: formatSpot(lat, lng),
+      label: `Spot ${formatSpot(lat, lng)}`,
+      added: new Date().toISOString().slice(0, 10),
+      lat,
+      lng,
+    },
   })
   appendStateAgencyCite(host, stateIdAt(lng, lat))
   void appendPublishedAccounting(host, detailToken, { lon: lng, lat }, {})
@@ -4705,12 +4713,7 @@ function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: numbe
   zonePopupZone = null
   appendRecordRows(host, rows)
   clearLinks()
-  const spotBtn = document.createElement('button')
-  spotBtn.type = 'button'
-  spotBtn.className = 'text-link'
-  spotBtn.textContent = "What's here"
-  spotBtn.addEventListener('click', () => { void openSpotReport(lngLat.lat, lngLat.lng) })
-  host.append(spotBtn)
+  appendInspectorActions(host, { spot: { lat: lngLat.lat, lon: lngLat.lng } })
   openSpot = null
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
@@ -5021,12 +5024,13 @@ async function fillPouLinks(
   list: HTMLElement,
   status: HTMLElement,
   props: Record<string, unknown>,
-  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null },
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
   note: HTMLElement | null,
 ) {
   const mode = waterLayer('pou') ? placeLinkMode(waterLayer('pou') as RegistryLayer) : 'right'
   const linkMode: 'right' | 'wdid' = mode === 'wdid' ? 'wdid' : 'right'
   const rights = rightsOnPlace(props)
+  const placeGid = pouFeatureGid(props, focus.id)
   if (!rights.length) {
     const wells = wellIds(props)
     const wellsLayer = registry.layers.find(item => item.sourceLayer === 'wells' && layerInViewport(item.state))
@@ -5071,7 +5075,7 @@ async function fillPouLinks(
   }
   if (!anchors.length) anchors = anchorsFromLoadedPou(rights)
   if (token !== linkToken) return
-  if (!props.gid) setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'place', rights, gid: placeGid }) as FilterSpecification)
   renderDiversionRows(
     list,
     status,
@@ -5083,6 +5087,27 @@ async function fillPouLinks(
     note,
     linkMode,
   )
+  if (rights.length) {
+    const siblings = document.createElement('button')
+    siblings.type = 'button'
+    siblings.className = 'text-link'
+    siblings.dataset.action = 'show-sibling-land'
+    let showingAll = false
+    const paint = () => {
+      siblings.textContent = pouSiblingLandLabel(linkMode, showingAll)
+    }
+    paint()
+    siblings.addEventListener('click', () => {
+      showingAll = !showingAll
+      setPouLinkFilter(pouSelectionFilter({
+        source: showingAll ? 'siblings' : 'place',
+        rights,
+        gid: placeGid,
+      }) as FilterSpecification)
+      paint()
+    })
+    list.append(siblings)
+  }
 }
 
 function showPlaceList(
@@ -5167,7 +5192,7 @@ async function fillPodLinks(
     if (!places.length) linkRefresh = { token, rights, pod: pod || { wr, lon: 0, lat: 0 }, list, status, note, mode: linkMode }
   }
   if (token !== linkToken) return
-  setPouLinkFilter(pouMatchFilter(rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'diversion', rights }) as FilterSpecification)
   const empty = mode === 'wdid'
     ? 'Colorado does not list irrigated land for this diversion.'
     : 'No mapped land for this water right is on this map yet. Fields in view are outlined.'
@@ -5181,7 +5206,7 @@ function refreshLinkedPlaces() {
   if (!places.length) return
   linkRefresh = null
   if (job.token !== linkToken || !job.list.isConnected) return
-  setPouLinkFilter(pouMatchFilter(job.rights) as FilterSpecification)
+  setPouLinkFilter(pouSelectionFilter({ source: 'diversion', rights: job.rights }) as FilterSpecification)
   showPlaceList(
     job.list,
     job.status,
@@ -5482,6 +5507,79 @@ async function fillMissingPriority(host: HTMLElement, props: Record<string, unkn
   }
 }
 
+function renderPlaceRights(host: HTMLElement, rows: readonly PlaceRightFacts[]) {
+  host.querySelector('.place-rights')?.remove()
+  const block = document.createElement('section')
+  block.className = 'place-rights'
+  const title = document.createElement('h3')
+  title.textContent = `${rows.length} water rights on this place`
+  block.append(title)
+  const list = document.createElement('ol')
+  for (const row of rows) {
+    const item = document.createElement('li')
+    item.dataset.wr = row.wr
+    const heading = document.createElement('strong')
+    heading.textContent = row.wr
+    item.append(heading)
+    const facts = document.createElement('p')
+    facts.className = 'fine'
+    const summary = placeRightSummary(row)
+    facts.textContent = summary.startsWith(`${row.wr} · `)
+      ? summary.slice(row.wr.length + 3)
+      : 'Looking up this right’s priority, rate, volume, and status.'
+    item.append(facts)
+    list.append(item)
+  }
+  block.append(list)
+  const anchor = host.querySelector('[data-field="wrs"], [data-field="n"], [data-field="wr"]')
+  if (anchor) anchor.after(block)
+  else host.prepend(block)
+}
+
+async function fillPlaceRights(host: HTMLElement, props: Record<string, unknown>, token: number) {
+  const rights = rightsOnPlace(props)
+  if (rights.length < 2) return
+  renderPlaceRights(host, pairPlaceRights(props))
+  const fromRight = basinOfRight(String(props.wr || props.wrs || rights[0] || ''))
+  const basin = fromRight || (props.b == null || props.b === '' ? '' : String(props.b))
+  let hits: SearchHit[] = []
+  let quantities: Record<string, RightQuantity> = {}
+  if (basin) {
+    try { hits = await loadIndex('p', basin) } catch { hits = [] }
+    if (activeState?.id === 'ID') {
+      try { quantities = await loadQuantities(basin) } catch { quantities = {} }
+    }
+  }
+  if (token !== panelToken || !host.isConnected) return
+  const pods: Array<Record<string, unknown>> = []
+  if (map) {
+    const podLayer = waterLayer('pods')
+    if (podLayer) {
+      const paintIds = [...paintOf.keys()].filter(id => paintOf.get(id)?.id === podLayer.id && map.getLayer(id))
+      if (paintIds.length) {
+        const features = map.querySourceFeatures(`src-${podLayer.id}`, { sourceLayer: podLayer.sourceLayer || undefined })
+        for (const feature of features) {
+          const other = (feature.properties || {}) as Record<string, unknown>
+          const otherRights = rightsOnPlace(other)
+          const wr = other.wr == null ? '' : String(other.wr)
+          if (rights.some(right => otherRights.includes(right) || right === wr)) pods.push(other)
+        }
+      }
+    }
+  }
+  const rows = pairPlaceRights(props, { hits, quantities, pods })
+  if (token !== panelToken || !host.isConnected) return
+  renderPlaceRights(host, rows)
+  if (lastDossier) {
+    lastDossier.rights = rows.map(row => ({
+      id: row.wr,
+      priority: row.pd || (row.y != null ? String(row.y) : undefined),
+      cfs: row.cfs == null ? undefined : String(row.cfs),
+      af: row.af == null ? undefined : String(row.af),
+    }))
+  }
+}
+
 async function fillMissingQuantities(
   host: HTMLElement,
   props: Record<string, unknown>,
@@ -5579,9 +5677,41 @@ function openDetails(
     host.append(note)
   }
   if (layer.id === CURTAILMENT_LAYER_ID) {
-    const record = recordFromProperties(curtailmentRecords, props)
-    heading.textContent = record?.title || String(props.title || layer.title)
-    if (record) {
+    const stacked = recordsFromProperties(curtailmentRecords, props)
+    const record = stacked[0] || recordFromProperties(curtailmentRecords, props)
+    heading.textContent = stacked.length > 1
+      ? `${stacked.length} ${kindLabel(record?.kind || 'curtailment_order').toLowerCase()}s`
+      : (record?.title || String(props.title || layer.title))
+    if (stacked.length > 1) {
+      const count = document.createElement('p')
+      count.className = 'fine'
+      count.dataset.field = 'stacked-count'
+      count.textContent = `${stacked.length} records share this area. Each order or call is listed below.`
+      host.append(count)
+      const list = document.createElement('div')
+      list.className = 'curtailment-stack'
+      for (const item of stacked) {
+        const block = document.createElement('section')
+        block.className = 'curtailment-stack-item'
+        const title = document.createElement('h3')
+        title.textContent = item.title
+        const badge = document.createElement('p')
+        badge.className = `curtailment-status curtailment-status-${item.status}`
+        badge.textContent = statusLabel(item.status)
+        block.append(title, badge)
+        appendRecordRows(block, curtailmentDetailRows(item).filter(([label]) => label !== 'Title' && label !== 'Status').map(([label, value]) => ({ label, value })))
+        if (item.sourceUrl) {
+          const link = document.createElement('a')
+          link.href = item.sourceUrl
+          link.target = '_blank'
+          link.rel = 'noopener noreferrer'
+          link.textContent = 'Official order'
+          block.append(link)
+        }
+        list.append(block)
+      }
+      host.append(list)
+    } else if (record) {
       const badge = document.createElement('p')
       badge.className = `curtailment-status curtailment-status-${record.status}`
       badge.textContent = statusLabel(record.status)
@@ -5672,15 +5802,24 @@ function openDetails(
     row.append(label, document.createTextNode(text))
     host.append(row)
   }
-  if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
+  const placeRights = layer.id.endsWith('-pou') ? rightsOnPlace(props) : []
+  const multiRightPlace = placeRights.length > 1
+  if ((layer.id.endsWith('-pou') && !multiRightPlace) || layer.id.endsWith('-pods')) {
     appendPriorityBanner(host, priorityFromProps(props))
   }
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
-  else if (layer.id !== CURTAILMENT_LAYER_ID) for (const key of order) addField(key, props[key])
-  if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
+  else if (layer.id !== CURTAILMENT_LAYER_ID) {
+    for (const key of order) {
+      if (multiRightPlace && (key === 'pd' || key === 'y' || key === 'cfs' || key === 'af' || key === 'st')) continue
+      addField(key, props[key])
+    }
+  }
+  if (multiRightPlace) {
+    void fillPlaceRights(host, props, detailToken)
+  } else if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
     void fillMissingQuantities(host, props, addField)
     void fillMissingPriority(host, props, detailToken)
   }
@@ -5743,23 +5882,16 @@ function openDetails(
   }
   openSpot = null
   const here = focusAnchor(props, focus)
-  if (here) {
-    const spotBtn = document.createElement('button')
-    spotBtn.type = 'button'
-    spotBtn.className = 'text-link'
-    spotBtn.textContent = "What's here"
-    spotBtn.addEventListener('click', () => { void openSpotReport(here.lat, here.lon) })
-    host.append(spotBtn)
-  }
   const watchId = layer.id === CURTAILMENT_LAYER_ID || props.wr == null || props.wr === '' ? '' : String(props.wr)
-  if (watchId) {
-    appendStar(host, {
+  appendInspectorActions(host, {
+    spot: here,
+    star: watchId ? {
       kind: 'right',
       id: watchId,
       label: watchId,
       added: new Date().toISOString().slice(0, 10),
-    })
-  }
+    } : null,
+  })
   const cite = document.createElement('p')
   cite.className = 'fine'
   cite.textContent = sourceName(layer)
@@ -5793,7 +5925,10 @@ function dossierFromRecord(layer: RegistryLayer, props: Record<string, unknown>)
     owner: owner || undefined,
     acres: acres || undefined,
   }
-  if (wr) {
+  const listed = rightsOnPlace(props)
+  if (listed.length > 1) {
+    facts.rights = listed.map(id => ({ id }))
+  } else if (wr) {
     facts.rights = [{
       id: wr,
       owner: owner || undefined,
@@ -7390,6 +7525,24 @@ function handleSmartFeedMapClick(lng: number, lat: number): boolean {
 
 function persistStars() {
   try { localStorage.setItem(STAR_KEY, saveWatch(starStore)) } catch { /* private mode */ }
+}
+
+function appendInspectorActions(
+  host: HTMLElement,
+  opts: { spot?: { lat: number; lon: number } | null; star?: WatchItem | null },
+) {
+  const bar = document.createElement('div')
+  bar.className = 'inspector-actions'
+  if (opts.spot) {
+    const spotBtn = document.createElement('button')
+    spotBtn.type = 'button'
+    spotBtn.className = 'text-link'
+    spotBtn.textContent = "What's here"
+    spotBtn.addEventListener('click', () => { void openSpotReport(opts.spot!.lat, opts.spot!.lon) })
+    bar.append(spotBtn)
+  }
+  if (opts.star) appendStar(bar, opts.star)
+  if (bar.childElementCount) host.append(bar)
 }
 
 function appendStar(host: HTMLElement, item: WatchItem) {

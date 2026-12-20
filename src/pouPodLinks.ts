@@ -66,6 +66,46 @@ export function wrsIncludes(wrs: string, wr: string): boolean {
   return `,${wrs},`.includes(`,${token},`)
 }
 
+/** Place id from the clicked polygon, falling back to the promoted feature id. */
+export function pouFeatureGid(
+  props: Record<string, unknown> | null | undefined,
+  featureId?: unknown,
+): string | null {
+  const gid = props?.gid
+  if (gid != null && gid !== '') return String(gid)
+  if (featureId != null && featureId !== '') return String(featureId)
+  return null
+}
+
+/** MapLibre filter that matches only one Place of Use polygon. */
+export function pouPlaceFilter(gid: string): unknown[] {
+  const token = gid.trim()
+  if (!token) return ['==', ['literal', 1], 0]
+  return [
+    'any',
+    ['==', ['to-string', ['coalesce', ['get', 'gid'], '']], token],
+    ['==', ['to-string', ['id']], token],
+  ]
+}
+
+/**
+ * POU click highlights only the clicked polygon.
+ * Diversion clicks, and the inspector sibling button, highlight every linked place.
+ */
+export function pouSelectionFilter(input: {
+  source: 'place' | 'diversion' | 'siblings'
+  rights: string[]
+  gid?: string | null
+}): unknown[] {
+  if (input.source === 'place') return input.gid ? pouPlaceFilter(input.gid) : ['==', ['literal', 1], 0]
+  return pouMatchFilter(input.rights)
+}
+
+export function pouSiblingLandLabel(mode: 'right' | 'wdid', showingAll: boolean): string {
+  if (showingAll) return 'Show only this place'
+  return mode === 'wdid' ? 'Show all land on this ditch' : 'Show all land on this right'
+}
+
 /** MapLibre filter: primary `wr` or an exact token inside `wrs`. */
 export function pouMatchFilter(rights: string[]): unknown[] {
   const clauses: unknown[] = []

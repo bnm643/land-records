@@ -13,12 +13,15 @@ import {
   curtailmentCollection,
   curtailmentDetailRows,
   curtailmentsForInspect,
+  combinedCurtailmentCollection,
+  groupCurtailmentAreas,
   inspectFromFeature,
   juniorToCutoff,
   loadCurtailmentCatalog,
   parseCurtailmentIndex,
   parseCurtailmentSources,
   recordFromProperties,
+  recordsFromProperties,
   type CurtailmentRecord,
 } from './curtailment'
 
@@ -165,6 +168,43 @@ describe('curtailment chips and details', () => {
     ])
     expect(recordFromProperties([record()], { id: 'id-swc-1900-mark' })?.title).toBe('ESPA groundwater curtailment')
   })
+
+  it('draws one polygon per shared area and keeps every stacked order for the inspector', () => {
+    const shared = polygon
+    const orders = [
+      record({ id: 'or-klamath-1', state: 'OR', basin: 'Klamath Basin', title: 'Annie Creek regulated', status: 'seasonal', geometry: shared, centroid: [-121.53, 42.75] }),
+      record({ id: 'or-klamath-2', state: 'OR', basin: 'Klamath Basin', title: 'Wood River regulated', status: 'active', geometry: shared, centroid: [-121.53, 42.75] }),
+      record({ id: 'or-klamath-3', state: 'OR', basin: 'Klamath Basin', title: 'Sprague River regulated', status: 'stayed', geometry: shared, centroid: [-121.53, 42.75] }),
+    ]
+    const groups = groupCurtailmentAreas(orders)
+    expect(groups).toHaveLength(1)
+    expect(groups[0].representative.status).toBe('active')
+    expect(groups[0].records.map(item => item.id)).toEqual(['or-klamath-1', 'or-klamath-2', 'or-klamath-3'])
+    const collection = combinedCurtailmentCollection(orders)
+    const areas = collection.features.filter(feature => feature.properties.geom === 'area')
+    const marks = collection.features.filter(feature => feature.properties.geom === 'point')
+    expect(areas).toHaveLength(1)
+    expect(marks).toHaveLength(1)
+    expect(areas[0].properties.status).toBe('active')
+    expect(areas[0].properties.n).toBe(3)
+    expect(String(areas[0].properties.ids).split(',')).toEqual(['or-klamath-1', 'or-klamath-2', 'or-klamath-3'])
+    expect(recordsFromProperties(orders, areas[0].properties).map(item => item.title)).toEqual([
+      'Annie Creek regulated',
+      'Wood River regulated',
+      'Sprague River regulated',
+    ])
+  })
+
+  it('collapses the published Klamath Basin orders onto one transparent polygon', () => {
+    const payload = JSON.parse(readFileSync('public/data/curtailment-west.json', 'utf8'))
+    const records = parseCurtailmentIndex(payload).filter(item => item.state === 'OR' && item.kind === 'curtailment_order' && /Klamath Basin/i.test(item.basin))
+    expect(records.length).toBeGreaterThan(8)
+    const areas = combinedCurtailmentCollection(records).features.filter(feature => feature.properties.geom === 'area')
+    expect(areas.length).toBeLessThan(records.length)
+    expect(areas.some(feature => Number(feature.properties.n) >= 8)).toBe(true)
+    const stacked = areas.find(feature => Number(feature.properties.n) >= 8)
+    expect(recordsFromProperties(records, stacked?.properties).length).toBe(Number(stacked?.properties.n))
+  })
 })
 
 describe('curtailment layer registry', () => {
@@ -191,5 +231,14 @@ describe('curtailment layer registry', () => {
       'Mitigation zone',
       'Critical groundwater area',
     ])
+  })
+
+  it('keeps curtailment fills light enough for satellite imagery', () => {
+    const layer = JSON.parse(readFileSync('public/data/layers.json', 'utf8')).layers.find((item: { id: string }) => item.id === CURTAILMENT_LAYER_ID)
+    const fills = (layer.styles as Array<{ type: string; paint?: Record<string, unknown> }>).filter(style => style.type === 'fill')
+    expect(fills[0].paint?.['fill-opacity']).toEqual(['match', ['get', 'status'], 'active', 0.18, 'seasonal', 0.13, 'stayed', 0.09, 0.06])
+    expect(fills[1].paint?.['fill-opacity']).toEqual(['match', ['get', 'status'], 'active', 0.18, 'seasonal', 0.13, 'stayed', 0.09, 0.06])
+    expect(fills[2].paint?.['fill-opacity']).toBe(0.32)
+    expect(fills[3].paint?.['fill-opacity']).toEqual(['match', ['get', 'status'], 'active', 0.14, 'seasonal', 0.1, 'stayed', 0.07, 0.05])
   })
 })

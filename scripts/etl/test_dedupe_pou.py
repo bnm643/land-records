@@ -34,6 +34,21 @@ class DedupePou(unittest.TestCase):
         self.assertEqual(props["wrs"], "55-1,55-2")
         self.assertTrue(props["gid"])
 
+    def test_shared_polygon_keeps_each_right_with_its_own_fields(self):
+        out, _stats = dedupe([
+            feat("47-2200", RING, pd="1956-06-01", y=1956, cfs=8.5, af=410, st="Decreed"),
+            feat("47-1100", RING, pd="1891-04-12", y=1891, cfs=1.2, af=80, st="Licensed"),
+        ])
+        props = out[0]["properties"]
+        self.assertEqual(props["wr"], "47-1100")
+        self.assertEqual(props["wrs"], "47-1100,47-2200")
+        self.assertEqual(props["pd"], "1891-04-12")
+        self.assertEqual(props["cfs"], 1.2)
+        self.assertEqual(props["af"], 80)
+        self.assertEqual(props["st"], "Licensed")
+        self.assertNotEqual(props["cfs"], 8.5)
+        self.assertNotEqual(props["pd"], "1956-06-01")
+
     def test_near_identical_geometry_merges(self):
         out, stats = dedupe([feat("1-1", RING), feat("1-2", NEAR)])
         self.assertEqual(stats["output"], 1)
