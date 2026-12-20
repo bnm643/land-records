@@ -468,6 +468,7 @@ def patch_layers(entries: list[dict]) -> None:
         text = _remove_id(text, entry["id"])
     for group_id in ("sage-grouse", "winter-range"):
         text = _remove_id(text, group_id)
+    text = text.replace('"title": "Hunting & access"', '"title": "Hunting & Wildlife"')
     block = ",\n".join(_embed(entry) for entry in entries)
     marker = '\n  "groups"'
     at = text.find(marker)
@@ -480,14 +481,6 @@ def patch_layers(entries: list[dict]) -> None:
     if not prefix.endswith(","):
         prefix += ","
     text = prefix + "\n" + block + "\n  " + text[close:]
-    imagery = _match_object(text, "imagery")
-    if not imagery:
-        raise SystemExit("layers.json has no imagery group.")
-    groups = ",\n".join(_embed(group) for group in (
-        {"id": "sage-grouse", "title": "Sage-grouse habitat", "open": False},
-        {"id": "winter-range", "title": "Winter range", "open": False},
-    ))
-    text = text[:imagery[0]] + groups + ",\n" + text[imagery[0]:]
     text = text.replace(",,", ",")
     LAYERS_PATH.write_text(text, encoding="utf-8")
     json.loads(LAYERS_PATH.read_text(encoding="utf-8"))
@@ -592,7 +585,7 @@ def main() -> None:
             "id": layer_id,
             "title": "Sage-grouse habitat",
             "state": state,
-            "group": "sage-grouse",
+            "group": "hunting",
             "sourceUrl": GRSG_LAYER,
             "page": GRSG_ITEM,
             "license": BLM_LICENSE,
@@ -682,7 +675,7 @@ def main() -> None:
             "id": spec["id"],
             "title": spec["title"],
             "state": state,
-            "group": "winter-range",
+            "group": "hunting",
             "sourceUrl": spec["sourceUrl"],
             "page": spec["page"],
             "license": spec["license"],

@@ -35,19 +35,16 @@ describe('sage-grouse and winter-range layers', () => {
   }
   const wildlife = registry.layers.filter(layer => layer.sourceLayer === 'sagegrouse' || layer.sourceLayer === 'winter')
 
-  it('adds both groups off, with an outline and a light fill', () => {
-    expect(registry.groups.map(group => group.id)).toContain('sage-grouse')
-    expect(registry.groups.map(group => group.id)).toContain('winter-range')
-    expect(registry.groups.find(group => group.id === 'sage-grouse')).toMatchObject({
-      title: 'Sage-grouse habitat',
-      open: false,
-    })
-    expect(registry.groups.find(group => group.id === 'winter-range')).toMatchObject({
-      title: 'Winter range',
+  it('keeps habitat and winter range in Hunting & Wildlife, off, with an outline and a light fill', () => {
+    expect(registry.groups.map(group => group.id)).not.toContain('sage-grouse')
+    expect(registry.groups.map(group => group.id)).not.toContain('winter-range')
+    expect(registry.groups.find(group => group.id === 'hunting')).toMatchObject({
+      title: 'Hunting & Wildlife',
       open: false,
     })
     expect(wildlife.length).toBeGreaterThan(0)
     for (const layer of wildlife) {
+      expect(layer.group, layer.id).toBe('hunting')
       expect(layer.defaultOn, layer.id).toBe(false)
       expect(layer.disclaimer, layer.id).toContain(' Source: ')
       expect(layer.license, layer.id).toBeTruthy()

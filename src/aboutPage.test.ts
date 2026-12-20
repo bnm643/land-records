@@ -61,6 +61,13 @@ describe('about reference copy', () => {
     expect(text).toContain("The number is the state's basin or water-district code.")
     expect(text).toContain('priority date and priority year')
     expect(text).toContain('Tax Lots / Assessor starts off')
+    const inventory = (doc.sections.find(section => section.title === 'Published layers')?.paragraphs || []).join('\n')
+    expect(inventory).toContain('Hunting & Wildlife:')
+    expect(inventory).toContain('Sage-grouse habitat')
+    expect(inventory).toContain('winter range')
+    expect(inventory).not.toContain('Hunting & access:')
+    expect(inventory).not.toMatch(/^Sage-grouse habitat:/m)
+    expect(inventory).not.toMatch(/^Winter range:/m)
   })
 
   it('states the Idaho winter-range gap and the Idaho-only transfer feed', () => {
