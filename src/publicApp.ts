@@ -116,7 +116,7 @@ import {
   withCountyCoverageBeforeParcels,
   type CoverageCounty,
 } from './countyCoverage'
-import { aboutDocument, fillAbout } from './aboutPage'
+import { aboutDocument, fillAbout, type AboutDisputeSource } from './aboutPage'
 import { ownerMatches } from './ownerName'
 import { OWNER_SEARCH_CAP, searchOwnersStatewide, type OwnerSearchHit } from './statewideOwnerSearch'
 import {
@@ -483,6 +483,7 @@ const MANAGER_LAYER_ID = 'blm-sma'
 let managerOverlay = false
 let activityEvents: ActivityEvent[] = []
 let disputeRecords: DisputeRecord[] = []
+let disputeAboutSources: AboutDisputeSource[] = []
 let disputeLoad: Promise<void> | null = null
 let curtailmentRecords: CurtailmentRecord[] = []
 let curtailmentLoad: Promise<void> | null = null
@@ -1922,7 +1923,13 @@ function showZoneHover(point: { x: number; y: number }): boolean {
 }
 
 function renderAbout() {
-  fillAbout($('about-layers'), aboutDocument(registry.layers))
+  fillAbout($('about-layers'), aboutDocument({
+    layers: registry.layers,
+    states: catalog.states,
+    groups: registry.groups,
+    namePolicy: registry.namePolicy,
+    disputeSources: disputeAboutSources,
+  }))
 }
 
 function fillStates() {
@@ -4762,9 +4769,20 @@ function loadQuantities(basin: string): Promise<Record<string, RightQuantity>> {
 async function loadDisputes(): Promise<void> {
   if (!disputeLoad) {
     disputeLoad = fetch('/data/disputes.json').then(async res => {
-      disputeRecords = res.ok ? parseDisputeIndex(await res.json()) : []
+      if (!res.ok) {
+        disputeRecords = []
+        disputeAboutSources = []
+        return
+      }
+      const payload = await res.json() as { sources?: Array<{ title?: string; url?: string }> }
+      disputeRecords = parseDisputeIndex(payload)
+      disputeAboutSources = (payload.sources || [])
+        .filter(source => source.title && source.url)
+        .map(source => ({ title: String(source.title), url: String(source.url) }))
+      renderAbout()
     }).catch(() => {
       disputeRecords = []
+      disputeAboutSources = []
     })
   }
   await disputeLoad

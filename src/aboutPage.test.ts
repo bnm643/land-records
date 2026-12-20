@@ -1,16 +1,32 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { aboutDocument, aboutPlainText, type AboutLayerRef } from './aboutPage'
+import { aboutDocument, aboutPlainText, type AboutInput, type AboutLayerRef } from './aboutPage'
 import { MISSING_COUNTIES_NOTE } from './countyCoverage'
 
-const layers = JSON.parse(readFileSync('public/data/layers.json', 'utf8')).layers as AboutLayerRef[]
-const doc = aboutDocument(layers)
+const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as AboutInput & { layers: AboutLayerRef[] }
+const states = JSON.parse(readFileSync('public/data/states.json', 'utf8')).states as AboutInput['states']
+const disputes = JSON.parse(readFileSync('public/data/disputes.json', 'utf8')) as {
+  sources?: Array<{ title?: string; url?: string }>
+  records?: Array<{ state?: string }>
+}
+const input: AboutInput = {
+  layers: registry.layers,
+  states,
+  groups: registry.groups,
+  namePolicy: registry.namePolicy,
+  disputeSources: (disputes.sources || [])
+    .filter(source => source.title && source.url)
+    .map(source => ({ title: String(source.title), url: String(source.url) })),
+}
+const layers = registry.layers
+const doc = aboutDocument(input)
 const text = aboutPlainText(doc)
 
 describe('about reference copy', () => {
   it('opens with what the map is and one section per published data type', () => {
     expect(text).toContain('Open Land Records is a free viewer of public land, parcel, and water records')
     expect(doc.sections.map(section => section.title)).toEqual([
+      'Published layers',
       'Map styles',
       'Points of diversion',
       'Places of use',
@@ -83,6 +99,41 @@ describe('about reference copy', () => {
     expect(text.replaceAll(MISSING_COUNTIES_NOTE, '')).not.toMatch(/\?/)
     expect(text).not.toMatch(/\bbnm\b/i)
     expect(text).not.toMatch(/\/home\//)
+  })
+
+  it('stays in sync with the live registry, including Idaho disputes and every active state and layer', () => {
+    const disputesSection = doc.sections.find(section => section.title === 'Disputes')
+    const disputeText = (disputesSection?.paragraphs || []).join(' ')
+    expect(disputeText).toContain('Idaho')
+    expect(disputeText).toContain('Montana')
+    expect(disputeText).toContain('Nevada')
+    const disputeLayer = layers.find(layer => layer.id === 'water-disputes')
+    for (const id of (disputeLayer?.state || '').split(',').map(part => part.trim()).filter(Boolean)) {
+      const name = (states || []).find(state => state.id === id)?.name || id
+      expect(disputeText, id).toContain(name)
+    }
+    const liveDisputeStates = [...new Set((disputes.records || []).map(record => record.state).filter(Boolean))]
+    expect(liveDisputeStates).toContain('ID')
+    for (const id of liveDisputeStates) {
+      const name = (states || []).find(state => state.id === id)?.name || id
+      expect(disputeText, `dispute record ${id}`).toContain(name)
+    }
+    for (const state of states || []) {
+      if (state.ready === false) continue
+      expect(text, state.id).toContain(state.name)
+    }
+    for (const layer of layers) {
+      if (layer.ready === false) continue
+      expect(text, layer.id).toContain(layer.title)
+    }
+    const curtailment = layers.find(layer => layer.id === 'water-curtailment')
+    const curtailmentText = (doc.sections.find(section => section.title === 'Curtailment and calls')?.paragraphs || []).join(' ')
+    for (const id of (curtailment?.state || '').split(',').map(part => part.trim()).filter(Boolean)) {
+      const name = (states || []).find(state => state.id === id)?.name || id
+      expect(curtailmentText, id).toContain(name)
+    }
+    expect(text).toContain('Parcels are published for')
+    expect(text).toContain('Colorado')
   })
 
   it('states the MITNC-1.0 project license', () => {
