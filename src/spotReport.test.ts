@@ -48,6 +48,29 @@ describe('spot report', () => {
     expect(spotGroup(sample('nfhl-flood', 'flood'))).toBe('flood')
     expect(spotGroup(sample('nhd-waterbodies', 'waterbodies'))).toBe('stream')
     expect(spotGroup(sample('plss-grid', 'plss'))).toBe('survey')
+    expect(spotGroup(sample('infra-transmission', 'transmission'))).toBe('infra')
+    expect(spotGroup(sample('zoning', 'zoning'))).toBe('zoning')
+  })
+
+  it('formats infrastructure voltage and a zoning fallback in the inspector', () => {
+    const rows = spotRows([
+      {
+        layerId: 'infra-transmission',
+        title: 'Electric transmission lines',
+        sourceLayer: 'transmission',
+        properties: { name: 'Transmission line', voltage: '138 kV', owner: 'IDAHO POWER CO', status: 'IN SERVICE', href: 'https://atlas.eia.gov/' },
+      },
+      {
+        layerId: 'zoning',
+        title: 'Zoning',
+        sourceLayer: 'zoning',
+        properties: { unpublished: true, portalLabel: 'Mesa County planning maps', href: 'https://www.mesacounty.us/departments-and-services/planning' },
+      },
+    ])
+    expect(rows.map(row => row.heading)).toEqual(['Zoning', 'Infrastructure'])
+    expect(rows[0].label).toBe('County zoning feed not yet published here')
+    expect(rows[1].detail).toContain('138 kV')
+    expect(rows[1].href).toBe('https://atlas.eia.gov/')
   })
 
   it('includes a nearby canal after the nearest stream', () => {

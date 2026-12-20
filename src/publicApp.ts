@@ -140,6 +140,27 @@ import {
   type IdentifyHit,
   type SnotelStation,
 } from './fieldOverlays'
+import {
+  infraDetailRows,
+  infraFeatures,
+  infraOfficialHref,
+  infraQueryUrl,
+  isInfraLayer,
+  isInfraViewportDataset,
+} from './infraLayers'
+import {
+  ZONING_LAYER_ID,
+  ZONING_NO_DISTRICT,
+  feedAtPoint,
+  feedsInView,
+  isZoningLayer,
+  parseZoningHit,
+  zoningDetailRows,
+  zoningFallback,
+  zoningFeatures,
+  zoningPointUrl,
+  zoningViewUrl,
+} from './zoningLayers'
 import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
@@ -1427,7 +1448,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupMaster(groupId)
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset)) {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
         syncBasinPicker()
@@ -3147,6 +3168,49 @@ function fieldLayerOn(layerId: string): boolean {
   return !!input?.checked
 }
 
+async function refreshInfraOrZoning(layer: RegistryLayer, signal: AbortSignal) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map) return
+  if (!fieldLayerOn(layer.id) || map.getZoom() < persistedMinZoom(layer)) {
+    source.setData(emptyCollection())
+    return
+  }
+  const box = { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north }
+  const zoom = map.getZoom()
+  try {
+    if (layer.service?.dataset === 'zoning') {
+      const feeds = feedsInView(box)
+      if (!feeds.length) {
+        source.setData(emptyCollection())
+        return
+      }
+      const pages = await Promise.all(feeds.map(async feed => {
+        const res = await fetch(zoningViewUrl(feed, box, zoom), { signal })
+        if (!res.ok) return []
+        return zoningFeatures(feed, await res.json())
+      }))
+      if (signal.aborted) return
+      source.setData({ type: 'FeatureCollection', features: pages.flat() } as unknown as GeoJSON.FeatureCollection)
+      return
+    }
+    const dataset = layer.service?.dataset || ''
+    const url = infraQueryUrl(dataset, box, zoom)
+    if (!url) {
+      source.setData(emptyCollection())
+      return
+    }
+    const res = await fetch(url, { signal })
+    if (!res.ok || signal.aborted) return
+    source.setData({
+      type: 'FeatureCollection',
+      features: infraFeatures(dataset, await res.json()),
+    } as unknown as GeoJSON.FeatureCollection)
+  } catch {
+    /* keep the last view */
+  }
+}
+
 async function refreshFieldViewport(layer: RegistryLayer, signal: AbortSignal) {
   const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
   const bounds = currentViewBounds()
@@ -3324,6 +3388,14 @@ async function refreshViewportLayers() {
       viewportToken.set(layer.id, token)
       const signal = nextViewportSignal(layer.id, layer.service.dataset === 'drought' ? 30000 : 12000)
       await refreshFieldViewport(layer, signal)
+      if (viewportToken.get(layer.id) !== token) continue
+      continue
+    }
+    if (isInfraViewportDataset(layer.service.dataset) || layer.service.dataset === 'zoning') {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const signal = nextViewportSignal(layer.id, 12000)
+      await refreshInfraOrZoning(layer, signal)
       if (viewportToken.get(layer.id) !== token) continue
       continue
     }
@@ -3869,6 +3941,51 @@ async function openSpotReport(lat: number, lng: number) {
       }
     }
     collected.push(...await fieldHitsAt(lng, lat))
+    if (stale()) return
+    const zoningFeed = feedAtPoint(lng, lat)
+    if (zoningFeed) {
+      try {
+        const res = await fetch(zoningPointUrl(zoningFeed, lng, lat), { signal: AbortSignal.timeout(8000) })
+        if (res.ok) {
+          const hit = parseZoningHit(zoningFeed, await res.json())
+          collected.push({
+            layerId: ZONING_LAYER_ID,
+            title: 'Zoning',
+            sourceLayer: 'zoning',
+            properties: hit
+              ? {
+                  code: hit.code,
+                  description: hit.description,
+                  jurisdiction: hit.jurisdiction,
+                  href: hit.href,
+                  name: hit.code || hit.description,
+                }
+              : {
+                  code: '',
+                  description: ZONING_NO_DISTRICT,
+                  jurisdiction: zoningFeed.title,
+                  href: zoningFeed.official,
+                  name: ZONING_NO_DISTRICT,
+                },
+          })
+        }
+      } catch {
+        /* fallback stays on a later click if the feed is silent */
+      }
+    } else if (!collected.some(feature => feature.layerId === ZONING_LAYER_ID || feature.sourceLayer === 'zoning')) {
+      const fallback = zoningFallback(lng, lat, pointState)
+      collected.push({
+        layerId: ZONING_LAYER_ID,
+        title: 'Zoning',
+        sourceLayer: 'zoning',
+        properties: {
+          unpublished: true,
+          name: fallback.message,
+          portalLabel: fallback.portalLabel,
+          href: fallback.href,
+        },
+      })
+    }
     if (stale()) return
     }
   }
@@ -5416,6 +5533,8 @@ function openDetails(
   }
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
+  else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
+  else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
   else if (layer.id !== CURTAILMENT_LAYER_ID) for (const key of order) addField(key, props[key])
   if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
     void fillMissingQuantities(host, props, addField)
@@ -5464,7 +5583,11 @@ function openDetails(
       placeId: placeEtId(layer.id, props, focus.id),
     })
   }
-  const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID ? null : officialRecordUrl(layer.officialRecord, props)
+  const infraHref = isInfraLayer(layer.id) ? infraOfficialHref(layer.id, props) : ''
+  const zoningHref = isZoningLayer(layer.id) && typeof props.href === 'string' ? props.href : ''
+  const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID
+    ? null
+    : (infraHref || zoningHref || officialRecordUrl(layer.officialRecord, props))
   if (href) {
     const link = document.createElement('a')
     link.href = href
