@@ -6,7 +6,7 @@
  * - map tiles and PMTiles: cache first, with Range slicing for archives
  * - API GET: network first
  */
-const VERSION = 'lr-pwa-v1'
+const VERSION = 'lr-pwa-v2'
 const SHELL = `${VERSION}-shell`
 const DATA = `${VERSION}-data`
 const TILES = `${VERSION}-tiles`
@@ -35,6 +35,7 @@ const TILE_HOSTS = [
   'basemap.nationalmap.gov',
   'elevation.nationalmap.gov',
   'protomaps.github.io',
+  'pub-3b137df492f0441da681070e77bf4091.r2.dev',
 ]
 
 self.addEventListener('install', event => {
@@ -94,6 +95,9 @@ function unique(urls) {
 
 async function handleFetch(request, url) {
   if (request.mode === 'navigate') return networkFirst(request, SHELL, '/index.html')
+  if (url.pathname.endsWith('.pmtiles') || (request.headers.has('Range') && url.pathname.endsWith('.pmtiles'))) {
+    return cacheFirstRange(request, TILES)
+  }
   if (url.origin === self.location.origin) {
     if (url.pathname === '/sw.js' || url.pathname === '/sw-precache.json') {
       return fetch(request)
@@ -103,7 +107,7 @@ async function handleFetch(request, url) {
       return cacheFirst(request, SHELL)
     }
     if (url.pathname.startsWith('/data/')) {
-      if (url.pathname.endsWith('.pmtiles') || request.headers.has('Range')) {
+      if (request.headers.has('Range')) {
         return cacheFirstRange(request, TILES)
       }
       return staleWhileRevalidate(request, DATA)
@@ -154,13 +158,18 @@ async function cacheFirstRange(request, cacheName) {
   if (cached) return sliceRange(cached, request)
   try {
     const full = await fetch(request.url)
-    if (full.ok) await cache.put(request.url, full.clone())
-    if (request.headers.has('Range') && full.ok) return sliceRange(full, request)
+    if (full.ok && isArchiveResponse(full)) await cache.put(request.url, full.clone())
+    if (request.headers.has('Range') && full.ok && isArchiveResponse(full)) return sliceRange(full, request)
     return full
   } catch (err) {
     if (cached) return sliceRange(cached, request)
     throw err
   }
+}
+
+function isArchiveResponse(response) {
+  const type = (response.headers.get('content-type') || '').toLowerCase()
+  return !type.includes('text/html')
 }
 
 async function sliceRange(cached, request) {

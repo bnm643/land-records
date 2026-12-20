@@ -8,6 +8,7 @@ import {
   inheritLayerOn,
   layerKindKey,
   layerMatchesViewport,
+  shareLayerOn,
   parseStateQuery,
   parseStateShapes,
   sameStateSet,
@@ -87,8 +88,46 @@ describe('cross-border viewport scoping', () => {
       { id: 'mt-pou', sourceLayer: 'pou', state: 'MT', defaultOn: true },
       previous,
       [{ id: 'id-pou', sourceLayer: 'pou', state: 'ID' }],
+    )).toBe(false)
+    expect(inheritLayerOn(
+      { id: 'ut-wells', sourceLayer: 'wells', state: 'UT', defaultOn: true },
+      new Map([['id-wells', true]]),
+      [{ id: 'id-wells', sourceLayer: 'wells', state: 'ID' }],
     )).toBe(true)
     expect(sameStateSet(['ID', 'MT'], ['MT', 'ID'])).toBe(true)
+  })
+
+  it('keeps a neighboring places-of-use overlay on when an older hash only names Idaho', () => {
+    const siblings = [
+      { id: 'id-pou', sourceLayer: 'pou', state: 'ID' },
+      { id: 'mt-pou', sourceLayer: 'pou', state: 'MT' },
+      { id: 'id-pods', sourceLayer: 'pods', state: 'ID' },
+      { id: 'mt-wells', sourceLayer: 'wells', state: 'MT' },
+    ]
+    expect(shareLayerOn(
+      { id: 'mt-pou', sourceLayer: 'pou', state: 'MT' },
+      ['id-pou', 'id-pods'],
+      siblings,
+      true,
+    )).toBe(true)
+    expect(shareLayerOn(
+      { id: 'mt-wells', sourceLayer: 'wells', state: 'MT' },
+      ['id-pou', 'id-pods'],
+      siblings,
+      true,
+    )).toBe(false)
+    expect(shareLayerOn(
+      { id: 'mt-pou', sourceLayer: 'pou', state: 'MT' },
+      ['id-pou', 'mt-wells'],
+      siblings,
+      true,
+    )).toBe(false)
+    expect(shareLayerOn(
+      { id: 'id-pou', sourceLayer: 'pou', state: 'ID' },
+      [],
+      siblings,
+      true,
+    )).toBe(false)
   })
 
   it('treats a Montana polygon as intersecting a Bozeman envelope', () => {
