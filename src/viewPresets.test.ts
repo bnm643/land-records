@@ -30,6 +30,8 @@ const idaho: ViewPresetLayer[] = [
   { id: 'nfhl-flood', sourceLayer: 'flood', group: 'hazards' },
   { id: 'ssurgo-soils', sourceLayer: 'soils', group: 'hazards' },
   { id: 'nhd-streams', sourceLayer: 'streams', group: 'water' },
+  { id: 'infra-transmission', sourceLayer: 'transmission', group: 'infrastructure' },
+  { id: 'zoning', sourceLayer: 'zoning', group: 'reference' },
 ]
 
 describe('view presets', () => {
@@ -45,6 +47,8 @@ describe('view presets', () => {
     expect(presetLayerIds(idaho, 'diligence')).toEqual([
       'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'id-parcels', 'tax-lots', 'nfhl-flood', 'ssurgo-soils',
     ])
+    expect(VIEW_PRESETS.find(preset => preset.id === 'infrastructure')?.label).toBe('Infrastructure')
+    expect(presetLayerIds(idaho, 'infrastructure')).toEqual(['infra-transmission', 'zoning'])
   })
 
   it('turns matching layers on and other overlays off', () => {
