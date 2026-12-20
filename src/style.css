@@ -2667,15 +2667,45 @@ body.public-viewer .locate-status {
   right: 10px;
   top: 10.4rem;
   z-index: 900;
-  max-inline-size: min(18rem, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-inline-size: min(20rem, calc(100% - 24px));
   margin: 0;
-  padding: 0.35rem 0.5rem;
+  padding: 0.2rem 0.2rem 0.2rem 0.55rem;
   border: 1px solid var(--border);
   border-radius: 0.35rem;
   background: var(--panel);
   color: var(--text);
   font-size: 0.75rem;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+body.public-viewer .locate-status[hidden] {
+  display: none;
+}
+body.public-viewer .locate-status-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  line-height: 1.35;
+}
+body.public-viewer .locate-status-dismiss {
+  flex: 0 0 auto;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+body.public-viewer .locate-status-dismiss:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--border) 70%, transparent);
 }
 body.public-viewer .details-header {
   flex-wrap: wrap;
@@ -2768,7 +2798,12 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
     top: auto;
     right: 10px;
     left: 10px;
-    bottom: calc(var(--sheet-peek) + 9.2rem);
+    bottom: calc(var(--sheet-peek) + 10.2rem);
+    max-inline-size: none;
+  }
+  body.public-viewer .locate-status-dismiss {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
   }
   body.public-viewer.sheet-expanded .map-fabs,
   body.public-viewer.sheet-expanded .locate-status,
@@ -2963,6 +2998,7 @@ body.public-viewer .priority-kicker {
 body.public-viewer .header-btn:focus-visible,
 body.public-viewer .preset-btn:focus-visible,
 body.public-viewer .map-fab:focus-visible,
+body.public-viewer .locate-status-dismiss:focus-visible,
 body.public-viewer .text-link:focus-visible,
 body.public-viewer .more-menu > summary:focus-visible {
   outline: 2px solid var(--accent-dark);

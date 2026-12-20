@@ -268,6 +268,14 @@ import { formatLatLon, parseLatLon } from './coordSearch'
 import { offlineDrawerHtml } from './offlinePanel'
 import { closeOfflineDrawer, wireOfflineUi } from './offlineUi'
 import { isAppOffline, OFFLINE_LAYER_NOTE, OFFLINE_OPENET_NOTE, OFFLINE_SPOT_NOTE, registerServiceWorker } from './pwa'
+import {
+  LOCATE_FINDING,
+  LOCATE_UNSUPPORTED,
+  bindLocateStatus,
+  locateErrorMessage,
+  locateStatusHtml,
+  type LocateStatusHandle,
+} from './locateStatus'
 import { dossierFromSpotRows, formatDossierSummary, type DossierFacts } from './dossierSummary'
 import { activeCutoffs, earliestCutoff, highlightJuniorPaint, juniorToCutoffYear } from './priorityCutoff'
 import {
@@ -518,6 +526,7 @@ let lastMapPoint: { lat: number; lng: number } | null = null
 let locateWatch = 0
 let locateMarker: maplibregl.Marker | null = null
 let locateHasFix = false
+let locateStatus: LocateStatusHandle | null = null
 const viewportToken = new Map<string, number>()
 const viewportAbort = new Map<string, AbortController>()
 
@@ -655,10 +664,13 @@ async function copyText(button: HTMLButtonElement, text: string) {
 }
 
 function setLocateStatus(message: string, show: boolean) {
-  const status = document.getElementById('locate-status')
-  if (!status) return
-  status.hidden = !show
-  status.textContent = message
+  if (!locateStatus) {
+    const host = document.getElementById('locate-status')
+    if (host) locateStatus = bindLocateStatus(host)
+  }
+  if (!locateStatus) return
+  if (show) locateStatus.show(message)
+  else locateStatus.hide()
 }
 
 function ensureLocateDot(lng: number, lat: number) {
@@ -688,18 +700,13 @@ function onLocateFix(position: GeolocationPosition, fly: boolean) {
 function onLocateError(error: GeolocationPositionError) {
   const button = document.getElementById('locate-me') as HTMLButtonElement | null
   if (button) button.disabled = false
-  const message = error.code === error.PERMISSION_DENIED
-    ? 'Location permission was denied. You can still search or click the map.'
-    : error.code === error.TIMEOUT
-      ? 'Location timed out. Try again, or search for a place.'
-      : 'Location is unavailable right now. Search or click the map instead.'
-  setLocateStatus(message, true)
+  setLocateStatus(locateErrorMessage(error), true)
 }
 
 async function locateMe() {
   const button = $('locate-me') as HTMLButtonElement
   if (!navigator.geolocation) {
-    setLocateStatus('Location is not available in this browser.', true)
+    setLocateStatus(LOCATE_UNSUPPORTED, true)
     return
   }
   if (locateWatch && locateMarker) {
@@ -708,7 +715,7 @@ async function locateMe() {
     return
   }
   button.disabled = true
-  setLocateStatus('Finding your location…', true)
+  setLocateStatus(LOCATE_FINDING, true)
   locateHasFix = false
   locateWatch = navigator.geolocation.watchPosition(
     position => onLocateFix(position, !locateHasFix),
@@ -974,7 +981,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
-        <p id="locate-status" class="locate-status" role="status" hidden></p>
+        ${locateStatusHtml()}
         <p id="offline-badge" class="offline-badge" role="status" hidden>Offline</p>
         <p id="offline-layer-note" class="offline-layer-note" role="status" hidden></p>
         ${waypointsDrawerHtml()}
@@ -6941,6 +6948,10 @@ function wire() {
   }
   $('sheet-handle').addEventListener('click', toggleSheet)
   $('layers-fab').addEventListener('click', toggleSheet)
+  if (!locateStatus) {
+    const locateHost = document.getElementById('locate-status')
+    if (locateHost) locateStatus = bindLocateStatus(locateHost)
+  }
   $('locate-me').addEventListener('click', () => { void locateMe() })
   $('copy-summary').addEventListener('click', () => {
     void copyText($('copy-summary') as HTMLButtonElement, panelSummaryText())
