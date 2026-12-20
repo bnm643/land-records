@@ -86,13 +86,17 @@ def _ramp(stops: tuple) -> list:
 POU_FILL = "#5eead4"
 POU_LINE = "#14b8a6"
 POU_FILL_REST = 0.15
-POU_FILL_HOVER = 0.18
+POU_FILL_REST_Z13 = 0.18
+POU_FILL_HOVER = 0.24
+POU_FILL_HOVER_Z13 = 0.26
 
 
 def _pou_fill_opacity() -> list:
+    # MapLibre allows ["zoom"] only as the input to a top-level interpolate/step.
     return [
-        "case", _HOVER_STATE, POU_FILL_HOVER,
-        ["interpolate", ["linear"], ["zoom"], 9, POU_FILL_REST, 13, POU_FILL_HOVER],
+        "interpolate", ["linear"], ["zoom"],
+        9, ["case", _HOVER_STATE, POU_FILL_HOVER, POU_FILL_REST],
+        13, ["case", _HOVER_STATE, POU_FILL_HOVER_Z13, POU_FILL_REST_Z13],
     ]
 
 
