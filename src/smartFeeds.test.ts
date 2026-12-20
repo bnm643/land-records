@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
+  SMART_FEED_EMPTY_HINT,
+  SMART_FEED_NEED_PIN,
+  SMART_FEED_NEED_POLYGON,
+  SMART_FEED_NEED_TOPICS,
   SMART_FEEDS_KEY,
   defaultTopics,
   diffCheck,
   emptySmartFeeds,
+  emptyTopics,
   evaluateLocalHits,
   federalRegisterUrl,
   geometryToFeature,
@@ -12,8 +18,10 @@ import {
   pointInWatch,
   removeArea,
   saveSmartFeeds,
+  smartFeedReady,
   smartFeedRss,
   smartFeedSpec,
+  smartFeedStatusCopy,
   topicCatalog,
   upsertArea,
   watchBounds,
@@ -153,5 +161,84 @@ describe('smart feed storage, diff, and export', () => {
     expect(rss).not.toMatch(/placeholder|sample alert|fake/i)
     expect(defaultTopics()).toContain('disputes')
     expect(topicCatalog().find(topic => topic.id === 'zoning')?.status).toBe('coming-soon')
+  })
+})
+
+describe('smart feed empty start and live readiness', () => {
+  it('starts a new feed with no topics and waits for geometry plus a topic', () => {
+    expect(emptyTopics()).toEqual([])
+    expect(smartFeedReady(null, emptyTopics())).toBe(false)
+    expect(smartFeedReady(radiusArea.geometry, emptyTopics())).toBe(false)
+    expect(smartFeedReady(null, ['transfers'])).toBe(false)
+    expect(smartFeedReady(radiusArea.geometry, ['transfers'])).toBe(true)
+    expect(smartFeedReady(polygonArea.geometry, ['zoning'])).toBe(true)
+  })
+
+  it('returns no hits when a draft has geometry but no selected topics', () => {
+    const evaluation = evaluateLocalHits({ ...radiusArea, topics: emptyTopics() }, {
+      disputes: [{ id: 'in', title: 'Open case near Bozeman', lat: 45.68, lng: -111.04 }],
+      curtailments: [{ id: 'call', title: 'Montana call', lat: 45.67, lng: -111.05 }],
+      transfers: [],
+      permits: [],
+      wildfire: [],
+    })
+    expect(evaluation.hits).toEqual([])
+    expect(evaluation.topics).toEqual([])
+  })
+
+  it('uses plain prompts for the empty, pin-only, and topics-only states', () => {
+    expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: false, topicCount: 0 })).toBe(SMART_FEED_EMPTY_HINT)
+    expect(SMART_FEED_EMPTY_HINT).toBe(
+      'Click the map to place a pin (or switch to Draw polygon), then pick the topics you want to follow.',
+    )
+    expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: true, topicCount: 0 })).toBe(SMART_FEED_NEED_TOPICS)
+    expect(smartFeedStatusCopy({ mode: 'polygon', hasGeometry: true, topicCount: 0 })).toBe(SMART_FEED_NEED_TOPICS)
+    expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: false, topicCount: 2 })).toBe(SMART_FEED_NEED_PIN)
+    expect(smartFeedStatusCopy({ mode: 'polygon', hasGeometry: false, topicCount: 1 })).toBe(SMART_FEED_NEED_POLYGON)
+    expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: true, topicCount: 1 })).toBe('')
+  })
+})
+
+describe('smart feed shell placement', () => {
+  const app = readFileSync('src/publicApp.ts', 'utf8')
+  const css = readFileSync('src/style.css', 'utf8')
+
+  it('puts Smart Feeds in the header and keeps Field tools for pin, waypoints, and area activity', () => {
+    const header = app.slice(app.indexOf('<div class="header-actions">'), app.indexOf('</header>'))
+    const fieldTools = app.slice(app.indexOf('id="field-tools"'), app.indexOf('site-license'))
+    expect(header).toContain('id="area-watch-btn"')
+    expect(header).toContain('Smart Feeds')
+    expect(header).toContain('header-btn-primary')
+    expect(header.indexOf('area-watch-btn')).toBeLessThan(header.indexOf('copy-view'))
+    expect(fieldTools).toContain('id="pin-place"')
+    expect(fieldTools).toContain('id="waypoints-open"')
+    expect(fieldTools).toContain('id="area-activity-btn"')
+    expect(fieldTools).not.toContain('area-watch-btn')
+    expect(fieldTools).not.toContain('Smart Feeds')
+    expect(css).toContain('.header-btn-primary')
+  })
+
+  it('does not seed a new feed from the map center or a prior unrelated click', () => {
+    const open = app.slice(app.indexOf('async function openAreaWatch()'), app.indexOf('function handleSmartFeedMapClick'))
+    expect(open).toContain('resetSmartFeedDraft()')
+    expect(open).not.toContain('map.getCenter()')
+    expect(open).not.toContain('lastMapPoint')
+    expect(open).not.toContain('defaultTopics()')
+    expect(app).toContain('let smartFeedPin:')
+    expect(app).toContain('if (!smartFeedPin) return null')
+    expect(app).toContain('renderTopicToggles(emptyTopics())')
+  })
+
+  it('pins a top Close control on the Smart Feeds dialog and closes on Escape', () => {
+    const dialog = app.slice(app.indexOf('<dialog id="area-watch"'), app.indexOf('<dialog id="activity-dialog"'))
+    expect(dialog).toContain('class="smart-feed-head"')
+    expect(dialog.indexOf('id="area-watch-close"')).toBeLessThan(dialog.indexOf('class="smart-feed-body"'))
+    expect(dialog).toContain('× Close')
+    expect(dialog).not.toMatch(/Hosted delivery[\s\S]*id="area-watch-close"/)
+    expect(css).toContain('#area-watch .smart-feed-head')
+    expect(css).toContain('position: sticky')
+    expect(app).toContain('function closeSmartFeedDialog()')
+    expect(app).toContain("event.key !== 'Escape'")
+    expect(app).toContain('smartFeedDrawing = false')
   })
 })

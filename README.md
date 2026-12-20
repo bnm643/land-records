@@ -16,7 +16,7 @@ The sidebar groups layers by topic. Four presets turn on a matching set: Water &
 
 Search accepts a water-right number, owner, area, place name, state name, or a pasted latitude and longitude. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to the current mosaic.
 
-Smart Feeds saves named watch areas in this browser. An area is a pin with a 5, 15, 25, or 50 mile radius, or a polygon drawn on the map. Each area can watch disputes, curtailments, water transfers, zoning, development notices, and wildfire. Checks use published records. Zoning agendas and county hearing calendars stay labeled as a feed source coming soon. Export writes GeoJSON plus a JSON or RSS spec for a reader or agent.
+Smart Feeds opens from the header. A new feed starts empty: place a pin or draw a polygon, then pick the topics you want to follow. Saved areas stay in this browser. An area is a pin with a 5, 15, 25, or 50 mile radius, or a polygon drawn on the map. Each area can watch disputes, curtailments, water transfers, zoning, development notices, and wildfire. Checks use published records. Zoning agendas and county hearing calendars stay labeled as a feed source coming soon. Export writes GeoJSON plus a JSON or RSS spec for a reader or agent.
 
 ### Parcels, tax lots, and public land
 

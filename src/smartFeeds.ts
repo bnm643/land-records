@@ -388,3 +388,34 @@ export function newAreaId(): string {
 export function defaultTopics(): SmartFeedTopicId[] {
   return ['disputes', 'curtailments', 'transfers', 'permits', 'wildfire']
 }
+
+/** A new Smart Feed starts with no topics checked. */
+export function emptyTopics(): SmartFeedTopicId[] {
+  return []
+}
+
+export const SMART_FEED_EMPTY_HINT =
+  'Click the map to place a pin (or switch to Draw polygon), then pick the topics you want to follow.'
+
+export const SMART_FEED_NEED_TOPICS = 'Select one or more topics to see matching items.'
+
+export const SMART_FEED_NEED_PIN = 'Click the map to set your pin.'
+
+export const SMART_FEED_NEED_POLYGON = 'Draw a polygon on the map, then Finish polygon.'
+
+export function smartFeedReady(geometry: WatchGeometry | null, topics: readonly SmartFeedTopicId[]): boolean {
+  return geometry != null && topics.length > 0
+}
+
+export function smartFeedStatusCopy(input: {
+  mode: 'radius' | 'polygon'
+  hasGeometry: boolean
+  topicCount: number
+}): string {
+  if (!input.hasGeometry && input.topicCount === 0) return SMART_FEED_EMPTY_HINT
+  if (input.hasGeometry && input.topicCount === 0) return SMART_FEED_NEED_TOPICS
+  if (!input.hasGeometry && input.topicCount > 0) {
+    return input.mode === 'polygon' ? SMART_FEED_NEED_POLYGON : SMART_FEED_NEED_PIN
+  }
+  return ''
+}
