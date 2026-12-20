@@ -44,6 +44,7 @@ describe('about reference copy', () => {
       'Hunting units',
       'Public access',
       'Sage-grouse habitat',
+      'Wildlife and field access',
       'Winter range',
       'Streams, waterbodies, and canals',
       'Stream gauges',

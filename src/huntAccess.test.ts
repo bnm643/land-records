@@ -200,6 +200,17 @@ describe('hunting units and public access', () => {
       href: 'https://cpw.state.co.us/hunting/walk-access-program',
       note: 'Grass, End of February, Big game',
     })
+    expect(recordFromPayload('co-swa', {
+      features: [{ attributes: { PropName: 'Colorado River Island SWA', PropType: 'SWA', Acres: 67.3, CPW_URL: 'https://cpw.state.co.us/state-wildlife-areas/colorado-river-island-swa' } }],
+    })).toMatchObject({
+      name: 'Colorado River Island SWA',
+      program: 'State wildlife area',
+      acres: '67',
+      href: 'https://cpw.state.co.us/state-wildlife-areas/colorado-river-island-swa',
+    })
+    expect(recordFromPayload('co-swa', {
+      features: [{ attributes: { PropName: 'Rifle Gap', PropType: 'SP', Acres: 10 } }],
+    })).toBeNull()
     expect(recordFromPayload('mt-fas', {
       features: [{ attributes: { NAME: 'Glen Lake', ACRES: 1.7, WEB_PAGE: 'https://myfwp.mt.gov/fishMT/fas/39753961' } }],
     })).toMatchObject({ name: 'Glen Lake', href: 'https://myfwp.mt.gov/fishMT/fas/39753961' })
@@ -365,7 +376,7 @@ describe('hunting units and public access', () => {
     })
     const ids = [
       'id-gmu', 'co-gmu', 'mt-hunt', 'ut-gmu', 'or-wmu', 'nv-hunt', 'wy-elk', 'az-gmu', 'wa-gmu', 'nm-gmu',
-      'ca-deer', 'blm-sma', 'id-access', 'co-trust', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
+      'ca-deer', 'blm-sma', 'id-access', 'co-trust', 'co-swa', 'mt-block', 'or-access', 'wy-walkin', 'wy-hma',
       'or-wildlife', 'nv-wma', 'co-walkin', 'wy-paa', 'wy-wif', 'mt-fas', 'id-fish', 'ut-wma', 'blm-access',
       'az-wma', 'az-trust', 'wa-access', 'wa-wla', 'wa-dnr', 'nm-trust', 'nm-access', 'ca-wildlife',
       'ca-reserve', 'ca-access',
@@ -385,14 +396,14 @@ describe('hunting units and public access', () => {
     }
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
-      'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
-      'ca-wildlife', 'co-gmu', 'co-sage-grouse', 'co-trust', 'co-walkin', 'co-winter-elk', 'co-winter-moose',
-      'co-winter-mule-deer', 'co-winter-pronghorn', 'id-access', 'id-fish', 'id-gmu', 'id-sage-grouse',
+      'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-gtlf', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
+      'ca-wildlife', 'co-gmu', 'co-migration', 'co-sage-grouse', 'co-swa', 'co-trust', 'co-walkin', 'co-winter-elk', 'co-winter-moose',
+      'co-winter-mule-deer', 'co-winter-pronghorn', 'id-access', 'id-fish', 'id-gmu', 'id-migration', 'id-sage-grouse',
       'mt-block', 'mt-fas', 'mt-hunt', 'mt-sage-grouse', 'mt-winter-elk', 'mt-winter-moose',
-      'mt-winter-mule-deer', 'mt-winter-pronghorn', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma',
-      'or-access', 'or-wildlife', 'or-wmu', 'ut-gmu', 'ut-sage-grouse', 'ut-winter-elk', 'ut-winter-moose',
+      'mt-winter-mule-deer', 'mt-winter-pronghorn', 'nifc-fires', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma',
+      'nwi-wetlands', 'or-access', 'or-wildlife', 'or-wmu', 'usfs-mvum', 'usfws-critical-habitat', 'ut-gmu', 'ut-sage-grouse', 'ut-winter-elk', 'ut-winter-moose',
       'ut-winter-mule-deer', 'ut-winter-pronghorn', 'ut-wma', 'wa-access', 'wa-dnr', 'wa-gmu', 'wa-wla',
-      'wy-elk', 'wy-hma', 'wy-paa', 'wy-walkin', 'wy-wif',
+      'wy-elk', 'wy-hma', 'wy-migration', 'wy-paa', 'wy-walkin', 'wy-wif',
     ])
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

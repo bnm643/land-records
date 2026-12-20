@@ -19854,15 +19854,15 @@
     },
     {
       "id": "nifc-fires",
-      "title": "Wildfires",
+      "title": "Wildfire burn scars",
       "state": "US",
       "kind": "service",
-      "group": "field",
+      "group": "hunting",
       "sourceUrl": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0",
       "officialRecord": "https://data-nifc.opendata.arcgis.com/",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "National Interagency Fire Center",
-      "disclaimer": "Historic and active fire perimeters are the National Interagency Fire Center maps for the current view. Source: NIFC.",
+      "disclaimer": "Historic and active fire perimeters are the National Interagency Fire Center maps for the current view. The inspect panel names the fire, year, and acres. Source: NIFC.",
       "names": "hide",
       "namesNote": "Fire records omit incident commander names.",
       "fetched": "2026-12-20",
@@ -20008,12 +20008,12 @@
       "title": "Forest roads and trails",
       "state": "US",
       "kind": "service",
-      "group": "field",
+      "group": "hunting",
       "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer",
       "officialRecord": "https://www.fs.usda.gov/visit/maps",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "USDA Forest Service",
-      "disclaimer": "Motor vehicle use roads and trails are the Forest Service Motor Vehicle Use Map for the current view. Source: USDA Forest Service.",
+      "disclaimer": "Motor vehicle use roads and trails are the Forest Service Motor Vehicle Use Map for the current view. A click names the route designation and season. Source: USDA Forest Service.",
       "names": "hide",
       "namesNote": "Motor vehicle use maps have no owner field.",
       "fetched": "2026-12-20",
@@ -20041,12 +20041,12 @@
       "title": "BLM routes",
       "state": "US",
       "kind": "service",
-      "group": "field",
+      "group": "hunting",
       "sourceUrl": "https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer",
       "officialRecord": "https://www.blm.gov/programs/recreation/OHV",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "Bureau of Land Management",
-      "disclaimer": "Motorized, limited, and non-motorized routes are the Bureau of Land Management ground transportation map. Source: BLM.",
+      "disclaimer": "Motorized, limited, and non-motorized routes are the Bureau of Land Management ground transportation map. A click names the route designation. Source: BLM.",
       "names": "hide",
       "namesNote": "BLM routes have no owner field.",
       "fetched": "2026-12-20",
@@ -20074,12 +20074,12 @@
       "title": "Wetlands",
       "state": "US",
       "kind": "service",
-      "group": "field",
+      "group": "hunting",
       "sourceUrl": "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer",
       "officialRecord": "https://www.fws.gov/program/national-wetlands-inventory",
       "license": "Free to view with attribution. This project does not sell these records.",
       "attribution": "U.S. Fish and Wildlife Service",
-      "disclaimer": "Wetlands are the U.S. Fish and Wildlife Service National Wetlands Inventory map. Source: USFWS.",
+      "disclaimer": "Wetlands are the U.S. Fish and Wildlife Service National Wetlands Inventory map. A click names the wetland type. Source: USFWS.",
       "names": "hide",
       "namesNote": "Wetland polygons have no owner field.",
       "fetched": "2026-12-20",
@@ -20101,6 +20101,198 @@
         "opacity": 0.7,
         "tiles": "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0&f=image"
       }
+    },
+    {
+      "id": "co-swa",
+      "title": "State wildlife areas",
+      "state": "CO",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/5",
+      "officialRecord": "https://cpw.state.co.us/state-wildlife-areas",
+      "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "State wildlife areas are requested for the current view from Colorado Parks and Wildlife managed properties. A polygon is not a permit. Follow the rules for that property.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. Contact names are not copied.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "State wildlife area", "color": "#0e7490", "shape": "square", "opacity": 0.35 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0e7490",
+            "fill-opacity": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 0.28, 0.2]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#0e7490",
+            "line-width": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 2, 1.2],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "access", "minzoom": 7, "stack": "under" }
+    },
+    {
+      "id": "usfws-critical-habitat",
+      "title": "Critical habitat",
+      "state": "US",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/USFWS_Critical_Habitat/FeatureServer/0",
+      "officialRecord": "https://www.fws.gov/program/critical-habitat",
+      "license": "U.S. Fish and Wildlife Service publishes this feature service for public distribution. Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Fish and Wildlife Service",
+      "disclaimer": "Final critical habitat polygons are requested for the current view. A polygon is the published habitat unit. The Federal Register listing controls. Source: USFWS.",
+      "names": "hide",
+      "namesNote": "Critical habitat polygons have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "habitat",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Critical habitat", "color": "#b45309", "shape": "square", "stroke": "#b45309", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": { "fill-color": "#b45309", "fill-opacity": 0.22 }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": { "line-color": "#b45309", "line-width": 1.2, "line-opacity": 0.9 }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "habitat", "minzoom": 6 }
+    },
+    {
+      "id": "id-migration",
+      "title": "Migration corridors",
+      "state": "ID",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gist.itd.idaho.gov/hosting/rest/services/WVC_Layers/MapServer/18",
+      "officialRecord": "https://idfg.idaho.gov/conservation/big-game",
+      "license": "Idaho Fish and Game mule deer migration analysis, published on the Idaho Transportation Department wildlife crossing service. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho Fish and Game",
+      "disclaimer": "Mule deer migration corridors and stopovers are requested for the current view. The inspect panel names the herd and the use class. Source: Idaho Fish and Game.",
+      "names": "hide",
+      "namesNote": "Migration polygons have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "migration",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Migration corridor or stopover", "color": "#7c2d12", "shape": "square", "stroke": "#7c2d12", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": { "fill-color": "#7c2d12", "fill-opacity": 0.22 }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": { "line-color": "#7c2d12", "line-width": 1.2, "line-opacity": 0.9 }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
+    },
+    {
+      "id": "co-migration",
+      "title": "Migration corridors",
+      "state": "CO",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWSpeciesData/FeatureServer/40",
+      "officialRecord": "https://cpw.state.co.us/",
+      "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "Elk, mule deer, and pronghorn migration corridors are requested for the current view. The inspect panel names the species. Source: Colorado Parks and Wildlife.",
+      "names": "hide",
+      "namesNote": "Migration polygons have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "migration",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Migration corridor", "color": "#9a3412", "shape": "square", "stroke": "#9a3412", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": { "fill-color": "#9a3412", "fill-opacity": 0.22 }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": { "line-color": "#9a3412", "line-width": 1.2, "line-opacity": 0.9 }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
+    },
+    {
+      "id": "wy-migration",
+      "title": "Migration corridors",
+      "state": "WY",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gis.deq.wyo.gov/arcgis/rest/services/WY_WILDLIFE_LAYERS/MapServer/11",
+      "officialRecord": "https://wgfd.wyo.gov/wyoming-wildlife/movement-matters/big-game-migration",
+      "license": "Wyoming Game and Fish Department migration routes, published on the Wyoming wildlife map service. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Wyoming Game and Fish Department",
+      "disclaimer": "Antelope, elk, and mule deer migration routes are requested for the current view. The inspect panel names the species. Source: Wyoming Game and Fish Department.",
+      "names": "hide",
+      "namesNote": "Migration routes have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "migration",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Migration route", "color": "#9f1239", "shape": "outline", "stroke": "#9f1239" }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": { "line-color": "#9f1239", "line-width": 1.6, "line-opacity": 0.9 }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
     },
     {
       "id": "usfs-range",

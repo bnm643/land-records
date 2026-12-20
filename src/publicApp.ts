@@ -258,6 +258,19 @@ import {
   viewQueryUrl,
 } from './huntAccess'
 import {
+  featuresFromWildlifePayload,
+  isWildlifeAccessDataset,
+  isWildlifeAccessLayer,
+  isWildlifeAccessSource,
+  recordsFromWildlifePayload,
+  serviceIdForQueryUrl,
+  wildlifeAccessDetailRows,
+  wildlifeAccessInView,
+  wildlifeOffsetDegrees,
+  wildlifePointQueryUrls,
+  wildlifeViewQueryUrls,
+} from './wildlifeAccess'
+import {
   esriExceeded,
   esriFailed,
   femaIdentifyUrl,
@@ -1427,7 +1440,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupMaster(groupId)
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset)) {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset)) {
           void refreshViewportLayers()
         }
         syncBasinPicker()
@@ -3358,6 +3371,43 @@ async function refreshViewportLayers() {
       }
       continue
     }
+    if (isWildlifeAccessDataset(layer.service.dataset)) {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const span = Math.max(Math.abs(east - west), Math.abs(north - south))
+      const kind = layer.service.dataset === 'habitat' ? 'habitat' : 'migration'
+      const enabled = !!input?.checked && wildlifeAccessInView(kind, map.getZoom(), span)
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      viewportAbort.get(layer.id)?.abort()
+      if (!enabled) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const urls = wildlifeViewQueryUrls(layer.id, west, south, east, north, wildlifeOffsetDegrees(map.getZoom()))
+      if (!urls.length) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const signal = nextViewportSignal(layer.id, 12000)
+      try {
+        const pages = await Promise.all(urls.map(async url => {
+          const res = await fetch(url, { signal })
+          if (!res.ok) return [] as GeoJSON.Feature[]
+          const serviceId = serviceIdForQueryUrl(url)
+          if (!serviceId) return [] as GeoJSON.Feature[]
+          return featuresFromWildlifePayload(serviceId, await res.json())
+        }))
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData({ type: 'FeatureCollection', features: pages.flat() })
+      } catch {
+        /* keep the last view */
+      }
+      continue
+    }
     if (layer.service.dataset === 'hunt' || layer.service.dataset === 'access') {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
       const west = bounds.getWest()
@@ -3839,6 +3889,31 @@ async function openSpotReport(lat: number, lng: number) {
     const pointState = stateIdAt(lng, lat)
     collected.push(...await wildlifeAtPoint(pointState, lng, lat))
     if (stale()) return
+    const wildlifeLayers = registry.layers.filter(item =>
+      item.ready !== false
+      && isWildlifeAccessLayer(item.id)
+      && layerMatchesState(item.state, pointState)
+      && fieldLayerOn(item.id))
+    const wildlifeHits = await Promise.allSettled(wildlifeLayers.map(async item => {
+      const urls = wildlifePointQueryUrls(item.id, lng, lat)
+      const pages = await Promise.all(urls.map(async url => {
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+        if (!res.ok) return []
+        const serviceId = serviceIdForQueryUrl(url)
+        if (!serviceId) return []
+        return recordsFromWildlifePayload(serviceId, await res.json())
+      }))
+      return pages.flat().map(record => ({
+        layerId: item.id,
+        title: item.title,
+        sourceLayer: item.sourceLayer,
+        properties: { ...record },
+      }))
+    }))
+    if (stale()) return
+    for (const hit of wildlifeHits) {
+      if (hit.status === 'fulfilled') collected.push(...hit.value)
+    }
     if (!collected.some(feature => feature.layerId === TAX_LOTS_LAYER_ID || feature.sourceLayer === 'taxlots')) {
       const taxUrl = taxLotPointUrl(pointState, lng, lat)
       if (taxUrl) {
@@ -5345,6 +5420,9 @@ function openDetails(
     host.append(line)
   }
   if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
+  if (isWildlifeAccessSource(layer.sourceLayer) || isWildlifeAccessLayer(layer.id)) {
+    appendRecordRows(host, wildlifeAccessDetailRows(props))
+  }
   if (isAccessSource(layer.sourceLayer)) {
     appendRecordRows(host, accessDetailRows(props))
     const rules = safeHttpsUrl(props.href)
@@ -5396,7 +5474,7 @@ function openDetails(
   const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
-    if (layer.id === GAUGE_LAYER_ID || isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || shown.has(key)) return
+    if (layer.id === GAUGE_LAYER_ID || isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || isWildlifeAccessSource(layer.sourceLayer) || shown.has(key)) return
     if (layer.names === 'hide' && key === 'o') return
     if (key === 'wr' && props.wrs) return
     if (key === 'y' && props.pd) return
