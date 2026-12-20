@@ -83,6 +83,12 @@ export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'nwi-wetlands') return 'Appears from zoom 10.'
   if (layer.id === 'usfs-range') return 'Appears from zoom 6.'
   if (layer.id === 'usfws-critical-habitat' || layer.sourceLayer === 'migration') return 'In this view, from about zoom 6.'
+  if (layer.id === 'infra-transmission') return 'In this view, from about zoom 6.'
+  if (layer.id === 'infra-pipelines' || layer.id === 'infra-rail' || layer.id === 'infra-airports') return 'In this view, from about zoom 7.'
+  if (layer.id === 'infra-substations') return 'In this view, from about zoom 8.'
+  if (layer.id === 'infra-hospitals') return 'In this view, from about zoom 9.'
+  if (layer.id === 'infra-cell-towers' || layer.id === 'infra-fire-stations') return 'In this view, from about zoom 10.'
+  if (layer.id === 'zoning') return 'In this view, from about zoom 11.'
   if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
   return ''
 }

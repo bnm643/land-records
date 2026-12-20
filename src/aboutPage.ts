@@ -651,6 +651,15 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     section('Stream gauges', [
       'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts on. The site page opens from the gauge record.',
     ]),
+    section('Infrastructure and utilities', [
+      'Infrastructure and utilities cover electric transmission lines, electric substations, natural gas pipelines, rail lines, cell towers, airports, fire stations, and hospitals. Each layer starts off. The map requests the current view from the publishing agency.',
+      'A click shows the published voltage, owner or operator, status, or facility name, with a link to the official source. Street addresses stay off the inspect panel.',
+      'Transmission lines draw from about zoom 6. Pipelines and rail lines draw from about zoom 7. Substations draw from about zoom 8. Hospitals draw from about zoom 9. Cell towers and fire stations draw from about zoom 10.',
+    ]),
+    section('Zoning', [
+      'Zoning draws published districts for the current view from about zoom 11. The layer starts off. Wired feeds are Oregon statewide zoning, City of Twin Falls zoning, and City of Bozeman zoning.',
+      'What\'s here reports the district at the clicked point when a feed covers that spot. Other locations show County zoning feed not yet published here, with a GIS portal link when one is known.',
+    ]),
     section('Field overlays', [
       'Field overlays cover SNOTEL snowpack, the U.S. Drought Monitor, and Forest Service range allotments, pastures, and improvements. Each layer starts off.',
       'SNOTEL stations show daily snow water equivalent and snow depth from the Natural Resources Conservation Service. Drought shading uses the current U.S. Drought Monitor classes D0 through D4.',

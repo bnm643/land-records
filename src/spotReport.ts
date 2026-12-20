@@ -4,6 +4,8 @@ import { canalFacts } from './canals'
 import { fieldSpotLabel } from './fieldOverlays'
 import { safeHttpsUrl } from './huntAccess'
 import { wildlifeAccessSpotLabel } from './wildlifeAccess'
+import { infraSpotLabel, isInfraLayer } from './infraLayers'
+import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
 
 export type SpotGroup =
   | 'water'
@@ -29,6 +31,8 @@ export type SpotGroup =
   | 'range'
   | 'habitat'
   | 'migration'
+  | 'infra'
+  | 'zoning'
 
 export interface SpotFeature {
   layerId: string
@@ -69,6 +73,8 @@ const HEADING: Record<SpotGroup, string> = {
   range: 'Forest Service range',
   habitat: 'Critical habitat',
   migration: 'Migration corridor',
+  infra: 'Infrastructure',
+  zoning: 'Zoning',
 }
 
 function text(value: unknown): string {
@@ -101,6 +107,8 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (id === 'usfs-range' || source === 'range') return 'range'
   if (id === 'usfws-critical-habitat' || source === 'habitat') return 'habitat'
   if (source === 'migration' || id.endsWith('-migration')) return 'migration'
+  if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
+  if (isZoningLayer(id) || source === 'zoning') return 'zoning'
   return 'water'
 }
 
@@ -204,6 +212,8 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'habitat' || group === 'migration') {
     return wildlifeAccessSpotLabel(props, title)
   }
+  if (group === 'infra') return infraSpotLabel(layerId, props, title)
+  if (group === 'zoning') return zoningSpotLabel(props)
   const right = text(props.wr || props.wrs || props.sid || props.id)
   const source = text(props.src)
   const owner = text(props.o)
@@ -264,7 +274,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     const href = safeHttpsUrl(feature.properties.href)
     rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'habitat', 'migration']
+  const order: SpotGroup[] = ['water', 'parcel', 'zoning', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'habitat', 'migration', 'infra']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 
@@ -304,7 +314,7 @@ function spotLine(row: SpotRow): HTMLParagraphElement {
     link.href = row.href
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
-    link.textContent = row.group === 'hunt' ? 'Unit page' : 'Rules'
+    link.textContent = row.group === 'hunt' ? 'Unit page' : (row.group === 'infra' || row.group === 'zoning' ? 'Official source' : 'Rules')
     line.append(link)
   }
   return line

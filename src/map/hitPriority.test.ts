@@ -80,6 +80,8 @@ describe('point hit priority', () => {
     expect(isPointLayer('id-fish--0')).toBe(true)
     expect(isPointLayer('blm-access--0')).toBe(false)
     expect(isPointLayer('water-disputes--0')).toBe(true)
+    expect(isPointLayer('infra-substations--0')).toBe(true)
+    expect(isPointLayer('infra-transmission--0')).toBe(false)
     expect(isPointLayer('id-pou--0')).toBe(false)
     expect(stackRank('usgs-gauges--0')).toBe(stackRank('id-pods--0'))
   })

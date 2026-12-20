@@ -20326,6 +20326,358 @@
         "opacity": 0.75,
         "tiles": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RangeManagement_01/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0,1,2,3&f=image"
       }
+    },
+    {
+      "id": "infra-transmission",
+      "title": "Electric transmission lines",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/US_Electric_Power_Transmission_Lines/FeatureServer/0",
+      "officialRecord": "https://atlas.eia.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Energy Information Administration",
+      "disclaimer": "Transmission lines are the EIA HIFLD electric power map for the current view. Voltage, owner, and status come from the published attributes.",
+      "names": "hide",
+      "namesNote": "Transmission lines have no personal owner field. Utility names are shown as published.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "transmission",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Transmission line", "color": "#b45309", "shape": "outline", "stroke": "#b45309" }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.2, 12, 2.6],
+            "line-opacity": 0.92
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "transmission", "minzoom": 6 }
+    },
+    {
+      "id": "infra-substations",
+      "title": "Electric substations",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services5.arcgis.com/HDRa0B57OVrv2E1q/arcgis/rest/services/Electric_Substations/FeatureServer/0",
+      "officialRecord": "https://atlas.eia.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oak Ridge National Laboratory and HIFLD",
+      "disclaimer": "Substations are the HIFLD electric power substations map for the current view. Taps and unnamed junctions stay off this layer.",
+      "names": "hide",
+      "namesNote": "Substation records have no personal owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "substations",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Substation", "color": "#b45309", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.2, 12, 6],
+            "circle-color": "#b45309",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "substations", "minzoom": 8 }
+    },
+    {
+      "id": "infra-pipelines",
+      "title": "Natural gas pipelines",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://geo.dot.gov/server/rest/services/hosted/Natural_Gas_Pipelines_US_EIA/FeatureServer/0",
+      "officialRecord": "https://www.eia.gov/naturalgas/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Energy Information Administration",
+      "disclaimer": "Interstate and intrastate natural gas pipelines are the EIA Energy Atlas map hosted for public query. Operator and status come from the published attributes.",
+      "names": "hide",
+      "namesNote": "Pipeline records publish the operator name.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "pipelines",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Natural gas pipeline", "color": "#7c3aed", "shape": "outline", "stroke": "#7c3aed" }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#7c3aed",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1.2, 12, 2.4],
+            "line-opacity": 0.92
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "pipelines", "minzoom": 7 }
+    },
+    {
+      "id": "infra-rail",
+      "title": "Rail lines",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0",
+      "officialRecord": "https://www.bts.gov/ntad",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Transportation Statistics",
+      "disclaimer": "Rail lines are the National Transportation Atlas Database North American Rail Network for the current view.",
+      "names": "hide",
+      "namesNote": "Rail records publish the railroad owner as published by BTS.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "rail",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Rail line", "color": "#334155", "shape": "outline", "stroke": "#334155" }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#334155",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1.1, 12, 2.2],
+            "line-opacity": 0.9,
+            "line-dasharray": [2, 1.2]
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "rail", "minzoom": 7 }
+    },
+    {
+      "id": "infra-cell-towers",
+      "title": "Cell towers",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/Cellular_Towers_in_the_United_States/FeatureServer/0",
+      "officialRecord": "https://www.fcc.gov/wireless/systems-utilities/universal-licensing-system",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Federal Communications Commission",
+      "disclaimer": "Cell towers are FCC license locations compiled by HIFLD for the current view. Street addresses are omitted.",
+      "names": "hide",
+      "namesNote": "Licensee names are shown as published. Street addresses are omitted.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "cell-towers",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Cell tower", "color": "#0e7490", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 10,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.2, 12, 6],
+            "circle-color": "#0e7490",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "cell-towers", "minzoom": 10 }
+    },
+    {
+      "id": "infra-airports",
+      "title": "Airports",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_Aviation_Facilities/FeatureServer/0",
+      "officialRecord": "https://www.faa.gov/airports",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Federal Aviation Administration and Bureau of Transportation Statistics",
+      "disclaimer": "Airports and heliports are the NTAD aviation facilities map for the current view.",
+      "names": "hide",
+      "namesNote": "Airport records have no personal owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "airports",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Airport or heliport", "color": "#1d4ed8", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 3.2, 12, 6],
+            "circle-color": "#1d4ed8",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "airports", "minzoom": 7 }
+    },
+    {
+      "id": "infra-fire-stations",
+      "title": "Fire stations",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/51",
+      "officialRecord": "https://www.usgs.gov/programs/national-geospatial-program/national-map",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey",
+      "disclaimer": "Fire and EMS stations are The National Map structures layer for the current view. Street addresses are omitted.",
+      "names": "hide",
+      "namesNote": "Station names are shown as published. Street addresses are omitted.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "fire-stations",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Fire station", "color": "#dc2626", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 10,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.2, 12, 6],
+            "circle-color": "#dc2626",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "fire-stations", "minzoom": 10 }
+    },
+    {
+      "id": "infra-hospitals",
+      "title": "Hospitals",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/49",
+      "officialRecord": "https://www.usgs.gov/programs/national-geospatial-program/national-map",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey",
+      "disclaimer": "Hospitals and medical centers are The National Map structures layer for the current view. Street addresses are omitted.",
+      "names": "hide",
+      "namesNote": "Facility names are shown as published. Street addresses are omitted.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hospitals",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Hospital", "color": "#be185d", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 9,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3.2, 12, 6],
+            "circle-color": "#be185d",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "hospitals", "minzoom": 9 }
+    },
+    {
+      "id": "zoning",
+      "title": "Zoning",
+      "state": "US",
+      "kind": "service",
+      "group": "reference",
+      "sourceUrl": "https://services8.arcgis.com/8PAo5HGmvRMlF2eU/ArcGIS/rest/services/Zoning/FeatureServer/0",
+      "officialRecord": "https://www.oregon.gov/lcd/About/Pages/Maps-Data-and-Tools.aspx",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oregon Department of Land Conservation and Development; City of Twin Falls; City of Bozeman",
+      "disclaimer": "Zoning districts come from verified public feeds for Oregon, the City of Twin Falls, and the City of Bozeman. Other counties show a portal link when a feed is unpublished.",
+      "names": "hide",
+      "namesNote": "Zoning polygons have no personal owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "zoning",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Zoning district", "color": "#4f46e5", "shape": "square", "stroke": "#3730a3", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 11,
+          "paint": {
+            "fill-color": "#4f46e5",
+            "fill-opacity": 0.22
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 11,
+          "paint": {
+            "line-color": "#3730a3",
+            "line-width": 1.1,
+            "line-opacity": 0.85
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "zoning", "minzoom": 11 }
     }
   ],
   "groups": [
@@ -20352,6 +20704,11 @@
     {
       "id": "field",
       "title": "Field overlays",
+      "open": false
+    },
+    {
+      "id": "infrastructure",
+      "title": "Infrastructure & Utilities",
       "open": false
     },
     {

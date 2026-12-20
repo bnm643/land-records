@@ -1,6 +1,6 @@
 /** One-click layer views. Matching is by layer id and source, so a new state uses the same presets. */
 
-export type ViewPresetId = 'water' | 'ownership' | 'hunting' | 'diligence'
+export type ViewPresetId = 'water' | 'ownership' | 'hunting' | 'diligence' | 'infrastructure'
 
 export interface ViewPresetLayer {
   id: string
@@ -18,6 +18,7 @@ export const VIEW_PRESETS: readonly ViewPreset[] = [
   { id: 'ownership', label: 'Ownership & Parcels' },
   { id: 'hunting', label: 'Hunting & Wildlife' },
   { id: 'diligence', label: 'Due Diligence' },
+  { id: 'infrastructure', label: 'Infrastructure' },
 ]
 
 const HUNT_IDS = /(?:-gmu|-hunt|-wmu|-elk|-wma|-walkin|-fish|-fas|-paa|-wif|-hma|-swa)$/
@@ -51,6 +52,9 @@ export function layerMatchesPreset(layer: ViewPresetLayer, preset: ViewPresetId)
       || layer.id === 'blm-sma'
       || layer.id === 'plss-grid'
       || source === 'plss'
+  }
+  if (preset === 'infrastructure') {
+    return layer.group === 'infrastructure' || layer.id === 'zoning' || layer.sourceLayer === 'zoning'
   }
   if (preset === 'hunting') {
     return source === 'hunt' || source === 'access' || source === 'easements'

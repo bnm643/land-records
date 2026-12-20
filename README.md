@@ -12,7 +12,7 @@ Jackson Hole, Wyoming: parcels, public-land ownership, PLSS sections, and USGS s
 
 ## What the map covers
 
-The sidebar groups layers by topic. Four presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, and Due Diligence. The map follows the viewport: pan, zoom, search, or My location loads the federal and state layers for every state that intersects the view. A shared link keeps the center, zoom, basemap, layers, focused state, area, selected record, and an open What's here report. `?state=MT` still flies to that state on first load.
+The sidebar groups layers by topic. Five presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, Due Diligence, and Infrastructure. The map follows the viewport: pan, zoom, search, or My location loads the federal and state layers for every state that intersects the view. A shared link keeps the center, zoom, basemap, layers, focused state, area, selected record, and an open What's here report. `?state=MT` still flies to that state on first load.
 
 Search accepts a water-right number, owner, area, place name, state name, or a pasted latitude and longitude. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to the current mosaic.
 
@@ -128,7 +128,7 @@ Verified against `public/data/layers.json`, `public/data/states.json`, and the t
 | Washington | 62 WRIA outlines ready. POD, POU, and well tiles not ready. | Registered, not ready | Statewide; owner names omitted | Not ready | GMU, private lands access, WDFW and DNR lands |
 | Wyoming | Wells and spring permits. No statewide POD or POU service. | Ready | Statewide | Ready | Elk areas, walk-in hunting and fishing, HMA, public access |
 
-Disputes are published for Idaho, Montana, and Nevada. Curtailment and call records cover all 11 states. Stream gauges, PLSS, terrain, field overlays, flood zones, soils, and NHD streams are national services requested for the current view.
+Disputes are published for Idaho, Montana, and Nevada. Curtailment and call records cover all 11 states. Stream gauges, PLSS, terrain, field overlays, infrastructure and utilities, flood zones, soils, and NHD streams are national services requested for the current view. Zoning draws Oregon statewide districts plus City of Twin Falls and City of Bozeman feeds; other counties show a portal link.
 
 ## Local development
 
@@ -150,7 +150,7 @@ Extract and tile-build commands are in [scripts/etl/README.md](scripts/etl/READM
 
 - **App.** Vite, TypeScript, and MapLibre GL in the browser. Layer metadata lives in `public/data/layers.json`. State names and agencies live in `public/data/states.json`.
 - **Tiles.** Statewide water, parcel, and land records are PMTiles archives. The public site reads them from object storage because the larger archives exceed the Pages file-size limit.
-- **Live services.** Tax lots, PLSS, terrain, LiDAR product search, field overlays, hunting units, soils, flood zones, streams, and gauges are requested from the publishing agency for the current view.
+- **Live services.** Tax lots, PLSS, terrain, LiDAR product search, field overlays, infrastructure, zoning, hunting units, soils, flood zones, streams, and gauges are requested from the publishing agency for the current view.
 - **Static snapshots.** Curtailment orders, disputes, and activity notices are JSON collected by the scripts in `scripts/etl/` and `scripts/`. Nothing is scheduled in cron.
 - **Pages Functions.** `/api/openet` looks up evapotranspiration when a key is configured. `/api/feed` serves the area-activity Atom/RSS subscription. Contact posts go through `/api/contact`.
 - **Hosting.** Cloudflare Pages serves the static `dist/` build. The Pages project is `land-records`.
