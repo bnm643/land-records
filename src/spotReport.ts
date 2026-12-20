@@ -1,6 +1,7 @@
 /** What's here: every layer feature at one point, plus the nearest stream and canal. */
 
 import { canalFacts } from './canals'
+import { fieldSpotLabel } from './fieldOverlays'
 import { safeHttpsUrl } from './huntAccess'
 
 export type SpotGroup =
@@ -19,6 +20,12 @@ export type SpotGroup =
   | 'soil'
   | 'stream'
   | 'canal'
+  | 'fire'
+  | 'snow'
+  | 'drought'
+  | 'route'
+  | 'wetland'
+  | 'range'
 
 export interface SpotFeature {
   layerId: string
@@ -51,6 +58,12 @@ const HEADING: Record<SpotGroup, string> = {
   soil: 'Soils',
   stream: 'Nearest stream',
   canal: 'Nearby canal',
+  fire: 'Wildfire',
+  snow: 'SNOTEL snowpack',
+  drought: 'Drought',
+  route: 'Road or trail',
+  wetland: 'Wetland',
+  range: 'Forest Service range',
 }
 
 function text(value: unknown): string {
@@ -70,15 +83,21 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'winter' || id.includes('-winter-')) return 'winter'
   if (source === 'manager' || id === 'blm-sma') return 'manager'
   if (source === 'access' || id === 'id-access' || id === 'co-trust' || id === 'mt-block') return 'access'
-  if (source === 'parcels' || id.endsWith('-parcels')) return 'parcel'
+  if (source === 'parcels' || id.endsWith('-parcels') || source === 'taxlots' || id === 'tax-lots') return 'parcel'
   if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
   if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
   if (source === 'easements' || id.endsWith('-easements')) return 'easement'
   if (source === 'plss' || id === 'plss-grid') return 'survey'
+  if (id === 'nifc-fires' || source === 'fires') return 'fire'
+  if (id === 'snotel-stations' || source === 'snotel') return 'snow'
+  if (id === 'usdm-drought' || source === 'drought') return 'drought'
+  if (id === 'usfs-mvum' || id === 'blm-gtlf' || source === 'mvum' || source === 'blm-routes') return 'route'
+  if (id === 'nwi-wetlands' || source === 'wetlands') return 'wetland'
+  if (id === 'usfs-range' || source === 'range') return 'range'
   return 'water'
 }
 
-function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: string): { label: string; detail: string } {
+function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: string, layerId = ''): { label: string; detail: string } {
   if (group === 'flood') {
     const zone = text(props.FLD_ZONE || props.zone)
     const sub = text(props.ZONE_SUBTY || props.subtype)
@@ -148,9 +167,16 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
     const owner = text(props.o)
     const pid = text(props.pid)
     const acres = text(props.ac)
+    const assessed = text(props.assessed)
+    const taxClass = text(props.taxClass)
     return {
       label: owner || pid || title,
-      detail: [pid && owner ? `Parcel ${pid}` : '', acres ? `${acres} acres` : ''].filter(Boolean).join(' · '),
+      detail: [
+        pid && owner ? `Parcel ${pid}` : (pid && !owner ? `Parcel ${pid}` : ''),
+        acres ? `${acres} acres` : '',
+        assessed ? `assessed ${assessed}` : '',
+        taxClass,
+      ].filter(Boolean).join(' · '),
     }
   }
   if (group === 'public') {
@@ -165,12 +191,20 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'survey') {
     return { label: text(props.plss || props.label) || title, detail: 'Bureau of Land Management survey' }
   }
+  if (group === 'fire' || group === 'snow' || group === 'drought' || group === 'route' || group === 'wetland' || group === 'range') {
+    return fieldSpotLabel(layerId, props, title)
+  }
   const right = text(props.wr || props.wrs || props.sid || props.id)
   const source = text(props.src)
   const owner = text(props.o)
+  const priority = text(props.pd) || text(props.y)
   return {
     label: right || title,
-    detail: [source ? `Source ${source}` : '', owner && owner !== right ? owner : ''].filter(Boolean).join(' · '),
+    detail: [
+      priority ? `Priority ${priority}` : '',
+      source ? `Source ${source}` : '',
+      owner && owner !== right ? owner : '',
+    ].filter(Boolean).join(' · '),
   }
 }
 
@@ -199,9 +233,18 @@ function rightId(props: Record<string, unknown>): string {
 export function spotRows(features: SpotFeature[]): SpotRow[] {
   const seen = new Set<string>()
   const rows: SpotRow[] = []
+  const taxPids = new Set(
+    features
+      .filter(feature => feature.layerId === 'tax-lots' || feature.sourceLayer === 'taxlots')
+      .map(feature => text(feature.properties.pid))
+      .filter(Boolean),
+  )
   for (const feature of features) {
+    if ((feature.sourceLayer === 'parcels' || feature.layerId.endsWith('-parcels')) && taxPids.has(text(feature.properties.pid))) {
+      continue
+    }
     const group = spotGroup(feature)
-    const { label, detail } = rowLabel(group, feature.properties, feature.title)
+    const { label, detail } = rowLabel(group, feature.properties, feature.title, feature.layerId)
     const right = rightId(feature.properties)
     const key = right
       ? `${group}|${feature.layerId}|${right}`
@@ -211,7 +254,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     const href = safeHttpsUrl(feature.properties.href)
     rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal']
+  const order: SpotGroup[] = ['water', 'parcel', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 

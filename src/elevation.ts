@@ -2,16 +2,65 @@
 
 export const ELEVATION_TIMEOUT_MS = 20_000
 
+export const ELEVATION_IMAGE_SERVER =
+  'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer'
+
 /** Cached National Map shaded relief. 3DEP hillshade at large and medium scales. */
 export const HILLSHADE_TILES =
   'https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'
+
+/** Percent-encode a raster function so MapLibre does not treat the braces as a tile token. */
+export function imageServerTiles(rasterFunction: string, format: 'png' | 'png32' = 'png'): string {
+  const rule = encodeURIComponent(JSON.stringify({ rasterFunction }))
+  return (
+    `${ELEVATION_IMAGE_SERVER}/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857`
+    + `&size=256,256&format=${format}&transparent=true&f=image&renderingRule=${rule}`
+  )
+}
 
 /**
  * 3DEP slope for the current view. The rendering rule is percent-encoded so
  * its braces are not read as a tile-URL token.
  */
-export const SLOPE_TILES =
-  'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Slope%20Map%22%7D'
+export const SLOPE_TILES = imageServerTiles('Slope Map')
+
+/** Color visualization of downslope direction from the same 3DEP ImageServer. */
+export const ASPECT_TILES = imageServerTiles('Aspect Map')
+
+export const CONTOUR_INTERVALS = [
+  { id: 'auto', label: 'Auto', rasterFunction: 'Contour 25' },
+  { id: '10ft', label: '10 ft', rasterFunction: 'Preset 10ft Contour Interval' },
+  { id: '5ft', label: '5 ft', rasterFunction: 'Preset 5ft Contour Interval' },
+  { id: '2ft', label: '2 ft', rasterFunction: 'Preset 2ft Contour Interval' },
+] as const
+
+export type ContourIntervalId = (typeof CONTOUR_INTERVALS)[number]['id']
+
+export const DEFAULT_CONTOUR_INTERVAL: ContourIntervalId = 'auto'
+
+export function contourRasterFunction(interval: string | null | undefined): string {
+  return CONTOUR_INTERVALS.find(item => item.id === interval)?.rasterFunction || 'Contour 25'
+}
+
+export function contourTiles(interval: string | null | undefined = DEFAULT_CONTOUR_INTERVAL): string {
+  return imageServerTiles(contourRasterFunction(interval), 'png32')
+}
+
+export const CONTOUR_TILES = contourTiles(DEFAULT_CONTOUR_INTERVAL)
+
+/** USGS 3DEP Aspect Map colors, sampled from the live ImageServer. */
+export const ASPECT_LEGEND = [
+  { label: 'N', color: '#84d800', shape: 'square' as const },
+  { label: 'NE', color: '#00aa41', shape: 'square' as const },
+  { label: 'E', color: '#0068be', shape: 'square' as const },
+  { label: 'SE', color: '#6900a0', shape: 'square' as const },
+  { label: 'S', color: '#c8009c', shape: 'square' as const },
+  { label: 'SW', color: '#ff5064', shape: 'square' as const },
+  { label: 'W', color: '#ffaa46', shape: 'square' as const },
+  { label: 'NW', color: '#fafa00', shape: 'square' as const },
+]
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 
 const EPQS = 'https://epqs.nationalmap.gov/v1/json'
 
@@ -23,6 +72,19 @@ export function elevationQueryUrl(lng: number, lat: number): string {
     wkid: '4326',
   })
   return `${EPQS}?${params.toString()}`
+}
+
+export function aspectIdentifyUrl(lng: number, lat: number): string {
+  const params = new URLSearchParams({
+    geometry: JSON.stringify({ x: lng, y: lat, spatialReference: { wkid: 4326 } }),
+    geometryType: 'esriGeometryPoint',
+    sr: '4326',
+    returnGeometry: 'false',
+    returnCatalogItems: 'false',
+    renderingRule: JSON.stringify({ rasterFunction: 'Aspect Degrees' }),
+    f: 'json',
+  })
+  return `${ELEVATION_IMAGE_SERVER}/identify?${params.toString()}`
 }
 
 /** Nearest foot, or null when the service has no usable elevation. */
@@ -38,11 +100,35 @@ export function parseElevationFeet(payload: unknown): number | null {
   return Math.round(feet)
 }
 
+/** Aspect degrees from an ImageServer identify payload. Flat and NoData stay null. */
+export function parseAspectDegrees(payload: unknown): number | null {
+  if (!payload || typeof payload !== 'object') return null
+  const value = (payload as { value?: unknown }).value
+  const degrees = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && value.trim() && !/^no\s*data$/i.test(value.trim())
+      ? Number(value)
+      : Number.NaN
+  if (!Number.isFinite(degrees) || degrees < 0 || degrees > 360) return null
+  return Math.round(degrees) % 360
+}
+
+export function compassFromDegrees(degrees: number): (typeof COMPASS)[number] {
+  const wrapped = ((degrees % 360) + 360) % 360
+  return COMPASS[Math.round(wrapped / 45) % 8]
+}
+
 export function elevationLine(feet: number): string {
   return `Elevation: ${feet} ft (U.S. Geological Survey)`
 }
 
+export function aspectLine(degrees: number): string {
+  return `Aspect: ${degrees}° ${compassFromDegrees(degrees)} (U.S. Geological Survey)`
+}
+
 export const SLOPE_SOURCE_ID = 'src-usgs-slope'
+export const ASPECT_SOURCE_ID = 'src-usgs-aspect'
+export const CONTOUR_SOURCE_ID = 'src-usgs-contours'
 
 export interface TileErrorLike {
   sourceId?: string
@@ -55,13 +141,28 @@ export function slopeLegendVisible(slopeOn: boolean): boolean {
   return slopeOn
 }
 
-/** True when a raster tile failure belongs to the 3DEP slope layer. */
+const TERRAIN_SOURCE_IDS = new Set([SLOPE_SOURCE_ID, ASPECT_SOURCE_ID, CONTOUR_SOURCE_ID])
+const TERRAIN_RULES = [
+  'Slope%20Map',
+  'Slope Map',
+  'Aspect%20Map',
+  'Aspect Map',
+  'Contour%2025',
+  'Contour 25',
+  'Preset%2010ft',
+  'Preset 10ft',
+  'Preset%205ft',
+  'Preset 5ft',
+  'Preset%202ft',
+  'Preset 2ft',
+]
+
+/** True when a raster tile failure belongs to a 3DEP ImageServer overlay. */
 export function isSlopeTileError(event: TileErrorLike): boolean {
-  if (event.sourceId === SLOPE_SOURCE_ID) return true
+  if (event.sourceId && TERRAIN_SOURCE_IDS.has(event.sourceId)) return true
   const tiles = (event.source?.tiles || []).join(' ')
-  if (tiles.includes('Slope%20Map') || tiles.includes('Slope Map')) return true
   const message = event.error?.message || ''
-  return message.includes('Slope%20Map') || message.includes('Slope Map')
+  return TERRAIN_RULES.some(rule => tiles.includes(rule) || message.includes(rule))
 }
 
 /**
@@ -91,6 +192,30 @@ export async function fetchElevationFeet(lng: number, lat: number, signal?: Abor
     if (!timedOut) return null
     try {
       return await requestElevationFeet(lng, lat, signal)
+    } catch {
+      return null
+    }
+  }
+}
+
+async function requestAspectDegrees(lng: number, lat: number, signal?: AbortSignal): Promise<number | null> {
+  const deadline = AbortSignal.timeout(ELEVATION_TIMEOUT_MS)
+  const combined = signal ? AbortSignal.any([signal, deadline]) : deadline
+  const res = await fetch(aspectIdentifyUrl(lng, lat), { signal: combined, priority: 'high' })
+  if (!res.ok) return null
+  return parseAspectDegrees(await res.json())
+}
+
+/** Aspect degrees at one point. Resolves null on any failure, including timeout. */
+export async function fetchAspectDegrees(lng: number, lat: number, signal?: AbortSignal): Promise<number | null> {
+  try {
+    return await requestAspectDegrees(lng, lat, signal)
+  } catch (err) {
+    if (signal?.aborted) return null
+    const timedOut = err instanceof DOMException && err.name === 'TimeoutError'
+    if (!timedOut) return null
+    try {
+      return await requestAspectDegrees(lng, lat, signal)
     } catch {
       return null
     }

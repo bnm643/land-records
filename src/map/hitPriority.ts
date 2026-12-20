@@ -9,7 +9,7 @@ export const CANAL_HIT_PX = 8
 export function isPointLayer(layerId: string | null | undefined): boolean {
   if (!layerId) return false
   const base = layerId.split('--')[0]
-  return base.endsWith('-pods') || base.endsWith('-wells') || base === 'usgs-gauges' || base === 'id-fish' || base === 'water-disputes'
+  return base.endsWith('-pods') || base.endsWith('-wells') || base === 'usgs-gauges' || base === 'snotel-stations' || base === 'id-fish' || base === 'water-disputes'
 }
 
 export function isCanalLayer(layerId: string | null | undefined, sourceLayer?: string | null): boolean {

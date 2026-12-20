@@ -19,15 +19,17 @@ npm run build
 
 ## Using the map
 
-Pick a state, then an area. Search by water-right number, owner, area, or place. Each layer toggle carries its color, and an on-map key lists the legend for the layers that are on. State borders outline all 11 states. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Star a right or a place to keep it in the Starred list in this browser.
+Pick a state at the top of the panel. The basin or water-area menu sits under Water, and it shows while Water layers or the Water & Curtailment preset are on. Search by water-right number, owner, area, or place. Each layer toggle carries its color, and an on-map key lists the legend for the layers that are on. State borders outline all 11 states. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to now. Star a right or a place to keep it in the Starred list in this browser. Disputes and Curtailment / Calls start off so those polygons do not cover the rest of the map.
 
 A shared link keeps the center, zoom, basemap, layers, state, area, selected record, and an open What's here report.
 
 ### Field use
 
 - **Phone layout.** On a narrow screen the map fills the page. The layer and search panel is a collapsed bottom sheet. Layers and My location are floating buttons.
-- **My location.** One tap centers the map on the device's GPS position.
-- **What's here dossier.** Click or tap a point to see the rights, parcel, unit, and area records there. Copy summary puts a plain-text version on the clipboard. Print / Save PDF opens the print dialog. An open What's here report is part of the shared link.
+- **My location.** One tap centers the map on the device's GPS position and keeps a blue dot on the live location, including when the phone has no cell service.
+- **Offline.** The Offline button saves the current map view, or a chosen box and zoom range, for field use. It stores basemap tiles and the active state's record files in this browser, shows the estimated size first, and can cancel or delete a saved area. A small Offline badge appears when the device has no network. Live agency layers pause with a short note.
+- **What's here dossier.** Click or tap a point to see the rights, tax lot, parcel, unit, and area records there. Copy summary puts a plain-text version on the clipboard. Print / Save PDF opens the print dialog. An open What's here report is part of the shared link.
+- **Priority date.** A place-of-use or point-of-diversion popup shows the priority date and priority year first, on desktop and on a phone. When a place-of-use polygon omits that date, the map joins it from the linked water-right record.
 - **View presets.** Four one-click layer sets: Water & Curtailment, Ownership & Parcels, Hunting & Access, and Due Diligence. Presets match layers by id and source, so every state is included.
 - **Unified search.** One typeahead box takes a water-right number, owner, area, place, or a pasted latitude and longitude.
 - **Priority cutoff filter.** For a state and area with an active curtailment, the priority cutoff highlights rights junior to the cutoff date on the map.
@@ -86,11 +88,12 @@ Counts for Arizona, Washington, New Mexico, and California were queried on 2026-
 | Public land, grazing allotments | PAD-US and the Bureau of Land Management. All 11 states |
 | Conservation easements | National Conservation Easement Database. All 11 states |
 | Parcels (owner names where the source publishes them) | `ID`: Idaho counties and the Idaho Office of Information Technology Services (not statewide). `CO`: State of Colorado Office of Information Technology (twenty counties are not in the aggregate). `WY`: Wyoming Office of State Lands and Investments. `MT`: Montana State Library and Department of Revenue. `UT`: Utah Geospatial Resource Center (no owner names). Mailing addresses are not copied. `WA`: WaTech Current Parcels, all 39 counties, geometry only, because owner names sit behind a state account (tile archive not built yet). `AZ`, `NM`, and `CA` have no parcel layer: the AZGeo cache has no owner-name column, New Mexico has no clean statewide parcel service, and California has no verified free statewide owner-parcel service |
+| Tax Lots / Assessor | Open public cadastral attributes, off until turned on. `MT`, `UT`, `WA`, and `WY` are statewide. `ID`, `CO`, and `OR` are county-gated or participating-county lots. `AZ` is geometry and parcel number. `NV`, `NM`, and `CA` have no open statewide assessor feed. The popup shows parcel id, acres, assessed land and improvement values, tax class, and public owner or situs where the source publishes them. Mailing addresses, phones, and emails stay out. What's here asks for the tax lot at the point even when the layer is off |
 | PLSS township, range, and section | Bureau of Land Management, CadNSDI / National PLSS. Public domain |
 | Annual evapotranspiration | OpenET Ensemble, when `OPENET_API_KEY` is set on the Pages project. A place of use asks for it with Show water use. Monthly mean ET for the latest complete calendar year, in inches and acre-feet. Results are cached in `OPENET_KV` by place id and year. Omitted when the key is unset |
 | Stream gauges | U.S. Geological Survey NWIS active streamflow sites for the current view |
 | Published accounting | Idaho Water District 34, in the details panel when a click is in that district |
-| Hillshade, slope, and point elevation | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
+| Hillshade, slope, aspect, contours, point elevation, and on-demand LiDAR | U.S. Geological Survey 3D Elevation Program (public domain). This map does not host the tiles or a point cloud |
 | Plant hardiness zones | USDA Plant Hardiness Zone Map (2023) from USDA ARS and PRISM Climate Group, Oregon State University. Half-zones clipped to Idaho, Colorado, Utah, and Montana. Not the official USDA map |
 | Disputes | Montana DNRC Water Court cases, Nevada permits with status ready for action, protested, Idaho basin adjudication hearings, filed objections, and open contested subcases, and active IDWR contested cases that name a matching water right. `ID`, `MT`, `NV`. Owner names are omitted |
 | Curtailment & Calls | Curtailment orders, priority calls, mitigation zones, and critical groundwater areas from the published state files: IDWR, Colorado DWR, Utah Division of Water Rights, Montana DNRC, Oregon WRD, Nevada DWR, the Wyoming State Engineer, the Arizona Department of Water Resources (Active Management Areas and Irrigation Non-Expansion Areas), Washington Ecology (drought declaration, Yakima Basin curtailment, instream-flow closures), the New Mexico Office of the State Engineer (Active Water Resource Management basins, critical management areas, closure areas), and the California State Water Board (Scott River and Shasta River curtailment, critically overdrafted basins). All 11 states. Owner names are omitted |
@@ -120,11 +123,25 @@ These are in the Hunting & access group and start off. Units and access polygons
 
 Sage-grouse habitat (BLM) covers `ID`, `CO`, `MT`, `UT`. Winter range covers `CO`, `MT`, `UT`, with mule deer, elk, pronghorn, and moose layers from each state wildlife agency. What's here asks for the unit and the land manager at the point even when those layers are off.
 
+### Field overlays
+
+Wildfires, SNOTEL snowpack, the U.S. Drought Monitor, Forest Service motor vehicle use roads and trails, Bureau of Land Management routes, wetlands, and Forest Service range maps sit in the Field overlays group. Each layer starts off. The map requests the current view from the publishing agency.
+
+| Layer | Source |
+| --- | --- |
+| Wildfires | National Interagency Fire Center historic perimeters, colored by burn age, plus current WFIGS perimeters and incidents |
+| SNOTEL snowpack | USDA Natural Resources Conservation Service stations, with daily snow water equivalent and snow depth |
+| U.S. Drought Monitor | Current D0–D4 drought shading from the National Drought Mitigation Center |
+| Forest roads and trails | USDA Forest Service Motor Vehicle Use Map, with seasonal open dates on click |
+| BLM routes | Bureau of Land Management Ground Transportation Linear Features, motorized, limited, and non-motorized |
+| Wetlands | U.S. Fish and Wildlife Service National Wetlands Inventory |
+| Forest Service range | Allotments, pastures, and range improvements. Permittee identifiers are omitted |
+
 ### Flood zones, soils, streams, terrain
 
 Flood zones, soils, and streams are drawn from the publishing agency when you turn the layer on or ask what's at a point. The national archives are not downloaded.
 
-Terrain adds a USGS 3D Elevation Program hillshade and an optional slope layer. Both start off. What's here also asks the USGS elevation point service for feet at that point and leaves the line out if it does not answer.
+Terrain adds a USGS 3D Elevation Program hillshade and optional slope, slope aspect, and elevation contour layers. All start off. What's here also asks the USGS elevation point service for feet at that point and the 3DEP ImageServer for aspect degrees, and leaves a line out if that service does not answer. Fetch LiDAR asks The National Map for published 1-meter GeoTIFF DEMs and LAZ point clouds at the clicked spot.
 
 | Layer | Service | What the map requests |
 | --- | --- | --- |
@@ -135,7 +152,11 @@ Terrain adds a USGS 3D Elevation Program hillshade and an optional slope layer. 
 | Watershed context | USGS Watershed Boundary Dataset, HUC12 | The HUC at a water right and at a pinned place |
 | Hillshade | USGS National Map shaded relief, from the 3D Elevation Program | Cached tiles for the view, drawn under the other layers. Off until Terrain is turned on |
 | Slope | USGS 3DEP Elevation ImageServer, Slope Map | Raster tiles for the view. Off until Slope is turned on |
+| Slope aspect | USGS 3DEP Elevation ImageServer, Aspect Map | Raster tiles for the view. Off until Slope aspect is turned on |
+| Elevation contours | USGS 3DEP Elevation ImageServer, Contour 25 and preset foot intervals | Raster tiles for the view, drawn under parcels and water rights. Off until Elevation contours is turned on |
 | Elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer |
+| Aspect | USGS 3DEP Elevation ImageServer, Aspect Degrees | Degrees and compass direction at a What's here point. The line is omitted if the service does not answer |
+| LiDAR products | USGS The National Map Access API | On-demand list of published 1-meter GeoTIFF DEMs and LAZ / LPC point clouds, with official download links. Nothing is stored here |
 
 A full national copy is large: the FEMA flood-hazard layer is several gigabytes to tens of gigabytes, gSSURGO soils are on the order of 60 GB, and NHDPlus HR is tens to hundreds of gigabytes. No command on the build machine is required for these four. The map asks the service. Existing state extracts still use the commands in [scripts/etl/README.md](scripts/etl/README.md).
 

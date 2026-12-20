@@ -73,8 +73,15 @@ export function layerMenuTitle(layer: LegendLayer): string {
 export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'water-disputes') return 'Appears from zoom 6.'
   if (layer.id === 'water-curtailment') return ''
+  if (layer.id === 'tax-lots') return 'Appears from zoom 13. Coverage depends on the state source.'
   if (layer.sourceLayer === 'canals') return `Appears from zoom ${CANAL_MIN_ZOOM}. Names appear as you zoom in.`
   if (layer.id === GAUGE_LAYER_ID) return `In this view, from about zoom ${GAUGE_MIN_ZOOM}.`
+  if (layer.id === 'nifc-fires') return 'In this view, from about zoom 5.'
+  if (layer.id === 'snotel-stations') return 'In this view, from about zoom 6.'
+  if (layer.id === 'usfs-mvum') return 'Appears from zoom 8.'
+  if (layer.id === 'blm-gtlf') return 'Appears from zoom 7.'
+  if (layer.id === 'nwi-wetlands') return 'Appears from zoom 10.'
+  if (layer.id === 'usfs-range') return 'Appears from zoom 6.'
   if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
   return ''
 }
@@ -82,7 +89,16 @@ export function sidebarNote(layer: LegendLayer): string {
 function sectionTitle(layer: LegendLayer): string {
   if (layer.id === 'blm-sma') return 'Land manager'
   if (layer.id === 'usgs-slope') return 'Slope'
+  if (layer.id === 'usgs-aspect') return 'Slope aspect'
+  if (layer.id === 'usgs-contours') return 'Elevation contours'
   if (layer.id === HARDINESS_LAYER_ID) return 'Plant hardiness'
+  if (layer.id === 'nifc-fires') return 'Wildfires'
+  if (layer.id === 'snotel-stations') return 'SNOTEL snowpack'
+  if (layer.id === 'usdm-drought') return 'U.S. Drought Monitor'
+  if (layer.id === 'usfs-mvum') return 'Forest roads and trails'
+  if (layer.id === 'blm-gtlf') return 'BLM routes'
+  if (layer.id === 'nwi-wetlands') return 'Wetlands'
+  if (layer.id === 'usfs-range') return 'Forest Service range'
   if (layer.sourceLayer === 'publicland') return 'Public land'
   if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
   if (layer.sourceLayer === 'easements') return 'Conservation easements'
@@ -110,7 +126,9 @@ function entryLabel(layer: LegendLayer, swatch: LegendSwatch): string {
 /** Notes that already lived on the map key, not sidebar definitions. */
 function sectionNotes(layer: LegendLayer): string[] {
   if (layer.id === 'blm-sma') return ['Bureau of Land Management']
-  if (layer.id === 'usgs-slope') return ['U.S. Geological Survey']
+  if (layer.id === 'usgs-slope' || layer.id === 'usgs-aspect' || layer.id === 'usgs-contours') {
+    return ['U.S. Geological Survey']
+  }
   if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
   if (layer.id === 'water-disputes') {
     return ['Open court cases and filed protests. Protest windows stay on the notice.']
@@ -127,7 +145,7 @@ export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySe
     if (!swatches.length) continue
     const entries = swatches.map(swatch => ({ label: entryLabel(layer, swatch), swatch }))
     const notes = sectionNotes(layer)
-    const columns = layer.id === HARDINESS_LAYER_ID ? 2 : 1
+    const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' ? 2 : 1
     sections.push({
       id: layer.id,
       title: sectionTitle(layer),

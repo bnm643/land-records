@@ -16,11 +16,13 @@ describe('imagery group checkbox', () => {
     expect(terrain.map(item => item.title)).toEqual(expect.arrayContaining([
       'Shaded terrain',
       'Slope',
+      'Slope aspect',
+      'Elevation contours',
       'Plant hardiness zones',
     ]))
     expect(registry.groups.find(group => group.id === 'terrain')?.title).toBe('Elevation')
     const checks = terrain.map(item => layerChecked(item.defaultOn === true, undefined, item.id))
-    expect(checks).toEqual([false, false, false])
+    expect(checks).toEqual([false, false, false, false, false])
     const box = { checked: true, indeterminate: false }
     applyGroupCheck(box, checks)
     expect(box).toEqual({ checked: false, indeterminate: false })

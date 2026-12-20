@@ -20,12 +20,26 @@ PUBLIC_DOMAIN = (
     "Public domain, U.S. government work. Free to view with attribution. "
     "This project does not sell these records."
 )
-SLOPE_TILES = (
-    ELEVATION
-    + "/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256"
-    + "&format=png&transparent=true&f=image"
-    + "&renderingRule=%7B%22rasterFunction%22%3A%22Slope%20Map%22%7D"
-)
+
+
+def image_server_tiles(raster_function: str, image_format: str = "png") -> str:
+    rule = (
+        "%7B%22rasterFunction%22%3A%22"
+        + raster_function.replace(" ", "%20")
+        + "%22%7D"
+    )
+    return (
+        ELEVATION
+        + "/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256"
+        + f"&format={image_format}&transparent=true&f=image"
+        + "&renderingRule="
+        + rule
+    )
+
+
+SLOPE_TILES = image_server_tiles("Slope Map")
+ASPECT_TILES = image_server_tiles("Aspect Map")
+CONTOUR_TILES = image_server_tiles("Contour 25", "png32")
 
 
 def _row(**fields) -> dict:
@@ -206,6 +220,56 @@ def context_layers() -> list[dict]:
             ],
             styles=[],
             service={"mode": "raster", "tiles": SLOPE_TILES, "opacity": 0.42, "stack": "under"},
+        ),
+        _row(
+            id="usgs-aspect",
+            title="Slope aspect",
+            state="US",
+            kind="service",
+            group="terrain",
+            sourceUrl=ELEVATION,
+            officialRecord="https://www.usgs.gov/3d-elevation-program",
+            license=PUBLIC_DOMAIN,
+            attribution="U.S. Geological Survey 3D Elevation Program",
+            disclaimer=(
+                "Slope aspect is the USGS 3DEP Elevation ImageServer Aspect Map (public domain), drawn for "
+                "the current view under the other layers. Colors show the downhill direction. "
+                "This map does not host the tiles."
+            ),
+            namesNote="Slope aspect has no owner field.",
+            sourceLayer=None,
+            legend=[
+                {"label": "N", "color": "#84d800", "shape": "square"},
+                {"label": "NE", "color": "#00aa41", "shape": "square"},
+                {"label": "E", "color": "#0068be", "shape": "square"},
+                {"label": "SE", "color": "#6900a0", "shape": "square"},
+                {"label": "S", "color": "#c8009c", "shape": "square"},
+                {"label": "SW", "color": "#ff5064", "shape": "square"},
+                {"label": "W", "color": "#ffaa46", "shape": "square"},
+                {"label": "NW", "color": "#fafa00", "shape": "square"},
+            ],
+            styles=[],
+            service={"mode": "raster", "tiles": ASPECT_TILES, "opacity": 0.42, "stack": "under"},
+        ),
+        _row(
+            id="usgs-contours",
+            title="Elevation contours",
+            state="US",
+            kind="service",
+            group="terrain",
+            sourceUrl=ELEVATION,
+            officialRecord="https://www.usgs.gov/3d-elevation-program",
+            license=PUBLIC_DOMAIN,
+            attribution="U.S. Geological Survey 3D Elevation Program",
+            disclaimer=(
+                "Elevation contours are USGS 3DEP lines for the current view (public domain), drawn under "
+                "parcels and water rights. This map does not host the tiles."
+            ),
+            namesNote="Elevation contours have no owner field.",
+            sourceLayer=None,
+            legend=[{"label": "Contour", "color": "#1c1917", "shape": "square"}],
+            styles=[],
+            service={"mode": "raster", "tiles": CONTOUR_TILES, "opacity": 0.88, "stack": "under"},
         ),
     ]
 

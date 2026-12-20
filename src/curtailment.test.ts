@@ -183,7 +183,7 @@ describe('curtailment layer registry', () => {
     const layer = layers.find(item => item.id === CURTAILMENT_LAYER_ID)
     expect(layer?.title).toBe('Curtailment & Calls')
     expect(layer?.group).toBe('water')
-    expect(layer?.defaultOn).toBe(true)
+    expect(layer?.defaultOn).toBe(false)
     expect(layer?.lazy).toBe(true)
     expect(layer?.legend?.map(item => item.label)).toEqual([
       'Curtailment order',

@@ -20,6 +20,8 @@ describe('overlay opacity', () => {
   it('uses the published look as the slider default', () => {
     expect(defaultOpacityPercent(layer('usgs-hillshade'))).toBe(62)
     expect(defaultOpacityPercent(layer('usgs-slope'))).toBe(42)
+    expect(defaultOpacityPercent(layer('usgs-aspect'))).toBe(42)
+    expect(defaultOpacityPercent(layer('usgs-contours'))).toBe(88)
     expect(defaultOpacityPercent(layer('usda-phzm'))).toBe(62)
     expect(defaultOpacityPercent({})).toBe(100)
   })

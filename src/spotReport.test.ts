@@ -30,6 +30,7 @@ describe('spot report', () => {
     })))
     expect(rows.map(row => row.heading)).toEqual(['Water', 'Flood zone', 'Soils', 'Nearest stream'])
     expect(rows[0].label).toBe('34-600')
+    expect(rows[0].detail).toContain('Source Alder Creek')
     expect(rows[3].label).toBe('Alder Creek')
   })
 
@@ -79,6 +80,25 @@ describe('spot report', () => {
     expect(rows.map(row => row.heading)).toEqual(['Water', 'Nearest stream', 'Nearby canal', 'Nearby canal'])
     expect(rows[2]).toMatchObject({ label: 'K Canal', detail: 'Canal · U.S. Geological Survey' })
     expect(rows[3]).toMatchObject({ label: 'Unnamed pipeline', detail: 'Pipeline · U.S. Geological Survey' })
+  })
+
+  it('keeps the tax lot and drops the matching parcel row', () => {
+    const rows = spotRows([
+      {
+        layerId: 'id-parcels',
+        title: 'Parcels',
+        sourceLayer: 'parcels',
+        properties: { o: 'Example Owner', pid: 'RP-100', ac: 12 },
+      },
+      {
+        layerId: 'tax-lots',
+        title: 'Tax Lots / Assessor',
+        sourceLayer: 'taxlots',
+        properties: { o: 'Example Owner', pid: 'RP-100', ac: '12', assessed: '$48,000', taxClass: 'Agricultural' },
+      },
+    ])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].detail).toContain('assessed $48,000')
   })
 
   it('adds the hunt unit and the land manager', () => {

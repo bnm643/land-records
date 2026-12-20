@@ -74,7 +74,7 @@ def group_for(layer: dict) -> str:
         return "hazards"
     if source == "plss" or layer_id == "plss-grid":
         return "reference"
-    if layer_id in {"usgs-hillshade", "usgs-slope"}:
+    if layer_id in {"usgs-hillshade", "usgs-slope", "usgs-aspect", "usgs-contours"}:
         return "terrain"
     return "water"
 

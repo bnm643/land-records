@@ -94,6 +94,11 @@ const EXTRA_SOURCES: AboutSource[] = [
     href: 'https://epqs.nationalmap.gov/v1/json',
   },
   {
+    publisher: 'U.S. Geological Survey',
+    dataset: 'The National Map product access',
+    href: 'https://tnmaccess.nationalmap.gov/api/v1/products',
+  },
+  {
     publisher: 'Idaho Department of Water Resources',
     dataset: 'New water-right transfers workbook',
     href: 'https://research.idwr.idaho.gov/apps/waterrights/querynewtransfers/Home/DownloadExcel',
@@ -357,7 +362,7 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     ]),
     section('Places of use', [
       'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
-      'Click a polygon to open the water right. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
+      'Click a polygon to open the water right. The popup shows the priority date and priority year first. When a place-of-use polygon omits that date, the map joins it from the linked point of diversion, the search index, or the agency record. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
       copySentence(layers, ['id-pou', 'co-pou', 'ut-pou', 'mt-pou', 'or-pou', 'nv-pou', 'wa-pou'], 'places'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
       'Utah places of use are the Division of Water Rights irrigation place-of-use service. Non-irrigation places of use are absent from that public service.',
@@ -387,11 +392,11 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Washington uses Water Resource Inventory Areas.',
     ]),
     section('Disputes', [
-      'Dispute marks are open Montana Water Court cases and Nevada permits the Division of Water Resources lists as ready for action, protested. The mark starts on in Montana, Nevada, and Idaho and appears from zoom 6.',
+      'Dispute marks are open Montana Water Court cases and Nevada permits the Division of Water Resources lists as ready for action, protested. The mark starts off and appears from zoom 6. Turn Disputes on, or pick Due Diligence.',
       'Idaho marks come from the Snake River, Coeur d\'Alene-Spokane, Palouse, Clark Fork-Pend Oreille, and Bear River basin adjudication dockets, objection registers, and open contested subcase reports. An active IDWR contested case is included when the official page names a water right that matches an IDWR point of diversion. A protest window is the published deadline to file an objection, and it stays on the Idaho notice.',
     ]),
     section('Curtailment and calls', [
-      'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts on. The State and Area menus limit the marks to the selected state and basin.',
+      'Curtailment and call marks show curtailment orders, priority calls, mitigation zones, and critical groundwater areas published by the state water agencies. The layer starts off so the polygons do not cover the rest of the map. Turn Curtailment & Calls on, or pick Water & Curtailment. The State menu stays at the top. The basin or water-area menu sits under Water.',
       'A mark opens the agency, status, priority-date cutoff, effective date, calling right, affected summary, mitigation note, and the official order. A water right named on a curtailment record, or a right whose priority date is junior to an active curtailment covering its state, basin, or mapped place, shows a Curtailment / Call mark on the record.',
       'Idaho orders come from the Idaho Department of Water Resources curtailment notices. Colorado calls come from the Division of Water Resources administrative calls. Utah, Montana, Oregon, Nevada, and Wyoming marks come from each state engineer or water resources agency distribution and regulation pages.',
       'Arizona marks are Active Management Areas and Irrigation Non-Expansion Areas from the Department of Water Resources. Inside an AMA, new subdivisions need an assured water supply. INA rules limit new irrigated acres.',
@@ -407,6 +412,10 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Colorado decreed-right transfers are absent from the feed. The free net-amount and transaction endpoints do not publish water-court change cases.',
       'Montana transfers are absent from the feed. The diversion service has no transfer date, and GWIC wells have no construction date.',
       'Utah filings are absent from the feed. Points of diversion store priority as text, and well logs have no construction date.',
+    ]),
+    section('Tax lots and assessor', [
+      'Tax Lots / Assessor starts off. Turn it on to draw open public tax lots from zoom 13 and to read parcel id, acres, assessed values, tax class, and public owner or situs where the state publishes them. What\'s here asks for the tax lot at the point even when the layer is off. Mailing addresses, phones, and emails stay out.',
+      'Montana, Utah, Washington, and Wyoming publish statewide cadastral attributes. Idaho, Colorado, and Oregon publish county-gated or participating-county lots. Arizona publishes parcel geometry and a parcel number, without owner names or assessed values. Nevada, New Mexico, and California have no open statewide assessor feed on this map.',
     ]),
     section('Parcels', [
       'Parcels are published for Idaho, Utah, Montana, Wyoming, and Washington. The layer starts on in those states.',
@@ -487,6 +496,12 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
     section('Stream gauges', [
       'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts on. The site page opens from the gauge record.',
     ]),
+    section('Field overlays', [
+      'Field overlays cover wildfire perimeters, SNOTEL snowpack, the U.S. Drought Monitor, Forest Service motor vehicle use roads and trails, Bureau of Land Management routes, National Wetlands Inventory wetlands, and Forest Service range allotments, pastures, and improvements. Each layer starts off.',
+      'Wildfire perimeters are colored by burn age: this year or last year, 1 to 3 years, 4 to 7 years, and more than 7 years. Active perimeters and incidents use a separate mark. Incident commander names are omitted.',
+      'SNOTEL stations show daily snow water equivalent and snow depth from the Natural Resources Conservation Service. Drought shading uses the current U.S. Drought Monitor classes D0 through D4.',
+      'A click on a forest road or trail can show seasonal open dates and surface type. Range popups show the allotment, pasture, feature type, condition, and last inspection date. Permittee identifiers are omitted.',
+    ]),
     section('Flood zones', [
       'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and the zone at a clicked point. The layer starts off.',
     ]),
@@ -497,9 +512,9 @@ export function aboutDocument(layers: AboutLayerRef[]): AboutDocument {
       'Township and section lines are the Bureau of Land Management CadNSDI Public Land Survey System. Township lines draw from about zoom 9. Section lines and numbers draw from about zoom 12. The layer starts off.',
     ]),
     section('Elevation', [
-      'Shaded terrain and slope are the U.S. Geological Survey 3D Elevation Program. Both start off. Shaded terrain is the National Map shaded-relief service. Slope is the 3DEP slope map for the current view.',
+      'Shaded terrain, slope, slope aspect, and elevation contours are the U.S. Geological Survey 3D Elevation Program. All start off. Shaded terrain is the National Map shaded-relief service. Slope, slope aspect, and elevation contours are 3DEP ImageServer maps for the current view.',
       'Plant hardiness zones are half-zones from the 2023 USDA Plant Hardiness Zone Map, prepared by the PRISM Climate Group at Oregon State University for the USDA Agricultural Research Service. The layer covers Idaho, Colorado, Utah, and Montana and starts off. The temperature is the 1991–2020 average annual extreme minimum. Boundaries on this map are simplified, and the colors are a colorblind-safe ramp. The legend on the map carries the redistribution note for that simplified display.',
-      'What\'s here requests elevation in feet from the Elevation Point Query Service. The line is omitted when that service does not answer.',
+      'What\'s here requests elevation in feet from the Elevation Point Query Service and aspect in degrees from the 3DEP ImageServer. Each line is omitted when that service does not answer. Fetch LiDAR asks The National Map for published 1-meter GeoTIFF DEMs and LAZ point clouds at that spot. The files stay on USGS servers.',
     ]),
     section('Estimated plant water use', [
       'A place of use can request OpenET Ensemble evapotranspiration for the latest complete calendar year. The result is in inches and acre-feet.',

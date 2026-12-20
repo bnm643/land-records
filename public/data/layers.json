@@ -6306,6 +6306,113 @@
       }
     },
     {
+      "id": "usgs-aspect",
+      "title": "Slope aspect",
+      "state": "US",
+      "kind": "service",
+      "group": "terrain",
+      "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "officialRecord": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program",
+      "disclaimer": "Slope aspect is U.S. Geological Survey elevation data (public domain), drawn for the current view under the other layers. Colors show the downhill direction. This map does not host the tiles.",
+      "names": "hide",
+      "namesNote": "Slope aspect has no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "N",
+          "color": "#84d800",
+          "shape": "square"
+        },
+        {
+          "label": "NE",
+          "color": "#00aa41",
+          "shape": "square"
+        },
+        {
+          "label": "E",
+          "color": "#0068be",
+          "shape": "square"
+        },
+        {
+          "label": "SE",
+          "color": "#6900a0",
+          "shape": "square"
+        },
+        {
+          "label": "S",
+          "color": "#c8009c",
+          "shape": "square"
+        },
+        {
+          "label": "SW",
+          "color": "#ff5064",
+          "shape": "square"
+        },
+        {
+          "label": "W",
+          "color": "#ffaa46",
+          "shape": "square"
+        },
+        {
+          "label": "NW",
+          "color": "#fafa00",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Aspect%20Map%22%7D",
+        "opacity": 0.42,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "usgs-contours",
+      "title": "Elevation contours",
+      "state": "US",
+      "kind": "service",
+      "group": "terrain",
+      "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "officialRecord": "https://www.usgs.gov/3d-elevation-program",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program",
+      "disclaimer": "Elevation contours are U.S. Geological Survey 3DEP lines for the current view (public domain), drawn under parcels and water rights. This map does not host the tiles.",
+      "names": "hide",
+      "namesNote": "Elevation contours have no owner field.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Contour",
+          "color": "#1c1917",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Contour%2025%22%7D",
+        "opacity": 0.88,
+        "stack": "under"
+      }
+    },
+    {
       "id": "usda-phzm",
       "title": "Plant hardiness zones",
       "state": "US",
@@ -14103,7 +14210,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "placeLink": "none",
       "legend": [
@@ -14166,7 +14273,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "lazy": true,
       "placeLink": "none",
@@ -19689,6 +19796,344 @@
         "minzoom": 7,
         "stack": "under"
       }
+    },
+    {
+      "id": "tax-lots",
+      "title": "Tax Lots / Assessor",
+      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://gisservice.mt.gov/ArcGIS/rest/services/msdi_cadastral_map_v1/MapServer/1",
+      "officialRecord": "{doc}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "State and county cadastral publishers listed under About & sources",
+      "disclaimer": "Open public tax-lot attributes from the state cadastral service. Mailing addresses, phones, and emails are omitted. Coverage is statewide only where the state publishes it.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public cadastral service publishes them. Mailing addresses, phones, and emails are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "taxlots",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Tax lot",
+          "color": "#c4a574",
+          "shape": "square",
+          "stroke": "#7c5a2e",
+          "opacity": 0.12
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#c4a574",
+            "fill-opacity": 0.08
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 13,
+          "paint": {
+            "line-color": "#7c5a2e",
+            "line-width": 1.1
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "taxlots",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "nifc-fires",
+      "title": "Wildfires",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0",
+      "officialRecord": "https://data-nifc.opendata.arcgis.com/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "National Interagency Fire Center",
+      "disclaimer": "Historic and active fire perimeters are the National Interagency Fire Center maps for the current view. Source: NIFC.",
+      "names": "hide",
+      "namesNote": "Fire records omit incident commander names.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "fires",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Active perimeter or incident", "color": "#dc2626", "shape": "square", "stroke": "#dc2626", "opacity": 0.4 },
+        { "label": "Burned this year or last year", "color": "#ea580c", "shape": "square", "stroke": "#ea580c", "opacity": 0.35 },
+        { "label": "Burned 1–3 years ago", "color": "#d97706", "shape": "square", "stroke": "#d97706", "opacity": 0.32 },
+        { "label": "Burned 4–7 years ago", "color": "#ca8a04", "shape": "square", "stroke": "#ca8a04", "opacity": 0.3 },
+        { "label": "Burned more than 7 years ago", "color": "#78716c", "shape": "square", "stroke": "#78716c", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "filter": ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "MultiPolygon"]],
+          "paint": {
+            "fill-color": ["match", ["get", "ageBand"], "active", "#dc2626", "current", "#ea580c", "recent", "#d97706", "mid", "#ca8a04", "old", "#78716c", "#78716c"],
+            "fill-opacity": 0.48
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "filter": ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "MultiPolygon"]],
+          "paint": {
+            "line-color": ["match", ["get", "ageBand"], "active", "#dc2626", "current", "#ea580c", "recent", "#d97706", "mid", "#ca8a04", "old", "#78716c", "#78716c"],
+            "line-width": 2,
+            "line-opacity": 0.95
+          }
+        },
+        {
+          "type": "circle",
+          "minzoom": 5,
+          "filter": ["==", ["geometry-type"], "Point"],
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 6],
+            "circle-color": "#dc2626",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "fires", "minzoom": 5 }
+    },
+    {
+      "id": "snotel-stations",
+      "title": "SNOTEL snowpack",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations",
+      "officialRecord": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum={id}",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "USDA Natural Resources Conservation Service",
+      "disclaimer": "SNOTEL stations and daily snow water equivalent and snow depth come from the NRCS Air and Water Database. Source: NRCS.",
+      "names": "hide",
+      "namesNote": "SNOTEL stations have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "snotel",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "SNOTEL station", "color": "#0284c7", "shape": "circle", "stroke": "#ffffff" }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 6,
+          "paint": {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 10, 6],
+            "circle-color": "#0284c7",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "snotel", "minzoom": 6 }
+    },
+    {
+      "id": "usdm-drought",
+      "title": "U.S. Drought Monitor",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://droughtmonitor.unl.edu/data/json/usdm_current.json",
+      "officialRecord": "https://droughtmonitor.unl.edu/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "National Drought Mitigation Center, USDA, and NOAA",
+      "disclaimer": "Drought shading is the current U.S. Drought Monitor map. Source: NDMC.",
+      "names": "hide",
+      "namesNote": "Drought polygons have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "drought",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "D0 Abnormally dry", "color": "#ffff00", "shape": "square", "stroke": "#ca8a04", "opacity": 0.4 },
+        { "label": "D1 Moderate drought", "color": "#fcd37f", "shape": "square", "stroke": "#d97706", "opacity": 0.4 },
+        { "label": "D2 Severe drought", "color": "#ffaa00", "shape": "square", "stroke": "#ea580c", "opacity": 0.42 },
+        { "label": "D3 Extreme drought", "color": "#e60000", "shape": "square", "stroke": "#b91c1c", "opacity": 0.42 },
+        { "label": "D4 Exceptional drought", "color": "#730000", "shape": "square", "stroke": "#730000", "opacity": 0.45 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 3,
+          "paint": {
+            "fill-color": ["match", ["to-number", ["get", "DM"]], 0, "#ffff00", 1, "#fcd37f", 2, "#ffaa00", 3, "#e60000", 4, "#730000", "#ffff00"],
+            "fill-opacity": 0.38
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 3,
+          "paint": {
+            "line-color": ["match", ["to-number", ["get", "DM"]], 0, "#ca8a04", 1, "#d97706", 2, "#ea580c", 3, "#b91c1c", 4, "#730000", "#ca8a04"],
+            "line-width": 0.6,
+            "line-opacity": 0.7
+          }
+        }
+      ],
+      "service": { "mode": "viewport", "dataset": "drought", "minzoom": 3 }
+    },
+    {
+      "id": "usfs-mvum",
+      "title": "Forest roads and trails",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer",
+      "officialRecord": "https://www.fs.usda.gov/visit/maps",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "Motor vehicle use roads and trails are the Forest Service Motor Vehicle Use Map for the current view. Source: USDA Forest Service.",
+      "names": "hide",
+      "namesNote": "Motor vehicle use maps have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "mvum",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Forest road or trail", "color": "#166534", "shape": "outline", "stroke": "#166534" }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "dataset": "mvum",
+        "minzoom": 8,
+        "opacity": 0.9,
+        "tiles": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:1,2&f=image"
+      }
+    },
+    {
+      "id": "blm-gtlf",
+      "title": "BLM routes",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer",
+      "officialRecord": "https://www.blm.gov/programs/recreation/OHV",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "Motorized, limited, and non-motorized routes are the Bureau of Land Management ground transportation map. Source: BLM.",
+      "names": "hide",
+      "namesNote": "BLM routes have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "blm-routes",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "BLM route", "color": "#1d4ed8", "shape": "outline", "stroke": "#1d4ed8" }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "dataset": "blm-routes",
+        "minzoom": 7,
+        "opacity": 0.9,
+        "tiles": "https://gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0,1,2,3,4,5,6,7&f=image"
+      }
+    },
+    {
+      "id": "nwi-wetlands",
+      "title": "Wetlands",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer",
+      "officialRecord": "https://www.fws.gov/program/national-wetlands-inventory",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Fish and Wildlife Service",
+      "disclaimer": "Wetlands are the U.S. Fish and Wildlife Service National Wetlands Inventory map. Source: USFWS.",
+      "names": "hide",
+      "namesNote": "Wetland polygons have no owner field.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wetlands",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Wetland", "color": "#0f766e", "shape": "square", "stroke": "#115e59", "opacity": 0.45 }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "dataset": "wetlands",
+        "minzoom": 10,
+        "opacity": 0.7,
+        "tiles": "https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0&f=image"
+      }
+    },
+    {
+      "id": "usfs-range",
+      "title": "Forest Service range",
+      "state": "US",
+      "kind": "service",
+      "group": "field",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RangeManagement_01/MapServer",
+      "officialRecord": "https://www.fs.usda.gov/rangeland-management",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "Allotments, pastures, and range improvements are the Forest Service range map. Permittee identifiers are omitted. Source: USDA Forest Service.",
+      "names": "hide",
+      "namesNote": "Range popups omit permittee identifiers.",
+      "fetched": "2026-12-20",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "range",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        { "label": "Allotment, pasture, or improvement", "color": "#a16207", "shape": "square", "stroke": "#a16207", "opacity": 0.35 }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "dataset": "range",
+        "minzoom": 6,
+        "opacity": 0.75,
+        "tiles": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RangeManagement_01/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0,1,2,3&f=image"
+      }
     }
   ],
   "groups": [
@@ -19710,6 +20155,11 @@
     {
       "id": "hazards",
       "title": "Hazards & soils",
+      "open": false
+    },
+    {
+      "id": "field",
+      "title": "Field overlays",
       "open": false
     },
     {

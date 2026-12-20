@@ -19,6 +19,7 @@ describe('about reference copy', () => {
       'Disputes',
       'Curtailment and calls',
       'Transfers and filings',
+      'Tax lots and assessor',
       'Parcels',
       'Public land',
       'Grazing allotments',
@@ -30,6 +31,7 @@ describe('about reference copy', () => {
       'Winter range',
       'Streams, waterbodies, and canals',
       'Stream gauges',
+      'Field overlays',
       'Flood zones',
       'Soils',
       'Township and section',
@@ -41,6 +43,8 @@ describe('about reference copy', () => {
     expect(text).toContain('where water is taken')
     expect(text).toContain('where water may be used')
     expect(text).toContain("The number is the state's basin or water-district code.")
+    expect(text).toContain('priority date and priority year')
+    expect(text).toContain('Tax Lots / Assessor starts off')
   })
 
   it('states the Idaho winter-range gap and the Idaho-only transfer feed', () => {

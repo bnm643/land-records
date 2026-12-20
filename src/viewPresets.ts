@@ -36,6 +36,7 @@ export function layerMatchesPreset(layer: ViewPresetLayer, preset: ViewPresetId)
   }
   if (preset === 'ownership') {
     return source === 'parcels' || layer.id.endsWith('-parcels')
+      || layer.id === 'tax-lots' || source === 'taxlots'
       || layer.id === 'blm-sma'
       || layer.id === 'plss-grid'
       || source === 'plss'
@@ -49,6 +50,9 @@ export function layerMatchesPreset(layer: ViewPresetLayer, preset: ViewPresetId)
   return waterRightLayer(layer)
     || layer.id === 'water-disputes'
     || layer.id === 'water-curtailment'
+    || layer.id === 'tax-lots'
+    || layer.id.endsWith('-parcels')
+    || layer.sourceLayer === 'parcels'
     || layer.id === 'nfhl-flood'
     || layer.id === 'ssurgo-soils'
 }

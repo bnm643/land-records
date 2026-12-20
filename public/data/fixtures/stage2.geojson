@@ -12,6 +12,8 @@
         "src": "Alder Creek",
         "o": "Example Owner",
         "a": 80,
+        "pd": "1902-04-15",
+        "y": 1902,
         "gid": "pou-1"
       },
       "geometry": {
@@ -27,7 +29,30 @@
         "title": "Parcel",
         "o": "Example Owner",
         "pid": "RP-100",
-        "ac": 12
+        "ac": 12,
+        "assessed": "$48,000",
+        "taxClass": "Agricultural"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-116.22, 43.6], [-116.18, 43.6], [-116.18, 43.63], [-116.22, 43.63], [-116.22, 43.6]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "tax-lots",
+        "sourceLayer": "taxlots",
+        "title": "Tax Lots / Assessor",
+        "o": "Example Owner",
+        "pid": "RP-100",
+        "ac": "12",
+        "assessed": "$48,000",
+        "land": "$30,000",
+        "imp": "$18,000",
+        "taxClass": "Agricultural",
+        "situs": "1 Alder Creek Rd",
+        "cty": "Canyon"
       },
       "geometry": {
         "type": "Polygon",
@@ -42,6 +67,8 @@
         "title": "Points of diversion",
         "wr": "34-600",
         "src": "Alder Creek",
+        "pd": "1902-04-15",
+        "y": 1902,
         "gid": "pod-1"
       },
       "geometry": { "type": "Point", "coordinates": [-116.201, 43.612] }

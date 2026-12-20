@@ -89,6 +89,38 @@ function licenseTextPlugin(): Plugin {
   }
 }
 
+/** After the production build, list hashed shell files the service worker should precache. */
+function pwaPrecachePlugin(): Plugin {
+  return {
+    name: 'pwa-precache',
+    apply: 'build',
+    closeBundle() {
+      const dist = path.resolve(process.cwd(), 'dist')
+      const urls = new Set<string>([
+        '/',
+        '/index.html',
+        '/manifest.webmanifest',
+        '/favicon.svg',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/icons/icon-512-maskable.png',
+        '/icons/apple-touch-icon.png',
+        '/data/layers.json',
+        '/data/states.json',
+        '/data/county-coverage.json',
+        '/data/state-borders.geojson',
+      ])
+      const assets = path.join(dist, 'assets')
+      if (fs.existsSync(assets)) {
+        for (const name of fs.readdirSync(assets)) {
+          if (/\.(js|css|mjs)$/.test(name)) urls.add(`/assets/${name}`)
+        }
+      }
+      fs.writeFileSync(path.join(dist, 'sw-precache.json'), JSON.stringify({ urls: [...urls] }, null, 2))
+    },
+  }
+}
+
 /** The public site is dist/ only. Basin-34 investigative extracts stay in the repo and are not shipped. */
 function omitPrivateExtracts(): Plugin {
   const drop = [
@@ -126,6 +158,7 @@ export default defineConfig({
     devAreaFeedPlugin(),
     devWatchlistPlugin(),
     omitPrivateExtracts(),
+    pwaPrecachePlugin(),
   ],
   build: {
     sourcemap: false,

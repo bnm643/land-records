@@ -19,6 +19,9 @@ export interface DossierFacts {
   owner?: string
   acres?: string
   manager?: string
+  parcelId?: string
+  assessed?: string
+  taxClass?: string
   rights?: DossierRight[]
   curtailment?: string
   disputes?: string[]
@@ -51,7 +54,10 @@ export function formatDossierSummary(facts: DossierFacts): string {
     facts.title.trim() || "What's here",
     line('Place', facts.place),
     line('Owner', facts.owner),
+    line('Parcel', facts.parcelId),
     line('Acres', facts.acres),
+    line('Assessed value', facts.assessed),
+    line('Tax class', facts.taxClass),
     line('Surface manager', facts.manager),
   ]
   if (facts.rights?.length) {
@@ -105,6 +111,10 @@ export function dossierFromSpotRows(
       if (!facts.owner) facts.owner = row.label
       const acres = /([\d,.]+)\s*acres/i.exec(row.detail)
       if (acres && !facts.acres) facts.acres = acres[1]
+      const parcel = /Parcel\s+(\S+)/i.exec(row.detail) || (/^[A-Z0-9][A-Z0-9._:-]+$/i.test(row.label) ? [row.label, row.label] : null)
+      if (parcel && !facts.parcelId) facts.parcelId = parcel[1]
+      const assessed = /assessed\s+(\$[0-9,]+)/i.exec(row.detail)
+      if (assessed && !facts.assessed) facts.assessed = assessed[1]
     } else if (row.heading === 'Land manager' && !facts.manager) {
       facts.manager = row.label
     } else if (row.heading === 'Water') {

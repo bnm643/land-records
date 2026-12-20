@@ -174,6 +174,11 @@ describe('on-map legend', () => {
     expect(sidebarNote(byId('nfhl-flood'))).toBe('')
     expect(sidebarNote(byId('ssurgo-soils'))).toBe('')
     expect(sidebarNote(byId('usgs-hillshade'))).toBe('')
+    expect(section('usgs-aspect').title).toBe('Slope aspect')
+    expect(section('usgs-aspect').columns).toBe(2)
+    expect(section('usgs-aspect').entries.map(entry => entry.label)).toEqual(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'])
+    expect(section('usgs-contours').title).toBe('Elevation contours')
+    expect(section('usgs-contours').entries.map(entry => entry.label)).toEqual(['Contour'])
     expect(sidebarNote(byId('id-sage-grouse'))).toBe('')
     expect(sidebarNote(byId('co-winter-elk'))).toBe('')
     expect(sidebarNote(byId('id-access'))).toBe('')
@@ -199,7 +204,7 @@ describe('on-map legend', () => {
     expect(disputes.entries.map(entry => entry.swatch.color)).toEqual(['#b45309', '#9f1239'])
     expect(disputes.notes).toEqual(['Open court cases and filed protests. Protest windows stay on the notice.'])
     expect(sidebarNote(byId('water-disputes'))).toBe('Appears from zoom 6.')
-    expect(byId('water-disputes').defaultOn).toBe(true)
+    expect(byId('water-disputes').defaultOn).toBe(false)
   })
 
   it('keys curtailment orders, priority calls, and groundwater zones', () => {
@@ -214,7 +219,7 @@ describe('on-map legend', () => {
     expect(curtailment.entries.map(entry => entry.swatch.color)).toEqual(['#b91c1c', '#d97706', '#0f766e', '#1d4ed8'])
     expect(curtailment.notes).toEqual([])
     expect(sidebarNote(byId('water-curtailment'))).toBe('')
-    expect(byId('water-curtailment').defaultOn).toBe(true)
+    expect(byId('water-curtailment').defaultOn).toBe(false)
   })
 
   it('hides a layer with no key and an empty selection', () => {

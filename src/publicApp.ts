@@ -31,9 +31,70 @@ import {
   stateBorderLayers,
 } from './stateBorders'
 import { layerChecked } from './layerDefaults'
+import { basinPickerVisible } from './basinNav'
+import {
+  agencyPriorityQuery,
+  formatPriorityDate,
+  formatPriorityYear,
+  hasPriority,
+  lookupPriorityInHits,
+  mergePriority,
+  priorityFromAgencyPayload,
+  priorityFromProps,
+  rightsForPriority,
+  type PriorityStamp,
+} from './priorityDisplay'
+import {
+  TAX_LOTS_LAYER_ID,
+  TAX_LOTS_MIN_ZOOM,
+  parseTaxLot,
+  taxLotCoverageNote,
+  taxLotFromPayload,
+  taxLotPointUrl,
+  taxLotRecordFromProperties,
+  taxLotRows,
+  taxLotViewUrl,
+  taxLotsToGeoJSON,
+} from './taxLots'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
 import { GAUGE_LAYER_ID, gaugeCollection, intersectView } from './streamGauges'
+import {
+  BLM_ROUTES_LAYER_ID,
+  DROUGHT_GEOJSON,
+  FIRE_LAYER_ID,
+  MVUM_LAYER_ID,
+  RANGE_LAYER_ID,
+  SNOTEL_LAYER_ID,
+  WETLANDS_LAYER_ID,
+  blmIdentifyUrl,
+  currentIncidentFeatures,
+  currentIncidentQueryUrl,
+  currentPerimeterFeatures,
+  currentPerimeterQueryUrl,
+  droughtCollection,
+  droughtInView,
+  fieldDetailRows,
+  historicFireFeatures,
+  historicFireQueryUrl,
+  isFieldOverlayLayer,
+  isFieldViewportDataset,
+  mvumIdentifyUrl,
+  parseBlmIdentify,
+  parseMvumIdentify,
+  parseRangeIdentify,
+  parseSnotelReadings,
+  parseSnotelStations,
+  parseWetlandsIdentify,
+  rangeIdentifyUrl,
+  snotelCollection,
+  snotelDataUrl,
+  snotelInView,
+  snotelStationsUrl,
+  wetlandsIdentifyUrl,
+  type IdentifyHit,
+  type SnotelStation,
+} from './fieldOverlays'
 import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
@@ -181,9 +242,31 @@ import {
   waterRefreshPlan,
   type GridTile,
 } from './viewportPersist'
-import { elevationLine, fetchElevationFeet, handleMapError } from './elevation'
+import {
+  CONTOUR_INTERVALS,
+  DEFAULT_CONTOUR_INTERVAL,
+  aspectLine,
+  contourTiles,
+  elevationLine,
+  fetchAspectDegrees,
+  fetchElevationFeet,
+  handleMapError,
+  type ContourIntervalId,
+} from './elevation'
+import {
+  LIDAR_BUTTON,
+  LIDAR_EMPTY,
+  LIDAR_LOOKUP_FAILED,
+  LIDAR_LOOKUP_STATUS,
+  fetchLidarProducts,
+  lidarSummaryLine,
+  type LidarProduct,
+} from './lidar'
 import { layerMenuTitle, mapLegendSections, sidebarNote, type LegendSwatch } from './mapLegend'
 import { formatLatLon, parseLatLon } from './coordSearch'
+import { offlineDrawerHtml } from './offlinePanel'
+import { closeOfflineDrawer, wireOfflineUi } from './offlineUi'
+import { isAppOffline, OFFLINE_LAYER_NOTE, OFFLINE_OPENET_NOTE, OFFLINE_SPOT_NOTE, registerServiceWorker } from './pwa'
 import { dossierFromSpotRows, formatDossierSummary, type DossierFacts } from './dossierSummary'
 import { activeCutoffs, earliestCutoff, highlightJuniorPaint, juniorToCutoffYear } from './priorityCutoff'
 import {
@@ -337,7 +420,7 @@ interface BasinRow {
   pou?: number
   wells?: number
 }
-interface SearchHit { wr?: string; id?: string; o?: string; y?: number | null; lat: number; lon: number }
+interface SearchHit { wr?: string; id?: string; sid?: string; o?: string; y?: number | null; pd?: string | null; lat: number; lon: number }
 interface AcctFile { title: string; url: string; available: boolean; status?: number }
 interface AcctDistrict {
   id: string
@@ -416,6 +499,8 @@ let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
 let openSpot: { lat: number; lng: number } | null = null
 let elevationToken = 0
+let lidarToken = 0
+let contourInterval: ContourIntervalId = DEFAULT_CONTOUR_INTERVAL
 let waypointState: WaypointState = emptyWaypointState()
 let selectedWaypointId: string | null = null
 let dropPinArmed = false
@@ -428,6 +513,9 @@ const waypointMarkers = new Map<string, maplibregl.Marker>()
 let starStore: WatchStore = emptyWatch()
 let changesCatalog: ChangeCatalog | null = null
 let lastMapPoint: { lat: number; lng: number } | null = null
+let locateWatch = 0
+let locateMarker: maplibregl.Marker | null = null
+let locateHasFix = false
 const viewportToken = new Map<string, number>()
 const viewportAbort = new Map<string, AbortController>()
 
@@ -571,33 +659,59 @@ function setLocateStatus(message: string, show: boolean) {
   status.textContent = message
 }
 
+function ensureLocateDot(lng: number, lat: number) {
+  if (!map) return
+  if (!locateMarker) {
+    const el = document.createElement('div')
+    el.className = 'gps-dot'
+    el.setAttribute('aria-hidden', 'true')
+    locateMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map)
+  } else {
+    locateMarker.setLngLat([lng, lat])
+  }
+}
+
+function onLocateFix(position: GeolocationPosition, fly: boolean) {
+  const button = document.getElementById('locate-me') as HTMLButtonElement | null
+  if (button) button.disabled = false
+  const lat = position.coords.latitude
+  const lon = position.coords.longitude
+  setLocateStatus('', false)
+  ensureLocateDot(lon, lat)
+  if (fly && map) map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 13) })
+  if (fly && !isAppOffline()) void openSpotReport(lat, lon)
+  locateHasFix = true
+}
+
+function onLocateError(error: GeolocationPositionError) {
+  const button = document.getElementById('locate-me') as HTMLButtonElement | null
+  if (button) button.disabled = false
+  const message = error.code === error.PERMISSION_DENIED
+    ? 'Location permission was denied. You can still search or click the map.'
+    : error.code === error.TIMEOUT
+      ? 'Location timed out. Try again, or search for a place.'
+      : 'Location is unavailable right now. Search or click the map instead.'
+  setLocateStatus(message, true)
+}
+
 async function locateMe() {
   const button = $('locate-me') as HTMLButtonElement
   if (!navigator.geolocation) {
     setLocateStatus('Location is not available in this browser.', true)
     return
   }
+  if (locateWatch && locateMarker) {
+    const lngLat = locateMarker.getLngLat()
+    map.flyTo({ center: [lngLat.lng, lngLat.lat], zoom: Math.max(map.getZoom(), 13) })
+    return
+  }
   button.disabled = true
   setLocateStatus('Finding your location…', true)
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      button.disabled = false
-      const lat = position.coords.latitude
-      const lon = position.coords.longitude
-      setLocateStatus('', false)
-      map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 13) })
-      void openSpotReport(lat, lon)
-    },
-    error => {
-      button.disabled = false
-      const message = error.code === error.PERMISSION_DENIED
-        ? 'Location permission was denied. You can still search or click the map.'
-        : error.code === error.TIMEOUT
-          ? 'Location timed out. Try again, or search for a place.'
-          : 'Location is unavailable right now. Search or click the map instead.'
-      setLocateStatus(message, true)
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
+  locateHasFix = false
+  locateWatch = navigator.geolocation.watchPosition(
+    position => onLocateFix(position, !locateHasFix),
+    onLocateError,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
   )
 }
 
@@ -707,6 +821,7 @@ function applyImageryYear() {
 }
 
 async function loadImageryYears() {
+  if (isAppOffline()) return
   try {
     const res = await fetch(WAYBACK_CONFIG)
     if (!res.ok) return
@@ -756,6 +871,7 @@ function renderShell(reg: Registry) {
           <span class="tip" role="status"></span>
         </span>
         <button type="button" id="watchlist-btn" class="header-btn" title="Saved in this browser. Does not send alerts." aria-description="Saved in this browser. Does not send alerts.">Starred</button>
+        <button type="button" id="offline-open" class="header-btn" aria-expanded="false" aria-controls="offline-drawer" title="Download this map view for field use with no cell service." aria-description="Download this map view for field use with no cell service.">Offline</button>
         <button type="button" id="support-btn" class="header-btn" title="Payment addresses for this map." aria-description="Payment addresses for this map.">Support this map</button>
       </div>
     </header>
@@ -767,11 +883,13 @@ function renderShell(reg: Registry) {
         </button>
         <section id="explore-panel">
           <div id="view-presets" class="view-presets" role="toolbar" aria-label="View presets"></div>
-          <div class="picker-row">
+          <div class="picker-row picker-row-state">
             <div class="picker">
               <label for="state">State</label>
               <select id="state"></select>
             </div>
+          </div>
+          <div id="area-slot" class="area-slot" hidden>
             <div class="picker">
               <label for="area" id="area-label">Area</label>
               <select id="area" title="The number is the state's basin or water-district code." aria-description="The number is the state's basin or water-district code.">
@@ -781,7 +899,7 @@ function renderShell(reg: Registry) {
           </div>
           <search>
             <label for="q">Search records</label>
-            <p id="search-hint" class="fine">A number, a name, a place, or lat, lon. Choose a basin to limit an owner search.</p>
+            <p id="search-hint" class="fine">A number, a name, a place, or lat, lon. Choose a basin under Water to limit an owner search.</p>
             <input id="q" type="search" placeholder="Water right, owner, place, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
           </search>
           <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
@@ -792,7 +910,7 @@ function renderShell(reg: Registry) {
             <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
             <button type="button" id="area-watch-btn" class="header-btn" title="Area activity in a basin, a district, or a radius." aria-description="Area activity in a basin, a district, or a radius.">Watch an area</button>
           </div>
-          <p id="pin-help" class="fine">Pin map center adds a waypoint. Drop pin, then click or tap the map. Right-click or a long press also drops one. My location uses this device only when you tap it.</p>
+          <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
           <p id="pin-note" class="fine" hidden></p>
           <h2 id="layers-heading">Layers</h2>
           <p id="state-empty" class="fine" hidden>Water rights for this state are not published here yet.</p>
@@ -840,9 +958,13 @@ function renderShell(reg: Registry) {
         <div class="map-fabs">
           <button type="button" id="layers-fab" class="map-fab" aria-controls="sidebar" aria-expanded="false">Layers</button>
           <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
+          <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
         <p id="locate-status" class="locate-status" role="status" hidden></p>
+        <p id="offline-badge" class="offline-badge" role="status" hidden>Offline</p>
+        <p id="offline-layer-note" class="offline-layer-note" role="status" hidden></p>
         ${waypointsDrawerHtml()}
+        ${offlineDrawerHtml()}
       </div>
       <aside id="details">
         <div class="details-header">
@@ -995,6 +1117,43 @@ function initialOpacity(layer: RegistryLayer): number {
   return saved == null ? defaultOpacityPercent(layer) : clampPercent(saved)
 }
 
+function mountContourInterval(block: HTMLElement, checkbox: HTMLInputElement) {
+  const row = document.createElement('div')
+  row.className = 'contour-interval'
+  row.hidden = !checkbox.checked
+  const selectId = 'contour-interval'
+  const label = document.createElement('label')
+  label.htmlFor = selectId
+  label.textContent = 'Interval'
+  const select = document.createElement('select')
+  select.id = selectId
+  select.dataset.contourInterval = 'true'
+  for (const item of CONTOUR_INTERVALS) {
+    const option = document.createElement('option')
+    option.value = item.id
+    option.textContent = item.label
+    select.append(option)
+  }
+  select.value = contourInterval
+  select.addEventListener('change', () => {
+    const next = CONTOUR_INTERVALS.find(item => item.id === select.value)?.id || DEFAULT_CONTOUR_INTERVAL
+    contourInterval = next
+    applyContourInterval()
+  })
+  checkbox.addEventListener('change', () => {
+    row.hidden = !checkbox.checked
+  })
+  row.append(label, select)
+  block.append(row)
+}
+
+function applyContourInterval() {
+  if (!map) return
+  const source = map.getSource('src-usgs-contours') as maplibregl.RasterTileSource | undefined
+  if (!source) return
+  source.setTiles([contourTiles(contourInterval)])
+}
+
 function mountOpacityControl(block: HTMLElement, layer: RegistryLayer, checkbox: HTMLInputElement) {
   const fallback = defaultOpacityPercent(layer)
   const percent = initialOpacity(layer)
@@ -1135,9 +1294,10 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupMaster(groupId)
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset)) {
           void refreshViewportLayers()
         }
+        syncBasinPicker()
       })
       const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
       const menuTitle = layerMenuTitle(layer)
@@ -1148,6 +1308,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
       row.append(input, name)
       block.append(row)
       if (groupId === 'terrain') mountOpacityControl(block, layer, input)
+      if (layer.id === 'usgs-contours') mountContourInterval(block, input)
       const hintText = sidebarNote(layer)
       if (hintText) {
         const hint = document.createElement('p')
@@ -1201,7 +1362,7 @@ function renderToggles() {
   const basemap = document.getElementById('basemap-control')
   if (imagery && imagerySlot) imagerySlot.append(imagery)
   if (basemap) parked.append(basemap)
-  for (const id of ['filters-slot', 'imagery-slot', 'state-empty']) {
+  for (const id of ['filters-slot', 'imagery-slot', 'state-empty', 'area-slot']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
@@ -1240,6 +1401,10 @@ function renderToggles() {
     const body = document.createElement('div')
     body.className = 'layer-group-body'
     if (group.id === 'water' && empty) body.append(empty)
+    if (group.id === 'water') {
+      const areaSlot = document.getElementById('area-slot')
+      if (areaSlot) body.prepend(areaSlot)
+    }
     appendGroupLayers(body, group.id)
     if (group.slot === 'imagery') {
       const imagery = document.getElementById('imagery-controls')
@@ -1251,6 +1416,7 @@ function renderToggles() {
   }
   host.append(section)
   renderViewPresets()
+  syncBasinPicker()
   syncMapLegend()
   for (const id of ['filters-slot', 'imagery-slot']) {
     const slot = document.getElementById(id)
@@ -1304,9 +1470,20 @@ function applyViewPreset(preset: ViewPresetId) {
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
+  syncBasinPicker()
   void refreshViewportLayers()
   writeHash()
   syncPresetButtons()
+}
+
+function syncBasinPicker() {
+  const slot = document.getElementById('area-slot')
+  if (!slot) return
+  const preset = registry
+    ? activePresetId(overlayLayerIds(), currentlyOnLayers(), publishedPresetLayers()) === 'water'
+    : false
+  const show = basinPickerVisible(currentlyOnLayers(), preset, Boolean(activeState?.areasPath))
+  slot.hidden = !show
 }
 
 function renderViewPresets() {
@@ -1402,6 +1579,7 @@ function setLayerVisible(layerId: string, on: boolean) {
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
   syncCountyCoverage()
+  syncBasinPicker()
 }
 
 function groupLayerInputs(groupId: string): HTMLInputElement[] {
@@ -1439,6 +1617,7 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
     syncMapLegend()
     syncGroupMaster(groupId)
     syncOverlayOpacity()
+    syncBasinPicker()
     void refreshViewportLayers()
   })
   const name = document.createElement('span')
@@ -2185,6 +2364,7 @@ function setDropMode(armed: boolean) {
 function openWaypointDrawer() {
   const drawer = document.getElementById('waypoints-drawer')
   if (!drawer) return
+  closeOfflineDrawer()
   drawer.hidden = false
   const open = document.getElementById('waypoints-open')
   if (open) open.setAttribute('aria-expanded', 'true')
@@ -2752,8 +2932,179 @@ async function refreshPersistedWater() {
   if (!signal.aborted) syncCanalNames(persistedWaterOn('nhd-canals'))
 }
 
+let snotelStationCache: SnotelStation[] | null = null
+let droughtCache: GeoJSON.FeatureCollection | null = null
+
+function fieldLayerOn(layerId: string): boolean {
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+  return !!input?.checked
+}
+
+async function refreshFieldViewport(layer: RegistryLayer, signal: AbortSignal) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map) return
+  if (!fieldLayerOn(layer.id) || map.getZoom() < persistedMinZoom(layer)) {
+    source.setData(emptyCollection())
+    return
+  }
+  const box = { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north }
+  const year = new Date().getFullYear()
+  const zoom = map.getZoom()
+  try {
+    if (layer.service?.dataset === 'fires') {
+      const [historic, current, incidents] = await Promise.all([
+        fetch(historicFireQueryUrl(box, zoom, year), { signal }).then(res => res.ok ? res.json() : null),
+        fetch(currentPerimeterQueryUrl(box, zoom), { signal }).then(res => res.ok ? res.json() : null),
+        fetch(currentIncidentQueryUrl(box), { signal }).then(res => res.ok ? res.json() : null),
+      ])
+      if (signal.aborted) return
+      source.setData({
+        type: 'FeatureCollection',
+        features: [
+          ...historicFireFeatures(historic, year),
+          ...currentPerimeterFeatures(current),
+          ...currentIncidentFeatures(incidents),
+        ],
+      })
+      return
+    }
+    if (layer.service?.dataset === 'snotel') {
+      if (!snotelStationCache) {
+        const res = await fetch(snotelStationsUrl(), { signal })
+        if (!res.ok || signal.aborted) return
+        snotelStationCache = parseSnotelStations(await res.json())
+      }
+      if (signal.aborted) return
+      source.setData(snotelCollection(snotelInView(snotelStationCache, box)))
+      return
+    }
+    if (layer.service?.dataset === 'drought') {
+      if (!droughtCache) {
+        const res = await fetch(DROUGHT_GEOJSON, { signal })
+        if (!res.ok || signal.aborted) return
+        droughtCache = droughtCollection(await res.json())
+      }
+      if (signal.aborted) return
+      source.setData(droughtInView(droughtCache, box))
+    }
+  } catch {
+    /* keep the last view */
+  }
+}
+
+async function identifyFieldRaster(lng: number, lat: number): Promise<IdentifyHit | null> {
+  const jobs: Array<Promise<IdentifyHit[]>> = []
+  if (fieldLayerOn(RANGE_LAYER_ID)) {
+    jobs.push(fetch(rangeIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseRangeIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(MVUM_LAYER_ID)) {
+    jobs.push(fetch(mvumIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseMvumIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(BLM_ROUTES_LAYER_ID)) {
+    jobs.push(fetch(blmIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseBlmIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(WETLANDS_LAYER_ID)) {
+    jobs.push(fetch(wetlandsIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseWetlandsIdentify).catch(() => []))
+  }
+  if (!jobs.length) return null
+  const groups = await Promise.all(jobs)
+  return groups.flat()[0] || null
+}
+
+async function fieldHitsAt(lng: number, lat: number): Promise<IdentifyHit[]> {
+  const hits: IdentifyHit[] = []
+  const jobs: Array<Promise<IdentifyHit[]>> = []
+  if (fieldLayerOn(RANGE_LAYER_ID)) {
+    jobs.push(fetch(rangeIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseRangeIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(MVUM_LAYER_ID)) {
+    jobs.push(fetch(mvumIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseMvumIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(BLM_ROUTES_LAYER_ID)) {
+    jobs.push(fetch(blmIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseBlmIdentify).catch(() => []))
+  }
+  if (fieldLayerOn(WETLANDS_LAYER_ID)) {
+    jobs.push(fetch(wetlandsIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null).then(parseWetlandsIdentify).catch(() => []))
+  }
+  for (const group of await Promise.all(jobs)) hits.push(...group)
+  return hits
+}
+
+function appendFieldDetails(host: HTMLElement, layerId: string, props: Record<string, unknown>, token: number) {
+  appendRecordRows(host, fieldDetailRows(layerId, props))
+  if (layerId !== SNOTEL_LAYER_ID) return
+  const out = document.createElement('div')
+  host.append(out)
+  void loadSnotelReadout(out, String(props.stationTriplet || ''), token)
+}
+
+async function loadSnotelReadout(out: HTMLElement, triplet: string, token: number) {
+  if (!triplet) {
+    out.textContent = 'No station id on this SNOTEL site.'
+    return
+  }
+  try {
+    const end = new Date()
+    const begin = new Date(end.getTime() - 7 * 86400000)
+    const iso = (value: Date) => value.toISOString().slice(0, 10)
+    const res = await fetch(snotelDataUrl(triplet, iso(begin), iso(end)), { signal: AbortSignal.timeout(10000) })
+    if (token !== panelToken || !out.isConnected) return
+    if (!res.ok) {
+      out.textContent = 'The SNOTEL reading could not be loaded.'
+      return
+    }
+    const readings = parseSnotelReadings(await res.json())
+    out.replaceChildren()
+    const latest = readings.at(-1)
+    const summary = document.createElement('p')
+    if (latest) {
+      const swe = latest.snowWaterEq == null ? 'no snow-water reading' : `${latest.snowWaterEq} inches of snow water`
+      const depth = latest.snowDepth == null ? 'no snow-depth reading' : `${latest.snowDepth} inches of snow`
+      summary.textContent = `Latest on ${latest.date}: ${swe}, ${depth}.`
+    } else {
+      summary.textContent = 'No daily snow reading for this week.'
+    }
+    out.append(summary)
+    if (readings.length) {
+      const list = document.createElement('ul')
+      for (const day of readings.slice(-5)) {
+        const li = document.createElement('li')
+        const swe = day.snowWaterEq == null ? '—' : `${day.snowWaterEq} in SWE`
+        const depth = day.snowDepth == null ? '—' : `${day.snowDepth} in depth`
+        li.textContent = `${day.date}: ${swe}, ${depth}`
+        list.append(li)
+      }
+      out.append(list)
+    }
+  } catch {
+    if (token !== panelToken || !out.isConnected) return
+    out.textContent = 'The SNOTEL reading could not be loaded.'
+  }
+}
+
+function setOfflineLayerNote(message: string | null) {
+  const note = document.getElementById('offline-layer-note')
+  if (!note) return
+  note.hidden = !message
+  note.textContent = message || ''
+}
+
+function syncOfflineBadge() {
+  const badge = document.getElementById('offline-badge')
+  const offline = isAppOffline()
+  document.body.classList.toggle('is-offline', offline)
+  if (badge) badge.hidden = !offline
+  if (!offline) setOfflineLayerNote(null)
+}
+
 async function refreshViewportLayers() {
   if (stage2Fixture() || !map) return
+  if (isAppOffline()) {
+    setOfflineLayerNote(OFFLINE_LAYER_NOTE)
+    return
+  }
+  setOfflineLayerNote(null)
   schedulePersistedWater()
   const bounds = map.getBounds()
   for (const layer of registry.layers) {
@@ -2761,6 +3112,14 @@ async function refreshViewportLayers() {
     if (isPersistedWaterLayer(layer.id)) continue
     const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
     if (!source) continue
+    if (isFieldViewportDataset(layer.service.dataset)) {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const signal = nextViewportSignal(layer.id, layer.service.dataset === 'drought' ? 30000 : 12000)
+      await refreshFieldViewport(layer, signal)
+      if (viewportToken.get(layer.id) !== token) continue
+      continue
+    }
     if (layer.service.dataset === 'plss') {
       const west = bounds.getWest()
       const south = bounds.getSouth()
@@ -2828,6 +3187,32 @@ async function refreshViewportLayers() {
       }
       continue
     }
+    if (layer.service.dataset === 'taxlots') {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const enabled = !!input?.checked && map.getZoom() >= TAX_LOTS_MIN_ZOOM
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      if (!enabled) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const url = taxLotViewUrl(selectedStateId(), west, south, east, north)
+      if (!url) {
+        source.setData(emptyCollection())
+        continue
+      }
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(12000) })
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        source.setData(taxLotsToGeoJSON(selectedStateId(), await res.json()) as unknown as GeoJSON.FeatureCollection)
+      } catch {
+        /* keep the last view */
+      }
+    }
   }
 }
 
@@ -2891,6 +3276,15 @@ async function showEvapotranspiration(
     button.textContent = OPENET_BUTTON
   }
   try {
+    if (isAppOffline()) {
+      button.remove()
+      const paragraph = document.createElement('p')
+      paragraph.dataset.field = 'et-offline'
+      paragraph.className = 'fine'
+      paragraph.textContent = OFFLINE_OPENET_NOTE
+      host.append(paragraph)
+      return
+    }
     const res = await fetch('/api/openet', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -3072,6 +3466,7 @@ async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number
 async function openSpotReport(lat: number, lng: number) {
   const detailToken = ++panelToken
   etToken += 1
+  lidarToken += 1
   openSpot = { lat, lng }
   selection = null
   clearLinks()
@@ -3094,9 +3489,22 @@ async function openSpotReport(lat: number, lng: number) {
     line.dataset.field = 'elevation'
     line.setAttribute('role', 'status')
     line.textContent = elevationLine(feet)
-    where.after(line)
+    const aspect = host.querySelector('[data-field="aspect"]')
+    if (aspect) aspect.before(line)
+    else where.after(line)
     if (lastDossier) lastDossier.elevation = elevationLine(feet)
   })
+  void fetchAspectDegrees(lng, lat).then(degrees => {
+    if (degrees == null || elevationGen !== elevationToken || !where.isConnected) return
+    if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+    const line = document.createElement('p')
+    line.dataset.field = 'aspect'
+    line.setAttribute('role', 'status')
+    line.textContent = aspectLine(degrees)
+    const elevation = host.querySelector('[data-field="elevation"]')
+    ;(elevation || where).after(line)
+  })
+  appendLidarLookup(host, lat, lng)
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
@@ -3119,6 +3527,9 @@ async function openSpotReport(lat: number, lng: number) {
     }
   } else {
     collected.push(...renderedSpotFeatures(lng, lat))
+    if (isAppOffline()) {
+      status.textContent = OFFLINE_SPOT_NOTE
+    } else {
     const pad = 0.02
     const canalPad = 0.01
     const [flood, soil, stream, survey, canal] = await Promise.allSettled([
@@ -3208,6 +3619,37 @@ async function openSpotReport(lat: number, lng: number) {
       if (place.status === 'fulfilled' && place.value) collected.push(place.value)
     }
     collected.push(...await wildlifeAtPoint(selectedStateId(), lng, lat))
+    if (!collected.some(feature => feature.layerId === TAX_LOTS_LAYER_ID || feature.sourceLayer === 'taxlots')) {
+      const taxUrl = taxLotPointUrl(selectedStateId(), lng, lat)
+      if (taxUrl) {
+        try {
+          const res = await fetch(taxUrl, { signal: AbortSignal.timeout(8000) })
+          if (res.ok) {
+            const record = taxLotFromPayload(selectedStateId(), await res.json())
+            if (record) {
+              collected.push({
+                layerId: TAX_LOTS_LAYER_ID,
+                title: 'Tax Lots / Assessor',
+                sourceLayer: 'taxlots',
+                properties: {
+                  pid: record.pid,
+                  o: record.owner,
+                  ac: record.acres,
+                  assessed: record.assessedValue,
+                  taxClass: record.taxClass,
+                  cty: record.county,
+                  situs: record.situs,
+                },
+              })
+            }
+          }
+        } catch {
+          /* coverage note stays on the tax-lot layer */
+        }
+      }
+    }
+    collected.push(...await fieldHitsAt(lng, lat))
+    }
   }
     const rows = spotRows(collected)
     fillSpotReport(host, status, rows)
@@ -3641,7 +4083,7 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 }
 
 function activePointLayerIds(): string[] {
-  const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID]
+  const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID]
   const disputes = registry.layers.find(layer => layer.id === DISPUTE_LAYER_ID)
   if (disputes && layerMatchesState(disputes.state, selectedStateId())) ids.push(disputes.id)
   const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
@@ -3657,7 +4099,7 @@ function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature
   const located = []
   for (const feature of hits) {
     const owner = feature.layer.id === 'link-points' ? '' : paintOf.get(feature.layer.id)?.id
-    if (owner === CURTAILMENT_LAYER_ID && feature.geometry?.type !== 'Point') continue
+    if ((owner === CURTAILMENT_LAYER_ID || owner === FIRE_LAYER_ID) && feature.geometry?.type !== 'Point') continue
     const at = screenOf(feature)
     if (!at) continue
     const layerId = owner
@@ -3772,6 +4214,7 @@ function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: numbe
   panelToken += 1
   etToken += 1
   elevationToken += 1
+  lidarToken += 1
   $('details-heading').textContent = rows[0]?.value || 'County'
   const host = $('details-content')
   host.replaceChildren()
@@ -4427,6 +4870,116 @@ async function fillCurtailments(
   appendCurtailmentChips(host, chips)
 }
 
+function appendPriorityBanner(host: HTMLElement, stamp: PriorityStamp) {
+  host.querySelector('.priority-banner')?.remove()
+  const banner = document.createElement('section')
+  banner.className = 'priority-banner'
+  banner.dataset.priority = hasPriority(stamp) ? 'known' : 'missing'
+  const kicker = document.createElement('p')
+  kicker.className = 'priority-kicker'
+  kicker.textContent = stamp.date ? 'Priority date' : (stamp.year != null ? 'Priority year' : 'Priority date')
+  const date = document.createElement('p')
+  date.className = 'priority-date'
+  date.textContent = hasPriority(stamp) ? formatPriorityDate(stamp) : 'Looking up priority…'
+  const year = document.createElement('p')
+  year.className = 'priority-year'
+  year.textContent = stamp.date
+    ? `Priority year ${formatPriorityYear(stamp)}`
+    : 'First in time, first in right'
+  banner.append(kicker, date, year)
+  host.prepend(banner)
+}
+
+async function lookupJoinedPriority(props: Record<string, unknown>): Promise<PriorityStamp> {
+  let stamp = priorityFromProps(props)
+  if (stamp.date && stamp.year != null) return stamp
+  const rights = rightsForPriority(props)
+  const basin = props.b == null || props.b === ''
+    ? (rights[0] ? String(rights[0]).split('-')[0] : '')
+    : String(props.b)
+  if (basin) {
+    try {
+      const hits = await loadIndex('p', basin)
+      stamp = mergePriority(stamp, lookupPriorityInHits(hits, rights))
+    } catch {
+      /* search index is optional */
+    }
+  }
+  if (stamp.date && stamp.year != null) return stamp
+  if (map) {
+    const podLayer = waterLayer('pods')
+    if (podLayer) {
+      const paintIds = [...paintOf.keys()].filter(id => paintOf.get(id)?.id === podLayer.id && map.getLayer(id))
+      if (paintIds.length) {
+        const features = map.querySourceFeatures(`src-${podLayer.id}`, { sourceLayer: podLayer.sourceLayer || undefined })
+        for (const feature of features) {
+          const other = (feature.properties || {}) as Record<string, unknown>
+          const otherRights = rightsForPriority(other)
+          if (!rights.some(right => otherRights.includes(right))) continue
+          stamp = mergePriority(stamp, priorityFromProps(other))
+          if (stamp.date && stamp.year != null) return stamp
+        }
+      }
+    }
+  }
+  const state = selectedStateId()
+  const agencyStamps: PriorityStamp[] = [stamp]
+  for (const right of rights.slice(0, 8)) {
+    const url = agencyPriorityQuery(state, right)
+    if (!url) continue
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+      if (!res.ok) continue
+      agencyStamps.push(priorityFromAgencyPayload(await res.json()))
+    } catch {
+      /* agency lookup is optional */
+    }
+  }
+  return mergePriority(stamp, agencyStamps.reduce((best, item) => mergePriority(best, item), stamp))
+}
+
+async function fillMissingPriority(host: HTMLElement, props: Record<string, unknown>, token: number) {
+  const stamp = await lookupJoinedPriority(props)
+  if (token !== panelToken || !host.isConnected) return
+  if (hasPriority(stamp)) {
+    props.pd = stamp.date || props.pd
+    props.y = stamp.year ?? props.y
+    appendPriorityBanner(host, stamp)
+    const yearRow = host.querySelector('[data-field="pd"], [data-field="y"]')
+    if (yearRow) {
+      const label = yearRow.querySelector('strong')
+      yearRow.replaceChildren()
+      if (label) yearRow.append(label)
+      else {
+        const strong = document.createElement('strong')
+        strong.textContent = 'Priority date: '
+        yearRow.append(strong)
+      }
+      yearRow.append(document.createTextNode(formatPriorityDate(stamp)))
+    } else {
+      const row = document.createElement('p')
+      row.dataset.field = stamp.date ? 'pd' : 'y'
+      const label = document.createElement('strong')
+      label.textContent = 'Priority date: '
+      row.append(label, document.createTextNode(formatPriorityDate(stamp)))
+      const banner = host.querySelector('.priority-banner')
+      if (banner) banner.after(row)
+      else host.prepend(row)
+    }
+    if (lastDossier?.rights?.[0] && !lastDossier.rights[0].priority) {
+      lastDossier.rights[0].priority = formatPriorityDate(stamp)
+    }
+    return
+  }
+  const banner = host.querySelector('.priority-banner')
+  if (banner) {
+    const date = banner.querySelector('.priority-date')
+    if (date) date.textContent = 'Priority date not published'
+    const year = banner.querySelector('.priority-year')
+    if (year) year.textContent = 'The linked water-right record has no priority year'
+  }
+}
+
 async function fillMissingQuantities(
   host: HTMLElement,
   props: Record<string, unknown>,
@@ -4508,6 +5061,7 @@ function openDetails(
   const detailToken = ++panelToken
   etToken += 1
   elevationToken += 1
+  lidarToken += 1
   const heading = $('details-heading')
   heading.textContent = layer.title
   const host = $('details-content')
@@ -4561,7 +5115,24 @@ function openDetails(
       host.append(link)
     }
   }
-  if (isLandSource(layer.sourceLayer)) {
+  if (layer.id === TAX_LOTS_LAYER_ID || layer.sourceLayer === 'taxlots') {
+    const record = props.pid || props.assessed || props.land
+      ? taxLotRecordFromProperties(props, selectedStateId())
+      : parseTaxLot(selectedStateId(), props)
+    if (record) {
+      appendRecordRows(host, taxLotRows(record))
+      const note = document.createElement('p')
+      note.className = 'fine'
+      note.textContent = record.note || taxLotCoverageNote(selectedStateId())
+      host.append(note)
+    } else {
+      const note = document.createElement('p')
+      note.className = 'fine'
+      note.textContent = taxLotCoverageNote(selectedStateId())
+      host.append(note)
+    }
+  }
+  if (isLandSource(layer.sourceLayer) && layer.sourceLayer !== 'taxlots') {
     appendRecordRows(host, landRecordRows(layer.sourceLayer, props))
     if (layer.sourceLayer === 'parcels') {
       const note = parcelGapNote(coverageByCounty, layer.state, props.cty, props.o)
@@ -4572,6 +5143,10 @@ function openDetails(
         host.append(line)
       }
     }
+  }
+  const lidarAnchor = focusAnchor(props, focus)
+  if (lidarAnchor && (layer.sourceLayer === 'parcels' || isLandSource(layer.sourceLayer))) {
+    appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)
   }
   const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
   const shown = new Set<string>()
@@ -4591,10 +5166,15 @@ function openDetails(
     row.append(label, document.createTextNode(text))
     host.append(row)
   }
+  if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
+    appendPriorityBanner(host, priorityFromProps(props))
+  }
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
+  else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (layer.id !== CURTAILMENT_LAYER_ID) for (const key of order) addField(key, props[key])
   if (layer.id.endsWith('-pou') || layer.id.endsWith('-pods')) {
     void fillMissingQuantities(host, props, addField)
+    void fillMissingPriority(host, props, detailToken)
   }
   clearLinks()
   const token = linkToken
@@ -4694,7 +5274,8 @@ function dossierFromRecord(layer: RegistryLayer, props: Record<string, unknown>)
   const wr = props.wr == null ? '' : String(props.wr)
   const owner = props.o == null ? '' : String(props.o)
   const acres = props.ac == null || props.ac === '' ? '' : String(props.ac)
-  const year = props.pd ? String(props.pd) : (props.y == null || props.y === '' ? '' : String(props.y))
+  const stamp = priorityFromProps(props)
+  const year = formatPriorityDate(stamp)
   const facts: DossierFacts = {
     title: wr || owner || layer.title,
     owner: owner || undefined,
@@ -4774,8 +5355,87 @@ function panelSummaryText(): string {
   return body ? `${heading}\n${body}` : heading
 }
 
+function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
+  const block = document.createElement('section')
+  block.className = 'lidar-lookup'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'text-link'
+  button.textContent = LIDAR_BUTTON
+  const status = document.createElement('p')
+  status.className = 'fine'
+  status.setAttribute('role', 'status')
+  status.hidden = true
+  const list = document.createElement('div')
+  list.className = 'lidar-results'
+  const gen = ++lidarToken
+  button.addEventListener('click', () => {
+    button.disabled = true
+    status.hidden = false
+    status.textContent = LIDAR_LOOKUP_STATUS
+    list.replaceChildren()
+    void fetchLidarProducts(lng, lat).then(result => {
+      if (gen !== lidarToken || !block.isConnected) return
+      button.disabled = false
+      if (!result) {
+        status.textContent = LIDAR_LOOKUP_FAILED
+        return
+      }
+      renderLidarResults(status, list, result.dem, result.lpc)
+    }).catch(() => {
+      if (gen !== lidarToken || !block.isConnected) return
+      button.disabled = false
+      status.textContent = LIDAR_LOOKUP_FAILED
+    })
+  })
+  block.append(button, status, list)
+  host.append(block)
+}
+
+function renderLidarResults(status: HTMLElement, list: HTMLElement, dem: LidarProduct[], lpc: LidarProduct[]) {
+  list.replaceChildren()
+  if (!dem.length) {
+    status.hidden = false
+    status.textContent = LIDAR_EMPTY
+  } else {
+    status.hidden = true
+    status.textContent = ''
+  }
+  appendLidarGroup(list, '1-meter DEM', dem)
+  appendLidarGroup(list, 'LiDAR point cloud', lpc)
+  if (!dem.length && !lpc.length) return
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = 'Official USGS downloads. Files stay on USGS servers.'
+  list.append(note)
+}
+
+function appendLidarGroup(list: HTMLElement, heading: string, products: LidarProduct[]) {
+  if (!products.length) return
+  const title = document.createElement('h3')
+  title.className = 'lidar-heading'
+  title.textContent = heading
+  const items = document.createElement('ul')
+  items.className = 'lidar-list'
+  for (const product of products) {
+    const item = document.createElement('li')
+    const link = document.createElement('a')
+    link.href = product.href
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = product.title
+    const meta = document.createElement('p')
+    meta.className = 'fine'
+    meta.textContent = lidarSummaryLine(product)
+    item.append(link, meta)
+    items.append(item)
+  }
+  list.append(title, items)
+}
+
 function closeDetails() {
   elevationToken += 1
+  lidarToken += 1
   lastDossier = null
   openSpot = null
   $('details').classList.remove('open')
@@ -4856,7 +5516,13 @@ function buildMap() {
       ],
     },
   })
-  map.on('error', event => handleMapError(event))
+  map.on('error', event => handleMapError(event, error => {
+    if (isAppOffline()) {
+      setOfflineLayerNote(OFFLINE_LAYER_NOTE)
+      return
+    }
+    console.error(error)
+  }))
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
   const collapseAttrib = () => {
     document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
@@ -5081,6 +5747,14 @@ function buildMap() {
       if (managersShown()) {
         const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
         if (opened) return
+      }
+      const fieldHit = await identifyFieldRaster(event.lngLat.lng, event.lngLat.lat)
+      if (fieldHit) {
+        const layer = registry.layers.find(item => item.id === fieldHit.layerId)
+        if (layer) {
+          openDetails(layer, fieldHit.properties, { place: { lon: event.lngLat.lng, lat: event.lngLat.lat } })
+          return
+        }
       }
       void openSpotReport(event.lngLat.lat, event.lngLat.lng)
       return
@@ -6135,6 +6809,19 @@ function wire() {
   })
   $('area-watch').addEventListener('submit', event => event.preventDefault())
   wireWaypointEvents()
+  wireOfflineUi({
+    getMap: () => map || null,
+    getStateId: () => selectedStateId(),
+    getAreasPath: () => activeState?.areasPath,
+    getLayers: () => registry.layers,
+    closeOtherDrawers: () => closeWaypointDrawer(),
+  })
+  window.addEventListener('online', syncOfflineBadge)
+  window.addEventListener('offline', () => {
+    syncOfflineBadge()
+    setOfflineLayerNote(OFFLINE_LAYER_NOTE)
+  })
+  syncOfflineBadge()
   $('close-details').addEventListener('click', closeDetails)
   const toggleSheet = () => {
     const open = document.body.classList.toggle('sheet-expanded')
@@ -6282,6 +6969,7 @@ async function openFixtureParcel() {
 }
 
 async function main() {
+  registerServiceWorker()
   const [layersRes, statesRes, coverageRes] = await Promise.all([
     fetch('/data/layers.json'),
     fetch('/data/states.json'),

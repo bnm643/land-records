@@ -17,6 +17,7 @@ const idaho: ViewPresetLayer[] = [
   { id: 'water-curtailment', group: 'water' },
   { id: 'water-disputes', group: 'water' },
   { id: 'id-parcels', sourceLayer: 'parcels', group: 'ownership' },
+  { id: 'tax-lots', sourceLayer: 'taxlots', group: 'ownership' },
   { id: 'blm-sma', sourceLayer: 'manager', group: 'hunting' },
   { id: 'plss-grid', sourceLayer: 'plss', group: 'reference' },
   { id: 'id-gmu', sourceLayer: 'hunt', group: 'hunting' },
@@ -32,10 +33,10 @@ describe('view presets', () => {
     expect(presetLayerIds(idaho, 'water')).toEqual([
       'id-pou', 'id-pods', 'id-wells', 'usgs-gauges', 'water-curtailment',
     ])
-    expect(presetLayerIds(idaho, 'ownership')).toEqual(['id-parcels', 'blm-sma', 'plss-grid'])
+    expect(presetLayerIds(idaho, 'ownership')).toEqual(['id-parcels', 'tax-lots', 'blm-sma', 'plss-grid'])
     expect(presetLayerIds(idaho, 'hunting')).toEqual(['blm-sma', 'id-gmu', 'id-access', 'id-easements'])
     expect(presetLayerIds(idaho, 'diligence')).toEqual([
-      'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'nfhl-flood', 'ssurgo-soils',
+      'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'id-parcels', 'tax-lots', 'nfhl-flood', 'ssurgo-soils',
     ])
   })
 

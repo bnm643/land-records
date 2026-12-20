@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  DEM_1M_DATASET,
+  LIDAR_EMPTY,
+  LIDAR_TIMEOUT_MS,
+  LPC_DATASET,
+  TNM_PRODUCTS,
+  demQueryUrl,
+  fetchLidarProducts,
+  formatBytes,
+  lidarBbox,
+  lidarSummaryLine,
+  lpcQueryUrl,
+  officialDownloadUrl,
+  parseLidarProducts,
+  productYear,
+} from './lidar'
+
+const DEM_ITEM = {
+  title: 'USGS 1 Meter 12 x52y485 WY_GrandTetonNP_D22',
+  publicationDate: '2025-01-23',
+  format: 'GeoTIFF',
+  sizeInBytes: 236865227,
+  downloadURL: 'https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WY_GrandTetonNP_D22/TIFF/USGS_1M_12_x52y485_WY_GrandTetonNP_D22.tif',
+}
+
+const LPC_ITEM = {
+  title: 'USGS Lidar Point Cloud WY_Grand_Teton_and_National_Elk_Refuge_LiDAR_15 12TWP235435',
+  publicationDate: '2016-01-03',
+  format: 'LAZ',
+  sizeInBytes: 128040471,
+  downloadURL: 'https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/WY_Grand_Teton_and_National_Elk_Refuge_LiDAR_15/WY_GrandTetonElkRefuge_2014/LAZ/USGS_LPC_WY_Grand_Teton_and_National_Elk_Refuge_LiDAR_15_12TWP235435.laz',
+  downloadLazURL: 'https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/WY_Grand_Teton_and_National_Elk_Refuge_LiDAR_15/WY_GrandTetonElkRefuge_2014/LAZ/USGS_LPC_WY_Grand_Teton_and_National_Elk_Refuge_LiDAR_15_12TWP235435.laz',
+}
+
+describe('USGS TNM LiDAR lookup', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('queries The National Map for 1 m DEM GeoTIFF and LAZ products around a point', () => {
+    expect(lidarBbox(-110.695, 43.755)).toBe('-110.69650,43.75350,-110.69350,43.75650')
+    const dem = new URL(demQueryUrl(-110.695, 43.755))
+    expect(dem.origin + dem.pathname).toBe(TNM_PRODUCTS)
+    expect(dem.searchParams.get('datasets')).toBe(DEM_1M_DATASET)
+    expect(dem.searchParams.get('prodFormats')).toBe('GeoTIFF')
+    expect(dem.searchParams.get('outputFormat')).toBe('JSON')
+    const lpc = new URL(lpcQueryUrl(-110.695, 43.755))
+    expect(lpc.searchParams.get('datasets')).toBe(LPC_DATASET)
+    expect(lpc.searchParams.get('prodFormats')).toBe('LAZ,LAS')
+  })
+
+  it('reads title, year, resolution, size, and official download links', () => {
+    const dem = parseLidarProducts({ items: [DEM_ITEM] }, 'dem')
+    expect(dem).toEqual([{
+      kind: 'dem',
+      title: DEM_ITEM.title,
+      year: '2025',
+      resolution: '1 m',
+      format: 'GeoTIFF',
+      size: '226 MB',
+      href: DEM_ITEM.downloadURL,
+    }])
+    const lpc = parseLidarProducts({ items: [LPC_ITEM] }, 'lpc')
+    expect(lpc[0]).toMatchObject({
+      kind: 'lpc',
+      year: '2016',
+      resolution: 'Point cloud',
+      format: 'LAZ',
+      href: LPC_ITEM.downloadLazURL,
+    })
+    expect(lidarSummaryLine(dem[0])).toBe('2025 · 1 m · GeoTIFF · 226 MB')
+    expect(formatBytes(128040471)).toBe('122 MB')
+    expect(productYear({ title: 'Project 2018 tile' })).toBe('2018')
+  })
+
+  it('keeps official USGS hosts and drops other download links', () => {
+    expect(officialDownloadUrl(DEM_ITEM)).toBe(DEM_ITEM.downloadURL)
+    expect(officialDownloadUrl({ downloadURL: 'https://example.com/file.tif' })).toBe('')
+    expect(officialDownloadUrl({ downloadURL: 'http://prd-tnm.s3.amazonaws.com/file.tif' })).toBe('')
+    expect(parseLidarProducts({ items: [{ title: 'Nope', downloadURL: 'https://example.com/x.tif' }] }, 'dem')).toEqual([])
+    expect(parseLidarProducts(null, 'dem')).toEqual([])
+    expect(LIDAR_EMPTY).toBe('No 1m LiDAR published here yet')
+  })
+
+  it('returns published products and null when both TNM queries fail', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [DEM_ITEM] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [LPC_ITEM] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchLidarProducts(-110.695, 43.755)).resolves.toMatchObject({
+      dem: [{ title: DEM_ITEM.title }],
+      lpc: [{ title: LPC_ITEM.title }],
+    })
+    expect(timeout).toHaveBeenCalledWith(LIDAR_TIMEOUT_MS)
+
+    fetchMock.mockReset()
+    fetchMock.mockRejectedValue(new Error('down'))
+    await expect(fetchLidarProducts(-110.695, 43.755)).resolves.toBeNull()
+  })
+})

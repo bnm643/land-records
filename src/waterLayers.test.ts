@@ -42,9 +42,13 @@ describe('water layer defaults', () => {
       'nhd-streams', 'nhd-waterbodies', 'nhd-canals', 'usgs-gauges', 'id-wells',
     ]))
     // Spring permits are not the statewide diversion layer, so they stay off.
+    // Disputes and curtailment polygons stay off so they do not cover the map.
     const springs = water.find(layer => layer.id === 'wy-springs')
     expect(springs?.defaultOn).toBe(false)
-    const onByDefault = water.filter(layer => layer.id !== 'wy-springs')
+    expect(water.find(layer => layer.id === 'water-disputes')?.defaultOn).toBe(false)
+    expect(water.find(layer => layer.id === 'water-curtailment')?.defaultOn).toBe(false)
+    const offByDefault = new Set(['wy-springs', 'water-disputes', 'water-curtailment'])
+    const onByDefault = water.filter(layer => !offByDefault.has(layer.id))
     for (const layer of onByDefault) expect(layer.defaultOn, layer.id).toBe(true)
     expect(groupCheckState(onByDefault.map(layer => layer.defaultOn === true))).toBe('on')
     expect(groupCheckDom('on')).toEqual({ checked: true, indeterminate: false })

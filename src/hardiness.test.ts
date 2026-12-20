@@ -79,9 +79,9 @@ describe('2023 plant hardiness zones', () => {
       paint: { 'fill-color': hardinessFillColor(), 'fill-opacity': HARDINESS_FILL_OPACITY },
     })
     expect(styles[1]?.type).toBe('line')
-    const slope = registry.layers.findIndex(item => item.id === 'usgs-slope')
+    const contours = registry.layers.findIndex(item => item.id === 'usgs-contours')
     const zone = registry.layers.findIndex(item => item.id === HARDINESS_LAYER_ID)
-    expect(zone).toBe(slope + 1)
+    expect(zone).toBe(contours + 1)
   })
 
   it('ships a small four-state extract and no other zones', () => {
