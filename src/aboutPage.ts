@@ -74,17 +74,16 @@ export const PROJECT_LICENSE = {
 } as const
 
 const STATE_NAME: Record<string, string> = {
-  ID: 'Idaho',
-  CO: 'Colorado',
-  UT: 'Utah',
-  MT: 'Montana',
-  WY: 'Wyoming',
-  OR: 'Oregon',
-  NV: 'Nevada',
-  AZ: 'Arizona',
-  WA: 'Washington',
-  NM: 'New Mexico',
-  CA: 'California',
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+  CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
+  MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
+  OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+  SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
+  VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
 }
 
 /** Services used by the viewer or the ETL that are not rows in the layer registry. */
@@ -461,7 +460,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
   const disputeStates = disputeLayer ? joinNames(namesForIds(layerStateIds(disputeLayer), states)) : ''
   const curtailmentStates = curtailmentLayer ? joinNames(namesForIds(layerStateIds(curtailmentLayer), states)) : ''
   const intro = [
-    'Open Land Records is a free viewer of public land, parcel, and water records for western states.',
+    'Open Land Records is a free viewer of public land, parcel, and water records for the United States.',
     published ? `The published states are ${published}.` : '',
     'A record opens the agency page when that page is in the data. Confirm a right, a boundary, or a filing with the agency that published it.',
     'The area menu limits the map to one basin or district. The codes are the numbers the state publishes. The number is the state\'s basin or water-district code. New Mexico basin codes are the letters the Office of the State Engineer publishes.',
@@ -518,6 +517,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Washington wells are Department of Ecology well reports. Street addresses, parcel numbers, and driller license numbers are omitted.',
       'New Mexico wells are groundwater points of diversion with a published well depth from the same WATERS extract.',
       'California wells are Department of Water Resources well completion reports. Most points sit at the center of the PLSS section. Street locations, cities, APNs, and driller names are omitted.',
+      'Texas wells are the Texas Water Development Board groundwater database. Nebraska wells are Department of Natural Resources registered wells. Oklahoma wells are Oklahoma Water Resources Board records. Kansas points of diversion are the WIMAS service from the Division of Water Resources.',
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
@@ -555,7 +555,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Tax lots and assessor', [
       'Tax Lots / Assessor starts off. Turn it on to draw open public tax lots from zoom 13 and to read parcel id, acres, assessed values, tax class, and public owner or situs where the state publishes them. What\'s here asks for the tax lot at the point even when the layer is off. Mailing addresses, phones, and emails stay out.',
-      'Montana, Utah, Washington, and Wyoming publish statewide cadastral attributes. Idaho, Colorado, and Oregon publish county-gated or participating-county lots. Arizona publishes parcel geometry and a parcel number, without owner names or assessed values. Nevada, New Mexico, and California have no open statewide assessor feed on this map.',
+      'Montana, Utah, Washington, Wyoming, Wisconsin, and North Carolina publish statewide cadastral attributes. Idaho, Colorado, Oregon, Minnesota, and New York publish county-gated or participating-county lots. Arizona, Indiana, Ohio, Virginia, and Pennsylvania publish parcel geometry and a parcel number. Nebraska publishes parcel id, acres, situs, and assessed values. North Dakota publishes parcel id, acres, and county. Nevada, New Mexico, California, Texas, Kansas, South Dakota, Oklahoma, Florida, Michigan, and the remaining states keep the federal layers while a free statewide assessor feed is coming soon.',
     ]),
     section('Parcels', [
       familyStates(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'))
@@ -570,6 +570,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Washington parcels are the WaTech Current Parcels service. All 39 counties are on the 2026 layer. The public layer publishes parcel id, county, and the county record link. Owner names stay on the GeoPortal ownership service. Situs addresses and values are omitted. The layer stays off until the parcel tile archive is built.',
       'New Mexico has no clean public statewide parcel REST service. RGIS has no statewide property lines. The Office of the State Engineer parcel folder requires a token. The University of New Mexico parcel layer is a campus extract. County rolls stay with the county offices.',
       'California owner parcels stay off this map. County public parcel layers omit owner names, and a verified free statewide owner-parcel service is absent.',
+      'Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, and North Dakota parcels load from the public statewide service for the current view.',
       MISSING_COUNTIES_NOTE,
     ]),
     section('Public land', [
@@ -577,6 +578,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       familyCoverage(layers, states, layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land'), 'polygons'),
       pendingFamily(layers, states, layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')),
       versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')).map(layer => layer.id)),
+      'Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada use published PAD-US tile archives. Other catalog states request the PAD-US fee-manager service for the current view.',
     ]),
     section('Grazing allotments', [
       'Grazing allotments are Bureau of Land Management allotment polygons. The layer starts off.',

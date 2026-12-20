@@ -30,110 +30,1000 @@
       "name": "Idaho",
       "agency": "Idaho Department of Water Resources",
       "source": "IDWR",
-      "bounds": [[-117.24, 41.99], [-111.04, 49.0]],
+      "bounds": [
+        [
+          -117.24,
+          41.99
+        ],
+        [
+          -111.04,
+          49.0
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/basins.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "CO",
       "name": "Colorado",
       "agency": "Colorado Division of Water Resources",
       "source": "CDSS",
-      "bounds": [[-109.06, 36.99], [-102.04, 41.0]],
+      "bounds": [
+        [
+          -109.06,
+          36.99
+        ],
+        [
+          -102.04,
+          41.0
+        ]
+      ],
       "areaLabel": "District",
       "areasPath": "/data/co-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "UT",
       "name": "Utah",
       "agency": "Utah Division of Water Rights",
       "source": "Utah DWRi",
-      "bounds": [[-114.05, 36.99], [-109.04, 42.01]],
+      "bounds": [
+        [
+          -114.05,
+          36.99
+        ],
+        [
+          -109.04,
+          42.01
+        ]
+      ],
       "areaLabel": "Area",
       "areasPath": "/data/ut-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "MT",
       "name": "Montana",
       "agency": "Montana Department of Natural Resources and Conservation",
       "source": "DNRC",
-      "bounds": [[-116.05, 44.35], [-104.04, 49.00]],
+      "bounds": [
+        [
+          -116.05,
+          44.35
+        ],
+        [
+          -104.04,
+          49.0
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/mt-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "WY",
       "name": "Wyoming",
       "agency": "Wyoming State Engineer's Office",
       "source": "SEO",
-      "bounds": [[-111.06, 40.99], [-104.05, 45.01]],
+      "bounds": [
+        [
+          -111.06,
+          40.99
+        ],
+        [
+          -104.05,
+          45.01
+        ]
+      ],
       "areaLabel": "Area",
       "areasPath": null,
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "OR",
       "name": "Oregon",
       "agency": "Oregon Water Resources Department",
       "source": "OWRD",
-      "bounds": [[-124.60, 41.99], [-116.46, 46.30]],
+      "bounds": [
+        [
+          -124.6,
+          41.99
+        ],
+        [
+          -116.46,
+          46.3
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/or-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "NV",
       "name": "Nevada",
       "agency": "Nevada Division of Water Resources",
       "source": "NDWR",
-      "bounds": [[-120.01, 35.00], [-114.04, 42.00]],
+      "bounds": [
+        [
+          -120.01,
+          35.0
+        ],
+        [
+          -114.04,
+          42.0
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/nv-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "AZ",
       "name": "Arizona",
       "agency": "Arizona Department of Water Resources",
       "source": "ADWR",
-      "bounds": [[-114.82, 31.33], [-109.04, 37.01]],
+      "bounds": [
+        [
+          -114.82,
+          31.33
+        ],
+        [
+          -109.04,
+          37.01
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/az-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "WA",
       "name": "Washington",
       "agency": "Washington State Department of Ecology",
       "source": "Ecology",
-      "bounds": [[-124.76, 45.54], [-116.92, 49.00]],
+      "bounds": [
+        [
+          -124.76,
+          45.54
+        ],
+        [
+          -116.92,
+          49.0
+        ]
+      ],
       "areaLabel": "Water resource area",
       "areasPath": "/data/wa-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "NM",
       "name": "New Mexico",
       "agency": "New Mexico Office of the State Engineer",
       "source": "OSE",
-      "bounds": [[-109.05, 31.33], [-103.00, 37.00]],
+      "bounds": [
+        [
+          -109.05,
+          31.33
+        ],
+        [
+          -103.0,
+          37.0
+        ]
+      ],
       "areaLabel": "Basin",
       "areasPath": "/data/nm-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
     },
     {
       "id": "CA",
       "name": "California",
       "agency": "California State Water Resources Control Board",
       "source": "SWRCB",
-      "bounds": [[-124.41, 32.53], [-114.13, 42.01]],
+      "bounds": [
+        [
+          -124.41,
+          32.53
+        ],
+        [
+          -114.13,
+          42.01
+        ]
+      ],
       "areaLabel": "Region",
       "areasPath": "/data/ca-areas.json",
-      "ready": true
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "AL",
+      "name": "Alabama",
+      "agency": "Alabama Department of Conservation and Natural Resources",
+      "source": "ADCNR",
+      "bounds": [
+        [
+          -88.47,
+          30.22
+        ],
+        [
+          -84.89,
+          35.01
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "AK",
+      "name": "Alaska",
+      "agency": "Alaska Department of Natural Resources",
+      "source": "ADNR",
+      "bounds": [
+        [
+          -187.54,
+          51.22
+        ],
+        [
+          -129.97,
+          71.35
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "AR",
+      "name": "Arkansas",
+      "agency": "Arkansas Department of Agriculture Natural Resources Division",
+      "source": "NRD",
+      "bounds": [
+        [
+          -94.62,
+          33.0
+        ],
+        [
+          -89.64,
+          36.5
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "CT",
+      "name": "Connecticut",
+      "agency": "Connecticut Department of Energy and Environmental Protection",
+      "source": "DEEP",
+      "bounds": [
+        [
+          -73.73,
+          40.98
+        ],
+        [
+          -71.79,
+          42.05
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "DE",
+      "name": "Delaware",
+      "agency": "Delaware Department of Natural Resources and Environmental Control",
+      "source": "DNREC",
+      "bounds": [
+        [
+          -75.79,
+          38.45
+        ],
+        [
+          -75.05,
+          39.84
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "FL",
+      "name": "Florida",
+      "agency": "Florida Department of Revenue",
+      "source": "FDOR",
+      "bounds": [
+        [
+          -87.63,
+          24.52
+        ],
+        [
+          -80.03,
+          31.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "GA",
+      "name": "Georgia",
+      "agency": "Georgia Department of Natural Resources",
+      "source": "GADNR",
+      "bounds": [
+        [
+          -85.61,
+          30.36
+        ],
+        [
+          -80.84,
+          35.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "HI",
+      "name": "Hawaii",
+      "agency": "Hawaii Department of Land and Natural Resources",
+      "source": "DLNR",
+      "bounds": [
+        [
+          -178.33,
+          18.91
+        ],
+        [
+          -154.81,
+          28.4
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "IL",
+      "name": "Illinois",
+      "agency": "Illinois Department of Natural Resources",
+      "source": "ILDNR",
+      "bounds": [
+        [
+          -91.51,
+          36.97
+        ],
+        [
+          -87.5,
+          42.51
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "IN",
+      "name": "Indiana",
+      "agency": "Indiana Geographic Information Office",
+      "source": "IGIO",
+      "bounds": [
+        [
+          -88.1,
+          37.77
+        ],
+        [
+          -84.78,
+          41.76
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "IA",
+      "name": "Iowa",
+      "agency": "Iowa Department of Natural Resources",
+      "source": "IADNR",
+      "bounds": [
+        [
+          -96.64,
+          40.38
+        ],
+        [
+          -90.14,
+          43.5
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "KS",
+      "name": "Kansas",
+      "agency": "Kansas Department of Agriculture Division of Water Resources",
+      "source": "KDA-DWR",
+      "bounds": [
+        [
+          -102.05,
+          36.99
+        ],
+        [
+          -94.59,
+          40.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "KY",
+      "name": "Kentucky",
+      "agency": "Kentucky Division of Water",
+      "source": "KDOW",
+      "bounds": [
+        [
+          -89.57,
+          36.5
+        ],
+        [
+          -81.96,
+          39.15
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "LA",
+      "name": "Louisiana",
+      "agency": "Louisiana Department of Energy and Natural Resources",
+      "source": "LDENR",
+      "bounds": [
+        [
+          -94.04,
+          28.93
+        ],
+        [
+          -88.82,
+          33.02
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "ME",
+      "name": "Maine",
+      "agency": "Maine Department of Agriculture, Conservation and Forestry",
+      "source": "DACF",
+      "bounds": [
+        [
+          -71.08,
+          42.98
+        ],
+        [
+          -66.95,
+          47.46
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MD",
+      "name": "Maryland",
+      "agency": "Maryland Department of Natural Resources",
+      "source": "MDNR",
+      "bounds": [
+        [
+          -79.49,
+          37.91
+        ],
+        [
+          -75.05,
+          39.72
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MA",
+      "name": "Massachusetts",
+      "agency": "Massachusetts Executive Office of Energy and Environmental Affairs",
+      "source": "EEA",
+      "bounds": [
+        [
+          -73.51,
+          41.24
+        ],
+        [
+          -69.93,
+          42.89
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MI",
+      "name": "Michigan",
+      "agency": "Michigan Department of Environment, Great Lakes, and Energy",
+      "source": "EGLE",
+      "bounds": [
+        [
+          -90.42,
+          41.7
+        ],
+        [
+          -82.41,
+          48.24
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MN",
+      "name": "Minnesota",
+      "agency": "Minnesota Geospatial Information Office",
+      "source": "MnGeo",
+      "bounds": [
+        [
+          -97.24,
+          43.5
+        ],
+        [
+          -89.49,
+          49.38
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MS",
+      "name": "Mississippi",
+      "agency": "Mississippi Department of Environmental Quality",
+      "source": "MDEQ",
+      "bounds": [
+        [
+          -91.66,
+          30.18
+        ],
+        [
+          -88.1,
+          35.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "MO",
+      "name": "Missouri",
+      "agency": "Missouri Department of Natural Resources",
+      "source": "MODNR",
+      "bounds": [
+        [
+          -95.77,
+          36.0
+        ],
+        [
+          -89.1,
+          40.61
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "NE",
+      "name": "Nebraska",
+      "agency": "Nebraska Department of Natural Resources",
+      "source": "NeDNR",
+      "bounds": [
+        [
+          -104.05,
+          40.0
+        ],
+        [
+          -95.31,
+          43.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "NH",
+      "name": "New Hampshire",
+      "agency": "New Hampshire Department of Environmental Services",
+      "source": "NHDES",
+      "bounds": [
+        [
+          -72.56,
+          42.7
+        ],
+        [
+          -70.61,
+          45.31
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "NJ",
+      "name": "New Jersey",
+      "agency": "New Jersey Department of Environmental Protection",
+      "source": "NJDEP",
+      "bounds": [
+        [
+          -75.56,
+          38.93
+        ],
+        [
+          -73.89,
+          41.36
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "NY",
+      "name": "New York",
+      "agency": "New York State Office of Information Technology Services",
+      "source": "NYITS",
+      "bounds": [
+        [
+          -79.76,
+          40.5
+        ],
+        [
+          -71.86,
+          45.02
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "NC",
+      "name": "North Carolina",
+      "agency": "North Carolina Center for Geographic Information and Analysis",
+      "source": "NCCGIA",
+      "bounds": [
+        [
+          -84.32,
+          33.84
+        ],
+        [
+          -75.46,
+          36.59
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "ND",
+      "name": "North Dakota",
+      "agency": "North Dakota Department of Water Resources",
+      "source": "NDDWR",
+      "bounds": [
+        [
+          -104.05,
+          45.94
+        ],
+        [
+          -96.55,
+          49.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "OH",
+      "name": "Ohio",
+      "agency": "Ohio Geographically Referenced Information Program",
+      "source": "OGRIP",
+      "bounds": [
+        [
+          -84.82,
+          38.4
+        ],
+        [
+          -80.52,
+          41.98
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "OK",
+      "name": "Oklahoma",
+      "agency": "Oklahoma Water Resources Board",
+      "source": "OWRB",
+      "bounds": [
+        [
+          -103.0,
+          33.62
+        ],
+        [
+          -94.43,
+          37.0
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "PA",
+      "name": "Pennsylvania",
+      "agency": "Pennsylvania Spatial Data Access",
+      "source": "PASDA",
+      "bounds": [
+        [
+          -80.52,
+          39.72
+        ],
+        [
+          -74.69,
+          42.27
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "RI",
+      "name": "Rhode Island",
+      "agency": "Rhode Island Department of Environmental Management",
+      "source": "RIDEM",
+      "bounds": [
+        [
+          -71.86,
+          41.15
+        ],
+        [
+          -71.12,
+          42.02
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "SC",
+      "name": "South Carolina",
+      "agency": "South Carolina Department of Natural Resources",
+      "source": "SCDNR",
+      "bounds": [
+        [
+          -83.35,
+          32.04
+        ],
+        [
+          -78.55,
+          35.22
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "SD",
+      "name": "South Dakota",
+      "agency": "South Dakota Department of Agriculture and Natural Resources",
+      "source": "DANR",
+      "bounds": [
+        [
+          -104.06,
+          42.48
+        ],
+        [
+          -96.44,
+          45.95
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "TN",
+      "name": "Tennessee",
+      "agency": "Tennessee Department of Environment and Conservation",
+      "source": "TDEC",
+      "bounds": [
+        [
+          -90.31,
+          34.98
+        ],
+        [
+          -81.65,
+          36.68
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "TX",
+      "name": "Texas",
+      "agency": "Texas Water Development Board",
+      "source": "TWDB",
+      "bounds": [
+        [
+          -106.65,
+          25.84
+        ],
+        [
+          -93.51,
+          36.5
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "VT",
+      "name": "Vermont",
+      "agency": "Vermont Agency of Natural Resources",
+      "source": "VTANR",
+      "bounds": [
+        [
+          -73.44,
+          42.73
+        ],
+        [
+          -71.46,
+          45.02
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "VA",
+      "name": "Virginia",
+      "agency": "Virginia Geographic Information Network",
+      "source": "VGIN",
+      "bounds": [
+        [
+          -83.68,
+          36.54
+        ],
+        [
+          -75.24,
+          39.47
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "WV",
+      "name": "West Virginia",
+      "agency": "West Virginia Department of Environmental Protection",
+      "source": "WVDEP",
+      "bounds": [
+        [
+          -82.64,
+          37.2
+        ],
+        [
+          -77.72,
+          40.64
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
+    },
+    {
+      "id": "WI",
+      "name": "Wisconsin",
+      "agency": "Wisconsin State Cartographer's Office",
+      "source": "SCO",
+      "bounds": [
+        [
+          -92.89,
+          42.49
+        ],
+        [
+          -86.81,
+          47.08
+        ]
+      ],
+      "areaLabel": "Area",
+      "areasPath": null,
+      "ready": true,
+      "region": "US"
     }
   ]
 }

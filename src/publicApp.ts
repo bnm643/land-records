@@ -101,6 +101,17 @@ import {
   taxLotViewUrl,
   taxLotsToGeoJSON,
 } from './taxLots'
+import {
+  isLiveViewportDataset,
+  liveParcelsToGeoJSON,
+  livePointsToGeoJSON,
+  liveSourceById,
+  liveViewUrl,
+  padusLiveStates,
+  padusToGeoJSON,
+  padusViewUrl,
+  stateFeedNote,
+} from './liveLayers'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
 import { applyGroupCheck, MASTER_GROUPS } from './groupToggle'
 import { GAUGE_LAYER_ID, gaugeCollection } from './streamGauges'
@@ -1461,7 +1472,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupMaster(groupId)
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
         syncBasinPicker()
@@ -2134,6 +2145,7 @@ async function applyViewportScope(force = false) {
     applyFilters()
     syncStateBorders()
     syncCountyCoverage()
+    void refreshViewportLayers()
   } else {
     syncViewportScopeLabel()
     syncStateBorders()
@@ -3548,6 +3560,52 @@ async function refreshViewportLayers() {
       } catch {
         /* keep the last view */
       }
+      continue
+    }
+    if (isLiveViewportDataset(layer.service.dataset)) {
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const west = bounds.getWest()
+      const south = bounds.getSouth()
+      const east = bounds.getEast()
+      const north = bounds.getNorth()
+      const minzoom = layer.service.minzoom ?? 0
+      const enabled = !!input?.checked && map.getZoom() >= minzoom && layerInViewport(layer.state)
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      if (!enabled) {
+        source.setData(emptyCollection())
+        continue
+      }
+      const sourceDef = liveSourceById(layer.id)
+      const timeout = sourceDef?.timeoutMs || 12000
+      try {
+        if (layer.service.dataset === 'padus') {
+          const states = padusLiveStates(currentViewportStates())
+          const url = padusViewUrl(west, south, east, north, states)
+          if (!url) {
+            source.setData(emptyCollection())
+            continue
+          }
+          const res = await fetch(url, { signal: AbortSignal.timeout(timeout) })
+          if (!res.ok || viewportToken.get(layer.id) !== token) continue
+          source.setData(padusToGeoJSON(await res.json()) as unknown as GeoJSON.FeatureCollection)
+          continue
+        }
+        if (!sourceDef) {
+          source.setData(emptyCollection())
+          continue
+        }
+        const res = await fetch(liveViewUrl(sourceDef, west, south, east, north), { signal: AbortSignal.timeout(timeout) })
+        if (!res.ok || viewportToken.get(layer.id) !== token) continue
+        const payload = await res.json()
+        const collection = sourceDef.kind === 'parcels'
+          ? liveParcelsToGeoJSON(sourceDef.state, payload)
+          : livePointsToGeoJSON(sourceDef, payload)
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData(collection as unknown as GeoJSON.FeatureCollection)
+      } catch {
+        /* keep the last view */
+      }
     }
   }
 }
@@ -4067,6 +4125,14 @@ async function openSpotReport(lat: number, lng: number) {
     if (stale()) return
     const rows = spotRows(collected)
     fillSpotReport(host, status, rows)
+    const feedNote = stateFeedNote(stateIdAt(lng, lat), registry.layers)
+    if (feedNote) {
+      const note = document.createElement('p')
+      note.className = 'fine'
+      note.dataset.field = 'state-feed'
+      note.textContent = feedNote
+      host.append(note)
+    }
     host.classList.add('dossier-card')
     lastDossier = dossierFromSpotRows(formatSpot(lat, lng).replace(',', ', '), rows)
     void enrichSpotDossier(lat, lng, collected)
@@ -6042,6 +6108,7 @@ function buildMap() {
         continue
       } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
         const promoteId = huntGeoJsonPromoteId(layer.sourceLayer)
+          || (layer.sourceLayer === 'parcels' || layer.sourceLayer === 'publicland' ? 'gid' : undefined)
         map.addSource(`src-${layer.id}`, {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: [] },

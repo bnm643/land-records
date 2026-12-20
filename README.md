@@ -1,6 +1,6 @@
 # Open Land Records
 
-Open-source map of Western US land, parcel, terrain, public-land, field, and water records for Arizona, California, Colorado, Idaho, Montana, Nevada, New Mexico, Oregon, Utah, Washington, and Wyoming.
+Open-source map of United States land, parcel, terrain, public-land, field, and water records for all 50 states. Federal layers follow the viewport. State parcel and water feeds are wired where a free public service is published.
 
 **Live app:** [https://openlandrecords.org](https://openlandrecords.org) · [https://land-records.pages.dev](https://land-records.pages.dev)
 
@@ -22,12 +22,12 @@ Smart Feeds opens from the header. A new feed starts empty: place a pin or draw 
 
 | Layer | What it shows | Coverage |
 | --- | --- | --- |
-| Parcels | Ownership polygons from statewide or county cadastral extracts. Owner names appear only where the source publishes them. Mailing addresses are not copied. | Ready tile archives: Idaho (participating counties), Colorado, Montana, Utah, Wyoming. Washington parcels are registered and not yet published. Oregon, Nevada, Arizona, New Mexico, and California have no parcel tile layer. |
-| Tax Lots / Assessor | Open assessor attributes from zoom 13. Popup fields can include parcel id, acres, assessed land and improvement values, tax class, and public owner or situs where the source publishes them. Mailing addresses, phones, and emails are stripped. What's here asks for the tax lot even when the layer is off. | Statewide: Montana, Utah, Washington, Wyoming. County-gated: Idaho, Colorado, Oregon. Arizona: geometry and APN only. No open statewide feed: Nevada, New Mexico, California. |
-| Public land | PAD-US ownership, including BLM, USFS, and state units. | Tile archives ready for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. Arizona, Washington, New Mexico, and California public-land tiles are registered and not yet published. |
-| Land manager | BLM Surface Management Agency, including private land. Surface manager only; not a survey and not the mineral estate. | All 11 states, requested for the current view. |
-| PLSS | BLM CadNSDI township, range, and section grid. Township lines from about zoom 9; section lines and numbers from about zoom 12. | All 11 states. Off until Land & reference is turned on. |
-| What's here | Click or tap a point for the rights, tax lot, parcel, unit, terrain, and area records at that spot. Copy summary puts a plain-text dossier on the clipboard. Print / Save PDF opens the print dialog. | All 11 states. |
+| Parcels | Ownership polygons from statewide or county cadastral extracts. Owner names appear only where the source publishes them. Mailing addresses are not copied. | Ready tile archives: Idaho (participating counties), Colorado, Montana, Utah, Wyoming. Live statewide services: Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, North Dakota. Washington parcels are registered and not yet published. |
+| Tax Lots / Assessor | Open assessor attributes from zoom 13. Popup fields can include parcel id, acres, assessed land and improvement values, tax class, and public owner or situs where the source publishes them. Mailing addresses, phones, and emails are stripped. What's here asks for the tax lot even when the layer is off. | Statewide: Montana, Utah, Washington, Wyoming, Wisconsin, North Carolina, Nebraska, North Dakota. County-gated: Idaho, Colorado, Oregon, Minnesota, New York. Geometry: Arizona, Indiana, Ohio, Virginia, Pennsylvania. |
+| Public land | PAD-US ownership, including BLM, USFS, and state units. | Tile archives ready for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. Other states request the PAD-US fee-manager service for the current view. |
+| Land manager | BLM Surface Management Agency, including private land. Surface manager only; not a survey and not the mineral estate. | All 50 states, requested for the current view. |
+| PLSS | BLM CadNSDI township, range, and section grid. Township lines from about zoom 9; section lines and numbers from about zoom 12. | All 50 states. Off until Land & reference is turned on. |
+| What's here | Click or tap a point for the rights, tax lot, parcel, unit, terrain, and area records at that spot. Copy summary puts a plain-text dossier on the clipboard. Print / Save PDF opens the print dialog. | All 50 states. States without a wired parcel or water feed show: Federal layers active; state parcel/water feed coming soon. |
 
 Grazing allotments and conservation easements sit in the Grazing & conservation group and start off. Ready archives cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.
 
@@ -81,7 +81,7 @@ Hunting and access layers also start off. A unit line is not a legal description
 | Washington | Game management units, private lands hunting access, WDFW managed lands, DNR managed lands |
 | New Mexico | Game management units, state trust land access, state trust land hunting access |
 | California | Deer hunt zones, wildlife areas, ecological reserves, public access lands |
-| All 11 | Land manager (BLM Surface Management Agency) |
+| All 50 | Land manager (BLM Surface Management Agency) |
 | National | Public access easements from BLM MAPLand |
 
 Sage-grouse habitat covers Idaho, Colorado, Montana, and Utah. Winter range covers Colorado, Montana, and Utah. USDA Plant Hardiness half-zones are clipped to Idaho, Colorado, Utah, and Montana and are not the official USDA map. SSURGO soils and FEMA flood zones are requested from the publishing agency when the layer is on or What's here asks for the point.
@@ -128,7 +128,7 @@ Verified against `public/data/layers.json`, `public/data/states.json`, and the t
 | Washington | 62 WRIA outlines ready. POD, POU, and well tiles not ready. | Registered, not ready | Statewide; owner names omitted | Not ready | GMU, private lands access, WDFW and DNR lands |
 | Wyoming | Wells and spring permits. No statewide POD or POU service. | Ready | Statewide | Ready | Elk areas, walk-in hunting and fishing, HMA, public access |
 
-Disputes are published for Idaho, Montana, and Nevada. Curtailment and call records cover all 11 states. Stream gauges, PLSS, terrain, field overlays, infrastructure and utilities, flood zones, soils, and NHD streams are national services requested for the current view. Zoning draws Oregon statewide districts plus City of Twin Falls and City of Bozeman feeds; other counties show a portal link.
+Disputes are published for Idaho, Montana, and Nevada. Curtailment and call records cover the original western states. Stream gauges, PLSS, terrain, field overlays, infrastructure and utilities, flood zones, soils, and NHD streams are national services requested for the current view. Zoning draws Oregon statewide districts plus City of Twin Falls and City of Bozeman feeds; other counties show a portal link. Texas, Nebraska, and Oklahoma publish live well points. Kansas publishes live WIMAS points of diversion.
 
 ## Local development
 

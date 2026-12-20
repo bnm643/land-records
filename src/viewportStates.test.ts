@@ -26,10 +26,15 @@ describe('viewport state detection', () => {
     expect(stateAtPoint(-114.461, 42.563, catalog.states, shapes)).toBe('ID')
     expect(stateAtPoint(-111.834, 41.737, catalog.states, shapes)).toBe('UT')
     expect(stateAtPoint(-108.551, 39.064, catalog.states, shapes)).toBe('CO')
+    expect(stateAtPoint(-96.702, 40.813, catalog.states, shapes)).toBe('NE')
+    expect(stateAtPoint(-97.743, 30.267, catalog.states, shapes)).toBe('TX')
+    expect(stateAtPoint(-89.401, 43.073, catalog.states, shapes)).toBe('WI')
   })
 
   it('reads a ?state= deep link and ignores junk', () => {
     expect(parseStateQuery('?state=mt')).toBe('MT')
+    expect(parseStateQuery('?state=ne')).toBe('NE')
+    expect(parseStateQuery('?state=tx')).toBe('TX')
     expect(parseStateQuery('state=CO&panel=area')).toBe('CO')
     expect(parseStateQuery('?state=Montana')).toBeNull()
     expect(parseStateQuery('')).toBeNull()
@@ -65,6 +70,22 @@ describe('cross-border viewport scoping', () => {
     )
     expect(ids).toEqual(['ID'])
     expect(focusedStateId({ lng: -114.461, lat: 42.563 }, ids, catalog.states, shapes)).toBe('ID')
+  })
+
+  it('keeps a Lincoln view inside Nebraska and a Madison view inside Wisconsin', () => {
+    expect(statesIntersectingViewport(
+      { west: -96.75, south: 40.78, east: -96.65, north: 40.85 },
+      catalog.states,
+      shapes,
+    )).toEqual(['NE'])
+    expect(statesIntersectingViewport(
+      { west: -89.45, south: 43.04, east: -89.35, north: 43.10 },
+      catalog.states,
+      shapes,
+    )).toEqual(['WI'])
+    expect(layerMatchesViewport('US', ['NE'])).toBe(true)
+    expect(layerMatchesViewport('WI', ['NE'])).toBe(false)
+    expect(layerMatchesViewport('NE,TX,OK', ['TX'])).toBe(true)
   })
 
   it('matches national layers everywhere and state layers only for visible states', () => {

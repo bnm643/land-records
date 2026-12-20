@@ -67,7 +67,13 @@ describe('Census state borders', () => {
     expect(borders.sourceUrl).toBe('https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_500k.zip')
     const ids = borders.features.map(feature => feature.properties.id)
     expect(ids).toEqual(catalog.states.map(state => state.id))
-    expect(ids).toEqual(['ID', 'CO', 'UT', 'MT', 'WY', 'OR', 'NV', 'AZ', 'WA', 'NM', 'CA'])
+    expect(ids).toHaveLength(50)
+    expect(ids.slice(0, 11)).toEqual(['ID', 'CO', 'UT', 'MT', 'WY', 'OR', 'NV', 'AZ', 'WA', 'NM', 'CA'])
+    expect(ids).toContain('NE')
+    expect(ids).toContain('TX')
+    expect(ids).toContain('WI')
+    expect(ids).toContain('AK')
+    expect(ids).toContain('HI')
     for (const feature of borders.features) {
       const state = catalog.states.find(item => item.id === feature.properties.id)
       expect(state, feature.properties.id).toBeTruthy()
@@ -96,7 +102,7 @@ describe('Census state borders', () => {
     expect(stateBorderFilter(['ID', 'WY'])).toEqual(['in', ['get', 'id'], ['literal', ['ID', 'WY']]])
     expect(stateBorderFilter(catalog.states.map(state => state.id))[2]).toEqual([
       'literal',
-      ['ID', 'CO', 'UT', 'MT', 'WY', 'OR', 'NV', 'AZ', 'WA', 'NM', 'CA'],
+      catalog.states.map(state => state.id),
     ])
     expect(stateBorderFilter([])).toEqual(['==', ['literal', 1], 0])
     expect(selectedBorderFilter('CO', ['ID', 'CO'])).toEqual(['==', ['get', 'id'], 'CO'])

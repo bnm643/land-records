@@ -3,6 +3,8 @@
  * or county-gated.
  */
 
+import { liveParcelSource, parseLiveParcel } from './liveLayers'
+
 export const TAX_LOTS_LAYER_ID = 'tax-lots'
 export const TAX_LOTS_MIN_ZOOM = 13
 
@@ -126,12 +128,29 @@ const SOURCES: Record<string, TaxLotSource> = {
 const PII_KEY = /(mail|phone|email|owner_?add|ownadd|mailaddres|mailcity|mailstate|mailzip|owner_city|owner_address)/i
 
 export function taxLotSource(state: string): TaxLotSource {
-  return SOURCES[state] || {
+  if (SOURCES[state]) return SOURCES[state]
+  const live = liveParcelSource(state)
+  if (live) {
+    const coverage: TaxLotCoverage = live.state === 'VA' || live.state === 'PA' || live.state === 'IN' || live.state === 'OH'
+      ? 'geometry'
+      : live.state === 'MN' || live.state === 'NY'
+        ? 'county-gated'
+        : 'attributes'
+    return {
+      state,
+      coverage,
+      queryUrl: live.queryUrl,
+      attribution: live.attribution,
+      note: live.note,
+      outFields: live.outFields,
+    }
+  }
+  return {
     state,
     coverage: 'none',
     queryUrl: null,
     attribution: '',
-    note: 'No open statewide tax-lot service is registered for this state.',
+    note: 'Federal layers active; state parcel/water feed coming soon',
     outFields: '',
   }
 }
@@ -278,6 +297,34 @@ export function parseTaxLot(state: string, raw: Record<string, unknown> | null |
     record.pid = text(attrs.AZ_APN)
     record.situs = text(attrs.AZ_Address)
     record.county = text(attrs.AZ_PlaceName)
+  } else {
+    const live = parseLiveParcel(state, attrs)
+    if (live) {
+      record.pid = live.pid
+      record.owner = live.owner
+      record.acres = live.acres
+      record.situs = live.situs
+      record.county = live.county
+    }
+    if (state === 'NE') {
+      record.landValue = money(attrs.Land_Value)
+      record.improvementValue = money(attrs.Improvements_Value)
+      record.assessedValue = money(attrs.Total_Assessed_Value)
+    } else if (state === 'WI') {
+      record.landValue = money(attrs.LNDVALUE)
+      record.improvementValue = money(attrs.IMPVALUE)
+      record.assessedValue = money(attrs.CNTASSDVALUE)
+    } else if (state === 'MN') {
+      record.landValue = money(attrs.emv_land)
+      record.improvementValue = money(attrs.emv_bldg)
+      record.assessedValue = money(attrs.emv_total)
+    } else if (state === 'NC') {
+      record.landValue = money(attrs.landval)
+      record.improvementValue = money(attrs.improvval)
+      record.assessedValue = money(attrs.parval)
+    } else if (state === 'NY') {
+      record.assessedValue = money(attrs.TOTAL_AV)
+    }
   }
   if (!record.pid && !record.owner && !record.acres && !record.assessedValue && !record.situs) return null
   return record

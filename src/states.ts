@@ -9,6 +9,8 @@ export interface CatalogState {
   areaLabel: string
   areasPath: string | null
   ready: boolean
+  /** ISO-style region. US today; CA or a global code can join the same catalog later. */
+  region: string
 }
 
 export interface Catalog {
@@ -40,6 +42,7 @@ export function parseCatalog(raw: unknown): Catalog {
         areaLabel: item.areaLabel ? String(item.areaLabel) : 'Area',
         areasPath: item.areasPath ? String(item.areasPath) : null,
         ready: Boolean(item.ready),
+        region: item.region ? String(item.region) : 'US',
       })
     }
   }
@@ -48,6 +51,11 @@ export function parseCatalog(raw: unknown): Catalog {
 
 export function stateById(catalog: Catalog, id: string): CatalogState | undefined {
   return catalog.states.find(item => item.id === id)
+}
+
+export function statesInRegion(catalog: Catalog, region: string): CatalogState[] {
+  const code = region.trim().toUpperCase()
+  return catalog.states.filter(state => (state.region || 'US').toUpperCase() === code)
 }
 
 export function fieldLabel(catalog: Catalog, key: string): string {
