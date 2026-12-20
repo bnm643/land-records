@@ -83,9 +83,9 @@ def _ramp(stops: tuple) -> list:
     return expr
 
 
-POU_FILL = "#7dd3fc"
-POU_LINE = "#38bdf8"
-POU_FILL_REST = 0.16
+POU_FILL = "#5eead4"
+POU_LINE = "#14b8a6"
+POU_FILL_REST = 0.15
 POU_FILL_HOVER = 0.18
 
 
@@ -159,9 +159,9 @@ STYLES = {
             "type": "line",
             "minzoom": 10,
             "paint": {
-                "line-color": ["case", _HOVER_STATE, "#0ea5e9", POU_LINE],
+                "line-color": ["case", _HOVER_STATE, "#0f766e", POU_LINE],
                 "line-width": ["case", _HOVER_STATE, 1.75, 1.25],
-                "line-opacity": ["case", _HOVER_STATE, 0.9, 0.75],
+                "line-opacity": ["case", _HOVER_STATE, 0.9, 0.78],
             },
             "layout": {"line-sort-key": _AREA_SORT},
         },
@@ -171,7 +171,7 @@ STYLES = {
             "maxzoom": 10,
             "filter": [">=", _ACRES, 20],
             "layout": {"line-sort-key": _AREA_SORT},
-            "paint": {"line-color": POU_LINE, "line-width": 1.25, "line-opacity": 0.75, "line-dasharray": [2, 1.2]},
+            "paint": {"line-color": POU_LINE, "line-width": 1.25, "line-opacity": 0.78, "line-dasharray": [2, 1.2]},
         },
     ],
     "pods": [
@@ -288,10 +288,10 @@ STYLES = {
 LEGENDS = {
     "pou": [{
         "label": "Place of use",
-        "color": "#7dd3fc",
+        "color": "#5eead4",
         "shape": "square",
-        "stroke": "#38bdf8",
-        "opacity": 0.16,
+        "stroke": "#14b8a6",
+        "opacity": 0.15,
     }],
     "pods": [
         {"label": "Surface diversion", "color": "#1e88e5", "shape": "circle", "stroke": "#ffffff"},
