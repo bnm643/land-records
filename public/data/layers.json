@@ -6,7 +6,7 @@
     {
       "state": "ID",
       "names": "show",
-      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code §74-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
+      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code \u00a774-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
     },
     {
       "state": "CO",
@@ -5561,7 +5561,7 @@
       "ready": true,
       "id": "nfhl-flood",
       "title": "Flood zones",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "hazards",
       "sourceUrl": "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer",
@@ -5684,7 +5684,7 @@
       "ready": true,
       "id": "ssurgo-soils",
       "title": "Soils",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "hazards",
       "sourceUrl": "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms",
@@ -5807,7 +5807,7 @@
       "ready": true,
       "id": "nhd-streams",
       "title": "Streams",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
@@ -5922,7 +5922,7 @@
       "ready": true,
       "id": "nhd-waterbodies",
       "title": "Waterbodies",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
@@ -6046,13 +6046,13 @@
       "ready": true,
       "id": "nhd-canals",
       "title": "Canals and ditches",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "water",
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600–33603 and pipeline FType 428).",
+      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600\u201333603 and pipeline FType 428).",
       "namesNote": "Line names are the USGS Geographic Names Information System name when one is published. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
       "sourceLayer": "canals",
       "legend": [
@@ -6084,30 +6084,62 @@
         {
           "type": "line",
           "minzoom": 11,
-          "filter": ["!=", ["get", "kind"], "pipeline"],
+          "filter": [
+            "!=",
+            [
+              "get",
+              "kind"
+            ],
+            "pipeline"
+          ],
           "paint": {
             "line-color": "#2dd4bf",
             "line-width": 1.9,
-            "line-dasharray": [2, 1.3]
+            "line-dasharray": [
+              2,
+              1.3
+            ]
           }
         },
         {
           "type": "line",
           "minzoom": 11,
-          "filter": ["==", ["get", "kind"], "pipeline"],
+          "filter": [
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "pipeline"
+          ],
           "paint": {
             "line-color": "#2dd4bf",
             "line-width": 1.9,
-            "line-dasharray": [0.4, 1.5]
+            "line-dasharray": [
+              0.4,
+              1.5
+            ]
           }
         },
         {
           "type": "symbol",
           "minzoom": 12,
-          "filter": ["!=", ["get", "name"], ""],
+          "filter": [
+            "!=",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ],
           "layout": {
-            "text-field": ["get", "name"],
-            "text-font": ["Noto Sans Regular"],
+            "text-field": [
+              "get",
+              "name"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
             "text-size": 12,
             "symbol-placement": "line",
             "text-max-angle": 30,
@@ -6131,7 +6163,7 @@
     {
       "id": "plss-grid",
       "title": "Township and section",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "reference",
       "sourceUrl": "https://gis.blm.gov/arcgis/rest/services/Cadastral/BLM_Natl_PLSS_CadNSDI/MapServer",
@@ -6175,7 +6207,14 @@
             "line-color": "#44403c",
             "line-width": [
               "case",
-              ["==", ["get", "kind"], "township"],
+              [
+                "==",
+                [
+                  "get",
+                  "kind"
+                ],
+                "township"
+              ],
               1.4,
               0.8
             ],
@@ -6186,10 +6225,22 @@
           "type": "symbol",
           "minzoom": 9,
           "maxzoom": 12,
-          "filter": ["==", ["get", "kind"], "township"],
+          "filter": [
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "township"
+          ],
           "layout": {
-            "text-field": ["get", "label"],
-            "text-font": ["Noto Sans Regular"],
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
             "text-size": 13,
             "text-padding": 2
           },
@@ -6202,10 +6253,22 @@
         {
           "type": "symbol",
           "minzoom": 12,
-          "filter": ["==", ["get", "kind"], "section"],
+          "filter": [
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "section"
+          ],
           "layout": {
-            "text-field": ["get", "label"],
-            "text-font": ["Noto Sans Regular"],
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
             "text-size": 12,
             "text-padding": 1
           },
@@ -6561,914 +6624,914 @@
       ]
     },
     {
-        "id": "id-gmu",
-        "title": "Game management units",
-        "state": "ID",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Hunting/MapServer",
-        "officialRecord": "https://idfg.idaho.gov/hunt",
-        "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Idaho Fish and Game",
-        "disclaimer": "Game management units are requested for the current view. The boundary follows the published unit. The legal description in the hunting regulations controls. A line on this map is not the legal description.",
-        "names": "hide",
-        "namesNote": "Labels are unit numbers. Owner and contact names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "hunt",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Game management unit",
-            "color": "#9a3412",
-            "shape": "outline"
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 5,
-            "paint": {
-              "fill-color": "#9a3412",
-              "fill-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                0.05,
-                0.05
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 5,
-            "paint": {
-              "line-color": "#9a3412",
-              "line-width": 1.25,
-              "line-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.95
-              ]
-            }
-          },
-          {
-            "type": "symbol",
-            "minzoom": 8,
-            "layout": {
-              "text-field": [
-                "get",
-                "label"
-              ],
-              "text-font": [
-                "Noto Sans Regular"
-              ],
-              "text-size": 13,
-              "text-padding": 2,
-              "text-optional": true
-            },
-            "paint": {
-              "text-color": "#7c2d12",
-              "text-halo-color": "#ffffff",
-              "text-halo-width": 1.5
-            }
-          }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "hunt",
-          "minzoom": 5
+      "id": "id-gmu",
+      "title": "Game management units",
+      "state": "ID",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Hunting/MapServer",
+      "officialRecord": "https://idfg.idaho.gov/hunt",
+      "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho Fish and Game",
+      "disclaimer": "Game management units are requested for the current view. The boundary follows the published unit. The legal description in the hunting regulations controls. A line on this map is not the legal description.",
+      "names": "hide",
+      "namesNote": "Labels are unit numbers. Owner and contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Game management unit",
+          "color": "#9a3412",
+          "shape": "outline"
         }
-      },
-    {
-        "id": "co-gmu",
-        "title": "Game management units",
-        "state": "CO",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/6",
-        "officialRecord": "https://cpw.state.co.us/hunting/big-game",
-        "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Colorado Parks and Wildlife",
-        "disclaimer": "Big game game management units are requested for the current view. The service does not publish a page for each unit. A line on this map is not the legal description in the regulations.",
-        "names": "hide",
-        "namesNote": "Labels are unit numbers. Owner names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "hunt",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Game management unit",
-            "color": "#9a3412",
-            "shape": "outline"
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 5,
-            "paint": {
-              "fill-color": "#9a3412",
-              "fill-opacity": [
-                "case",
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                0.05,
-                0.05
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 5,
-            "paint": {
-              "line-color": "#9a3412",
-              "line-width": 1.25,
-              "line-opacity": [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.95
-              ]
-            }
-          },
-          {
-            "type": "symbol",
-            "minzoom": 8,
-            "layout": {
-              "text-field": [
-                "get",
-                "label"
+                  false
+                ]
               ],
-              "text-font": [
-                "Noto Sans Regular"
-              ],
-              "text-size": 13,
-              "text-padding": 2,
-              "text-optional": true
-            },
-            "paint": {
-              "text-color": "#7c2d12",
-              "text-halo-color": "#ffffff",
-              "text-halo-width": 1.5
-            }
+              0.05,
+              0.05
+            ]
           }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "hunt",
-          "minzoom": 5
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
         }
-      },
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
     {
-        "id": "mt-hunt",
-        "title": "Hunting districts",
-        "state": "MT",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/admbnd/huntingDistricts/MapServer/11",
-        "officialRecord": "https://fwp.mt.gov/hunt/regulations",
-        "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Montana Fish, Wildlife & Parks",
-        "disclaimer": "These outlines are the deer, elk, and mountain lion hunting districts for the current view. Other species use other districts. A line on this map is not the legal description in the regulations.",
-        "names": "hide",
-        "namesNote": "Labels are district numbers. Owner names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "hunt",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Hunting district",
-            "color": "#9a3412",
-            "shape": "outline"
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 5,
-            "paint": {
-              "fill-color": "#9a3412",
-              "fill-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                0.05,
-                0.05
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 5,
-            "paint": {
-              "line-color": "#9a3412",
-              "line-width": 1.25,
-              "line-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.95
-              ]
-            }
-          },
-          {
-            "type": "symbol",
-            "minzoom": 8,
-            "layout": {
-              "text-field": [
-                "get",
-                "label"
-              ],
-              "text-font": [
-                "Noto Sans Regular"
-              ],
-              "text-size": 13,
-              "text-padding": 2,
-              "text-optional": true
-            },
-            "paint": {
-              "text-color": "#7c2d12",
-              "text-halo-color": "#ffffff",
-              "text-halo-width": 1.5
-            }
-          }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "hunt",
-          "minzoom": 5
+      "id": "co-gmu",
+      "title": "Game management units",
+      "state": "CO",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/6",
+      "officialRecord": "https://cpw.state.co.us/hunting/big-game",
+      "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "Big game game management units are requested for the current view. The service does not publish a page for each unit. A line on this map is not the legal description in the regulations.",
+      "names": "hide",
+      "namesNote": "Labels are unit numbers. Owner names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Game management unit",
+          "color": "#9a3412",
+          "shape": "outline"
         }
-      },
-    {
-        "id": "ut-gmu",
-        "title": "Mule deer units",
-        "state": "UT",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/WMUs/FeatureServer/0",
-        "officialRecord": "https://wildlife.utah.gov/maps",
-        "license": "Utah Division of Wildlife Resources, Utah DNR Online Maps. The publisher provided no special restrictions and no warranty. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Utah Division of Wildlife Resources",
-        "disclaimer": "These outlines are mule deer wildlife management units for the current view. They are not the unit for every species, and a line on this map is not a permit.",
-        "names": "hide",
-        "namesNote": "Labels are unit numbers and published unit names. Owner names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "hunt",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Mule deer unit",
-            "color": "#9a3412",
-            "shape": "outline"
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 5,
-            "paint": {
-              "fill-color": "#9a3412",
-              "fill-opacity": [
-                "case",
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                0.05,
-                0.05
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 5,
-            "paint": {
-              "line-color": "#9a3412",
-              "line-width": 1.25,
-              "line-opacity": [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.95
-              ]
-            }
-          },
-          {
-            "type": "symbol",
-            "minzoom": 8,
-            "layout": {
-              "text-field": [
-                "get",
-                "label"
+                  false
+                ]
               ],
-              "text-font": [
-                "Noto Sans Regular"
-              ],
-              "text-size": 13,
-              "text-padding": 2,
-              "text-optional": true
-            },
-            "paint": {
-              "text-color": "#7c2d12",
-              "text-halo-color": "#ffffff",
-              "text-halo-width": 1.5
-            }
+              0.05,
+              0.05
+            ]
           }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "hunt",
-          "minzoom": 5
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
         }
-      },
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
     {
-        "id": "blm-sma",
-        "title": "Land manager",
-        "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer",
-        "officialRecord": "https://www.blm.gov/services/geospatial",
-        "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Bureau of Land Management",
-        "disclaimer": "The fill is the Bureau of Land Management map of who manages the land, including private land. It is not a survey and it is not the mineral estate. A click reads the manager at that point.",
-        "names": "hide",
-        "namesNote": "The label is the managing agency. Owner names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "manager",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Bureau of Land Management",
-            "color": "#fee67a",
-            "shape": "square",
-            "opacity": 0.85
-          },
-          {
-            "label": "U.S. Forest Service",
-            "color": "#cceac6",
-            "shape": "square",
-            "opacity": 0.85
-          },
-          {
-            "label": "State",
-            "color": "#b3e3ef",
-            "shape": "square",
-            "opacity": 0.85
-          },
-          {
-            "label": "Private",
-            "color": "#ffffff",
-            "shape": "square",
-            "opacity": 1,
-            "stroke": "#64748b"
-          }
-        ],
-        "styles": [],
-        "service": {
-          "mode": "raster",
-          "tiles": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer/tile/{z}/{y}/{x}",
-          "opacity": 0.55,
-          "minzoom": 4,
-          "stack": "under"
+      "id": "mt-hunt",
+      "title": "Hunting districts",
+      "state": "MT",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/admbnd/huntingDistricts/MapServer/11",
+      "officialRecord": "https://fwp.mt.gov/hunt/regulations",
+      "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks",
+      "disclaimer": "These outlines are the deer, elk, and mountain lion hunting districts for the current view. Other species use other districts. A line on this map is not the legal description in the regulations.",
+      "names": "hide",
+      "namesNote": "Labels are district numbers. Owner names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Hunting district",
+          "color": "#9a3412",
+          "shape": "outline"
         }
-      },
-    {
-        "id": "id-access",
-        "title": "Access Yes!",
-        "state": "ID",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/Access/MapServer/1",
-        "officialRecord": "https://idfg.idaho.gov/yes",
-        "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Idaho Fish and Game, Access Yes!",
-        "disclaimer": "Active Access Yes! areas are requested for the current view. Enrollment changes. A polygon is not permission to enter. Follow the rules for that area.",
-        "names": "hide",
-        "namesNote": "The label is the published area name. Contact names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "access",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Access Yes!",
-            "color": "#0f766e",
-            "shape": "square",
-            "opacity": 0.35
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 7,
-            "paint": {
-              "fill-color": "#0f766e",
-              "fill-opacity": [
-                "case",
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                0.25,
-                0.2
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 7,
-            "paint": {
-              "line-color": "#0f766e",
-              "line-width": [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.5
+                  false
+                ]
               ],
-              "line-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.9
-              ]
-            }
+              0.05,
+              0.05
+            ]
           }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "access",
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "ut-gmu",
+      "title": "Mule deer units",
+      "state": "UT",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/WMUs/FeatureServer/0",
+      "officialRecord": "https://wildlife.utah.gov/maps",
+      "license": "Utah Division of Wildlife Resources, Utah DNR Online Maps. The publisher provided no special restrictions and no warranty. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Utah Division of Wildlife Resources",
+      "disclaimer": "These outlines are mule deer wildlife management units for the current view. They are not the unit for every species, and a line on this map is not a permit.",
+      "names": "hide",
+      "namesNote": "Labels are unit numbers and published unit names. Owner names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hunt",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Mule deer unit",
+          "color": "#9a3412",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.05,
+              0.05
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.25,
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.95
+            ]
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "layout": {
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 13,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#7c2d12",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hunt",
+        "minzoom": 5
+      }
+    },
+    {
+      "id": "blm-sma",
+      "title": "Land manager",
+      "state": "US",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer",
+      "officialRecord": "https://www.blm.gov/services/geospatial",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "The fill is the Bureau of Land Management map of who manages the land, including private land. It is not a survey and it is not the mineral estate. A click reads the manager at that point.",
+      "names": "hide",
+      "namesNote": "The label is the managing agency. Owner names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "manager",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#fee67a",
+          "shape": "square",
+          "opacity": 0.85
+        },
+        {
+          "label": "U.S. Forest Service",
+          "color": "#cceac6",
+          "shape": "square",
+          "opacity": 0.85
+        },
+        {
+          "label": "State",
+          "color": "#b3e3ef",
+          "shape": "square",
+          "opacity": 0.85
+        },
+        {
+          "label": "Private",
+          "color": "#ffffff",
+          "shape": "square",
+          "opacity": 1,
+          "stroke": "#64748b"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_SMA_Cached_with_PriUnk/MapServer/tile/{z}/{y}/{x}",
+        "opacity": 0.55,
+        "minzoom": 4,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "id-access",
+      "title": "Access Yes!",
+      "state": "ID",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/Access/MapServer/1",
+      "officialRecord": "https://idfg.idaho.gov/yes",
+      "license": "Copyright Idaho Fish and Game. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Idaho Fish and Game, Access Yes!",
+      "disclaimer": "Active Access Yes! areas are requested for the current view. Enrollment changes. A polygon is not permission to enter. Follow the rules for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Access Yes!",
+          "color": "#0f766e",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
           "minzoom": 7,
-          "stack": "under"
-        }
-      },
-    {
-        "id": "co-trust",
-        "title": "State trust land access",
-        "state": "CO",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/5",
-        "officialRecord": "https://cpw.state.co.us/stl-finder",
-        "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Colorado Parks and Wildlife",
-        "disclaimer": "These areas are state trust land enrolled for public hunting and fishing. Other state trust land is closed. A polygon is not a permit. Follow the rules for that property.",
-        "names": "hide",
-        "namesNote": "The label is the published property name. Contact names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "access",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "State trust land access",
-            "color": "#7c3aed",
-            "shape": "square",
-            "opacity": 0.35
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 7,
-            "paint": {
-              "fill-color": "#7c3aed",
-              "fill-opacity": [
-                "case",
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                0.25,
-                0.2
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 7,
-            "paint": {
-              "line-color": "#7c3aed",
-              "line-width": [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.5
+                  false
+                ]
               ],
-              "line-opacity": [
-                "case",
-                [
-                  "any",
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
-                  ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                1,
-                0.9
-              ]
-            }
+              0.25,
+              0.2
+            ]
           }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "access",
+        },
+        {
+          "type": "line",
           "minzoom": 7,
-          "stack": "under"
-        }
-      },
-    {
-        "id": "mt-block",
-        "title": "Block Management",
-        "state": "MT",
-        "kind": "service",
-        "group": "hunting",
-        "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/hpNewBMA_MIL/MapServer/5",
-        "officialRecord": "https://fwp.mt.gov/hunt/access/blockmanagement",
-        "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
-        "attribution": "Montana Fish, Wildlife & Parks, Block Management",
-        "disclaimer": "Block Management areas are requested for the current view. Rules differ by area. A polygon is not a permit. Follow the permission type published for that area.",
-        "names": "hide",
-        "namesNote": "The label is the published area name. Landowner names are not copied.",
-        "fetched": null,
-        "tilePath": null,
-        "dataPath": null,
-        "sourceLayer": "access",
-        "count": null,
-        "bytes": null,
-        "defaultOn": false,
-        "ready": true,
-        "legend": [
-          {
-            "label": "Block Management",
-            "color": "#be185d",
-            "shape": "square",
-            "opacity": 0.35
-          }
-        ],
-        "styles": [
-          {
-            "type": "fill",
-            "minzoom": 7,
-            "paint": {
-              "fill-color": "#be185d",
-              "fill-opacity": [
-                "case",
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                0.25,
-                0.2
-              ]
-            }
-          },
-          {
-            "type": "line",
-            "minzoom": 7,
-            "paint": {
-              "line-color": "#be185d",
-              "line-width": [
-                "case",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "selected"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
-                ],
-                2.25,
-                1.5
+                  false
+                ]
               ],
-              "line-opacity": [
-                "case",
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
                 [
-                  "any",
+                  "boolean",
                   [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "hover"
-                    ],
-                    false
+                    "feature-state",
+                    "hover"
                   ],
-                  [
-                    "boolean",
-                    [
-                      "feature-state",
-                      "selected"
-                    ],
-                    false
-                  ]
+                  false
                 ],
-                1,
-                0.9
-              ]
-            }
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
           }
-        ],
-        "service": {
-          "mode": "viewport",
-          "dataset": "access",
-          "minzoom": 7,
-          "stack": "under"
         }
-      },
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "co-trust",
+      "title": "State trust land access",
+      "state": "CO",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/arcgis/rest/services/CPWAdminData/FeatureServer/5",
+      "officialRecord": "https://cpw.state.co.us/stl-finder",
+      "license": "Colorado Parks and Wildlife publishes this feature service for public distribution. Copyright Colorado Parks and Wildlife. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Colorado Parks and Wildlife",
+      "disclaimer": "These areas are state trust land enrolled for public hunting and fishing. Other state trust land is closed. A polygon is not a permit. Follow the rules for that property.",
+      "names": "hide",
+      "namesNote": "The label is the published property name. Contact names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "State trust land access",
+          "color": "#7c3aed",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#7c3aed",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#7c3aed",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
+    {
+      "id": "mt-block",
+      "title": "Block Management",
+      "state": "MT",
+      "kind": "service",
+      "group": "hunting",
+      "sourceUrl": "https://fwp-gis.mt.gov/arcgis/rest/services/wild/hpNewBMA_MIL/MapServer/5",
+      "officialRecord": "https://fwp.mt.gov/hunt/access/blockmanagement",
+      "license": "Copyright Montana Fish, Wildlife & Parks. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana Fish, Wildlife & Parks, Block Management",
+      "disclaimer": "Block Management areas are requested for the current view. Rules differ by area. A polygon is not a permit. Follow the permission type published for that area.",
+      "names": "hide",
+      "namesNote": "The label is the published area name. Landowner names are not copied.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "access",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Block Management",
+          "color": "#be185d",
+          "shape": "square",
+          "opacity": 0.35
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#be185d",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.25,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#be185d",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.5
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
+    },
     {
       "id": "id-sage-grouse",
       "title": "Sage-grouse habitat",
@@ -14231,9 +14294,28 @@
         {
           "type": "circle",
           "minzoom": 6,
-          "filter": ["==", ["get", "kind"], "court-case"],
+          "filter": [
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "court-case"
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 6.5],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              3.5,
+              12,
+              6.5
+            ],
             "circle-color": "#b45309",
             "circle-opacity": 0.92,
             "circle-stroke-width": 1.5,
@@ -14243,9 +14325,34 @@
         {
           "type": "circle",
           "minzoom": 6,
-          "filter": ["in", ["get", "kind"], ["literal", ["filed-protest", "filed-objection"]]],
+          "filter": [
+            "in",
+            [
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "filed-protest",
+                "filed-objection"
+              ]
+            ]
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 12, 6.5],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              3.5,
+              12,
+              6.5
+            ],
             "circle-color": "#9f1239",
             "circle-opacity": 0.92,
             "circle-stroke-width": 1.5,
@@ -14308,23 +14415,103 @@
       "styles": [
         {
           "type": "fill",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "curtailment_order"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "curtailment_order"
+            ]
+          ],
           "paint": {
             "fill-color": "#b91c1c",
-            "fill-opacity": ["match", ["get", "status"], "active", 0.32, "seasonal", 0.22, "stayed", 0.16, 0.1]
+            "fill-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.32,
+              "seasonal",
+              0.22,
+              "stayed",
+              0.16,
+              0.1
+            ]
           }
         },
         {
           "type": "fill",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "priority_call"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "priority_call"
+            ]
+          ],
           "paint": {
             "fill-color": "#d97706",
-            "fill-opacity": ["match", ["get", "status"], "active", 0.32, "seasonal", 0.22, "stayed", 0.16, 0.1]
+            "fill-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.32,
+              "seasonal",
+              0.22,
+              "stayed",
+              0.16,
+              0.1
+            ]
           }
         },
         {
           "type": "fill",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "mitigation_zone"
+            ]
+          ],
           "paint": {
             "fill-pattern": "curtailment-zone-hatch",
             "fill-opacity": 0.85
@@ -14332,15 +14519,64 @@
         },
         {
           "type": "fill",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "critical_groundwater_area"
+            ]
+          ],
           "paint": {
             "fill-color": "#1d4ed8",
-            "fill-opacity": ["match", ["get", "status"], "active", 0.16, "seasonal", 0.12, "stayed", 0.08, 0.05]
+            "fill-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.16,
+              "seasonal",
+              0.12,
+              "stayed",
+              0.08,
+              0.05
+            ]
           }
         },
         {
           "type": "line",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "curtailment_order"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "curtailment_order"
+            ]
+          ],
           "paint": {
             "line-color": "#7f1d1d",
             "line-width": 2,
@@ -14349,7 +14585,25 @@
         },
         {
           "type": "line",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "priority_call"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "priority_call"
+            ]
+          ],
           "paint": {
             "line-color": "#92400e",
             "line-width": 2,
@@ -14358,16 +14612,55 @@
         },
         {
           "type": "line",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "mitigation_zone"
+            ]
+          ],
           "paint": {
             "line-color": "#115e59",
             "line-width": 1.75,
-            "line-dasharray": [2, 1.5]
+            "line-dasharray": [
+              2,
+              1.5
+            ]
           }
         },
         {
           "type": "line",
-          "filter": ["all", ["==", ["get", "geom"], "area"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "area"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "critical_groundwater_area"
+            ]
+          ],
           "paint": {
             "line-color": "#1e3a8a",
             "line-width": 2
@@ -14375,44 +14668,216 @@
         },
         {
           "type": "circle",
-          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "curtailment_order"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "point"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "curtailment_order"
+            ]
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              4,
+              12,
+              7
+            ],
             "circle-color": "#b91c1c",
-            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.95,
+              "seasonal",
+              0.8,
+              "stayed",
+              0.65,
+              0.45
+            ],
             "circle-stroke-width": 1.5,
             "circle-stroke-color": "#ffffff"
           }
         },
         {
           "type": "circle",
-          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "priority_call"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "point"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "priority_call"
+            ]
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              4,
+              12,
+              7
+            ],
             "circle-color": "#d97706",
-            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.95,
+              "seasonal",
+              0.8,
+              "stayed",
+              0.65,
+              0.45
+            ],
             "circle-stroke-width": 1.5,
             "circle-stroke-color": "#ffffff"
           }
         },
         {
           "type": "circle",
-          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "mitigation_zone"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "point"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "mitigation_zone"
+            ]
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              3.5,
+              12,
+              6
+            ],
             "circle-color": "#0f766e",
-            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.95,
+              "seasonal",
+              0.8,
+              "stayed",
+              0.65,
+              0.45
+            ],
             "circle-stroke-width": 1.5,
             "circle-stroke-color": "#ffffff"
           }
         },
         {
           "type": "circle",
-          "filter": ["all", ["==", ["get", "geom"], "point"], ["==", ["get", "kind"], "critical_groundwater_area"]],
+          "filter": [
+            "all",
+            [
+              "==",
+              [
+                "get",
+                "geom"
+              ],
+              "point"
+            ],
+            [
+              "==",
+              [
+                "get",
+                "kind"
+              ],
+              "critical_groundwater_area"
+            ]
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              3.5,
+              12,
+              6
+            ],
             "circle-color": "#1d4ed8",
-            "circle-opacity": ["match", ["get", "status"], "active", 0.95, "seasonal", 0.8, "stayed", 0.65, 0.45],
+            "circle-opacity": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "active",
+              0.95,
+              "seasonal",
+              0.8,
+              "stayed",
+              0.65,
+              0.45
+            ],
             "circle-stroke-width": 1.5,
             "circle-stroke-color": "#ffffff"
           }
@@ -19800,7 +20265,7 @@
     {
       "id": "tax-lots",
       "title": "Tax Lots / Assessor",
-      "state": "ID,CO,UT,MT,WY,OR,NV,AZ,WA,NM,CA",
+      "state": "US",
       "kind": "service",
       "group": "ownership",
       "sourceUrl": "https://gisservice.mt.gov/ArcGIS/rest/services/msdi_cadastral_map_v1/MapServer/1",
@@ -19874,28 +20339,124 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Active perimeter or incident", "color": "#dc2626", "shape": "square", "stroke": "#dc2626", "opacity": 0.4 },
-        { "label": "Burned this year or last year", "color": "#ea580c", "shape": "square", "stroke": "#ea580c", "opacity": 0.35 },
-        { "label": "Burned 1–3 years ago", "color": "#d97706", "shape": "square", "stroke": "#d97706", "opacity": 0.32 },
-        { "label": "Burned 4–7 years ago", "color": "#ca8a04", "shape": "square", "stroke": "#ca8a04", "opacity": 0.3 },
-        { "label": "Burned more than 7 years ago", "color": "#78716c", "shape": "square", "stroke": "#78716c", "opacity": 0.28 }
+        {
+          "label": "Active perimeter or incident",
+          "color": "#dc2626",
+          "shape": "square",
+          "stroke": "#dc2626",
+          "opacity": 0.4
+        },
+        {
+          "label": "Burned this year or last year",
+          "color": "#ea580c",
+          "shape": "square",
+          "stroke": "#ea580c",
+          "opacity": 0.35
+        },
+        {
+          "label": "Burned 1\u20133 years ago",
+          "color": "#d97706",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.32
+        },
+        {
+          "label": "Burned 4\u20137 years ago",
+          "color": "#ca8a04",
+          "shape": "square",
+          "stroke": "#ca8a04",
+          "opacity": 0.3
+        },
+        {
+          "label": "Burned more than 7 years ago",
+          "color": "#78716c",
+          "shape": "square",
+          "stroke": "#78716c",
+          "opacity": 0.28
+        }
       ],
       "styles": [
         {
           "type": "fill",
           "minzoom": 5,
-          "filter": ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "MultiPolygon"]],
+          "filter": [
+            "any",
+            [
+              "==",
+              [
+                "geometry-type"
+              ],
+              "Polygon"
+            ],
+            [
+              "==",
+              [
+                "geometry-type"
+              ],
+              "MultiPolygon"
+            ]
+          ],
           "paint": {
-            "fill-color": ["match", ["get", "ageBand"], "active", "#dc2626", "current", "#ea580c", "recent", "#d97706", "mid", "#ca8a04", "old", "#78716c", "#78716c"],
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "ageBand"
+              ],
+              "active",
+              "#dc2626",
+              "current",
+              "#ea580c",
+              "recent",
+              "#d97706",
+              "mid",
+              "#ca8a04",
+              "old",
+              "#78716c",
+              "#78716c"
+            ],
             "fill-opacity": 0.48
           }
         },
         {
           "type": "line",
           "minzoom": 5,
-          "filter": ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "MultiPolygon"]],
+          "filter": [
+            "any",
+            [
+              "==",
+              [
+                "geometry-type"
+              ],
+              "Polygon"
+            ],
+            [
+              "==",
+              [
+                "geometry-type"
+              ],
+              "MultiPolygon"
+            ]
+          ],
           "paint": {
-            "line-color": ["match", ["get", "ageBand"], "active", "#dc2626", "current", "#ea580c", "recent", "#d97706", "mid", "#ca8a04", "old", "#78716c", "#78716c"],
+            "line-color": [
+              "match",
+              [
+                "get",
+                "ageBand"
+              ],
+              "active",
+              "#dc2626",
+              "current",
+              "#ea580c",
+              "recent",
+              "#d97706",
+              "mid",
+              "#ca8a04",
+              "old",
+              "#78716c",
+              "#78716c"
+            ],
             "line-width": 2,
             "line-opacity": 0.95
           }
@@ -19903,9 +20464,27 @@
         {
           "type": "circle",
           "minzoom": 5,
-          "filter": ["==", ["geometry-type"], "Point"],
+          "filter": [
+            "==",
+            [
+              "geometry-type"
+            ],
+            "Point"
+          ],
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              3,
+              10,
+              6
+            ],
             "circle-color": "#dc2626",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -19913,7 +20492,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "fires", "minzoom": 5 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "fires",
+        "minzoom": 5
+      }
     },
     {
       "id": "snotel-stations",
@@ -19937,14 +20520,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "SNOTEL station", "color": "#0284c7", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "SNOTEL station",
+          "color": "#0284c7",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 6,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 10, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              3,
+              10,
+              6
+            ],
             "circle-color": "#0284c7",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -19952,7 +20552,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "snotel", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "snotel",
+        "minzoom": 6
+      }
     },
     {
       "id": "usdm-drought",
@@ -19976,18 +20580,68 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "D0 Abnormally dry", "color": "#ffff00", "shape": "square", "stroke": "#ca8a04", "opacity": 0.4 },
-        { "label": "D1 Moderate drought", "color": "#fcd37f", "shape": "square", "stroke": "#d97706", "opacity": 0.4 },
-        { "label": "D2 Severe drought", "color": "#ffaa00", "shape": "square", "stroke": "#ea580c", "opacity": 0.42 },
-        { "label": "D3 Extreme drought", "color": "#e60000", "shape": "square", "stroke": "#b91c1c", "opacity": 0.42 },
-        { "label": "D4 Exceptional drought", "color": "#730000", "shape": "square", "stroke": "#730000", "opacity": 0.45 }
+        {
+          "label": "D0 Abnormally dry",
+          "color": "#ffff00",
+          "shape": "square",
+          "stroke": "#ca8a04",
+          "opacity": 0.4
+        },
+        {
+          "label": "D1 Moderate drought",
+          "color": "#fcd37f",
+          "shape": "square",
+          "stroke": "#d97706",
+          "opacity": 0.4
+        },
+        {
+          "label": "D2 Severe drought",
+          "color": "#ffaa00",
+          "shape": "square",
+          "stroke": "#ea580c",
+          "opacity": 0.42
+        },
+        {
+          "label": "D3 Extreme drought",
+          "color": "#e60000",
+          "shape": "square",
+          "stroke": "#b91c1c",
+          "opacity": 0.42
+        },
+        {
+          "label": "D4 Exceptional drought",
+          "color": "#730000",
+          "shape": "square",
+          "stroke": "#730000",
+          "opacity": 0.45
+        }
       ],
       "styles": [
         {
           "type": "fill",
           "minzoom": 3,
           "paint": {
-            "fill-color": ["match", ["to-number", ["get", "DM"]], 0, "#ffff00", 1, "#fcd37f", 2, "#ffaa00", 3, "#e60000", 4, "#730000", "#ffff00"],
+            "fill-color": [
+              "match",
+              [
+                "to-number",
+                [
+                  "get",
+                  "DM"
+                ]
+              ],
+              0,
+              "#ffff00",
+              1,
+              "#fcd37f",
+              2,
+              "#ffaa00",
+              3,
+              "#e60000",
+              4,
+              "#730000",
+              "#ffff00"
+            ],
             "fill-opacity": 0.38
           }
         },
@@ -19995,13 +20649,37 @@
           "type": "line",
           "minzoom": 3,
           "paint": {
-            "line-color": ["match", ["to-number", ["get", "DM"]], 0, "#ca8a04", 1, "#d97706", 2, "#ea580c", 3, "#b91c1c", 4, "#730000", "#ca8a04"],
+            "line-color": [
+              "match",
+              [
+                "to-number",
+                [
+                  "get",
+                  "DM"
+                ]
+              ],
+              0,
+              "#ca8a04",
+              1,
+              "#d97706",
+              2,
+              "#ea580c",
+              3,
+              "#b91c1c",
+              4,
+              "#730000",
+              "#ca8a04"
+            ],
             "line-width": 0.6,
             "line-opacity": 0.7
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "drought", "minzoom": 3 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "drought",
+        "minzoom": 3
+      }
     },
     {
       "id": "usfs-mvum",
@@ -20025,7 +20703,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Forest road or trail", "color": "#166534", "shape": "outline", "stroke": "#166534" }
+        {
+          "label": "Forest road or trail",
+          "color": "#166534",
+          "shape": "outline",
+          "stroke": "#166534"
+        }
       ],
       "styles": [],
       "service": {
@@ -20058,7 +20741,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "BLM route", "color": "#1d4ed8", "shape": "outline", "stroke": "#1d4ed8" }
+        {
+          "label": "BLM route",
+          "color": "#1d4ed8",
+          "shape": "outline",
+          "stroke": "#1d4ed8"
+        }
       ],
       "styles": [],
       "service": {
@@ -20091,7 +20779,13 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Wetland", "color": "#0f766e", "shape": "square", "stroke": "#115e59", "opacity": 0.45 }
+        {
+          "label": "Wetland",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#115e59",
+          "opacity": 0.45
+        }
       ],
       "styles": [],
       "service": {
@@ -20124,7 +20818,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "State wildlife area", "color": "#0e7490", "shape": "square", "opacity": 0.35 }
+        {
+          "label": "State wildlife area",
+          "color": "#0e7490",
+          "shape": "square",
+          "opacity": 0.35
+        }
       ],
       "styles": [
         {
@@ -20132,7 +20831,30 @@
           "minzoom": 7,
           "paint": {
             "fill-color": "#0e7490",
-            "fill-opacity": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 0.28, 0.2]
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.28,
+              0.2
+            ]
           }
         },
         {
@@ -20140,12 +20862,40 @@
           "minzoom": 7,
           "paint": {
             "line-color": "#0e7490",
-            "line-width": ["case", ["any", ["boolean", ["feature-state", "hover"], false], ["boolean", ["feature-state", "selected"], false]], 2, 1.2],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2,
+              1.2
+            ],
             "line-opacity": 0.9
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "access", "minzoom": 7, "stack": "under" }
+      "service": {
+        "mode": "viewport",
+        "dataset": "access",
+        "minzoom": 7,
+        "stack": "under"
+      }
     },
     {
       "id": "usfws-critical-habitat",
@@ -20169,21 +20919,38 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Critical habitat", "color": "#b45309", "shape": "square", "stroke": "#b45309", "opacity": 0.28 }
+        {
+          "label": "Critical habitat",
+          "color": "#b45309",
+          "shape": "square",
+          "stroke": "#b45309",
+          "opacity": 0.28
+        }
       ],
       "styles": [
         {
           "type": "fill",
           "minzoom": 6,
-          "paint": { "fill-color": "#b45309", "fill-opacity": 0.22 }
+          "paint": {
+            "fill-color": "#b45309",
+            "fill-opacity": 0.22
+          }
         },
         {
           "type": "line",
           "minzoom": 6,
-          "paint": { "line-color": "#b45309", "line-width": 1.2, "line-opacity": 0.9 }
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "habitat", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "habitat",
+        "minzoom": 6
+      }
     },
     {
       "id": "id-migration",
@@ -20207,21 +20974,38 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Migration corridor or stopover", "color": "#7c2d12", "shape": "square", "stroke": "#7c2d12", "opacity": 0.28 }
+        {
+          "label": "Migration corridor or stopover",
+          "color": "#7c2d12",
+          "shape": "square",
+          "stroke": "#7c2d12",
+          "opacity": 0.28
+        }
       ],
       "styles": [
         {
           "type": "fill",
           "minzoom": 6,
-          "paint": { "fill-color": "#7c2d12", "fill-opacity": 0.22 }
+          "paint": {
+            "fill-color": "#7c2d12",
+            "fill-opacity": 0.22
+          }
         },
         {
           "type": "line",
           "minzoom": 6,
-          "paint": { "line-color": "#7c2d12", "line-width": 1.2, "line-opacity": 0.9 }
+          "paint": {
+            "line-color": "#7c2d12",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "migration",
+        "minzoom": 6
+      }
     },
     {
       "id": "co-migration",
@@ -20245,21 +21029,38 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Migration corridor", "color": "#9a3412", "shape": "square", "stroke": "#9a3412", "opacity": 0.28 }
+        {
+          "label": "Migration corridor",
+          "color": "#9a3412",
+          "shape": "square",
+          "stroke": "#9a3412",
+          "opacity": 0.28
+        }
       ],
       "styles": [
         {
           "type": "fill",
           "minzoom": 6,
-          "paint": { "fill-color": "#9a3412", "fill-opacity": 0.22 }
+          "paint": {
+            "fill-color": "#9a3412",
+            "fill-opacity": 0.22
+          }
         },
         {
           "type": "line",
           "minzoom": 6,
-          "paint": { "line-color": "#9a3412", "line-width": 1.2, "line-opacity": 0.9 }
+          "paint": {
+            "line-color": "#9a3412",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "migration",
+        "minzoom": 6
+      }
     },
     {
       "id": "wy-migration",
@@ -20283,16 +21084,29 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Migration route", "color": "#9f1239", "shape": "outline", "stroke": "#9f1239" }
+        {
+          "label": "Migration route",
+          "color": "#9f1239",
+          "shape": "outline",
+          "stroke": "#9f1239"
+        }
       ],
       "styles": [
         {
           "type": "line",
           "minzoom": 6,
-          "paint": { "line-color": "#9f1239", "line-width": 1.6, "line-opacity": 0.9 }
+          "paint": {
+            "line-color": "#9f1239",
+            "line-width": 1.6,
+            "line-opacity": 0.9
+          }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "migration", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "migration",
+        "minzoom": 6
+      }
     },
     {
       "id": "usfs-range",
@@ -20316,7 +21130,13 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Allotment, pasture, or improvement", "color": "#a16207", "shape": "square", "stroke": "#a16207", "opacity": 0.35 }
+        {
+          "label": "Allotment, pasture, or improvement",
+          "color": "#a16207",
+          "shape": "square",
+          "stroke": "#a16207",
+          "opacity": 0.35
+        }
       ],
       "styles": [],
       "service": {
@@ -20349,7 +21169,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Transmission line", "color": "#b45309", "shape": "outline", "stroke": "#b45309" }
+        {
+          "label": "Transmission line",
+          "color": "#b45309",
+          "shape": "outline",
+          "stroke": "#b45309"
+        }
       ],
       "styles": [
         {
@@ -20357,12 +21182,28 @@
           "minzoom": 6,
           "paint": {
             "line-color": "#b45309",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.2, 12, 2.6],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              1.2,
+              12,
+              2.6
+            ],
             "line-opacity": 0.92
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "transmission", "minzoom": 6 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "transmission",
+        "minzoom": 6
+      }
     },
     {
       "id": "infra-substations",
@@ -20386,14 +21227,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Substation", "color": "#b45309", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "Substation",
+          "color": "#b45309",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 8,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.2, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              3.2,
+              12,
+              6
+            ],
             "circle-color": "#b45309",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -20401,7 +21259,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "substations", "minzoom": 8 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "substations",
+        "minzoom": 8
+      }
     },
     {
       "id": "infra-pipelines",
@@ -20425,7 +21287,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Natural gas pipeline", "color": "#7c3aed", "shape": "outline", "stroke": "#7c3aed" }
+        {
+          "label": "Natural gas pipeline",
+          "color": "#7c3aed",
+          "shape": "outline",
+          "stroke": "#7c3aed"
+        }
       ],
       "styles": [
         {
@@ -20433,12 +21300,28 @@
           "minzoom": 7,
           "paint": {
             "line-color": "#7c3aed",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1.2, 12, 2.4],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              1.2,
+              12,
+              2.4
+            ],
             "line-opacity": 0.92
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "pipelines", "minzoom": 7 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "pipelines",
+        "minzoom": 7
+      }
     },
     {
       "id": "infra-rail",
@@ -20462,7 +21345,12 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Rail line", "color": "#334155", "shape": "outline", "stroke": "#334155" }
+        {
+          "label": "Rail line",
+          "color": "#334155",
+          "shape": "outline",
+          "stroke": "#334155"
+        }
       ],
       "styles": [
         {
@@ -20470,13 +21358,32 @@
           "minzoom": 7,
           "paint": {
             "line-color": "#334155",
-            "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1.1, 12, 2.2],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              1.1,
+              12,
+              2.2
+            ],
             "line-opacity": 0.9,
-            "line-dasharray": [2, 1.2]
+            "line-dasharray": [
+              2,
+              1.2
+            ]
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "rail", "minzoom": 7 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "rail",
+        "minzoom": 7
+      }
     },
     {
       "id": "infra-cell-towers",
@@ -20500,14 +21407,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Cell tower", "color": "#0e7490", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "Cell tower",
+          "color": "#0e7490",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 10,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.2, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              3.2,
+              12,
+              6
+            ],
             "circle-color": "#0e7490",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -20515,7 +21439,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "cell-towers", "minzoom": 10 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "cell-towers",
+        "minzoom": 10
+      }
     },
     {
       "id": "infra-airports",
@@ -20539,14 +21467,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Airport or heliport", "color": "#1d4ed8", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "Airport or heliport",
+          "color": "#1d4ed8",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 7,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 3.2, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              3.2,
+              12,
+              6
+            ],
             "circle-color": "#1d4ed8",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -20554,7 +21499,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "airports", "minzoom": 7 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "airports",
+        "minzoom": 7
+      }
     },
     {
       "id": "infra-fire-stations",
@@ -20578,14 +21527,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Fire station", "color": "#dc2626", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "Fire station",
+          "color": "#dc2626",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 10,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3.2, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              10,
+              3.2,
+              12,
+              6
+            ],
             "circle-color": "#dc2626",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -20593,7 +21559,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "fire-stations", "minzoom": 10 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "fire-stations",
+        "minzoom": 10
+      }
     },
     {
       "id": "infra-hospitals",
@@ -20617,14 +21587,31 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Hospital", "color": "#be185d", "shape": "circle", "stroke": "#ffffff" }
+        {
+          "label": "Hospital",
+          "color": "#be185d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
       ],
       "styles": [
         {
           "type": "circle",
           "minzoom": 9,
           "paint": {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3.2, 12, 6],
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              3.2,
+              12,
+              6
+            ],
             "circle-color": "#be185d",
             "circle-opacity": 0.95,
             "circle-stroke-width": 1.2,
@@ -20632,7 +21619,11 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "hospitals", "minzoom": 9 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "hospitals",
+        "minzoom": 9
+      }
     },
     {
       "id": "zoning",
@@ -20656,7 +21647,13 @@
       "defaultOn": false,
       "ready": true,
       "legend": [
-        { "label": "Zoning district", "color": "#4f46e5", "shape": "square", "stroke": "#3730a3", "opacity": 0.28 }
+        {
+          "label": "Zoning district",
+          "color": "#4f46e5",
+          "shape": "square",
+          "stroke": "#3730a3",
+          "opacity": 0.28
+        }
       ],
       "styles": [
         {
@@ -20677,7 +21674,2153 @@
           }
         }
       ],
-      "service": { "mode": "viewport", "dataset": "zoning", "minzoom": 11 }
+      "service": {
+        "mode": "viewport",
+        "dataset": "zoning",
+        "minzoom": 11
+      }
+    },
+    {
+      "id": "ne-parcels",
+      "title": "Parcels",
+      "state": "NE",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://giscat.ne.gov/enterprise/rest/services/StatewideParcelsExternal/MapServer/0",
+      "officialRecord": "https://giscat.ne.gov/enterprise/rest/services/StatewideParcelsExternal/MapServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nebraska Department of Revenue Property Assessment Division",
+      "disclaimer": "Nebraska statewide parcels publish parcel id, acres, county, situs, and assessed values. Owner names stay off this public layer.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "nd-parcels",
+      "title": "Parcels",
+      "state": "ND",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://services1.arcgis.com/GOcSXpzwBHyk2nog/arcgis/rest/services/NDGISHUB_Parcels/FeatureServer/0",
+      "officialRecord": "https://services1.arcgis.com/GOcSXpzwBHyk2nog/arcgis/rest/services/NDGISHUB_Parcels/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "North Dakota GIS Hub",
+      "disclaimer": "North Dakota GIS Hub parcels publish parcel id, acres, and county. An owner appears when the county record includes Ownership.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "wi-parcels",
+      "title": "Parcels",
+      "state": "WI",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://services3.arcgis.com/n6uYoouQZW75n5WI/arcgis/rest/services/Wisconsin_Statewide_Parcels_DB/FeatureServer/0",
+      "officialRecord": "https://services3.arcgis.com/n6uYoouQZW75n5WI/arcgis/rest/services/Wisconsin_Statewide_Parcels_DB/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Wisconsin State Cartographer's Office",
+      "disclaimer": "Wisconsin statewide parcels publish parcel id, owner, acres, situs, county, and assessed values. Mailing addresses stay out.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "mn-parcels",
+      "title": "Parcels",
+      "state": "MN",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_mngeo/plan_parcels_open/FeatureServer/0",
+      "officialRecord": "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_mngeo/plan_parcels_open/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Minnesota Geospatial Information Office",
+      "disclaimer": "Minnesota open parcels cover the counties that opt in. Parcel id, owner, acres, and estimated market values appear where the county publishes them.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "in-parcels",
+      "title": "Parcels",
+      "state": "IN",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://gisdata.in.gov/server/rest/services/Hosted/Parcel_Boundaries_of_Indiana_Current/FeatureServer/0",
+      "officialRecord": "https://gisdata.in.gov/server/rest/services/Hosted/Parcel_Boundaries_of_Indiana_Current/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Indiana Geographic Information Office",
+      "disclaimer": "Indiana parcel boundaries publish parcel id and situs. Owner names stay off this public layer.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "oh-parcels",
+      "title": "Parcels",
+      "state": "OH",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/ArcGIS/rest/services/OhioStatewidePacels_full_view/FeatureServer/0",
+      "officialRecord": "https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/ArcGIS/rest/services/OhioStatewidePacels_full_view/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Ohio Geographically Referenced Information Program",
+      "disclaimer": "Ohio statewide parcels publish parcel id, county, situs, and land area. Owner names stay off this public view.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "nc-parcels",
+      "title": "Parcels",
+      "state": "NC",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1",
+      "officialRecord": "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "North Carolina Center for Geographic Information and Analysis",
+      "disclaimer": "North Carolina statewide parcels publish parcel id, owner, acres, situs, county, and assessed values. Mailing addresses stay out.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "va-parcels",
+      "title": "Parcels",
+      "state": "VA",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VA_Base_Layers/VA_Parcels/FeatureServer/0",
+      "officialRecord": "https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VA_Base_Layers/VA_Parcels/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Virginia Geographic Information Network",
+      "disclaimer": "Virginia parcels on this map are geometry, parcel id, and locality. Owner names and assessed values stay off this public layer.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "ny-parcels",
+      "title": "Parcels",
+      "state": "NY",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/FeatureServer/1",
+      "officialRecord": "https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/FeatureServer/1",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "New York State Office of Information Technology Services",
+      "disclaimer": "New York public tax parcels cover the counties that publish on the state service. Parcel id, owner, acres, county, situs, and assessed value appear where present.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "pa-parcels",
+      "title": "Parcels",
+      "state": "PA",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://apps.pasda.psu.edu/arcgis/rest/services/PA_Parcels/MapServer/1",
+      "officialRecord": "https://apps.pasda.psu.edu/arcgis/rest/services/PA_Parcels/MapServer/1",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Pennsylvania Spatial Data Access",
+      "disclaimer": "Pennsylvania parcels on this map are the PASDA compiled layer. Coverage follows the counties that publish to that service. Owner names stay off this public layer.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        },
+        {
+          "label": "County not published",
+          "color": "#6b7280",
+          "shape": "square",
+          "stroke": "#4b5563",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "ne-wells",
+      "title": "Wells",
+      "state": "NE",
+      "kind": "service",
+      "sourceUrl": "https://giscat.ne.gov/enterprise/rest/services/Groundwater_Wells_DNR/FeatureServer/0",
+      "officialRecord": "https://giscat.ne.gov/enterprise/rest/services/Groundwater_Wells_DNR/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nebraska Department of Natural Resources",
+      "disclaimer": "Nebraska registered groundwater wells from the Department of Natural Resources.",
+      "names": "show",
+      "namesNote": "Owner is the published well owner field when the service includes it.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "wells",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "tx-wells",
+      "title": "Wells",
+      "state": "TX",
+      "kind": "service",
+      "sourceUrl": "https://services.twdb.texas.gov/arcgis/rest/services/Public/TWDB_Groundwater_database/FeatureServer/0",
+      "officialRecord": "https://services.twdb.texas.gov/arcgis/rest/services/Public/TWDB_Groundwater_database/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Texas Water Development Board",
+      "disclaimer": "Texas Water Development Board groundwater database wells.",
+      "names": "show",
+      "namesNote": "Owner is the published well owner field when the service includes it.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "wells",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "ok-wells",
+      "title": "Wells",
+      "state": "OK",
+      "kind": "service",
+      "sourceUrl": "https://gis.occ.ok.gov/server/rest/services/Hosted/OWRB_Wells/FeatureServer/0",
+      "officialRecord": "https://gis.occ.ok.gov/server/rest/services/Hosted/OWRB_Wells/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oklahoma Water Resources Board",
+      "disclaimer": "Oklahoma Water Resources Board wells.",
+      "names": "show",
+      "namesNote": "Owner is the published well owner field when the service includes it.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "wells",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "ks-pods",
+      "title": "Points of diversion",
+      "state": "KS",
+      "kind": "service",
+      "sourceUrl": "https://services.kansasgis.org/arcgis/rest/services/wimas/wimas_pd/FeatureServer/0",
+      "officialRecord": "https://services.kansasgis.org/arcgis/rest/services/wimas/wimas_pd/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Kansas Department of Agriculture Division of Water Resources",
+      "disclaimer": "Kansas WIMAS points of diversion from the Division of Water Resources.",
+      "names": "hide",
+      "namesNote": "The point is the published diversion location.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "group": "water",
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "pods",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "us-public-land",
+      "title": "Public land",
+      "state": "AZ,WA,NM,CA,AL,AK,AR,CT,DE,FL,GA,HI,IL,IN,IA,KS,KY,LA,ME,MD,MA,MI,MN,MS,MO,NE,NH,NJ,NY,NC,ND,OH,OK,PA,RI,SC,SD,TN,TX,VT,VA,WV,WI",
+      "kind": "service",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0",
+      "officialRecord": "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-download",
+      "license": "U.S. Geological Survey public-domain data. Cite PAD-US 4.1, https://doi.org/10.5066/P96WBCHS.",
+      "attribution": "U.S. Geological Survey public-land map",
+      "disclaimer": "This is a discovery view of the published polygon. Verify it with the agency linked on the record.",
+      "names": "show",
+      "namesNote": "Manager name and type are the PAD-US fee fields, as published.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "publicland",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other",
+          "color": "#9a8b78",
+          "shape": "square",
+          "stroke": "#9a8b78",
+          "opacity": 0.14
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 4,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.14
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 4,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "mgr"
+              ],
+              "BLM",
+              "#c4a35a",
+              "USFS",
+              "#2f6f4e",
+              "FWS",
+              "#3d8b9a",
+              "NPS",
+              "#6b5b95",
+              "BOR",
+              "#3d6f8d",
+              "DOD",
+              "#8d5a4a",
+              "FED",
+              "#5c6b7a",
+              "STATE",
+              "#3d6cb5",
+              "TRIBAL",
+              "#a15c38",
+              "LOCAL",
+              "#7a7468",
+              "OTHER",
+              "#9a8b78",
+              "#9a8b78"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.7
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.8
+            ]
+          }
+        }
+      ],
+      "group": "ownership",
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "padus",
+        "minzoom": 4
+      },
+      "version": "PAD-US 4.1"
     }
   ],
   "groups": [

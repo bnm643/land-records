@@ -81,6 +81,7 @@ describe('land designation hover paint', () => {
       'or-easements',
       'or-grazing',
       'or-public-land',
+      'us-public-land',
       'ut-easements',
       'ut-grazing',
       'ut-public-land',
