@@ -48,6 +48,7 @@ describe('live state feeds', () => {
     expect(liveSourcesForStates(['MN']).map(source => source.id).sort()).toEqual(['mn-feedlots', 'mn-parcels', 'mn-wells'])
     expect(liveSourcesForStates(['OH']).map(source => source.id).sort()).toEqual(['oh-oilgas', 'oh-parcels'])
     expect(liveSourcesForStates(['IL']).map(source => source.id)).toEqual(['il-oilgas'])
+    expect(liveSourcesForStates(['PA']).map(source => source.id).sort()).toEqual(['pa-oilgas', 'pa-parcels'])
     expect(liveSourcesForStates(['FL']).map(source => source.id).sort()).toEqual(['fl-parcels', 'fl-springs'])
     expect(liveSourcesForStates(['AR']).map(source => source.id).sort()).toEqual(['ar-ogwells', 'ar-parcels'])
     expect(liveSourcesForStates(['LA']).map(source => source.id)).toEqual(['la-ogwells'])
@@ -129,6 +130,14 @@ describe('live state feeds', () => {
         geometry: { x: -81.09, y: 40.57 },
       }],
     }).features[0]?.properties).toMatchObject({ id: '3400123456', name: 'Example 1', o: 'Example Energy', st: 'Producing' })
+    const paGas = LIVE_SOURCES.find(source => source.id === 'pa-oilgas')!
+    expect(livePointsToGeoJSON(paGas, {
+      features: [{
+        attributes: { WELL_API: '37-000-00001', OPERATOR: 'Example Energy', COUNTY: 'Example', FARM_NAME: 'Example Farm', WELL_TYPE: 'GAS', PF_STATUS: 'ACTIVE' },
+        geometry: { x: -80.0, y: 41.0 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '37-000-00001', o: 'Example Energy', st: 'ACTIVE' })
+    expect(liveSourcesForStates(['PA']).map(s => s.id).sort()).toEqual(['pa-oilgas', 'pa-parcels'])
     expect(parseLiveParcel('FL', {
       PARCEL_ID: '07702-000-000',
       OWN_NAME: 'Example Owner',

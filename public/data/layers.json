@@ -31376,6 +31376,128 @@
       }
     },
     {
+      "id": "wv-oilgas",
+      "title": "Oil and gas wells",
+      "state": "WV",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/oil_gas/MapServer/1",
+      "officialRecord": "https://dep.wv.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "West Virginia Department of Environmental Protection",
+      "disclaimer": "West Virginia active oil and gas wells publish the API number, permit, operator, county, farm name, type, use, depth, and status.",
+      "names": "show",
+      "namesNote": "Facility, operator, or company names are shown as published. Mailing addresses, phones, and emails stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "oilgas",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Oil and gas well",
+          "color": "#1d4ed8",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.4,
+              13,
+              3.2
+            ],
+            "circle-color": "#1d4ed8",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "oilgas",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "pa-oilgas",
+      "title": "Oil and gas wells",
+      "state": "PA",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/ConventionalDrilled18/MapServer/0",
+      "officialRecord": "https://www.dep.pa.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Pennsylvania Department of Environmental Protection",
+      "disclaimer": "Pennsylvania conventional oil and gas wells drilled since 2018 publish the API number, operator, county, farm name, type, and status.",
+      "names": "show",
+      "namesNote": "Facility, operator, or company names are shown as published. Mailing addresses, phones, and emails stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "oilgas",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Oil and gas well",
+          "color": "#1d4ed8",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.4,
+              13,
+              3.2
+            ],
+            "circle-color": "#1d4ed8",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "oilgas",
+        "minzoom": 8
+      }
+    },
+    {
       "id": "mn-rim",
       "title": "RIM conservation easements",
       "state": "MN",
