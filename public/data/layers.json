@@ -32897,7 +32897,7 @@
       "sourceUrl": "https://mesonet.agron.iastate.edu/ogc/",
       "officialRecord": "https://radar.weather.gov/",
       "attribution": "NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet",
-      "disclaimer": "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served as cached tiles by the Iowa Environmental Mesonet and refreshed about every 5 minutes while the layer is on. Colors are dBZ, the strength of the returned signal. Radar shows precipitation in the air, and what reaches the ground can differ. It can miss low-level weather far from a radar site. This map does not host the tiles.",
+      "disclaimer": "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served by the NOAA NCEP radar service, with cached tiles from the Iowa Environmental Mesonet as a fallback, and refreshed about every 5 minutes while the layer is on. Colors are dBZ, the strength of the returned signal. Radar shows precipitation in the air, and what reaches the ground can differ. It can miss low-level weather far from a radar site. This map does not host the tiles.",
       "namesNote": "Radar has no owner field.",
       "sourceLayer": null,
       "legend": [
@@ -32935,7 +32935,7 @@
       "styles": [],
       "service": {
         "mode": "raster",
-        "tiles": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png",
+        "tiles": "nexrad://{z}/{x}/{y}",
         "maxzoom": 12,
         "opacity": 0.65,
         "stack": "under"

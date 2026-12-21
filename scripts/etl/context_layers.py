@@ -41,7 +41,7 @@ SLOPE_TILES = "terrarium-slope://{z}/{x}/{y}"
 ASPECT_TILES = "terrarium-aspect://{z}/{x}/{y}"
 CONTOUR_TILES = image_server_tiles("Contour 25", "png32")
 
-RADAR_TILES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
+RADAR_TILES = "nexrad://{z}/{x}/{y}"
 NWS_ALERT_SERVICE = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer"
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
 NWS_PUBLIC_DOMAIN = (
@@ -308,8 +308,9 @@ def context_layers() -> list[dict]:
             license=NWS_PUBLIC_DOMAIN,
             attribution="NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet",
             disclaimer=(
-                "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served as "
-                "cached tiles by the Iowa Environmental Mesonet and refreshed about every 5 minutes while the "
+                "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served by the "
+                "NOAA NCEP radar service, with cached tiles from the Iowa Environmental Mesonet as a fallback, "
+                "and refreshed about every 5 minutes while the "
                 "layer is on. Colors are dBZ, the strength of the returned signal. Radar shows precipitation "
                 "in the air, and what reaches the ground can differ. It can miss low-level weather far from a radar "
                 "site. This map does not host the tiles."

@@ -82,7 +82,7 @@ describe('weather registry', () => {
     }
   })
 
-  it('draws radar from the Mesonet NEXRAD tiles at 65% opacity under the vector layers', () => {
+  it('draws radar from the NEXRAD protocol tiles at 65% opacity under the vector layers', () => {
     const radar = layer(RADAR_LAYER_ID)
     expect(radar?.service).toMatchObject({
       mode: 'raster',
@@ -92,7 +92,7 @@ describe('weather registry', () => {
       stack: 'under',
     })
     expect(RADAR_OPACITY).toBe(0.65)
-    expect(RADAR_TILE_BASE).toBe('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png')
+    expect(RADAR_TILE_BASE).toBe('nexrad://{z}/{x}/{y}')
     expect(radar?.legend?.map(item => item.label)).toEqual([
       '5–15 dBZ drizzle',
       '20–30 light rain',
@@ -148,7 +148,7 @@ describe('weather registry', () => {
 
   it('stays off the service worker cache for every live weather host', () => {
     const sw = readFileSync('public/sw.js', 'utf8')
-    for (const host of ['mesonet.agron.iastate.edu', 'mapservices.weather.noaa.gov', 'api.weather.gov', 'api.open-meteo.com']) {
+    for (const host of ['mesonet.agron.iastate.edu', 'opengeo.ncep.noaa.gov', 'mapservices.weather.noaa.gov', 'api.weather.gov', 'api.open-meteo.com']) {
       expect(sw).toContain(host)
     }
     expect(sw).toMatch(/LIVE_HOSTS\.includes\(url\.hostname\)\) return/)

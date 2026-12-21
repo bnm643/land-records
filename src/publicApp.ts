@@ -420,6 +420,7 @@ import {
   type ContourIntervalId,
 } from './elevation'
 import { registerTerrariumProtocols } from './terrariumDerivatives'
+import { abortRadarTiles, registerRadarProtocol, resetRadarBreaker } from './radarTiles'
 import {
   ALERTS_LAYER_ID,
   RADAR_LAYER_ID,
@@ -646,6 +647,7 @@ maplibregl.setWorkerCount(2)
 const protocol = new Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
 registerTerrariumProtocols(maplibregl)
+registerRadarProtocol(maplibregl)
 
 const searchCache = new Map<string, Promise<SearchHit[]>>()
 const ownerShardCache = new Map<string, Promise<OwnerSearchHit[]>>()
@@ -1932,6 +1934,11 @@ function setLayerVisible(layerId: string, on: boolean) {
   if (layerId === CURTAILMENT_LAYER_ID) {
     syncCurtailmentLayer()
     return
+  }
+  if (layerId === RADAR_LAYER_ID) {
+    // Hung radar fetches hold MapLibre's shared image slots, so switching off frees them at once.
+    if (on) resetRadarBreaker()
+    else abortRadarTiles()
   }
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
@@ -3731,6 +3738,7 @@ async function loadWeatherLayer(layer: RegistryLayer) {
 
 function retileRadar() {
   const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  abortRadarTiles()
   source?.setTiles?.([radarTileUrl(radarBucket())])
 }
 

@@ -54,7 +54,7 @@ The three Weather layers start off. Nothing is requested from any weather servic
 
 | Layer | Source | Notes |
 | --- | --- | --- |
-| Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, cached tiles from the Iowa Environmental Mesonet | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. |
+| Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, NOAA NCEP radar service, with Iowa Environmental Mesonet cached tiles as a fallback | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. |
 | NWS weather alerts | NOAA National Weather Service watch, warning, and advisory service (the drawn polygons), plus the api.weather.gov alert record on click | Current view only, from about zoom 3. Colored by hazard: red flag, flood, wind, winter, severe storm and tornado, other. A click lists the event, severity, urgency, headline, effective and expiry times, area, and a link to the NWS record. |
 | Live wind | Open-Meteo current wind (CC BY 4.0) | A 6 by 6 grid across the view in one batch request after the map stops moving. Arrows point the way the wind blows, labels are mph, colors run calm to very strong. |
 | Current conditions | Open-Meteo | What's here adds one line, such as WNW 14 mph, gusts 22 mph, 31°F, 57% humidity. The line is omitted if the service does not answer. |

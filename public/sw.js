@@ -32,6 +32,7 @@ const CORE = [
 // alerts, and wind never come back from a cache.
 const LIVE_HOSTS = [
   'mesonet.agron.iastate.edu',
+  'opengeo.ncep.noaa.gov',
   'mapservices.weather.noaa.gov',
   'api.weather.gov',
   'api.open-meteo.com',
@@ -155,7 +156,8 @@ async function cacheFirst(request, cacheName) {
   if (cached) return cached
   try {
     const res = await fetch(request)
-    if (res.ok) await cache.put(request, res.clone())
+    // Fire and forget so a slow CacheStorage write never holds back the tile.
+    if (res.ok) void cache.put(request, res.clone()).catch(() => {})
     return res
   } catch (err) {
     const fallback = await caches.match(request, { ignoreVary: true })

@@ -1,7 +1,7 @@
 /** Weather layers and the What's here readout. Every feed is free, keyless, and CORS-open.
  * Nothing is requested until a layer is switched on, and nothing here is hosted by this site.
  *
- * - NEXRAD base reflectivity: Iowa Environmental Mesonet cached XYZ tiles of the NOAA/NWS mosaic.
+ * - NEXRAD base reflectivity: NOAA NCEP mosaic (Iowa Environmental Mesonet cached tiles as fallback), via the nexrad:// protocol.
  * - Watches, warnings, and advisories: the NOAA/NWS "watch_warn_adv" map service, which carries the
  *   drawn polygon for every active product. (api.weather.gov/alerts/active leaves geometry null for
  *   almost every zone-based alert, so the map reads the NWS polygons and asks api.weather.gov for the
@@ -42,7 +42,8 @@ export interface ViewBox {
 
 /* ---------- NEXRAD radar ---------- */
 
-export const RADAR_TILE_BASE = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png'
+/** MapLibre protocol (see radarTiles.ts): NOAA NCEP NEXRAD mosaic with an Iowa Mesonet fallback, timeouts, and a breaker. */
+export const RADAR_TILE_BASE = 'nexrad://{z}/{x}/{y}'
 export const RADAR_OPACITY = 0.65
 /** The mosaic is about 1 km. MapLibre overzooms past this. */
 export const RADAR_MAXZOOM = 12
