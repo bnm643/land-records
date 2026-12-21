@@ -4,7 +4,10 @@
     "wrs": "Water right",
     "n": "Rights on this place",
     "id": "Well",
+    "api": "API number",
     "o": "Owner",
+    "op": "Operator",
+    "lease": "Lease",
     "y": "Priority date",
     "pd": "Priority date",
     "div": "Division",
@@ -23,7 +26,9 @@
     "gpm": "Pumping rate (gallons per minute)",
     "cty": "County",
     "pid": "Parcel ID",
-    "name": "Name"
+    "name": "Name",
+    "au": "Animal units",
+    "note": "Note"
   },
   "states": [
     {

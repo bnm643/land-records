@@ -6,6 +6,7 @@ import { safeHttpsUrl } from './huntAccess'
 import { wildlifeAccessSpotLabel } from './wildlifeAccess'
 import { infraSpotLabel, isInfraLayer } from './infraLayers'
 import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
+import { isNortheastLayer, northeastSpotLabel } from './northeastLayers'
 
 export type SpotGroup =
   | 'water'
@@ -33,6 +34,7 @@ export type SpotGroup =
   | 'migration'
   | 'infra'
   | 'zoning'
+  | 'oil'
 
 export interface SpotFeature {
   layerId: string
@@ -75,6 +77,7 @@ const HEADING: Record<SpotGroup, string> = {
   migration: 'Migration corridor',
   infra: 'Infrastructure',
   zoning: 'Zoning',
+  oil: 'Oil and gas',
 }
 
 function text(value: unknown): string {
@@ -109,6 +112,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'migration' || id.endsWith('-migration')) return 'migration'
   if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
   if (isZoningLayer(id) || source === 'zoning') return 'zoning'
+  if (source === 'oilgas' || id.endsWith('-oil-gas')) return 'oil'
   return 'water'
 }
 
@@ -214,12 +218,42 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   }
   if (group === 'infra') return infraSpotLabel(layerId, props, title)
   if (group === 'zoning') return zoningSpotLabel(props)
-  if (/-(basins|districts|aquifers|areas)$/.test(layerId)) {
+  if (isNortheastLayer(layerId)) return northeastSpotLabel(props, title)
+  if (/-(basins|districts|aquifers|areas|pinelands|highlands)$/.test(layerId) || layerId === 'tx-edwards' || layerId === 'ne-ogallala') {
     const name = text(props.name)
     const code = text(props.b)
     return {
       label: name || title,
       detail: code ? `Area ${code}` : '',
+    }
+  }
+  if (/-(afo|feedlots|oilgas)$/.test(layerId)) {
+    const api = text(props.api)
+    const name = text(props.name || props.o || props.id)
+    return {
+      label: api ? 'API ' + api : name || title,
+      detail: [api ? text(props.name) : text(props.id), text(props.op || props.o), text(props.lease), text(props.st), text(props.cty), text(props.use), text(props.au) ? text(props.au) + ' animal units' : ''].filter(Boolean).join(' · '),
+    }
+  }
+  if (layerId.endsWith('-ogwells')) {
+    const name = text(props.name)
+    const id = text(props.id)
+    return {
+      label: name || id || title,
+      detail: [
+        id && name ? `API ${id}` : '',
+        text(props.o),
+        text(props.cty),
+        text(props.st) ? `Status ${text(props.st)}` : '',
+        text(props.use),
+        text(props.dep) ? `Depth ${text(props.dep)}` : '',
+      ].filter(Boolean).join(' · '),
+    }
+  }
+  if (layerId.endsWith('-springs')) {
+    return {
+      label: text(props.name) || title,
+      detail: [text(props.cty), text(props.st) ? `Magnitude ${text(props.st)}` : ''].filter(Boolean).join(' · '),
     }
   }
   const right = text(props.wr || props.wrs || props.sid || props.id)

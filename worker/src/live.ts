@@ -8,7 +8,7 @@ import type { LayerQueryResult, MatchedFeature } from './pmtiles'
 
 const PII_KEY = /(mail|phone|email|owner_?add|ownadd|mailaddres|mailcity|mailstate|mailzip|owner_city|owner_address|pstladress|own_add|situs|address)/i
 
-const LIVE_DATASETS = new Set(['parcels', 'wells', 'pods'])
+const LIVE_DATASETS = new Set(['parcels', 'wells', 'pods', 'afo', 'oilgas', 'ogwells', 'springs'])
 
 export function isLiveQueryable(layer: RegistryLayer): boolean {
   if (layer.kind !== 'service' || !layer.sourceUrl) return false
@@ -64,11 +64,23 @@ export function normalizeLiveProperties(layerId: string, raw: Record<string, unk
   } else if (layerId === 'ca-parcels') {
     props.pid = text(attrs.PARCEL_APN) || text(attrs.TAXAPN)
     props.cty = text(attrs.COUNTYNAME)
+  } else if (layerId === 'fl-parcels') {
+    props.pid = text(attrs.PARCEL_ID)
+    props.o = text(attrs.OWN_NAME)
+    props.cty = text(attrs.CO_NO)
+  } else if (layerId === 'ar-parcels') {
+    props.pid = text(attrs.parcelid)
+    props.o = text(attrs.ownername)
+  } else if (layerId === 'tn-parcels') {
+    props.pid = text(attrs.PARCELID) || text(attrs.GISLINK)
+    props.o = text(attrs.OWNER)
+    props.ac = text(attrs.DEEDAC)
+    props.cty = text(attrs.COUNTY_NAME)
   } else if (layerId.endsWith('-parcels')) {
-    props.pid = text(attrs.GISID || attrs.PARCELID || attrs.state_pin || attrs.parcel_id || attrs.StateParcelID || attrs.parno || attrs.PARCELID || attrs.PRINT_KEY || attrs.PIN || attrs.pid)
-    props.o = text(attrs.Ownership || attrs.OWNERNME1 || attrs.owner_name || attrs.ownname || attrs.PRIMARY_OWNER || attrs.o)
-    props.ac = text(attrs.CalculatedAcres || attrs.GISACRES || attrs.acres_poly || attrs.LandArea || attrs.gisacres || attrs.ACRES || attrs.ac)
-    props.cty = text(attrs.CountyName || attrs.CONAME || attrs.co_name || attrs.tax_county || attrs.County || attrs.cntyname || attrs.LOCALITY || attrs.COUNTY_NAME || attrs.Source || attrs.cty)
+    props.pid = text(attrs.GISID || attrs.PARCELID || attrs.state_pin || attrs.parcel_id || attrs.StateParcelID || attrs.parno || attrs.PARCELID || attrs.PRINT_KEY || attrs.PIN || attrs.pid || attrs.PAMS_PIN || attrs.ACCTID || attrs.GISPID || attrs.SPAN || attrs.MAP_PAR_ID || attrs.Parcel_ID || attrs.STATE_ID)
+    props.o = text(attrs.Ownership || attrs.OWNERNME1 || attrs.owner_name || attrs.ownname || attrs.PRIMARY_OWNER || attrs.o || attrs.OWNER1 || attrs.Owner || attrs.FullOwnerName)
+    props.ac = text(attrs.CalculatedAcres || attrs.GISACRES || attrs.acres_poly || attrs.LandArea || attrs.gisacres || attrs.ACRES || attrs.ac || attrs.CALC_ACRE || attrs.POLYACRES || attrs.LOT_SIZE || attrs.ACRESGL || attrs.Land_Acres)
+    props.cty = text(attrs.CountyName || attrs.CONAME || attrs.co_name || attrs.tax_county || attrs.County || attrs.cntyname || attrs.LOCALITY || attrs.COUNTY_NAME || attrs.Source || attrs.cty || attrs.COUNTY || attrs.JURSCODE || attrs.TOWN || attrs.town || attrs.CITY || attrs.Town_Name)
   } else if (layerId === 'tx-wells') {
     props.id = text(attrs.StateWellNumber)
     props.o = text(attrs.OwnerName)
@@ -122,6 +134,129 @@ export function normalizeLiveProperties(layerId: string, raw: Record<string, unk
     props.cty = text(attrs.county)
     const href = text(attrs.link)
     if (href.startsWith('https://')) props.doc = href
+  } else if (layerId === 'ia-wells') {
+    props.id = text(attrs.WELLID)
+    props.o = text(attrs.OWNER_NAME)
+    props.cty = text(attrs.COUNTY)
+    props.dep = text(attrs.DEPTH)
+    props.use = text(attrs.WELL_TYPE)
+  } else if (layerId === 'mn-wells') {
+    props.id = text(attrs.unique_no)
+    props.o = text(attrs.wellname)
+    props.cty = text(attrs.county_c)
+    props.dep = text(attrs.depth_comp) || text(attrs.depth_drll)
+    props.use = text(attrs.use_c)
+    props.src = text(attrs.aquifer)
+  } else if (layerId === 'ia-afo') {
+    props.id = text(attrs.progid) || text(attrs.stfacid)
+    props.name = text(attrs.facName)
+    props.cty = text(attrs.countyName)
+    props.st = text(attrs.opStatus)
+    props.use = text(attrs.OperatType)
+    props.au = text(attrs.AnimalUnit)
+  } else if (layerId === 'mn-feedlots') {
+    props.id = text(attrs.num_reg)
+    props.name = text(attrs.name)
+    props.cty = text(attrs.county_name)
+    props.st = text(attrs.status_fdlt)
+    props.use = text(attrs.primary_stock)
+    props.au = text(attrs.au_count)
+  } else if (layerId === 'oh-oilgas') {
+    props.id = text(attrs.API_WELLNO)
+    props.name = text(attrs.WELL_NM)
+    props.o = text(attrs.CO_NAME)
+    props.cty = text(attrs.WL_CNTY)
+    props.st = text(attrs.WL_STATUS_DESC)
+    props.use = text(attrs.MapSymbol_DESC)
+  } else if (layerId === 'mi-oilgas') {
+    props.id = text(attrs.api_num)
+    props.name = text(attrs.WellName)
+    props.o = text(attrs.CompanyName)
+    props.cty = text(attrs.CountyName)
+    props.st = text(attrs.WellStatus)
+    props.use = text(attrs.WellType)
+    props.dep = text(attrs.DTD)
+  } else if (layerId === 'il-oilgas') {
+    props.id = text(attrs.API_NUMBER)
+    props.name = text(attrs.FARM_NAME)
+    props.o = text(attrs.COMPANY_NAME)
+    props.st = text(attrs.STATUS_TEXT)
+    props.dep = text(attrs.TOTAL_DEPTH)
+    const href = text(attrs.DataSummary)
+    if (href.startsWith('https://')) props.doc = href
+  } else if (layerId === 'tx-oilgas') {
+    props.api = text(attrs.API) || text(attrs.GIS_API5) || text(attrs.UNIQID)
+    props.name = text(attrs.GIS_WELL_NUMBER)
+    props.use = text(attrs.GIS_SYMBOL_DESCRIPTION)
+  } else if (layerId === 'ok-oilgas') {
+    props.api = text(attrs.api)
+    props.name = text(attrs.well_name)
+    props.op = text(attrs.operator)
+    props.st = text(attrs.wellstatus)
+    props.use = text(attrs.welltype)
+    props.cty = text(attrs.county)
+    const href = text(attrs.well_records_docs)
+    if (href.startsWith('https://')) props.doc = href
+  } else if (layerId === 'ks-oilgas') {
+    props.api = text(attrs.API_NUMBER) || text(attrs.API_NUM_NODASH)
+    props.name = text(attrs.WELL_NAME)
+    props.lease = text(attrs.LEASE_NAME)
+    props.op = text(attrs.CURR_OPERATOR) || text(attrs.OPERATOR_NAME)
+    props.st = text(attrs.STATUS2) || text(attrs.STATUS) || text(attrs.WELL_CLASS)
+    props.cty = text(attrs.COUNTY)
+    props.dep = text(attrs.ROTARY_TOTAL_DEPTH)
+  } else if (layerId === 'nd-oilgas') {
+    props.api = text(attrs.api_no) || text(attrs.api)
+    props.name = text(attrs.well_name)
+    props.op = text(attrs.operator)
+    props.st = text(attrs.status)
+    props.use = text(attrs.well_type)
+    props.cty = text(attrs.County)
+    props.dep = text(attrs.td)
+    props.src = text(attrs.field_name)
+  } else if (layerId === 'sd-oilgas') {
+    props.api = text(attrs.API_Number) || text(attrs.Permit)
+    props.name = text(attrs.Well_Name)
+    props.op = text(attrs.Operator)
+    props.st = text(attrs.Well_AdminStatus)
+    props.use = text(attrs.Well_Type_Current)
+    props.cty = text(attrs.County)
+    const href = text(attrs.Scanned_Well_File_URL)
+    if (href.startsWith('https://')) props.doc = href
+  } else if (layerId === 'fl-springs') {
+    props.id = text(attrs.SPRING_NAME)
+    props.name = text(attrs.SPRING_NAME)
+    props.cty = text(attrs.COUNTY)
+    props.st = text(attrs.MAGNITUDE)
+  } else if (layerId === 'la-ogwells') {
+    props.id = text(attrs.API_NUM) || text(attrs.WELL_SERIAL_NUM)
+    props.name = text(attrs.WELL_NAME)
+    props.cty = text(attrs.PARISH_NAME)
+    props.st = text(attrs.WELL_STATUS_CODE)
+  } else if (layerId === 'ar-ogwells') {
+    props.id = text(attrs.wellid)
+    props.o = text(attrs.operatorname)
+    props.name = text(attrs.wellname)
+    props.cty = text(attrs.countyname)
+    props.st = text(attrs.wellstatus)
+    props.use = text(attrs.welltype)
+  } else if (layerId === 'ky-ogwells') {
+    props.id = text(attrs.permit) || text(attrs.record_number)
+    props.o = text(attrs.operator)
+    props.name = text(attrs.farm_name)
+    props.dep = text(attrs.total_depth)
+  } else if (layerId === 'al-ogwells') {
+    props.id = text(attrs.API)
+    props.o = text(attrs.Operator)
+    props.name = text(attrs.WellName)
+    props.cty = text(attrs.CountyName)
+    props.st = text(attrs.WellStatus)
+    props.use = text(attrs.WellType)
+  } else if (layerId === 'ms-ogwells') {
+    props.id = text(attrs.API)
+    props.name = text(attrs.DispName)
+    props.st = text(attrs.status)
+    props.use = text(attrs.type)
   } else {
     Object.assign(props, attrs)
   }
@@ -149,9 +284,9 @@ export async function queryLiveLayer(
     outFields: '*',
     returnGeometry: 'true',
     outSR: '4326',
-    resultRecordCount: '40',
     f: 'json',
   })
+  if (layer.id !== 'fl-parcels' && layer.id !== 'ms-ogwells') params.set('resultRecordCount', '40')
   try {
     const response = await fetchImpl(`${layer.sourceUrl.replace(/\/$/, '')}/query?${params.toString()}`, {
       headers: { Accept: 'application/json' },

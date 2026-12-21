@@ -256,7 +256,7 @@ export function selectLayersForPoint(options: {
     }
     if (layer.kind === 'service') {
       const dataset = layer.service?.dataset || layer.sourceLayer || ''
-      if (!layer.sourceUrl || !['parcels', 'wells', 'pods'].includes(dataset)) {
+      if (!layer.sourceUrl || !['parcels', 'wells', 'pods', 'afo', 'oilgas', 'ogwells', 'springs'].includes(dataset)) {
         skipped.push({ id: layer.id, reason: 'live_service_not_bundled' })
         continue
       }

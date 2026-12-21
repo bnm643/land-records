@@ -17,6 +17,7 @@ export interface TaxLotSource {
   attribution: string
   note: string
   outFields: string
+  omitRecordCount?: boolean
 }
 
 export interface TaxLotRecord {
@@ -131,9 +132,9 @@ export function taxLotSource(state: string): TaxLotSource {
   if (SOURCES[state]) return SOURCES[state]
   const live = liveParcelSource(state)
   if (live) {
-    const coverage: TaxLotCoverage = live.state === 'VA' || live.state === 'PA' || live.state === 'IN' || live.state === 'OH'
+    const coverage: TaxLotCoverage = live.state === 'VA' || live.state === 'PA' || live.state === 'IN' || live.state === 'OH' || live.state === 'DE' || live.state === 'NH'
       ? 'geometry'
-      : live.state === 'MN' || live.state === 'NY'
+      : live.state === 'MN' || live.state === 'NY' || live.state === 'ME' || live.state === 'TN'
         ? 'county-gated'
         : 'attributes'
     return {
@@ -143,6 +144,7 @@ export function taxLotSource(state: string): TaxLotSource {
       attribution: live.attribution,
       note: live.note,
       outFields: live.outFields,
+      omitRecordCount: live.omitRecordCount,
     }
   }
   return {
@@ -334,6 +336,34 @@ export function parseTaxLot(state: string, raw: Record<string, unknown> | null |
       record.assessedValue = money(attrs.parval)
     } else if (state === 'NY') {
       record.assessedValue = money(attrs.TOTAL_AV)
+    } else if (state === 'NJ') {
+      record.landValue = money(attrs.LAND_VAL)
+      record.improvementValue = money(attrs.IMPRVT_VAL)
+      record.assessedValue = money(attrs.NET_VALUE)
+      record.taxClass = text(attrs.PROP_CLASS)
+    } else if (state === 'MD') {
+      record.landValue = money(attrs.NFMLNDVL)
+      record.improvementValue = money(attrs.NFMIMPVL)
+      record.assessedValue = money(attrs.NFMTTLVL)
+      record.taxClass = text(attrs.ZONING) || text(attrs.DESCLU)
+    } else if (state === 'MA') {
+      record.landValue = money(attrs.LAND_VAL)
+      record.improvementValue = money(attrs.BLDG_VAL)
+      record.assessedValue = money(attrs.TOTAL_VAL)
+      record.taxClass = text(attrs.USE_CODE) || text(attrs.ZONING)
+    } else if (state === 'VT') {
+      record.assessedValue = money(attrs.REAL_FLV)
+    } else if (state === 'CT') {
+      record.landValue = money(attrs.Assessed_Land)
+      record.improvementValue = money(attrs.Assessed_Building)
+      record.assessedValue = money(attrs.Assessed_Total)
+    } else if (state === 'FL') {
+      record.landValue = money(attrs.LND_VAL)
+      record.assessedValue = money(attrs.AV_SD) || money(attrs.JV)
+    } else if (state === 'AR') {
+      record.landValue = money(attrs.landvalue)
+      record.improvementValue = money(attrs.impvalue)
+      record.assessedValue = money(attrs.totalvalue)
     }
   }
   if (!record.pid && !record.owner && !record.acres && !record.assessedValue && !record.situs) return null
@@ -366,8 +396,8 @@ export function taxLotSpotDetail(record: TaxLotRecord): string {
   ].filter(Boolean).join(' · ')
 }
 
-function envelopeParams(west: number, south: number, east: number, north: number, fields: string, geometry: boolean): URLSearchParams {
-  return new URLSearchParams({
+function envelopeParams(west: number, south: number, east: number, north: number, fields: string, geometry: boolean, omitRecordCount: boolean): URLSearchParams {
+  const params = new URLSearchParams({
     geometry: `${west},${south},${east},${north}`,
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
@@ -376,14 +406,15 @@ function envelopeParams(west: number, south: number, east: number, north: number
     returnGeometry: geometry ? 'true' : 'false',
     outSR: '4326',
     f: 'json',
-    resultRecordCount: '800',
   })
+  if (!omitRecordCount) params.set('resultRecordCount', '800')
+  return params
 }
 
 export function taxLotViewUrl(state: string, west: number, south: number, east: number, north: number): string | null {
   const source = taxLotSource(state)
   if (!source.queryUrl) return null
-  return `${source.queryUrl}/query?${envelopeParams(west, south, east, north, source.outFields, true).toString()}`
+  return `${source.queryUrl}/query?${envelopeParams(west, south, east, north, source.outFields, true, Boolean(source.omitRecordCount)).toString()}`
 }
 
 export function taxLotPointUrl(state: string, lng: number, lat: number): string | null {
@@ -397,8 +428,8 @@ export function taxLotPointUrl(state: string, lng: number, lat: number): string 
     outFields: source.outFields,
     returnGeometry: 'false',
     f: 'json',
-    resultRecordCount: '5',
   })
+  if (!source.omitRecordCount) params.set('resultRecordCount', '5')
   return `${source.queryUrl}/query?${params.toString()}`
 }
 

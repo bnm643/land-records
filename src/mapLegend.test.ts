@@ -93,6 +93,9 @@ describe('on-map legend', () => {
     expect(sections.every(item => item.entries[0].swatch.shape === 'outline')).toBe(true)
     expect(layerMenuTitle(byId('mt-hunt'))).toBe('Hunting districts')
     expect(layerMenuTitle(byId('ut-gmu'))).toBe('Mule deer units')
+    expect(layerMenuTitle(byId('pa-game-lands'))).toBe('State Game Lands')
+    expect(layerMenuTitle(byId('pa-state-forests'))).toBe('State forests')
+    expect(layerMenuTitle(byId('ma-open-space'))).toBe('Open space')
   })
 
   it('keeps one legend entry and one color for each access program', () => {

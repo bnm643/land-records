@@ -65,6 +65,22 @@ describe('hunting units and public access', () => {
     expect(access.searchParams.get('outFields')).not.toContain('ContactName')
     const trust = new URL(pointQueryUrl('co-trust', -106, 39.5) || 'https://example.invalid/')
     expect(trust.searchParams.get('where')).toBe("PropType='STL'")
+    const wiha = new URL(pointQueryUrl('ks-wiha', -99.3, 38.5) || 'https://example.invalid/')
+    expect(wiha.searchParams.get('outFields')).not.toContain('POINTOFCONTACT')
+    expect(wiha.searchParams.get('outFields')).not.toContain('BIOLOGIST')
+    expect(wiha.searchParams.get('where')).toContain('YEARCONTRACTENDS')
+    expect(recordFromPayload('ks-wiha', {
+      features: [{ attributes: { AREAID: 34202, ACRES: 160, SPECIES1: 'Deer', COUNTY: 'Ottawa', CONTRACTTYPE: 'Sept. 1 - Jan. 31' } }],
+    })).toMatchObject({ unit: '34202', acres: '160', agency: 'Kansas Department of Wildlife and Parks' })
+    expect(recordFromPayload('ok-wma', {
+      features: [{ attributes: { WMANAME: 'Altus Lugert Wildlife Management Area', SHORTNAME: 'Altus - Lugert', ACRES: 3681, REGION: 'Southwest' } }],
+    })).toMatchObject({ name: 'Altus Lugert Wildlife Management Area', label: 'Altus - Lugert' })
+    expect(recordFromPayload('ne-belf', {
+      features: [{ attributes: { STR: '16-05-09W', Plat_ID: 'Adams 1', FieldRep: 'Johnson' } }],
+    })).toMatchObject({ name: 'Adams 1', unit: '16-05-09W' })
+    expect(JSON.stringify(recordFromPayload('ne-belf', {
+      features: [{ attributes: { STR: '16-05-09W', Plat_ID: 'Adams 1', FieldRep: 'Johnson' } }],
+    }))).not.toContain('Johnson')
     expect(viewQueryUrl('blm-sma', -114, 43, -113, 44, 0.01)).toBeNull()
   })
 
@@ -180,6 +196,18 @@ describe('hunting units and public access', () => {
     expect(recordFromPayload('nv-wma', {
       features: [{ attributes: { WMA_NAME: 'Mason Valley', WMA_CODE: ' ', STATUS: 'Designated', GISACRES: 1200 } }],
     })).toMatchObject({ name: 'Mason Valley', note: 'Designated', acres: '1,200', unit: '' })
+    expect(recordFromPayload('ia-hunt', {
+      features: [{ attributes: { AREA_NAME: 'Adair Wildlife Area', MANAGE: 'Iowa DNR', County: 'Adair', Acres: 120, Hunt_Atlas_Link: 'https://test-8.iowadnr.gov/maps/huntingatlas', Atlas_Link: 'https://www.arcgis.com/apps/webappviewer/index.html?id=f9161b90cddb4fcfb35a96901882a4b7' } }],
+    })).toMatchObject({ name: 'Adair Wildlife Area', acres: '120', href: 'https://www.arcgis.com/apps/webappviewer/index.html?id=f9161b90cddb4fcfb35a96901882a4b7' })
+    expect(recordFromPayload('in-wma', {
+      features: [{ attributes: { unitname: 'Example FWA', manager: 'DNR STATE PARKS', acres: 10 } }],
+    })).toBeNull()
+    expect(recordFromPayload('mo-wma', {
+      features: [{ attributes: { Area_Name: 'Fountain Grove CA', OFF_Name: 'Fountain Grove Conservation Area', County: 'Linn', Acreage: 100, Public_Site: 'Y', Display: 'Y' } }],
+    })).toMatchObject({ name: 'Fountain Grove Conservation Area', note: 'Linn' })
+    expect(recordFromPayload('mn-rim', {
+      features: [{ attributes: { ease_num: '12-34', ease_acres: 40, swcd_name: 'Rice', ease_type: 'RIM' } }],
+    })).toMatchObject({ name: 'RIM 12-34', acres: '40' })
     expect(recordFromPayload('id-fish', {
       features: [{ attributes: { site_name: 'Moyie River', status: 'Inactive', public_info_notes: 'Hidden' } }],
     })).toBeNull()
@@ -193,6 +221,21 @@ describe('hunting units and public access', () => {
     expect(recordFromPayload('blm-access', {
       features: [{ attributes: { GEO_NAME: 'Red Canyon Trail', LEGAL_USE_TYPE: 'Road', ACS_RGHTS_TYPE: 'Public', PRPRTY_INTRST_TYPE: 'Access Easement' } }],
     })).toMatchObject({ name: 'Red Canyon Trail', program: 'Public access easement', note: 'Road' })
+    expect(recordFromPayload('fl-wma', {
+      features: [{ attributes: { NAME: 'Rock Springs Run Wildlife Management Area', TYPE: 'Wildlife Management Area', AREA_SQMI: 21.9, WEBSITE: 'http://myfwc.com/viewing/recreation/wmas/cooperative/rock-springs-run/' } }],
+    })).toMatchObject({
+      name: 'Rock Springs Run Wildlife Management Area',
+      href: 'https://myfwc.com/viewing/recreation/wmas/cooperative/rock-springs-run/',
+    })
+    expect(recordFromPayload('nc-gamelands', {
+      features: [{ attributes: { GML_HAB: 'Alligator River', SUM_ACRES: 24438.9, GameLandID: 2 } }],
+    })).toMatchObject({ name: 'Alligator River', unit: '2', acres: '24,439' })
+    expect(recordFromPayload('sc-lands', {
+      features: [{ attributes: { PropertyName: 'Closed tract', PublicAccess: 'Closed' } }],
+    })).toBeNull()
+    expect(recordFromPayload('va-wma', {
+      features: [{ attributes: { WMA_NAME: 'Amelia', ACRES: 2082, URL: 'https://www.dgif.virginia.gov/wma/amelia/' } }],
+    })).toMatchObject({ name: 'Amelia', href: 'https://www.dgif.virginia.gov/wma/amelia/' })
     expect(recordFromPayload('co-walkin', {
       features: [{ attributes: { COVER: 'Grass', CLOSEDATE: 'End of February', BigGame: 'Y', URL: 'https://cpw.state.co.us/hunting/walk-access-program' } }],
     })).toMatchObject({
@@ -380,6 +423,9 @@ describe('hunting units and public access', () => {
       'or-wildlife', 'nv-wma', 'co-walkin', 'wy-paa', 'wy-wif', 'mt-fas', 'id-fish', 'ut-wma', 'blm-access',
       'az-wma', 'az-trust', 'wa-access', 'wa-wla', 'wa-dnr', 'nm-trust', 'nm-access', 'ca-wildlife',
       'ca-reserve', 'ca-access',
+      'ia-hunt', 'mn-wma', 'wi-access', 'il-hunt', 'in-wma', 'oh-wma', 'mi-hunt', 'mo-wma',
+      'ks-wiha', 'nd-plots', 'nd-wma', 'sd-gpa', 'ne-ofw', 'tx-hunt', 'ok-wma', 'tx-psf', 'nd-trust', 'sd-spl', 'ne-belf',
+      'fl-wma', 'ga-wma', 'nc-gamelands', 'sc-lands', 'va-wma', 'tn-wma', 'ar-wma', 'al-wma', 'fl-conservation',
     ]
     for (const id of ids) {
       const layer = registry.layers.find(item => item.id === id)
@@ -396,15 +442,19 @@ describe('hunting units and public access', () => {
     }
     const hunting = registry.layers.filter(layer => layer.group === 'hunting')
     expect(hunting.map(layer => layer.id).sort()).toEqual([
-      'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-gtlf', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
+      'al-wma', 'ar-wma', 'az-gmu', 'az-trust', 'az-wma', 'blm-access', 'blm-gtlf', 'blm-sma', 'ca-access', 'ca-deer', 'ca-reserve',
       'ca-wildlife', 'co-gmu', 'co-migration', 'co-sage-grouse', 'co-swa', 'co-trust', 'co-walkin', 'co-winter-elk', 'co-winter-moose',
-      'co-winter-mule-deer', 'co-winter-pronghorn', 'id-access', 'id-fish', 'id-gmu', 'id-migration', 'id-sage-grouse',
+      'co-winter-mule-deer', 'co-winter-pronghorn', 'ia-hunt', 'id-access', 'id-fish', 'id-gmu', 'id-migration', 'id-sage-grouse',
+      'il-hunt', 'in-wma', 'mi-hunt', 'mn-wma', 'mo-wma',
       'mt-block', 'mt-fas', 'mt-hunt', 'mt-sage-grouse', 'mt-winter-elk', 'mt-winter-moose',
       'mt-winter-mule-deer', 'mt-winter-pronghorn', 'nifc-fires', 'nm-access', 'nm-gmu', 'nm-trust', 'nv-hunt', 'nv-wma',
-      'nwi-wetlands', 'or-access', 'or-wildlife', 'or-wmu', 'usfs-mvum', 'usfws-critical-habitat', 'ut-gmu', 'ut-sage-grouse', 'ut-winter-elk', 'ut-winter-moose',
+      'nwi-wetlands', 'oh-wma', 'or-access', 'or-wildlife', 'or-wmu', 'usfs-mvum', 'usfws-critical-habitat', 'ut-gmu', 'ut-sage-grouse', 'ut-winter-elk', 'ut-winter-moose',
       'ut-winter-mule-deer', 'ut-winter-pronghorn', 'ut-wma', 'wa-access', 'wa-dnr', 'wa-gmu', 'wa-wla',
+      'wi-access',
+      'fl-conservation', 'fl-wma', 'ga-wma', 'nc-gamelands', 'sc-lands', 'tn-wma', 'va-wma',
       'wy-elk', 'wy-hma', 'wy-migration', 'wy-paa', 'wy-walkin', 'wy-wif',
-    ])
+      'ks-wiha', 'nd-plots', 'nd-wma', 'sd-gpa', 'ne-ofw', 'tx-hunt', 'ok-wma', 'tx-psf', 'nd-trust', 'sd-spl', 'ne-belf',
+    ].sort())
     const share = parseShare('')
     expect(share.layers).toBeUndefined()
     expect(parseShare('#').layers).toBeUndefined()

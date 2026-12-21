@@ -12,7 +12,7 @@ export const STATE_FEED_COMING_SOON = 'Federal layers active; state parcel/water
 /** Tile archives already cover these states. Live PAD-US fills the rest. */
 export const PADUS_TILE_STATES = ['ID', 'CO', 'UT', 'MT', 'WY', 'OR', 'NV'] as const
 
-export type LiveKind = 'parcels' | 'wells' | 'pods' | 'padus'
+export type LiveKind = 'parcels' | 'wells' | 'pods' | 'padus' | 'afo' | 'oilgas' | 'ogwells' | 'springs'
 
 export interface LiveSource {
   id: string
@@ -24,6 +24,8 @@ export interface LiveSource {
   note: string
   omitRecordCount?: boolean
   timeoutMs?: number
+  /** SONRIS repeats Access-Control-Allow-Origin, so the browser loads this source as JSONP. */
+  jsonp?: boolean
 }
 
 export interface LiveCoverageLayer {
@@ -129,6 +131,92 @@ export const LIVE_SOURCES: LiveSource[] = [
     note: 'Pennsylvania parcels on this map are the PASDA compiled layer. Coverage follows the counties that publish to that service. Owner names are not on this public layer.',
   },
   {
+    id: 'nj-parcels',
+    state: 'NJ',
+    kind: 'parcels',
+    queryUrl: 'https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/Parcels_Composite_NJ_WM/FeatureServer/0',
+    outFields: 'PAMS_PIN,COUNTY,MUN_NAME,PROP_LOC,CALC_ACRE,LAND_VAL,IMPRVT_VAL,NET_VALUE,PROP_CLASS',
+    attribution: 'New Jersey Office of GIS and the MOD-IV composite',
+    note: 'New Jersey MOD-IV parcels publish parcel id, county, municipality, situs, acres, and assessed values. Owner names are redacted on this public composite.',
+    timeoutMs: 25000,
+  },
+  {
+    id: 'md-parcels',
+    state: 'MD',
+    kind: 'parcels',
+    queryUrl: 'https://mdgeodata.md.gov/imap/rest/services/PlanningCadastre/MD_ParcelBoundaries/MapServer/0',
+    outFields: 'ACCTID,JURSCODE,ADDRESS,ACRES,POLYACRES,NFMLNDVL,NFMIMPVL,NFMTTLVL,ZONING,DESCLU,CITY',
+    attribution: 'Maryland iMAP and the Department of Planning',
+    note: 'Maryland parcel polygons publish account id, jurisdiction, situs, acres, zoning, and assessed values. Owner names are not on this polygon layer.',
+    timeoutMs: 25000,
+  },
+  {
+    id: 'de-parcels',
+    state: 'DE',
+    kind: 'parcels',
+    queryUrl: 'https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_StateParcels/FeatureServer/0',
+    outFields: 'PIN,ACRES,COUNTY',
+    attribution: 'Delaware FirstMap',
+    note: 'Delaware FirstMap parcels publish parcel id, acres, and county. Owner names are not on this public layer.',
+  },
+  {
+    id: 'wv-parcels',
+    state: 'WV',
+    kind: 'parcels',
+    queryUrl: 'https://services.wvgis.wvu.edu/arcgis/rest/services/Planning_Cadastre/WV_Parcels/MapServer/0',
+    outFields: 'GISPID,CleanParcelID,FullOwnerName,FullPhysicalAddress,CALC_ACRE,CountyID,COUNTY',
+    attribution: 'West Virginia GIS Technical Center',
+    note: 'West Virginia statewide parcels publish parcel id, owner, acres, situs, and county.',
+    timeoutMs: 25000,
+  },
+  {
+    id: 'vt-parcels',
+    state: 'VT',
+    kind: 'parcels',
+    queryUrl: 'https://services1.arcgis.com/BkFxaEFNwHqX3tAw/ArcGIS/rest/services/FS_VCGI_VTPARCELS_WM_NOCACHE_v2/FeatureServer/1',
+    outFields: 'SPAN,PARCID,OWNER1,OWNER2,TOWN,LOCAPROP,ACRESGL,REAL_FLV',
+    attribution: 'Vermont Center for Geographic Information',
+    note: 'Vermont VCGI parcels publish SPAN, owner, town, situs, acres, and listed value.',
+  },
+  {
+    id: 'nh-parcels',
+    state: 'NH',
+    kind: 'parcels',
+    queryUrl: 'https://nhgeodata.unh.edu/hosting/rest/services/Hosted/CAD_ParcelMosaic/FeatureServer/1',
+    outFields: 'pid,nh_gis_id,town,streetaddress',
+    attribution: 'NH GRANIT and the University of New Hampshire',
+    note: 'New Hampshire GRANIT parcels publish parcel id, town, and situs. Owner names are not on this public mosaic.',
+  },
+  {
+    id: 'me-parcels',
+    state: 'ME',
+    kind: 'parcels',
+    queryUrl: 'https://services1.arcgis.com/RbMX0mRVOFNTdLzd/arcgis/rest/services/Maine_Parcels_Organized_Towns/FeatureServer/10',
+    outFields: 'STATE_ID,MAP_BK_LOT,TOWN,COUNTY,PROP_LOC',
+    attribution: 'Maine GeoLibrary',
+    note: 'Maine parcels cover organized towns. Parcel id, town, county, and situs appear where the town publishes them. Owner names are not on this polygon layer.',
+  },
+  {
+    id: 'ma-parcels',
+    state: 'MA',
+    kind: 'parcels',
+    queryUrl: 'https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0',
+    outFields: 'MAP_PAR_ID,LOC_ID,OWNER1,SITE_ADDR,CITY,LOT_SIZE,LAND_VAL,BLDG_VAL,TOTAL_VAL,USE_CODE,ZONING',
+    attribution: 'MassGIS',
+    note: 'Massachusetts property tax parcels publish parcel id, owner, situs, town, lot size, and assessed values.',
+    timeoutMs: 25000,
+  },
+  {
+    id: 'ct-parcels',
+    state: 'CT',
+    kind: 'parcels',
+    queryUrl: 'https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/arcgis/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0',
+    outFields: 'Parcel_ID,Town_Name,Owner,Co_Owner,Location,Location_1,Land_Acres,Assessed_Total,Assessed_Land,Assessed_Building',
+    attribution: 'Connecticut Office of Policy and Management and CTECO',
+    note: 'Connecticut CAMA parcels publish parcel id, owner, town, situs, acres, and assessed values.',
+    timeoutMs: 25000,
+  },
+  {
     id: 'ne-wells',
     state: 'NE',
     kind: 'wells',
@@ -227,6 +315,200 @@ export const LIVE_SOURCES: LiveSource[] = [
     outFields: 'permit,name,status,use_,priority,source,cfs,acres,county,link',
     attribution: 'South Dakota Department of Agriculture and Natural Resources',
     note: 'South Dakota water-right points publish the permit number, holder, status, use, priority date, source, and diversion rate.',
+  },
+  {
+    id: 'ia-wells',
+    state: 'IA',
+    kind: 'wells',
+    queryUrl: 'https://programs.iowadnr.gov/geospatial/rest/services/Agriculture/AnimalFeedingOperations/MapServer/2',
+    outFields: 'WELLID,OWNER_NAME,COUNTY,DEPTH,WELL_TYPE,LOCATION',
+    attribution: 'Iowa Department of Natural Resources',
+    note: 'Iowa well points from the DNR AFO siting atlas publish well id, owner, county, depth, and well type.',
+  },
+  {
+    id: 'mn-wells',
+    state: 'MN',
+    kind: 'wells',
+    queryUrl: 'https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_health/water_well_information_non_pws/FeatureServer/1',
+    outFields: 'unique_no,wellname,county_c,depth_comp,depth_drll,use_c,aquifer,logurl',
+    attribution: 'Minnesota Department of Health and Minnesota Geological Survey',
+    note: 'Minnesota County Well Index wells publish the unique number, well name, depth, use, and aquifer. Public water supply wells stay off this public layer.',
+  },
+  {
+    id: 'ia-afo',
+    state: 'IA',
+    kind: 'afo',
+    queryUrl: 'https://programs.iowadnr.gov/geospatial/rest/services/Agriculture/AnimalFeedingOperations/MapServer/3',
+    outFields: 'progid,stfacid,facName,countyName,opStatus,OperatType,AnimalUnit',
+    attribution: 'Iowa Department of Natural Resources',
+    note: 'Iowa animal feeding operations publish the facility name, county, status, operation type, and animal units.',
+  },
+  {
+    id: 'mn-feedlots',
+    state: 'MN',
+    kind: 'afo',
+    queryUrl: 'https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_pca/env_feedlots/FeatureServer/0',
+    outFields: 'num_reg,name,county_name,status_fdlt,cafo_flag,au_count,primary_stock',
+    attribution: 'Minnesota Pollution Control Agency',
+    note: 'Minnesota feedlots publish the registration number, facility name, county, status, CAFO flag, and animal units.',
+  },
+  {
+    id: 'oh-oilgas',
+    state: 'OH',
+    kind: 'oilgas',
+    queryUrl: 'https://gis.ohiodnr.gov/arcgis/rest/services/DOG_Services/Oilgas_Wells_public/MapServer/0',
+    outFields: 'API_WELLNO,WELL_NM,CO_NAME,WL_CNTY,WL_STATUS_DESC,MapSymbol_DESC',
+    attribution: 'Ohio Department of Natural Resources Division of Oil and Gas Resources Management',
+    note: 'Ohio oil and gas wells publish the API number, well name, operator, county, and status.',
+  },
+  {
+    id: 'mi-oilgas',
+    state: 'MI',
+    kind: 'oilgas',
+    queryUrl: 'https://gisagoegle.state.mi.us/arcgis/rest/services/EGLE/GrmdOpenData/MapServer/10',
+    outFields: 'api_num,WellName,CompanyName,CountyName,WellStatus,WellType,DTD',
+    attribution: 'Michigan Department of Environment, Great Lakes, and Energy',
+    note: 'Michigan oil, gas, and mineral wells publish the API number, well name, company, county, status, type, and depth.',
+  },
+  {
+    id: 'il-oilgas',
+    state: 'IL',
+    kind: 'oilgas',
+    queryUrl: 'https://maps.isgs.illinois.edu/arcgis/rest/services/ILOIL/Wells/MapServer/8',
+    outFields: 'API_NUMBER,FARM_NAME,COMPANY_NAME,STATUS_TEXT,TOTAL_DEPTH,DataSummary',
+    attribution: 'Illinois State Geological Survey',
+    note: 'Illinois oil and gas wells publish the API number, farm name, company, status, and total depth.',
+  },
+  {
+    id: 'tx-oilgas',
+    state: 'TX',
+    kind: 'oilgas',
+    queryUrl: 'https://gis.rrc.texas.gov/server/rest/services/rrc_public/RRC_Public_Viewer_Srvs/MapServer/1',
+    outFields: 'UNIQID,API,GIS_API5,GIS_WELL_NUMBER,GIS_SYMBOL_DESCRIPTION',
+    attribution: 'Railroad Commission of Texas',
+    note: 'Texas Railroad Commission oil and gas well locations.',
+  },
+  {
+    id: 'ok-oilgas',
+    state: 'OK',
+    kind: 'oilgas',
+    queryUrl: 'https://gis.occ.ok.gov/server/rest/services/Hosted/RBDMS_WELLS/FeatureServer/2',
+    outFields: 'api,well_name,operator,wellstatus,welltype,county,well_records_docs',
+    attribution: 'Oklahoma Corporation Commission',
+    note: 'Oklahoma Corporation Commission oil and gas wells.',
+  },
+  {
+    id: 'ks-oilgas',
+    state: 'KS',
+    kind: 'oilgas',
+    queryUrl: 'https://services.kansasgis.org/arcgis8/rest/services/oilgas/oilgas_wells/MapServer/0',
+    outFields: 'API_NUMBER,API_NUM_NODASH,WELL_NAME,LEASE_NAME,OPERATOR_NAME,CURR_OPERATOR,STATUS,STATUS2,WELL_CLASS,COUNTY,ROTARY_TOTAL_DEPTH',
+    attribution: 'Kansas Geological Survey',
+    note: 'Kansas Geological Survey oil and gas wells.',
+  },
+  {
+    id: 'nd-oilgas',
+    state: 'ND',
+    kind: 'oilgas',
+    queryUrl: 'https://gis.dmr.nd.gov/dmrpublicservices/rest/services/Wells/FeatureServer/0',
+    outFields: 'api_no,api,operator,well_name,td,field_name,well_type,status,County',
+    attribution: 'North Dakota Department of Mineral Resources',
+    note: 'North Dakota Department of Mineral Resources oil and gas wells.',
+  },
+  {
+    id: 'sd-oilgas',
+    state: 'SD',
+    kind: 'oilgas',
+    queryUrl: 'https://gis.usd.edu/arcgis/rest/services/SDGS_Interactive_Data_Map/MapServer/9',
+    outFields: 'API_Number,Permit,Operator,Well_Name,County,Well_Type_Current,Well_AdminStatus,Scanned_Well_File_URL',
+    attribution: 'South Dakota Geological Survey',
+    note: 'South Dakota Geological Survey oil and gas wells.',
+  },
+  {
+    id: 'fl-parcels',
+    state: 'FL',
+    kind: 'parcels',
+    queryUrl: 'https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Cadastral/FeatureServer/0',
+    outFields: 'PARCEL_ID,OWN_NAME,PHY_ADDR1,PHY_CITY,CO_NO,JV,LND_VAL,AV_SD',
+    attribution: 'Florida Department of Revenue',
+    note: 'Florida statewide cadastral parcels publish parcel id, owner, situs, county number, and assessed values. Mailing addresses stay out.',
+    omitRecordCount: true,
+    timeoutMs: 25000,
+  },
+  {
+    id: 'ar-parcels',
+    state: 'AR',
+    kind: 'parcels',
+    queryUrl: 'https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Planning_Cadastre/FeatureServer/6',
+    outFields: 'parcelid,ownername,adrlabel,landvalue,impvalue,totalvalue',
+    attribution: 'Arkansas GIS Office',
+    note: 'Arkansas statewide parcels publish parcel id, owner, situs, and assessed values.',
+  },
+  {
+    id: 'tn-parcels',
+    state: 'TN',
+    kind: 'parcels',
+    queryUrl: 'https://services1.arcgis.com/YuVBSS7Y1of2Qud1/arcgis/rest/services/Tennessee_Property_Boundaries_Public_Use/FeatureServer/0',
+    outFields: 'GISLINK,PARCELID,OWNER,OWNER2,ADDRESS,DEEDAC,COUNTY_NAME',
+    attribution: 'Tennessee Comptroller of the Treasury',
+    note: 'Tennessee public parcels cover the counties that publish on the Comptroller service. Parcel id, owner, acres, situs, and county appear where present.',
+  },
+  {
+    id: 'fl-springs',
+    state: 'FL',
+    kind: 'springs',
+    queryUrl: 'https://ags.dep.state.fl.us/arcgis/rest/services/OpenData/SPRINGS/MapServer/1',
+    outFields: 'SPRING_NAME,COUNTY,MAGNITUDE',
+    attribution: 'Florida Department of Environmental Protection',
+    note: 'Florida springs publish the spring name, county, and magnitude.',
+  },
+  {
+    id: 'la-ogwells',
+    state: 'LA',
+    kind: 'ogwells',
+    queryUrl: 'https://sonris-gis.dnr.la.gov/arcgis/rest/services/DNRSvc/OC/MapServer/0',
+    outFields: 'API_NUM,WELL_NAME,WELL_SERIAL_NUM,PARISH_NAME,WELL_STATUS_CODE',
+    attribution: 'Louisiana Department of Energy and Natural Resources',
+    note: 'Louisiana SONRIS oil and gas wells publish the API number, well name, parish, and status.',
+    jsonp: true,
+  },
+  {
+    id: 'ar-ogwells',
+    state: 'AR',
+    kind: 'ogwells',
+    queryUrl: 'https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Utilities/FeatureServer/5',
+    outFields: 'wellid,operatorname,wellname,countyname,wellstatus,welltype',
+    attribution: 'Arkansas Oil and Gas Commission',
+    note: 'Arkansas oil and gas wells publish the well id, operator, well name, county, status, and type.',
+  },
+  {
+    id: 'ky-ogwells',
+    state: 'KY',
+    kind: 'ogwells',
+    queryUrl: 'https://kgs.uky.edu/arcgis/rest/services/KYOilGas/KYOilGasWells_static_WGS84/MapServer/0',
+    outFields: 'record_number,operator,farm_name,permit,total_depth',
+    attribution: 'Kentucky Geological Survey',
+    note: 'Kentucky oil and gas wells publish the record number, operator, farm name, permit, and total depth.',
+  },
+  {
+    id: 'al-ogwells',
+    state: 'AL',
+    kind: 'ogwells',
+    queryUrl: 'https://gis.ogb.state.al.us/arcgis/rest/services/OGB/OGBOnlineMap/MapServer/0',
+    outFields: 'API,WellName,Operator,CountyName,WellStatus,WellType',
+    attribution: 'Alabama State Oil and Gas Board',
+    note: 'Alabama oil and gas wells publish the API number, well name, operator, county, status, and type.',
+  },
+  {
+    id: 'ms-ogwells',
+    state: 'MS',
+    kind: 'ogwells',
+    queryUrl: 'https://gis.mississippi.edu/server/rest/services/UtilityTelecom/MS_Oil_n_Gas_Board_Wells_July_2025/MapServer/0',
+    outFields: 'API,DispName,type,status',
+    attribution: 'Mississippi State Oil and Gas Board',
+    note: 'Mississippi oil and gas wells publish the API number, well name, type, and status.',
+    omitRecordCount: true,
+    timeoutMs: 25000,
   },
 ]
 
@@ -393,6 +675,42 @@ export function liveViewUrl(
   return `${source.queryUrl}/query?${envelopeParams(west, south, east, north, source.outFields, Boolean(source.omitRecordCount)).toString()}`
 }
 
+export function liveJsonpUrl(url: string, callback: string): string {
+  const join = url.includes('?') ? '&' : '?'
+  return `${url}${join}callback=${encodeURIComponent(callback)}`
+}
+
+export async function loadLiveJson(url: string, timeoutMs: number, jsonp = false): Promise<unknown> {
+  if (!jsonp) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
+    if (!res.ok) throw new Error(`Live service HTTP ${res.status}`)
+    return res.json()
+  }
+  return new Promise((resolve, reject) => {
+    const callback = `olrJsonp${Date.now()}${Math.floor(Math.random() * 1e6)}`
+    const script = document.createElement('script')
+    const timer = window.setTimeout(() => {
+      cleanup()
+      reject(new Error('Live JSONP timeout'))
+    }, timeoutMs)
+    const cleanup = () => {
+      window.clearTimeout(timer)
+      script.remove()
+      delete (window as unknown as Record<string, unknown>)[callback]
+    }
+    ;(window as unknown as Record<string, unknown>)[callback] = (payload: unknown) => {
+      cleanup()
+      resolve(payload)
+    }
+    script.onerror = () => {
+      cleanup()
+      reject(new Error('Live JSONP failed'))
+    }
+    script.src = liveJsonpUrl(url, callback)
+    document.head.appendChild(script)
+  })
+}
+
 export function padusViewUrl(
   west: number,
   south: number,
@@ -481,6 +799,52 @@ export function parseLiveParcel(state: string, raw: Record<string, unknown> | nu
   } else if (state === 'PA') {
     record.pid = text(attrs.PIN)
     record.county = text(attrs.Source)
+  } else if (state === 'NJ') {
+    record.pid = text(attrs.PAMS_PIN)
+    record.acres = acres(attrs.CALC_ACRE)
+    record.county = text(attrs.COUNTY) || text(attrs.MUN_NAME)
+    record.situs = text(attrs.PROP_LOC)
+  } else if (state === 'MD') {
+    record.pid = text(attrs.ACCTID)
+    record.acres = acres(attrs.POLYACRES) || acres(attrs.ACRES)
+    record.county = text(attrs.JURSCODE)
+    record.situs = text(attrs.ADDRESS)
+  } else if (state === 'DE') {
+    record.pid = text(attrs.PIN)
+    record.acres = acres(attrs.ACRES)
+    record.county = text(attrs.COUNTY)
+  } else if (state === 'WV') {
+    record.pid = text(attrs.GISPID) || text(attrs.CleanParcelID)
+    record.owner = text(attrs.FullOwnerName)
+    record.acres = acres(attrs.CALC_ACRE)
+    record.county = text(attrs.COUNTY) || text(attrs.CountyID)
+    record.situs = text(attrs.FullPhysicalAddress)
+  } else if (state === 'VT') {
+    record.pid = text(attrs.SPAN) || text(attrs.PARCID)
+    record.owner = joinOwner(attrs.OWNER1, attrs.OWNER2)
+    record.acres = acres(attrs.ACRESGL)
+    record.county = text(attrs.TOWN)
+    record.situs = text(attrs.LOCAPROP)
+  } else if (state === 'NH') {
+    record.pid = text(attrs.pid) || text(attrs.nh_gis_id)
+    record.county = text(attrs.town)
+    record.situs = text(attrs.streetaddress)
+  } else if (state === 'ME') {
+    record.pid = text(attrs.STATE_ID) || text(attrs.MAP_BK_LOT)
+    record.county = text(attrs.COUNTY) || text(attrs.TOWN)
+    record.situs = text(attrs.PROP_LOC)
+  } else if (state === 'MA') {
+    record.pid = text(attrs.MAP_PAR_ID) || text(attrs.LOC_ID)
+    record.owner = text(attrs.OWNER1)
+    record.acres = acres(attrs.LOT_SIZE)
+    record.county = text(attrs.CITY)
+    record.situs = text(attrs.SITE_ADDR)
+  } else if (state === 'CT') {
+    record.pid = text(attrs.Parcel_ID)
+    record.owner = joinOwner(attrs.Owner, attrs.Co_Owner)
+    record.acres = acres(attrs.Land_Acres)
+    record.county = text(attrs.Town_Name)
+    record.situs = text(attrs.Location_1) || text(attrs.Location)
   } else if (state === 'NV') {
     record.pid = text(attrs.APN)
     record.owner = text(attrs.OwnerName)
@@ -495,6 +859,21 @@ export function parseLiveParcel(state: string, raw: Record<string, unknown> | nu
     record.pid = text(attrs.PARCEL_APN) || text(attrs.TAXAPN)
     record.county = text(attrs.COUNTYNAME)
     record.situs = text(attrs.SITE_ADDR)
+  } else if (state === 'FL') {
+    record.pid = text(attrs.PARCEL_ID)
+    record.owner = text(attrs.OWN_NAME)
+    record.county = text(attrs.CO_NO)
+    record.situs = [text(attrs.PHY_ADDR1), text(attrs.PHY_CITY)].filter(Boolean).join(', ')
+  } else if (state === 'AR') {
+    record.pid = text(attrs.parcelid)
+    record.owner = text(attrs.ownername)
+    record.situs = text(attrs.adrlabel)
+  } else if (state === 'TN') {
+    record.pid = text(attrs.PARCELID) || text(attrs.GISLINK)
+    record.owner = joinOwner(attrs.OWNER, attrs.OWNER2)
+    record.acres = acres(attrs.DEEDAC)
+    record.situs = text(attrs.ADDRESS)
+    record.county = text(attrs.COUNTY_NAME)
   } else {
     return null
   }
@@ -572,7 +951,48 @@ export function livePointsToGeoJSON(source: LiveSource, payload: unknown): { typ
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue
     const attrs = dropPii(feature.attributes || {})
     const props: Record<string, unknown> = {}
-    if (source.state === 'NE' && source.kind === 'wells') {
+    if (['tx-oilgas', 'ok-oilgas', 'ks-oilgas', 'nd-oilgas', 'sd-oilgas'].includes(source.id)) {
+      if (source.id === 'tx-oilgas') {
+        props.api = text(attrs.API) || text(attrs.GIS_API5) || text(attrs.UNIQID)
+        props.name = text(attrs.GIS_WELL_NUMBER)
+        props.use = text(attrs.GIS_SYMBOL_DESCRIPTION)
+      } else if (source.id === 'ok-oilgas') {
+        props.api = text(attrs.api)
+        props.name = text(attrs.well_name)
+        props.op = text(attrs.operator)
+        props.st = text(attrs.wellstatus)
+        props.use = text(attrs.welltype)
+        props.cty = text(attrs.county)
+        const href = text(attrs.well_records_docs)
+        if (href.startsWith('https://')) props.doc = href
+      } else if (source.id === 'ks-oilgas') {
+        props.api = text(attrs.API_NUMBER) || text(attrs.API_NUM_NODASH)
+        props.name = text(attrs.WELL_NAME)
+        props.lease = text(attrs.LEASE_NAME)
+        props.op = text(attrs.CURR_OPERATOR) || text(attrs.OPERATOR_NAME)
+        props.st = text(attrs.STATUS2) || text(attrs.STATUS) || text(attrs.WELL_CLASS)
+        props.cty = text(attrs.COUNTY)
+        props.dep = text(attrs.ROTARY_TOTAL_DEPTH)
+      } else if (source.id === 'nd-oilgas') {
+        props.api = text(attrs.api_no) || text(attrs.api)
+        props.name = text(attrs.well_name)
+        props.op = text(attrs.operator)
+        props.st = text(attrs.status)
+        props.use = text(attrs.well_type)
+        props.cty = text(attrs.County)
+        props.dep = text(attrs.td)
+        props.src = text(attrs.field_name)
+      } else if (source.id === 'sd-oilgas') {
+        props.api = text(attrs.API_Number) || text(attrs.Permit)
+        props.name = text(attrs.Well_Name)
+        props.op = text(attrs.Operator)
+        props.st = text(attrs.Well_AdminStatus)
+        props.use = text(attrs.Well_Type_Current)
+        props.cty = text(attrs.County)
+        const href = text(attrs.Scanned_Well_File_URL)
+        if (href.startsWith('https://')) props.doc = href
+      }
+    } else if (source.state === 'NE' && source.kind === 'wells') {
       props.id = text(attrs.RegistrationNumber) || text(attrs.WellID)
       props.cty = text(attrs.CountyName)
       props.gpm = text(attrs.PumpRate)
@@ -627,8 +1047,96 @@ export function livePointsToGeoJSON(source: LiveSource, payload: unknown): { typ
       props.cty = text(attrs.county)
       const href = text(attrs.link)
       if (href.startsWith('https://')) props.doc = href
+    } else if (source.id === 'ia-wells') {
+      props.id = text(attrs.WELLID)
+      props.o = text(attrs.OWNER_NAME)
+      props.cty = text(attrs.COUNTY)
+      props.dep = text(attrs.DEPTH)
+      props.use = text(attrs.WELL_TYPE)
+    } else if (source.id === 'mn-wells') {
+      props.id = text(attrs.unique_no)
+      props.o = text(attrs.wellname)
+      props.cty = text(attrs.county_c)
+      props.dep = text(attrs.depth_comp) || text(attrs.depth_drll)
+      props.use = text(attrs.use_c)
+      props.src = text(attrs.aquifer)
+      const href = text(attrs.logurl)
+      if (href.startsWith('https://')) props.doc = href
+    } else if (source.id === 'ia-afo') {
+      props.id = text(attrs.progid) || text(attrs.stfacid)
+      props.name = text(attrs.facName)
+      props.cty = text(attrs.countyName)
+      props.st = text(attrs.opStatus)
+      props.use = text(attrs.OperatType)
+      props.au = text(attrs.AnimalUnit)
+    } else if (source.id === 'mn-feedlots') {
+      props.id = text(attrs.num_reg)
+      props.name = text(attrs.name)
+      props.cty = text(attrs.county_name)
+      props.st = text(attrs.status_fdlt)
+      props.use = text(attrs.primary_stock)
+      props.au = text(attrs.au_count)
+      const cafo = text(attrs.cafo_flag)
+      if (cafo) props.note = cafo
+    } else if (source.id === 'oh-oilgas') {
+      props.id = text(attrs.API_WELLNO)
+      props.name = text(attrs.WELL_NM)
+      props.o = text(attrs.CO_NAME)
+      props.cty = text(attrs.WL_CNTY)
+      props.st = text(attrs.WL_STATUS_DESC)
+      props.use = text(attrs.MapSymbol_DESC)
+    } else if (source.id === 'mi-oilgas') {
+      props.id = text(attrs.api_num)
+      props.name = text(attrs.WellName)
+      props.o = text(attrs.CompanyName)
+      props.cty = text(attrs.CountyName)
+      props.st = text(attrs.WellStatus)
+      props.use = text(attrs.WellType)
+      props.dep = text(attrs.DTD)
+    } else if (source.id === 'il-oilgas') {
+      props.id = text(attrs.API_NUMBER)
+      props.name = text(attrs.FARM_NAME)
+      props.o = text(attrs.COMPANY_NAME)
+      props.st = text(attrs.STATUS_TEXT)
+      props.dep = text(attrs.TOTAL_DEPTH)
+      const href = text(attrs.DataSummary)
+      if (href.startsWith('https://')) props.doc = href
+    } else if (source.kind === 'springs') {
+      props.id = text(attrs.SPRING_NAME)
+      props.name = text(attrs.SPRING_NAME)
+      props.cty = text(attrs.COUNTY)
+      props.st = text(attrs.MAGNITUDE)
+    } else if (source.id === 'la-ogwells') {
+      props.id = text(attrs.API_NUM) || text(attrs.WELL_SERIAL_NUM)
+      props.name = text(attrs.WELL_NAME)
+      props.cty = text(attrs.PARISH_NAME)
+      props.st = text(attrs.WELL_STATUS_CODE)
+    } else if (source.id === 'ar-ogwells') {
+      props.id = text(attrs.wellid)
+      props.o = text(attrs.operatorname)
+      props.name = text(attrs.wellname)
+      props.cty = text(attrs.countyname)
+      props.st = text(attrs.wellstatus)
+      props.use = text(attrs.welltype)
+    } else if (source.id === 'ky-ogwells') {
+      props.id = text(attrs.permit) || text(attrs.record_number)
+      props.o = text(attrs.operator)
+      props.name = text(attrs.farm_name)
+      props.dep = text(attrs.total_depth)
+    } else if (source.id === 'al-ogwells') {
+      props.id = text(attrs.API)
+      props.o = text(attrs.Operator)
+      props.name = text(attrs.WellName)
+      props.cty = text(attrs.CountyName)
+      props.st = text(attrs.WellStatus)
+      props.use = text(attrs.WellType)
+    } else if (source.id === 'ms-ogwells') {
+      props.id = text(attrs.API)
+      props.name = text(attrs.DispName)
+      props.st = text(attrs.status)
+      props.use = text(attrs.type)
     }
-    if (!props.id && !props.wr && !props.o) continue
+    if (!props.id && !props.wr && !props.o && !props.name && !props.api) continue
     features.push({
       type: 'Feature',
       properties: props,
@@ -665,8 +1173,8 @@ function layerCoversState(layer: LiveCoverageLayer, state: string): boolean {
 
 function isParcelOrWaterFeed(layer: LiveCoverageLayer): boolean {
   const source = layer.sourceLayer || ''
-  if (source === 'parcels' || source === 'wells' || source === 'pods' || source === 'pou') return true
-  return /-(parcels|wells|pods|pou)$/.test(layer.id)
+  if (source === 'parcels' || source === 'wells' || source === 'pods' || source === 'pou' || source === 'ogwells' || source === 'springs') return true
+  return /-(parcels|wells|pods|pou|ogwells|springs)$/.test(layer.id)
 }
 
 export function stateHasParcelOrWaterFeed(state: string, layers: readonly LiveCoverageLayer[]): boolean {
@@ -680,4 +1188,5 @@ export function stateFeedNote(state: string, layers: readonly LiveCoverageLayer[
 
 export function isLiveViewportDataset(dataset: string | null | undefined): boolean {
   return dataset === 'parcels' || dataset === 'wells' || dataset === 'pods' || dataset === 'padus'
+    || dataset === 'afo' || dataset === 'oilgas' || dataset === 'ogwells' || dataset === 'springs'
 }

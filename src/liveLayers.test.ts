@@ -8,6 +8,7 @@ import {
   STATE_FEED_COMING_SOON,
   liveParcelSource,
   liveSourcesForStates,
+  liveJsonpUrl,
   liveViewUrl,
   padusLiveStates,
   padusToGeoJSON,
@@ -29,17 +30,34 @@ describe('live state feeds', () => {
   it('lists only verified public ArcGIS endpoints and keeps them viewport-scoped by state', () => {
     expect(LIVE_SOURCES.every(source => source.queryUrl.startsWith('https://'))).toBe(true)
     expect(liveSourcesForStates(['NE']).map(source => source.id).sort()).toEqual(['ne-parcels', 'ne-pods', 'ne-wells'])
-    expect(liveSourcesForStates(['TX']).map(source => source.id)).toEqual(['tx-wells'])
-    expect(liveSourcesForStates(['KS']).map(source => source.id).sort()).toEqual(['ks-pods', 'ks-wells'])
+    expect(liveSourcesForStates(['TX']).map(source => source.id)).toEqual(['tx-wells', 'tx-oilgas'])
+    expect(liveSourcesForStates(['KS']).map(source => source.id).sort()).toEqual(['ks-oilgas', 'ks-pods', 'ks-wells'])
+    expect(liveSourcesForStates(['OK']).map(source => source.id).sort()).toEqual(['ok-oilgas', 'ok-wells'])
+    expect(liveSourcesForStates(['ND']).map(source => source.id).sort()).toEqual(['nd-oilgas', 'nd-parcels'])
     expect(liveSourcesForStates(['NV']).map(source => source.id)).toEqual(['nv-parcels'])
     expect(liveSourcesForStates(['AZ']).map(source => source.id)).toEqual(['az-parcels'])
     expect(liveSourcesForStates(['CA']).map(source => source.id)).toEqual(['ca-parcels'])
-    expect(liveSourcesForStates(['SD']).map(source => source.id).sort()).toEqual(['sd-pods', 'sd-wells'])
+    expect(liveSourcesForStates(['SD']).map(source => source.id).sort()).toEqual(['sd-oilgas', 'sd-pods', 'sd-wells'])
     expect(liveSourcesForStates(['ID', 'CO'])).toEqual([])
-    expect(liveSourcesForStates(['MI', 'FL'])).toEqual([])
+    expect(liveSourcesForStates(['RI'])).toEqual([])
+    expect(liveSourcesForStates(['NJ']).map(source => source.id)).toEqual(['nj-parcels'])
+    expect(liveSourcesForStates(['MA']).map(source => source.id)).toEqual(['ma-parcels'])
+    expect(liveParcelSource('CT')?.queryUrl).toContain('Connecticut_CAMA_and_Parcel_Layer')
+    expect(liveSourcesForStates(['MI']).map(source => source.id)).toEqual(['mi-oilgas'])
+    expect(liveSourcesForStates(['IA']).map(source => source.id).sort()).toEqual(['ia-afo', 'ia-wells'])
+    expect(liveSourcesForStates(['MN']).map(source => source.id).sort()).toEqual(['mn-feedlots', 'mn-parcels', 'mn-wells'])
+    expect(liveSourcesForStates(['OH']).map(source => source.id).sort()).toEqual(['oh-oilgas', 'oh-parcels'])
+    expect(liveSourcesForStates(['IL']).map(source => source.id)).toEqual(['il-oilgas'])
+    expect(liveSourcesForStates(['FL']).map(source => source.id).sort()).toEqual(['fl-parcels', 'fl-springs'])
+    expect(liveSourcesForStates(['AR']).map(source => source.id).sort()).toEqual(['ar-ogwells', 'ar-parcels'])
+    expect(liveSourcesForStates(['LA']).map(source => source.id)).toEqual(['la-ogwells'])
     expect(liveParcelSource('WI')?.queryUrl).toContain('Wisconsin_Statewide_Parcels')
     expect(liveViewUrl(liveParcelSource('WI')!, -89.42, 43.06, -89.38, 43.09)).toContain('resultRecordCount=800')
     expect(liveViewUrl(LIVE_SOURCES.find(source => source.id === 'oh-parcels')!, -83.01, 39.95, -82.99, 39.97)).not.toContain('resultRecordCount')
+    expect(liveViewUrl(liveParcelSource('FL')!, -81.66, 30.32, -81.65, 30.33)).not.toContain('resultRecordCount')
+    expect(liveViewUrl(LIVE_SOURCES.find(source => source.id === 'ms-ogwells')!, -89.4, 31.5, -89.2, 31.7)).not.toContain('resultRecordCount')
+    expect(LIVE_SOURCES.find(source => source.id === 'la-ogwells')?.jsonp).toBe(true)
+    expect(liveJsonpUrl('https://sonris-gis.dnr.la.gov/arcgis/rest/services/DNRSvc/OC/MapServer/0/query?where=1%3D1', 'olrJsonp1')).toContain('callback=olrJsonp1')
   })
 
   it('reads Wisconsin and Nebraska parcel attributes and drops mailing fields', () => {
@@ -68,6 +86,67 @@ describe('live state feeds', () => {
       pid: '00101510050000',
       county: 'SACRAMENTO',
     })
+    expect(parseLiveParcel('MA', { MAP_PAR_ID: '39-00000073', OWNER1: 'Example Owner', SITE_ADDR: '10 NOLIN ST', CITY: 'NATICK', LOT_SIZE: 0.43 })).toMatchObject({
+      pid: '39-00000073',
+      owner: 'Example Owner',
+      county: 'NATICK',
+    })
+    expect(parseLiveParcel('NJ', { PAMS_PIN: '2001_1205_6', COUNTY: 'UNION', PROP_LOC: '453 PLAINFIELD AVENUE', CALC_ACRE: 0.37, OWNER_NAME: '' })).toMatchObject({
+      pid: '2001_1205_6',
+      owner: '',
+      county: 'UNION',
+    })
+    expect(parseLiveParcel('WV', { GISPID: '01-01-0001-0001-0000', FullOwnerName: 'Example Owner', CALC_ACRE: 4.68, FullPhysicalAddress: 'MIDWAY RD' })).toMatchObject({
+      pid: '01-01-0001-0001-0000',
+      owner: 'Example Owner',
+    })
+  })
+
+  it('normalizes Midwest well, feedlot, and oil and gas attributes', () => {
+    const iaWells = LIVE_SOURCES.find(source => source.id === 'ia-wells')!
+    expect(livePointsToGeoJSON(iaWells, {
+      features: [{
+        attributes: { WELLID: '12345', OWNER_NAME: 'Example Owner', COUNTY: 'Story', DEPTH: 80, WELL_TYPE: 'Private' },
+        geometry: { x: -93.62, y: 42.03 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '12345', o: 'Example Owner', cty: 'Story', dep: '80' })
+
+    const feedlots = LIVE_SOURCES.find(source => source.id === 'mn-feedlots')!
+    expect(livePointsToGeoJSON(feedlots, {
+      features: [{
+        attributes: { num_reg: 'MN-1', name: 'Example Feedlot', county_name: 'Stearns', status_fdlt: 'Active', au_count: 400, phone_feedlot: '555-0100' },
+        geometry: { x: -94.16, y: 45.56 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: 'MN-1', name: 'Example Feedlot', au: '400' })
+    expect(JSON.stringify(livePointsToGeoJSON(feedlots, {
+      features: [{ attributes: { num_reg: 'MN-1', name: 'Example Feedlot', phone_feedlot: '555-0100' }, geometry: { x: -94.16, y: 45.56 } }],
+    }))).not.toContain('555-0100')
+
+    const ohio = LIVE_SOURCES.find(source => source.id === 'oh-oilgas')!
+    expect(livePointsToGeoJSON(ohio, {
+      features: [{
+        attributes: { API_WELLNO: '3400123456', WELL_NM: 'Example 1', CO_NAME: 'Example Energy', WL_CNTY: 'Carroll', WL_STATUS_DESC: 'Producing' },
+        geometry: { x: -81.09, y: 40.57 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '3400123456', name: 'Example 1', o: 'Example Energy', st: 'Producing' })
+    expect(parseLiveParcel('FL', {
+      PARCEL_ID: '07702-000-000',
+      OWN_NAME: 'Example Owner',
+      PHY_ADDR1: '1 Main',
+      PHY_CITY: 'Gainesville',
+      CO_NO: 1,
+      OWN_ADDR1: 'PO Box 9',
+    })).toMatchObject({ pid: '07702-000-000', owner: 'Example Owner', situs: '1 Main, Gainesville', county: '1' })
+    expect(JSON.stringify(parseLiveParcel('FL', { PARCEL_ID: '1', OWN_ADDR1: 'PO Box 9' }))).not.toContain('PO Box')
+    expect(parseLiveParcel('AR', { parcelid: '33N-1', ownername: 'Example Owner', adrlabel: '1 Main' })).toMatchObject({
+      pid: '33N-1',
+      owner: 'Example Owner',
+    })
+    expect(parseLiveParcel('TN', { PARCELID: '057 001', OWNER: 'Example Owner', DEEDAC: 12, COUNTY_NAME: 'Madison' })).toMatchObject({
+      pid: '057 001',
+      county: 'Madison',
+      acres: '12',
+    })
   })
 
   it('normalizes Great Plains well and diversion attributes for the detail card', () => {
@@ -87,6 +166,21 @@ describe('live state feeds', () => {
       }],
     }).features[0]?.properties).toMatchObject({ wr: '135-3', o: 'CITY OF PIERRE', src: 'GROUNDWATER', pd: '1955-11-22' })
 
+    const flSprings = LIVE_SOURCES.find(source => source.id === 'fl-springs')!
+    expect(livePointsToGeoJSON(flSprings, {
+      features: [{
+        attributes: { SPRING_NAME: 'Example Spring', COUNTY: 'Alachua', MAGNITUDE: '2' },
+        geometry: { x: -82.3, y: 29.6 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: 'Example Spring', name: 'Example Spring', cty: 'Alachua', st: '2' })
+    const laWells = LIVE_SOURCES.find(source => source.id === 'la-ogwells')!
+    expect(livePointsToGeoJSON(laWells, {
+      features: [{
+        attributes: { API_NUM: '17017884600000', WELL_NAME: 'Example Well', PARISH_NAME: 'CADDO', WELL_STATUS_CODE: '09' },
+        geometry: { x: -93.7, y: 32.5 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '17017884600000', name: 'Example Well', cty: 'CADDO' })
+
     const nePods = LIVE_SOURCES.find(source => source.id === 'ne-pods')!
     expect(livePointsToGeoJSON(nePods, {
       features: [{
@@ -94,6 +188,14 @@ describe('live state feeds', () => {
         geometry: { x: -96.7, y: 40.81 },
       }],
     }).features[0]?.properties).toMatchObject({ wr: 'A-1', src: 'Platte River', cty: 'Lancaster' })
+
+    const txOil = LIVE_SOURCES.find(source => source.id === 'tx-oilgas')!
+    expect(livePointsToGeoJSON(txOil, {
+      features: [{
+        attributes: { UNIQID: 114, API: '32943124', GIS_WELL_NUMBER: '1', GIS_SYMBOL_DESCRIPTION: 'Oil Well' },
+        geometry: { x: -102.0039, y: 31.972 },
+      }],
+    }).features[0]?.properties).toMatchObject({ api: '32943124', name: '1', use: 'Oil Well' })
   })
 
   it('maps PAD-US fee fields and skips tiled western states', () => {
@@ -125,7 +227,13 @@ describe('live state feeds', () => {
     expect(stateHasParcelOrWaterFeed('KS', registry.layers)).toBe(true)
     expect(stateHasParcelOrWaterFeed('NV', registry.layers)).toBe(true)
     expect(stateFeedNote('MI', registry.layers)).toBe(STATE_FEED_COMING_SOON)
-    expect(stateFeedNote('FL', registry.layers)).toBe(STATE_FEED_COMING_SOON)
+    expect(stateFeedNote('RI', registry.layers)).toBe(STATE_FEED_COMING_SOON)
+    expect(stateHasParcelOrWaterFeed('NJ', registry.layers)).toBe(true)
+    expect(stateHasParcelOrWaterFeed('MA', registry.layers)).toBe(true)
+    expect(stateHasParcelOrWaterFeed('CT', registry.layers)).toBe(true)
+    expect(stateFeedNote('FL', registry.layers)).toBeNull()
+    expect(stateHasParcelOrWaterFeed('LA', registry.layers)).toBe(true)
+    expect(stateHasParcelOrWaterFeed('KY', registry.layers)).toBe(true)
     expect(stateFeedNote('NE', registry.layers)).toBeNull()
   })
 

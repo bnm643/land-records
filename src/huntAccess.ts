@@ -394,6 +394,276 @@ const SERVICES: ServiceDef[] = [
     program: 'Surface Management Agency',
     cap: '5',
   },
+  {
+    id: 'ia-hunt',
+    kind: 'access',
+    query: 'https://programs.iowadnr.gov/geospatial/rest/services/Recreation/Recreation/MapServer/9/query',
+    outFields: 'AREA_NAME,MANAGE,HABITAT,County,Acres,Hunt_Atlas_Link,Atlas_Link,DEER,TURKEY,PHEASANT,WATERFOWL',
+    agency: 'Iowa Department of Natural Resources',
+    program: 'Public hunting area',
+    cap: '400',
+  },
+  {
+    id: 'mn-wma',
+    kind: 'access',
+    query: 'https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/bdry_dnr_wildlife_mgmt_areas_pub/FeatureServer/0/query',
+    outFields: 'name,unit_name,gis_area_acres,managing_admin_office,nearest_town',
+    agency: 'Minnesota Department of Natural Resources',
+    program: 'Wildlife management area',
+    cap: '400',
+  },
+  {
+    id: 'wi-access',
+    kind: 'access',
+    query: 'https://dnrmaps.wi.gov/arcgis/rest/services/LF_DML/LF_DNR_MGD_PROP_WTM_Ext/MapServer/0/query',
+    outFields: 'PROP_NAME,LOCAL_NAME_LABEL,ACRES,PUBLIC_ACCESS,RE_INFO_URL',
+    agency: 'Wisconsin Department of Natural Resources',
+    program: 'DNR managed land',
+    cap: '400',
+  },
+  {
+    id: 'il-hunt',
+    kind: 'access',
+    query: 'https://maps.dnr.illinois.gov/geoservices/rest/services/BaseLayers/MapServer/11/query',
+    outFields: 'SITE_NAME,CLASSIFICATION,REGION,GIS_ACRES',
+    where: "CLASSIFICATION IN ('SFWA','SHA','SCA','SF','State Fish and Wildlife Area')",
+    agency: 'Illinois Department of Natural Resources',
+    program: 'Public hunting site',
+    cap: '400',
+  },
+  {
+    id: 'in-wma',
+    kind: 'access',
+    query: 'https://gisdata.in.gov/server/rest/services/Hosted/ManagedLands_DNR_Open/FeatureServer/0/query',
+    outFields: 'unitname,manager,access_,acres,subunit',
+    where: "manager='DNR FISH AND WILDLIFE'",
+    agency: 'Indiana Department of Natural Resources',
+    program: 'Fish and wildlife area',
+    cap: '400',
+  },
+  {
+    id: 'oh-wma',
+    kind: 'access',
+    query: 'https://gis2.ohiodnr.gov/arcgis/rest/services/OIT_Services/ODNR_ODNR_Lands_Public_nolakes/FeatureServer/8/query',
+    outFields: 'ALT_NAME,Name_Label,PROP_TYPE,SUM_CALC_ACRES,SHOW',
+    where: "SHOW='YES'",
+    agency: 'Ohio Department of Natural Resources',
+    program: 'Wildlife area',
+    cap: '400',
+  },
+  {
+    id: 'mi-hunt',
+    kind: 'access',
+    query: 'https://services3.arcgis.com/Jdnp1TjADvSDxMAX/ArcGIS/rest/services/DNRBoundariesParksHuntableLandsOPENDATA/FeatureServer/2/query',
+    outFields: 'Facility,Acres,District,HuntTrap,HuntTrapRestrictions',
+    agency: 'Michigan Department of Natural Resources',
+    program: 'DNR hunting land',
+    cap: '200',
+  },
+  {
+    id: 'mo-wma',
+    kind: 'access',
+    query: 'https://gisblue.mdc.mo.gov/arcgis/rest/services/Discover_Nature/MDC_Administrative_Areas/FeatureServer/5/query',
+    outFields: 'Area_Name,OFF_Name,County,Acreage,Public_Site,Display,Sum_Link,Map_Link',
+    where: "Public_Site='Y' AND Display='Y'",
+    agency: 'Missouri Department of Conservation',
+    program: 'Conservation area',
+    cap: '400',
+  },
+  {
+    id: 'mn-rim',
+    kind: 'access',
+    query: 'https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_bwsr/bdry_bwsr_rim_cons_easements/FeatureServer/0/query',
+    outFields: 'ease_num,ease_acres,swcd_name,ease_type,ease_cat,exp_status',
+    agency: 'Minnesota Board of Water and Soil Resources',
+    program: 'RIM conservation easement',
+    cap: '400',
+  },
+  {
+    id: 'ks-wiha',
+    kind: 'access',
+    query: 'https://services.kansasgis.org/arcgis15/rest/services/KDWP/WIHAAREAS_DASC_STAFF/MapServer/0/query',
+    outFields: 'AREAID,ACRES,SPECIES1,SPECIES2,SPECIES3,CONTRACTNAME,COUNTY,CONTRACTSTATUS,CONTRACTTYPE,YEARCONTRACTENDS',
+    where: `YEARCONTRACTENDS>=${new Date().getUTCFullYear()} AND CONTRACTSTATUS IN ('Active','Expiring','Signed Contract')`,
+    agency: 'Kansas Department of Wildlife and Parks',
+    program: 'Walk-in hunting',
+    cap: '400',
+  },
+  {
+    id: 'nd-plots',
+    kind: 'access',
+    query: 'https://services1.arcgis.com/GOcSXpzwBHyk2nog/arcgis/rest/services/NDGISHUB_PLOTS_Lands/FeatureServer/0/query',
+    outFields: 'Unit_Name,County_Name,Program_Acres,Access_Acres,StartDate,EndDate,Status',
+    where: "Status='Active'",
+    agency: 'North Dakota Game and Fish Department',
+    program: 'PLOTS access',
+    cap: '400',
+  },
+  {
+    id: 'nd-wma',
+    kind: 'access',
+    query: 'https://ndgishub.nd.gov/arcgis/rest/services/Applications/GNF_PLOTSGuide/MapServer/19/query',
+    outFields: 'Unit_Name,Acres,COUNTY',
+    agency: 'North Dakota Game and Fish Department',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'sd-gpa',
+    kind: 'access',
+    query: 'https://utility.arcgis.com/usrsvcs/servers/0a01764b6c3b4d13b9af23df1610214b/rest/services/OpenData/SouthDakota_GFPManagedLands/FeatureServer/0/query',
+    outFields: 'AreaName,Division,ClassificationCode,CountyId',
+    where: "Division='Wildlife' AND ClassificationCode='G'",
+    agency: 'South Dakota Game, Fish and Parks',
+    program: 'Game production area',
+    cap: '400',
+  },
+  {
+    id: 'ne-ofw',
+    kind: 'access',
+    query: 'https://services5.arcgis.com/IOshH1zLrIieqrNk/arcgis/rest/services/OFW_2026_2027_QA_Web_Map_View/FeatureServer/0/query',
+    outFields: 'ContractNu,ProgramBou,County,ContractAcres,ContractLandAcres',
+    agency: 'Nebraska Game and Parks Commission',
+    program: 'Open Fields and Waters',
+    cap: '400',
+  },
+  {
+    id: 'tx-hunt',
+    kind: 'access',
+    query: 'https://tpwd.texas.gov/server/rest/services/Wildlife/TPWD_PublicHuntLocatorMap/MapServer/9/query',
+    outFields: 'LocName,Acres,Active,Class,KMLDescrip',
+    where: "Active='Yes' AND Class='Property Boundary'",
+    agency: 'Texas Parks and Wildlife Department',
+    program: 'Public hunting land',
+    cap: '200',
+  },
+  {
+    id: 'ok-wma',
+    kind: 'access',
+    query: 'https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Public_WMA_Boundaries/FeatureServer/1/query',
+    outFields: 'WMANAME,SHORTNAME,WMATYPE,ACRES,OWNERSHIP,REGION',
+    agency: 'Oklahoma Department of Wildlife Conservation',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'tx-psf',
+    kind: 'access',
+    query: 'https://services1.arcgis.com/YWG34dhJxrbxQWdF/arcgis/rest/services/Permanent_School_Fund_Lands/FeatureServer/0/query',
+    outFields: 'ControlNumber,County,Abstract,LandType,DeedAcres',
+    agency: 'Texas General Land Office',
+    program: 'Permanent School Fund land',
+    cap: '800',
+  },
+  {
+    id: 'nd-trust',
+    kind: 'access',
+    query: 'https://gis.dmr.nd.gov/dmrpublicservices/rest/services/State_Trust/FeatureServer/0/query',
+    outFields: 'TRACT_ID,ACRES,COUNTY,TOWNSHIP,RANGE,SECTION',
+    agency: 'North Dakota Department of Trust Lands',
+    program: 'State trust land',
+    cap: '800',
+  },
+  {
+    id: 'sd-spl',
+    kind: 'access',
+    query: 'https://utility.arcgis.com/usrsvcs/servers/56823372753a4c678ae006b7b19c5a6e/rest/services/OpenData/SouthDakota_SchoolAndPublicLands/FeatureServer/0/query',
+    outFields: 'OBJECTID,Acres,Type',
+    agency: 'South Dakota Office of School and Public Lands',
+    program: 'School and public land',
+    cap: '800',
+  },
+  {
+    id: 'ne-belf',
+    kind: 'access',
+    query: 'https://gis.ne.gov/Enterprise/rest/services/Board_of_Educational_Lands_and_Funds/FeatureServer/0/query',
+    outFields: 'STR,Plat_ID',
+    agency: 'Nebraska Board of Educational Lands and Funds',
+    program: 'Educational trust land',
+    cap: '800',
+  },
+  {
+    id: 'fl-wma',
+    kind: 'access',
+    query: 'https://gis.myfwc.com/mapping/rest/services/Open_Data/Wildlife_Management_Areas_Florida/MapServer/1/query',
+    outFields: 'NAME,TYPE,AREA_SQMI,WEBSITE',
+    agency: 'Florida Fish and Wildlife Conservation Commission',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'ga-wma',
+    kind: 'access',
+    query: 'https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/WRD_WMA_Public/FeatureServer/14/query',
+    outFields: 'PropName,Acres,Owner,WRD_managed',
+    agency: 'Georgia Wildlife Resources Division',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'nc-gamelands',
+    kind: 'access',
+    query: 'https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/gamelands_general/FeatureServer/21/query',
+    outFields: 'GML_HAB,SUM_ACRES,GameLandID',
+    agency: 'North Carolina Wildlife Resources Commission',
+    program: 'Game land',
+    cap: '200',
+  },
+  {
+    id: 'sc-lands',
+    kind: 'access',
+    query: 'https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/DEV_-_SCDNR_Public_Lands_Viewer/FeatureServer/4/query',
+    outFields: 'PropertyName,PropertyUse,PublicAccess,GIS_PropertyAcres,prop_page_url',
+    where: "PublicAccess='Open'",
+    agency: 'South Carolina Department of Natural Resources',
+    program: 'Public land',
+    cap: '200',
+  },
+  {
+    id: 'va-wma',
+    kind: 'access',
+    query: 'https://services.dwr.virginia.gov/arcgis/rest/services/WMA_Editing/WMA_DWR_WMAs/MapServer/0/query',
+    outFields: 'WMA_NAME,ACRES,URL',
+    agency: 'Virginia Department of Wildlife Resources',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'tn-wma',
+    kind: 'access',
+    query: 'https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Hunting_Allowed/FeatureServer/0/query',
+    outFields: 'NAME,MANAGEMENT,ACRES,HUNT',
+    agency: 'Tennessee Wildlife Resources Agency',
+    program: 'Hunting land',
+    cap: '200',
+  },
+  {
+    id: 'ar-wma',
+    kind: 'access',
+    query: 'https://gisec2.agfc.com/arcgis/rest/services/GIS/WMAs/MapServer/0/query',
+    outFields: 'fname,flabel,wma',
+    agency: 'Arkansas Game and Fish Commission',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'al-wma',
+    kind: 'access',
+    query: 'https://conservationgis.alabama.gov/adcnrweb/rest/services/WildlifeManagementAreas/MapServer/0/query',
+    outFields: 'Name,Acres,Link,MapYear',
+    agency: 'Alabama Department of Conservation and Natural Resources',
+    program: 'Wildlife management area',
+    cap: '200',
+  },
+  {
+    id: 'fl-conservation',
+    kind: 'access',
+    query: 'https://geoweb.sfwmd.gov/agsext2/rest/services/FloridaNaturalAreasInventory/FNAI_Conservation_Lands/FeatureServer/5/query',
+    outFields: 'MANAME,MATYPE,MANAGING_A,TOTALCRES,COUNTY',
+    agency: 'Florida Natural Areas Inventory',
+    program: 'Conservation land',
+    cap: '400',
+  },
 ]
 
 const MANAGER_LABEL: Record<string, string> = {
@@ -477,6 +747,15 @@ export function firstHttpsUrl(value: unknown): string {
   const match = String(value).match(/https:\/\/[^\s"'<>]+/i)
   if (!match) return ''
   return safeHttpsUrl(match[0].replace(/&amp;/g, '&').replace(/["']+$/, ''))
+}
+
+/** Agency pages sometimes publish http. Keep the same host and path on https. */
+export function publishedHttpsUrl(value: unknown): string {
+  const https = firstHttpsUrl(value)
+  if (https) return https
+  const raw = value == null ? '' : String(value).trim()
+  if (!raw.toLowerCase().startsWith('http://')) return ''
+  return safeHttpsUrl(`https://${raw.slice(7)}`)
 }
 
 function text(value: unknown): string {
@@ -931,6 +1210,376 @@ function recordFromAttributes(service: ServiceDef, attrs: Record<string, unknown
     if (!manager) return null
     const name = text(attrs.ADMIN_UNIT_NAME)
     return blank(service, { manager, name, label: manager })
+  }
+  if (service.id === 'ia-hunt') {
+    const name = text(attrs.AREA_NAME)
+    if (!name) return null
+    const county = text(attrs.County)
+    const manage = text(attrs.MANAGE)
+    const note = [manage, county ? `${county} County` : ''].filter(Boolean).join(', ')
+    const atlas = text(attrs.Hunt_Atlas_Link).replace('https://test-8.iowadnr.gov/', 'https://programs.iowadnr.gov/')
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      href: safeHttpsUrl(attrs.Atlas_Link) || safeHttpsUrl(atlas),
+      note,
+      noteLabel: note ? 'Manager' : '',
+    })
+  }
+  if (service.id === 'mn-wma') {
+    const name = text(attrs.name) || text(attrs.unit_name)
+    if (!name) return null
+    const office = text(attrs.managing_admin_office)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.gis_area_acres),
+      note: office,
+      noteLabel: office ? 'Office' : '',
+    })
+  }
+  if (service.id === 'wi-access') {
+    const name = text(attrs.PROP_NAME) || text(attrs.LOCAL_NAME_LABEL)
+    if (!name) return null
+    const access = text(attrs.PUBLIC_ACCESS)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.ACRES),
+      href: safeHttpsUrl(attrs.RE_INFO_URL),
+      note: access,
+      noteLabel: access ? 'Access' : '',
+    })
+  }
+  if (service.id === 'il-hunt') {
+    const name = text(attrs.SITE_NAME)
+    if (!name) return null
+    const kind = text(attrs.CLASSIFICATION)
+    const region = text(attrs.REGION)
+    const note = [kind, region ? `Region ${region}` : ''].filter(Boolean).join(', ')
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.GIS_ACRES),
+      note,
+      noteLabel: note ? 'Site' : '',
+    })
+  }
+  if (service.id === 'in-wma') {
+    if (text(attrs.manager) && text(attrs.manager) !== 'DNR FISH AND WILDLIFE') return null
+    const name = text(attrs.unitname)
+    if (!name) return null
+    const access = text(attrs.access_)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.acres),
+      note: access,
+      noteLabel: access ? 'Access' : '',
+    })
+  }
+  if (service.id === 'oh-wma') {
+    if (text(attrs.SHOW) && text(attrs.SHOW) !== 'YES') return null
+    const name = text(attrs.Name_Label) || text(attrs.ALT_NAME)
+    if (!name) return null
+    const kind = text(attrs.PROP_TYPE)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.SUM_CALC_ACRES),
+      note: kind,
+      noteLabel: kind ? 'Type' : '',
+    })
+  }
+  if (service.id === 'mi-hunt') {
+    const name = text(attrs.Facility)
+    if (!name) return null
+    const hunt = text(attrs.HuntTrap)
+    const district = text(attrs.District)
+    const note = [hunt, district].filter(Boolean).join(', ')
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      note,
+      noteLabel: note ? 'Hunting' : '',
+    })
+  }
+  if (service.id === 'mo-wma') {
+    if (text(attrs.Public_Site) && text(attrs.Public_Site) !== 'Y') return null
+    if (text(attrs.Display) && text(attrs.Display) !== 'Y') return null
+    const name = text(attrs.OFF_Name) || text(attrs.Area_Name)
+    if (!name) return null
+    const county = text(attrs.County)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acreage),
+      href: safeHttpsUrl(attrs.Sum_Link) || safeHttpsUrl(attrs.Map_Link),
+      note: county,
+      noteLabel: county ? 'County' : '',
+    })
+  }
+  if (service.id === 'mn-rim') {
+    const unit = text(attrs.ease_num)
+    const county = text(attrs.swcd_name)
+    const name = unit ? `RIM ${unit}` : (county ? `${county} RIM easement` : '')
+    if (!name) return null
+    const kind = text(attrs.ease_type) || text(attrs.ease_cat)
+    return blank(service, {
+      unit,
+      name,
+      label: name,
+      acres: acresLabel(attrs.ease_acres),
+      note: [kind, county].filter(Boolean).join(', '),
+      noteLabel: kind || county ? 'Easement' : '',
+    })
+  }
+  if (service.id === 'ks-wiha') {
+    const unit = text(attrs.AREAID)
+    if (!unit) return null
+    const county = placeName(attrs.COUNTY)
+    const species = [attrs.SPECIES1, attrs.SPECIES2, attrs.SPECIES3].map(text).filter(Boolean).join(', ')
+    const season = text(attrs.CONTRACTTYPE)
+    const note = [species, season].filter(Boolean).join(', ')
+    return blank(service, {
+      unit,
+      name: county ? `${county} County` : `WIHA ${unit}`,
+      label: county ? `${county} ${unit}` : unit,
+      acres: acresLabel(attrs.ACRES),
+      note,
+      noteLabel: note ? 'Season' : '',
+    })
+  }
+  if (service.id === 'nd-plots') {
+    if (text(attrs.Status) && text(attrs.Status) !== 'Active') return null
+    const county = placeName(attrs.County_Name)
+    const name = text(attrs.Unit_Name) || 'PLOTS'
+    const acres = acresLabel(attrs.Access_Acres) || acresLabel(attrs.Program_Acres)
+    const start = text(attrs.StartDate).slice(0, 10)
+    const end = text(attrs.EndDate).slice(0, 10)
+    const note = [county ? `${county} County` : '', start && end ? `${start} to ${end}` : ''].filter(Boolean).join(', ')
+    return blank(service, {
+      name: county ? `${name}, ${county}` : name,
+      label: county ? `${name} ${county}` : name,
+      acres,
+      note,
+      noteLabel: note ? 'Access' : '',
+    })
+  }
+  if (service.id === 'nd-wma') {
+    const name = text(attrs.Unit_Name)
+    if (!name) return null
+    const county = placeName(attrs.COUNTY)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      note: county ? `${county} County` : '',
+      noteLabel: county ? 'County' : '',
+    })
+  }
+  if (service.id === 'sd-gpa') {
+    if (text(attrs.Division) && text(attrs.Division) !== 'Wildlife') return null
+    if (text(attrs.ClassificationCode) && text(attrs.ClassificationCode) !== 'G') return null
+    const name = text(attrs.AreaName)
+    if (!name) return null
+    return blank(service, { name, label: name })
+  }
+  if (service.id === 'ne-ofw') {
+    const unit = text(attrs.ContractNu)
+    if (!unit) return null
+    const county = placeName(attrs.County)
+    const program = text(attrs.ProgramBou)
+    return blank(service, {
+      unit,
+      name: county ? `${county} County` : `Contract ${unit}`,
+      label: county ? `${county} ${unit}` : unit,
+      acres: acresLabel(attrs.ContractLandAcres) || acresLabel(attrs.ContractAcres),
+      note: program,
+      noteLabel: program ? 'Program' : '',
+    })
+  }
+  if (service.id === 'tx-hunt') {
+    if (text(attrs.Active) && text(attrs.Active) !== 'Yes') return null
+    if (text(attrs.Class) && text(attrs.Class) !== 'Property Boundary') return null
+    const name = text(attrs.LocName)
+    if (!name) return null
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      href: firstHttpsUrl(String(attrs.KMLDescrip || '').replace(/http:\/\//ig, 'https://')),
+    })
+  }
+  if (service.id === 'ok-wma') {
+    const name = text(attrs.WMANAME) || text(attrs.SHORTNAME)
+    if (!name) return null
+    const region = text(attrs.REGION)
+    return blank(service, {
+      name,
+      label: text(attrs.SHORTNAME) || name,
+      acres: acresLabel(attrs.ACRES),
+      note: region,
+      noteLabel: region ? 'Region' : '',
+    })
+  }
+  if (service.id === 'tx-psf') {
+    const unit = text(attrs.ControlNumber)
+    if (!unit) return null
+    const county = placeName(attrs.County)
+    const abstract = text(attrs.Abstract)
+    return blank(service, {
+      unit,
+      name: county ? `${county} County` : unit,
+      label: unit,
+      acres: acresLabel(attrs.DeedAcres),
+      note: abstract ? `Abstract ${abstract}` : '',
+      noteLabel: abstract ? 'Abstract' : '',
+    })
+  }
+  if (service.id === 'nd-trust') {
+    const unit = text(attrs.TRACT_ID)
+    if (!unit) return null
+    const county = placeName(attrs.COUNTY)
+    const legal = [text(attrs.SECTION), text(attrs.TOWNSHIP), text(attrs.RANGE)].filter(Boolean).join('-')
+    return blank(service, {
+      unit,
+      name: county ? `${county} County` : `Tract ${unit}`,
+      label: unit,
+      acres: acresLabel(attrs.ACRES),
+      note: legal,
+      noteLabel: legal ? 'Section' : '',
+    })
+  }
+  if (service.id === 'sd-spl') {
+    const unit = text(attrs.OBJECTID)
+    if (!unit) return null
+    return blank(service, {
+      unit,
+      name: `School and public land ${unit}`,
+      label: unit,
+      acres: acresLabel(attrs.Acres),
+    })
+  }
+  if (service.id === 'ne-belf') {
+    const plat = text(attrs.Plat_ID)
+    const str = text(attrs.STR)
+    if (!plat && !str) return null
+    return blank(service, {
+      unit: str,
+      name: plat || str,
+      label: plat || str,
+    })
+  }
+  if (service.id === 'fl-wma') {
+    const name = text(attrs.NAME)
+    if (!name) return null
+    const sqmi = Number(attrs.AREA_SQMI)
+    const acres = Number.isFinite(sqmi) && sqmi > 0 ? sqmi * 640 : ''
+    const kind = text(attrs.TYPE)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(acres),
+      href: publishedHttpsUrl(attrs.WEBSITE),
+      note: kind,
+      noteLabel: kind ? 'Type' : '',
+    })
+  }
+  if (service.id === 'ga-wma') {
+    const name = text(attrs.PropName)
+    if (!name) return null
+    const owner = text(attrs.Owner)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      manager: owner,
+      note: owner,
+      noteLabel: owner ? 'Owner' : '',
+    })
+  }
+  if (service.id === 'nc-gamelands') {
+    const name = text(attrs.GML_HAB)
+    if (!name) return null
+    return blank(service, {
+      unit: text(attrs.GameLandID),
+      name,
+      label: name,
+      acres: acresLabel(attrs.SUM_ACRES),
+    })
+  }
+  if (service.id === 'sc-lands') {
+    if (text(attrs.PublicAccess) && text(attrs.PublicAccess) !== 'Open') return null
+    const name = text(attrs.PropertyName)
+    if (!name) return null
+    const use = text(attrs.PropertyUse)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.GIS_PropertyAcres),
+      href: publishedHttpsUrl(attrs.prop_page_url),
+      note: use,
+      noteLabel: use ? 'Use' : '',
+    })
+  }
+  if (service.id === 'va-wma') {
+    const name = text(attrs.WMA_NAME)
+    if (!name) return null
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.ACRES),
+      href: publishedHttpsUrl(attrs.URL),
+    })
+  }
+  if (service.id === 'tn-wma') {
+    const name = text(attrs.NAME)
+    if (!name) return null
+    const manager = text(attrs.MANAGEMENT)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.ACRES),
+      manager,
+      note: manager,
+      noteLabel: manager ? 'Manager' : '',
+    })
+  }
+  if (service.id === 'ar-wma') {
+    const name = text(attrs.fname) || text(attrs.wma) || text(attrs.flabel)
+    if (!name) return null
+    return blank(service, { name, label: name })
+  }
+  if (service.id === 'al-wma') {
+    const name = text(attrs.Name)
+    if (!name) return null
+    const year = text(attrs.MapYear)
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.Acres),
+      href: publishedHttpsUrl(attrs.Link),
+      note: year,
+      noteLabel: year ? 'Map year' : '',
+    })
+  }
+  if (service.id === 'fl-conservation') {
+    const name = text(attrs.MANAME)
+    if (!name) return null
+    const manager = text(attrs.MANAGING_A)
+    const county = text(attrs.COUNTY)
+    const note = [manager, county].filter(Boolean).join(', ')
+    return blank(service, {
+      name,
+      label: name,
+      acres: acresLabel(attrs.TOTALCRES),
+      manager,
+      note,
+      noteLabel: note ? 'Manager' : '',
+    })
   }
   return null
 }

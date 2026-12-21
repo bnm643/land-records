@@ -52,11 +52,15 @@ describe('smart feed published boundaries', () => {
     expect(boundarySourcesForStates(['TX']).map(source => source.path)).toEqual([
       '/data/tx-basins.geojson',
       '/data/tx-districts.geojson',
+      '/data/tx-edwards.geojson',
     ])
     expect(boundarySourcesForStates(['OK']).map(source => source.unit)).toEqual(['basin'])
     expect(boundarySourcesForStates(['KS']).map(source => source.unit)).toEqual(['district'])
-    expect(boundarySourcesForStates(['NE']).map(source => source.unit)).toEqual(['district'])
+    expect(boundarySourcesForStates(['NE']).map(source => source.unit)).toEqual(['district', 'area'])
+    expect(boundarySourcesForStates(['MN']).map(source => source.path)).toEqual(['/data/mn-districts.geojson'])
+    expect(boundarySourcesForStates(['ND']).map(source => source.path)).toEqual(['/data/nd-aquifers.geojson'])
     expect(boundarySourcesForStates(['SD'])).toEqual([])
+    expect(boundarySourcesForStates(['FL']).map(source => source.path)).toEqual(['/data/fl-districts.geojson'])
     const texas = BOUNDARY_SOURCES.find(item => item.state === 'TX' && item.unit === 'basin')
     if (!texas) throw new Error('Texas basin source missing')
     const basins = parseBoundaryChoices(load('public/data/tx-basins.geojson'), texas)
@@ -66,5 +70,10 @@ describe('smart feed published boundaries', () => {
     if (!kansas) throw new Error('Kansas district source missing')
     const districts = parseBoundaryChoices(load('public/data/ks-districts.geojson'), kansas)
     expect(districts.length).toBe(5)
+    const minnesota = BOUNDARY_SOURCES.find(item => item.state === 'MN' && item.unit === 'district')
+    if (!minnesota) throw new Error('Minnesota district source missing')
+    const watersheds = parseBoundaryChoices(load('public/data/mn-districts.geojson'), minnesota)
+    expect(watersheds.length).toBe(64)
+    expect(watersheds.some(choice => /rice creek/i.test(choice.label))).toBe(true)
   })
 })

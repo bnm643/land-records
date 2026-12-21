@@ -50,6 +50,30 @@ describe('spot report', () => {
     expect(spotGroup(sample('plss-grid', 'plss'))).toBe('survey')
     expect(spotGroup(sample('infra-transmission', 'transmission'))).toBe('infra')
     expect(spotGroup(sample('zoning', 'zoning'))).toBe('zoning')
+    expect(spotGroup(sample('pa-oil-gas', 'oilgas'))).toBe('oil')
+  })
+
+  it('labels an oil well and a spring with the published name', () => {
+    const rows = spotRows([
+      {
+        layerId: 'la-ogwells',
+        title: 'Oil and gas wells',
+        sourceLayer: 'ogwells',
+        properties: { id: '17017309090000', name: 'H RA SUE;PITTMAN', cty: 'CADDO', st: '30' },
+      },
+      {
+        layerId: 'fl-springs',
+        title: 'Springs',
+        sourceLayer: 'springs',
+        properties: { id: 'CROAKER HOLE SPRING', name: 'CROAKER HOLE SPRING', cty: 'Putnam', st: '2' },
+      },
+    ])
+    const well = rows.find(row => row.label === 'H RA SUE;PITTMAN')
+    const spring = rows.find(row => row.label === 'CROAKER HOLE SPRING')
+    expect(well?.detail).toContain('CADDO')
+    expect(well?.detail).toContain('Status 30')
+    expect(spring?.detail).toContain('Putnam')
+    expect(spring?.detail).toContain('Magnitude 2')
   })
 
   it('labels a basin or district with the published name', () => {

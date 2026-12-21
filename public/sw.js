@@ -64,6 +64,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return
+  // SONRIS repeats Access-Control-Allow-Origin. A service-worker fetch cannot read that response,
+  // and the page loads Louisiana wells as a JSONP script instead.
+  if (url.hostname === 'sonris-gis.dnr.la.gov') return
   event.respondWith(handleFetch(request, url))
 })
 

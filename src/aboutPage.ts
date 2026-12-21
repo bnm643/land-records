@@ -519,6 +519,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'New Mexico wells are groundwater points of diversion with a published well depth from the same WATERS extract.',
       'California wells are Department of Water Resources well completion reports. Most points sit at the center of the PLSS section. Street locations, cities, APNs, and driller names are omitted.',
       'Texas wells are the Texas Water Development Board groundwater database. Nebraska wells are Department of Natural Resources registered wells. Oklahoma wells are Oklahoma Water Resources Board records. Kansas wells are Kansas Geological Survey WWC5 logs. South Dakota wells are Department of Agriculture and Natural Resources well logs. Kansas points of diversion are the WIMAS service from the Division of Water Resources.',
+      'Florida springs come from the Department of Environmental Protection. Louisiana, Arkansas, Kentucky, Alabama, and Mississippi oil and gas wells load from the state oil and gas services for the current view.',
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
@@ -527,7 +528,8 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. New Mexico uses declared underground water basins. California uses Department of Water Resources hydrologic regions. Wyoming has no official water-division polygon on this map.',
       'Arizona uses groundwater basins in the area menu. Active Management Areas and Irrigation Non-Expansion Areas are a separate outline layer.',
       'Washington uses Water Resource Inventory Areas.',
-      'Texas uses river basins and groundwater conservation districts. Oklahoma uses Comprehensive Water Plan planning basins. Kansas uses groundwater management districts. Nebraska uses Natural Resources Districts. Oklahoma aquifers are the Water Resources Board aquifer outlines.',
+      'Texas uses river basins and groundwater conservation districts. Oklahoma uses Comprehensive Water Plan planning basins. Kansas uses groundwater management districts. Nebraska uses Natural Resources Districts. Oklahoma aquifers are the Water Resources Board aquifer outlines. Texas Edwards Aquifer zones, North Dakota surficial aquifers, and the Nebraska Ogallala Group are separate outlines.',
+      'Florida uses water management districts from the Department of Environmental Protection.',
     ]),
     section('Disputes', [
       disputeStates
@@ -557,7 +559,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Tax lots and assessor', [
       'Tax Lots / Assessor starts off. Turn it on to draw open public tax lots from zoom 13 and to read parcel id, acres, assessed values, tax class, and public owner or situs where the state publishes them. What\'s here asks for the tax lot at the point even when the layer is off. Mailing addresses, phones, and emails stay out.',
-      'Montana, Utah, Washington, Wyoming, Wisconsin, North Carolina, and Nevada publish statewide cadastral attributes. Idaho, Colorado, Oregon, Minnesota, and New York publish county-gated or participating-county lots. Arizona, California, Indiana, Ohio, Virginia, and Pennsylvania publish parcel geometry and a parcel number. Nebraska publishes parcel id, acres, situs, and assessed values. North Dakota publishes parcel id, acres, and county. New Mexico, Texas, Kansas, South Dakota, Oklahoma, Florida, Michigan, and the remaining states keep the federal layers while a free statewide assessor feed is coming soon.',
+      'Montana, Utah, Washington, Wyoming, Wisconsin, North Carolina, Nevada, Massachusetts, Connecticut, Vermont, West Virginia, Florida, and Arkansas publish statewide cadastral attributes. Idaho, Colorado, Oregon, Minnesota, New York, Maine, and Tennessee publish county-gated or participating-county lots. Arizona, California, Indiana, Ohio, Virginia, Pennsylvania, Delaware, and New Hampshire publish parcel geometry and a parcel number. Nebraska, New Jersey, and Maryland publish parcel id, acres, situs, and assessed values. North Dakota publishes parcel id, acres, and county. New Mexico, Texas, Kansas, South Dakota, Oklahoma, Michigan, Rhode Island, and the remaining states keep the federal layers while a free statewide assessor feed is coming soon.',
     ]),
     section('Parcels', [
       familyStates(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'))
@@ -573,7 +575,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'New Mexico has no clean public statewide parcel REST service. RGIS has no statewide property lines. The Office of the State Engineer parcel folder requires a token. The University of New Mexico parcel layer is a campus extract. County rolls stay with the county offices.',
       'California parcels are the Department of Water Resources assessor layer. The public layer publishes parcel number, county, and situs. Owner names are absent from that layer.',
       'Nevada parcels are the Department of Transportation statewide compilation dated 2018-12-31. The public layer publishes parcel number, owner, acres, county, and situs.',
-      'Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, North Dakota, Nevada, Arizona, and California parcels load from the public statewide service for the current view.',
+      'Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, North Dakota, Nevada, Arizona, California, New Jersey, Maryland, Delaware, West Virginia, Vermont, New Hampshire, Maine, Massachusetts, Connecticut, Florida, Arkansas, and Tennessee parcels load from the public statewide service for the current view.',
       MISSING_COUNTIES_NOTE,
     ]),
     section('Public land', [
@@ -626,6 +628,15 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Washington private-lands hunting access includes Feel Free to Hunt, Register to Hunt, Hunt by Reservation, and Hunt by Written Permission. WDFW managed lands and DNR managed lands are separate layers.',
       'New Mexico state trust land polygons and hunting access points come from the State Land Office. Open access points only.',
       'California wildlife areas, ecological reserves, and public access lands come from the Department of Fish and Wildlife public access lands service.',
+      'Kansas Walk-In Hunting Access, North Dakota PLOTS and wildlife management areas, South Dakota game production areas, Nebraska Open Fields and Waters, Texas Parks and Wildlife public hunting lands, and Oklahoma wildlife management areas come from the published agency services. Texas Permanent School Fund lands, North Dakota state trust lands, South Dakota school and public lands, and Nebraska educational trust lands are separate layers. Contact names stay off the inspect panel.',
+      'Florida wildlife management areas come from the Fish and Wildlife Conservation Commission. Florida conservation lands come from the Florida Natural Areas Inventory.',
+      'Georgia wildlife management areas come from the Wildlife Resources Division public lands service.',
+      'North Carolina game lands come from the Wildlife Resources Commission.',
+      'South Carolina open public lands come from the Department of Natural Resources public lands viewer.',
+      'Virginia wildlife management areas come from the Department of Wildlife Resources.',
+      'Tennessee hunting lands come from the Wildlife Resources Agency hunting-allowed service.',
+      'Arkansas wildlife management areas come from the Game and Fish Commission.',
+      'Alabama wildlife management areas come from the Department of Conservation and Natural Resources.',
       'Public access easements are Bureau of Land Management MAPLand lines whose interest is a public access easement. The lines cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, Nevada, Arizona, Washington, New Mexico, and California.',
       'Enrollment changes. The area links to the agency rules for entry.',
     ]),

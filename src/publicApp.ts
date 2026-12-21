@@ -149,6 +149,7 @@ import {
   livePointsToGeoJSON,
   liveSourceById,
   liveViewUrl,
+  loadLiveJson,
   padusLiveStates,
   padusToGeoJSON,
   padusViewUrl,
@@ -201,6 +202,13 @@ import {
   isInfraLayer,
   isInfraViewportDataset,
 } from './infraLayers'
+import {
+  isNortheastLayer,
+  isNortheastViewportDataset,
+  northeastDetailRows,
+  northeastFeatures,
+  northeastQueryUrl,
+} from './northeastLayers'
 import {
   ZONING_LAYER_ID,
   ZONING_NO_DISTRICT,
@@ -738,7 +746,7 @@ function isPouLayer(id: string | undefined): boolean {
 }
 
 function isOutlineLayer(id: string | undefined): boolean {
-  return !!id && (id.endsWith('-basins') || id.endsWith('-districts') || id.endsWith('-aquifers'))
+  return !!id && (id.endsWith('-basins') || id.endsWith('-districts') || id.endsWith('-aquifers') || id === 'tx-edwards' || id === 'ne-ogallala')
 }
 
 function placeLinkMode(layer: RegistryLayer): 'right' | 'wdid' | 'none' {
@@ -1584,7 +1592,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupCounts()
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
         syncBasinPicker()
@@ -3338,6 +3346,32 @@ function fieldLayerOn(layerId: string): boolean {
   return !!input?.checked
 }
 
+async function refreshNortheast(layer: RegistryLayer, signal: AbortSignal) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map) return
+  if (!fieldLayerOn(layer.id) || map.getZoom() < persistedMinZoom(layer) || !layerInViewport(layer.state)) {
+    source.setData(emptyCollection())
+    return
+  }
+  const dataset = layer.service?.dataset || ''
+  const url = northeastQueryUrl(dataset, { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north })
+  if (!url) {
+    source.setData(emptyCollection())
+    return
+  }
+  try {
+    const res = await fetch(url, { signal })
+    if (!res.ok || signal.aborted) return
+    source.setData({
+      type: 'FeatureCollection',
+      features: northeastFeatures(dataset, await res.json()),
+    } as unknown as GeoJSON.FeatureCollection)
+  } catch {
+    /* keep the last view */
+  }
+}
+
 async function refreshInfraOrZoning(layer: RegistryLayer, signal: AbortSignal) {
   const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
   const bounds = currentViewBounds()
@@ -3569,6 +3603,14 @@ async function refreshViewportLayers() {
       if (viewportToken.get(layer.id) !== token) continue
       continue
     }
+    if (isNortheastViewportDataset(layer.service.dataset)) {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const signal = nextViewportSignal(layer.id, 20000)
+      await refreshNortheast(layer, signal)
+      if (viewportToken.get(layer.id) !== token) continue
+      continue
+    }
     if (layer.service.dataset === 'plss') {
       const west = bounds.west
       const south = bounds.south
@@ -3740,9 +3782,8 @@ async function refreshViewportLayers() {
           source.setData(emptyCollection())
           continue
         }
-        const res = await fetch(liveViewUrl(sourceDef, west, south, east, north), { signal: AbortSignal.timeout(timeout) })
-        if (!res.ok || viewportToken.get(layer.id) !== token) continue
-        const payload = await res.json()
+        const payload = await loadLiveJson(liveViewUrl(sourceDef, west, south, east, north), timeout, Boolean(sourceDef.jsonp))
+        if (viewportToken.get(layer.id) !== token) continue
         const collection = sourceDef.kind === 'parcels'
           ? liveParcelsToGeoJSON(sourceDef.state, payload)
           : livePointsToGeoJSON(sourceDef, payload)
@@ -4714,6 +4755,9 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 
 function activePointLayerIds(): string[] {
   const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID]
+  for (const layer of registry.layers) {
+    if ((layer.sourceLayer === 'oilgas' || layer.sourceLayer === 'ogwells' || layer.sourceLayer === 'afo' || layer.sourceLayer === 'springs') && layerInViewport(layer.state) && layerPublished(layer)) ids.push(layer.id)
+  }
   const disputes = registry.layers.find(layer => layer.id === DISPUTE_LAYER_ID)
   if (disputes && layerInViewport(disputes.state)) ids.push(disputes.id)
   const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
@@ -5924,7 +5968,7 @@ function openDetails(
   if (lidarAnchor && (layer.sourceLayer === 'parcels' || isLandSource(layer.sourceLayer))) {
     appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)
   }
-  const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div', 'name']
+  const order = ['wr', 'n', 'wrs', 'id', 'api', 'o', 'op', 'lease', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div', 'name', 'au', 'note']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
     if (layer.id === GAUGE_LAYER_ID || isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || isWildlifeAccessSource(layer.sourceLayer) || shown.has(key)) return
@@ -5950,6 +5994,7 @@ function openDetails(
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
+  else if (isNortheastLayer(layer.id) && (layer.id === 'pa-oil-gas' || layer.id === 'ny-oil-gas')) appendRecordRows(host, northeastDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
   else if (layer.id !== CURTAILMENT_LAYER_ID) {
     for (const key of order) {
@@ -6016,7 +6061,8 @@ function openDetails(
     link.href = href
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
-    link.textContent = layer.sourceLayer === 'access' || layer.sourceLayer === 'manager' ? 'Rules' : 'Official record'
+    const featureRules = isAccessSource(layer.sourceLayer) && safeHttpsUrl(props.href) && safeHttpsUrl(props.href) !== href
+    link.textContent = !featureRules && (layer.sourceLayer === 'access' || layer.sourceLayer === 'manager') ? 'Rules' : 'Official record'
     if (link.textContent === 'Rules') noteControl(link, 'Rules for entering this area.')
     host.append(link)
   }
@@ -8823,12 +8869,12 @@ async function main() {
   void loadImageryYears()
   const deepState = parseStateQuery(location.search)
   const deep = deepState ? stateById(catalog, deepState) : undefined
-  if (deep && !parseShare(location.hash).lat) flyToState(deep, 0)
-  await applyShare(parseShare(location.hash))
+  const incoming = parseShare(location.hash)
+  if (deep && !incoming.lat) flyToState(deep, 0)
+  await applyShare(incoming)
   await applyViewportScope(true)
-  const shared = parseShare(location.hash)
-  if (shared.layers) {
-    applySharedLayers(shared.layers)
+  if (incoming.layers) {
+    applySharedLayers(incoming.layers)
     syncLayerVisibility()
     syncGroupMasters()
   }

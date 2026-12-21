@@ -71,6 +71,15 @@ SOURCES = [
         "name_field": "NRD_Name",
         "offset": 0.002,
     },
+    {
+        "id": "fl-districts",
+        "url": "https://ca.dep.state.fl.us/arcgis/rest/services/Map_Direct/Boundaries/MapServer/9",
+        "where": "1=1",
+        "fields": "NAME,OBJECTID",
+        "id_field": "OBJECTID",
+        "name_field": "NAME",
+        "offset": 0.002,
+    },
 ]
 
 AREAS = {
@@ -101,6 +110,15 @@ def fetch_geojson(source: dict) -> dict:
         props = feature.get("properties") or {}
         ident = props.get(source["id_field"])
         name = str(props.get(source["name_field"]) or "").strip()
+        if source["id"] == "fl-districts":
+            ident = name or ident
+            name = {
+                "NWFWMD": "Northwest Florida Water Management District",
+                "SFWMD": "South Florida Water Management District",
+                "SJRWMD": "St. Johns River Water Management District",
+                "SRWMD": "Suwannee River Water Management District",
+                "SWFWMD": "Southwest Florida Water Management District",
+            }.get(str(ident), name)
         if ident in (None, "") or not name:
             continue
         geometry = feature.get("geometry")

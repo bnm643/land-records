@@ -3,6 +3,7 @@
 import { CANAL_MIN_ZOOM } from './canals'
 import { HARDINESS_ATTRIBUTION, HARDINESS_DISCLAIMER, HARDINESS_LAYER_ID } from './hardiness'
 import { GAUGE_LAYER_ID, GAUGE_MIN_ZOOM } from './streamGauges'
+import { isNortheastLayer } from './northeastLayers'
 
 export interface LegendSwatch {
   label: string
@@ -59,6 +60,7 @@ const HUNT_LABEL: Record<string, string> = {
 
 /** Checkbox text. The same kind of layer uses one name in every state. */
 export function layerMenuTitle(layer: LegendLayer): string {
+  if (isNortheastLayer(layer.id)) return layer.title
   if (layer.sourceLayer === 'publicland') return 'Public land'
   if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
   if (layer.sourceLayer === 'easements') return 'Conservation easements'
@@ -106,6 +108,7 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.id === 'blm-gtlf') return 'BLM routes'
   if (layer.id === 'nwi-wetlands') return 'Wetlands'
   if (layer.id === 'usfs-range') return 'Forest Service range'
+  if (isNortheastLayer(layer.id)) return layer.title
   if (layer.sourceLayer === 'publicland') return 'Public land'
   if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
   if (layer.sourceLayer === 'easements') return 'Conservation easements'

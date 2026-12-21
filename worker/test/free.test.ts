@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import layersCatalog from '../../public/data/layers.json'
 import { handleRequest } from '../src/index'
 import { TEST_ENV } from './helpers'
+
+const LAYER_COUNT = layersCatalog.layers.length
 
 describe('free discovery endpoints', () => {
   it('returns the service overview', async () => {
@@ -16,14 +19,16 @@ describe('free discovery endpoints', () => {
   it('returns health counts', async () => {
     const response = await handleRequest(new Request('https://api.example/v1/health'), TEST_ENV)
     const body = await response.json() as { ok: boolean; layers: number; curtailmentOrders: number }
-    expect(body).toEqual({ ok: true, layers: 196, curtailmentOrders: expect.any(Number) })
+    expect(body).toEqual({ ok: true, layers: LAYER_COUNT, curtailmentOrders: expect.any(Number) })
     expect(body.curtailmentOrders).toBeGreaterThan(0)
   })
 
-  it('lists and filters the 196-layer catalog', async () => {
+  it('lists and filters the published layer catalog', async () => {
     const all = await handleRequest(new Request('https://api.example/v1/layers'), TEST_ENV)
     const allBody = await all.json() as { count: number; layers: Array<{ id: string; title: string; group: string; type: string }> }
-    expect(allBody.count).toBe(196)
+    expect(allBody.count).toBe(LAYER_COUNT)
+    expect(allBody.layers.some(layer => layer.id === 'nj-parcels')).toBe(true)
+    expect(allBody.layers.some(layer => layer.id === 'pa-oil-gas')).toBe(true)
     expect(allBody.layers[0]).toMatchObject({
       id: expect.any(String),
       title: expect.any(String),
