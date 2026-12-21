@@ -4,6 +4,15 @@ import { CANAL_MIN_ZOOM } from './canals'
 import { HARDINESS_ATTRIBUTION, HARDINESS_DISCLAIMER, HARDINESS_LAYER_ID } from './hardiness'
 import { GAUGE_LAYER_ID, GAUGE_MIN_ZOOM } from './streamGauges'
 import { isNortheastLayer } from './northeastLayers'
+import {
+  ALERTS_LAYER_ID,
+  ALERT_MIN_ZOOM,
+  OPEN_METEO_ATTRIBUTION,
+  RADAR_ATTRIBUTION,
+  RADAR_LAYER_ID,
+  WIND_LAYER_ID,
+  WIND_MIN_ZOOM,
+} from './weather'
 
 export interface LegendSwatch {
   label: string
@@ -74,6 +83,8 @@ export function layerMenuTitle(layer: LegendLayer): string {
  */
 export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'water-disputes') return 'Appears from zoom 6.'
+  if (layer.id === ALERTS_LAYER_ID) return `In this view, from about zoom ${ALERT_MIN_ZOOM}. Click an area for details.`
+  if (layer.id === WIND_LAYER_ID) return `Arrows show where the wind blows, from about zoom ${WIND_MIN_ZOOM}.`
   if (layer.id === 'water-curtailment') return ''
   if (layer.id === 'tax-lots') return 'Appears from zoom 13. Coverage depends on the state source.'
   if (layer.sourceLayer === 'canals') return `Appears from zoom ${CANAL_MIN_ZOOM}. Names appear as you zoom in.`
@@ -145,6 +156,9 @@ function sectionNotes(layer: LegendLayer): string[] {
     return ['U.S. Geological Survey']
   }
   if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
+  if (layer.id === RADAR_LAYER_ID) return [RADAR_ATTRIBUTION]
+  if (layer.id === ALERTS_LAYER_ID) return ['NOAA National Weather Service']
+  if (layer.id === WIND_LAYER_ID) return [OPEN_METEO_ATTRIBUTION]
   if (layer.id === 'water-disputes') {
     return ['Open court cases and filed protests. Protest windows stay on the notice.']
   }

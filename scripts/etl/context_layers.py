@@ -41,6 +41,29 @@ SLOPE_TILES = "terrarium-slope://{z}/{x}/{y}"
 ASPECT_TILES = "terrarium-aspect://{z}/{x}/{y}"
 CONTOUR_TILES = image_server_tiles("Contour 25", "png32")
 
+RADAR_TILES = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png"
+NWS_ALERT_SERVICE = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer"
+OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
+NWS_PUBLIC_DOMAIN = (
+    "Public domain, U.S. government work (NOAA National Weather Service). "
+    "Free to view with attribution. This project does not sell these records."
+)
+ALERT_COLORS = {
+    "fire": "#e11d48",
+    "flood": "#16a34a",
+    "wind": "#d97706",
+    "winter": "#2563eb",
+    "storm": "#9333ea",
+    "other": "#64748b",
+}
+WIND_BANDS = [
+    ("Calm, under 5 mph", "#0d9488"),
+    ("Light, 5\u201312 mph", "#16a34a"),
+    ("Breezy, 12\u201320 mph", "#ca8a04"),
+    ("Strong, 20\u201330 mph", "#ea580c"),
+    ("Very strong, 30+ mph", "#dc2626"),
+]
+
 
 def _row(**fields) -> dict:
     row = {
@@ -273,6 +296,129 @@ def context_layers() -> list[dict]:
             styles=[],
             service={"mode": "raster", "tiles": CONTOUR_TILES, "opacity": 0.88, "stack": "under"},
         ),
+
+        _row(
+            id="weather-nexrad-radar",
+            title="Live NEXRAD radar",
+            state="US",
+            kind="service",
+            group="weather",
+            sourceUrl="https://mesonet.agron.iastate.edu/ogc/",
+            officialRecord="https://radar.weather.gov/",
+            license=NWS_PUBLIC_DOMAIN,
+            attribution="NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet",
+            disclaimer=(
+                "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served as "
+                "cached tiles by the Iowa Environmental Mesonet and refreshed about every 5 minutes while the "
+                "layer is on. Colors are dBZ, the strength of the returned signal. Radar shows precipitation "
+                "in the air, and what reaches the ground can differ. It can miss low-level weather far from a radar "
+                "site. This map does not host the tiles."
+            ),
+            namesNote="Radar has no owner field.",
+            sourceLayer=None,
+            legend=[
+                {"label": "5\u201315 dBZ drizzle", "color": "#019ff4", "shape": "square"},
+                {"label": "20\u201330 light rain", "color": "#02fd02", "shape": "square"},
+                {"label": "35\u201340 moderate", "color": "#fdf802", "shape": "square"},
+                {"label": "45\u201350 heavy", "color": "#fd9500", "shape": "square"},
+                {"label": "55\u201360 intense", "color": "#fd0000", "shape": "square"},
+                {"label": "65+ hail", "color": "#f800fd", "shape": "square"},
+            ],
+            styles=[],
+            service={"mode": "raster", "tiles": RADAR_TILES, "maxzoom": 12, "opacity": 0.65, "stack": "under"},
+        ),
+        _row(
+            id="weather-nws-alerts",
+            title="NWS weather alerts",
+            state="US",
+            kind="service",
+            group="weather",
+            sourceUrl=NWS_ALERT_SERVICE,
+            officialRecord="https://www.weather.gov/alerts",
+            license=NWS_PUBLIC_DOMAIN,
+            attribution="NOAA National Weather Service",
+            disclaimer=(
+                "Active National Weather Service watches, warnings, and advisories with a drawn area, "
+                "requested for the current view and refreshed about every 5 minutes while the layer is on. "
+                "Click an area for the event, severity, urgency, headline, times, and the NWS record. "
+                "Always check weather.gov for the official text before acting."
+            ),
+            namesNote="Alerts have no owner field.",
+            sourceLayer=None,
+            legend=[
+                {"label": "Red flag / fire weather", "color": ALERT_COLORS["fire"], "shape": "square"},
+                {"label": "Flood / flash flood", "color": ALERT_COLORS["flood"], "shape": "square"},
+                {"label": "High wind / wind advisory", "color": ALERT_COLORS["wind"], "shape": "square"},
+                {"label": "Winter / freeze / frost", "color": ALERT_COLORS["winter"], "shape": "square"},
+                {"label": "Severe thunderstorm / tornado", "color": ALERT_COLORS["storm"], "shape": "square"},
+                {"label": "Other", "color": ALERT_COLORS["other"], "shape": "square"},
+            ],
+            styles=[
+                {
+                    "type": "fill",
+                    "minzoom": 3,
+                    "paint": {"fill-color": ["get", "color"], "fill-opacity": 0.22},
+                },
+                {
+                    "type": "line",
+                    "minzoom": 3,
+                    "paint": {
+                        "line-color": ["get", "color"],
+                        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 8, 1.6, 12, 2.2],
+                        "line-opacity": 0.9,
+                    },
+                },
+            ],
+            service={"mode": "viewport", "dataset": "nws-alerts", "minzoom": 3},
+        ),
+        _row(
+            id="weather-wind",
+            title="Live wind",
+            state="US",
+            kind="service",
+            group="weather",
+            sourceUrl=OPEN_METEO,
+            officialRecord="https://open-meteo.com/en/docs",
+            license=(
+                "Open-Meteo, CC BY 4.0, built on NOAA, DWD, and ECMWF weather models. "
+                "Free to view with attribution. This project does not sell these records."
+            ),
+            attribution="Weather data by Open-Meteo.com (CC BY 4.0)",
+            disclaimer=(
+                "Current 10 m wind on a 6 by 6 grid across the current view, one batch request after the map "
+                "stops moving and about every 5 minutes while the layer is on. Arrows point the way the wind "
+                "is blowing and labels are mph. Grid values are model output, and a nearby station can read differently."
+            ),
+            namesNote="Wind has no owner field.",
+            sourceLayer=None,
+            legend=[{"label": label, "color": color, "shape": "square"} for label, color in WIND_BANDS],
+            styles=[
+                {
+                    "type": "symbol",
+                    "minzoom": 3,
+                    "layout": {
+                        "icon-image": ["get", "icon"],
+                        "icon-rotate": ["get", "rot"],
+                        "icon-rotation-alignment": "map",
+                        "icon-allow-overlap": True,
+                        "icon-ignore-placement": True,
+                        "icon-size": 0.85,
+                        "text-field": ["get", "label"],
+                        "text-font": ["Noto Sans Regular"],
+                        "text-size": 11,
+                        "text-offset": [0, 1.55],
+                        "text-anchor": "top",
+                        "text-optional": True,
+                    },
+                    "paint": {
+                        "text-color": ["get", "color"],
+                        "text-halo-color": "#ffffff",
+                        "text-halo-width": 1.6,
+                    },
+                }
+            ],
+            service={"mode": "viewport", "dataset": "wind", "minzoom": 3},
+        ),
     ]
 
 
@@ -285,4 +431,9 @@ def add_context_layers(registry: dict) -> dict:
     if not any(group.get("id") == "terrain" for group in groups):
         imagery = next((index for index, group in enumerate(groups) if group.get("id") == "imagery"), len(groups))
         groups.insert(imagery, {"id": "terrain", "title": "Terrain", "open": False})
+    if not any(group.get("id") == "weather" for group in groups):
+        after = next((index + 1 for index, group in enumerate(groups) if group.get("id") == "hazards"), None)
+        if after is None:
+            after = next((index for index, group in enumerate(groups) if group.get("id") == "imagery"), len(groups))
+        groups.insert(after, {"id": "weather", "title": "Weather", "open": False})
     return registry

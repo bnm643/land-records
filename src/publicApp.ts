@@ -402,6 +402,37 @@ import {
 } from './elevation'
 import { registerTerrariumProtocols } from './terrariumDerivatives'
 import {
+  ALERTS_LAYER_ID,
+  RADAR_LAYER_ID,
+  WEATHER_DEBOUNCE_MS,
+  WEATHER_REFRESH_MS,
+  WEATHER_TIMEOUT_MS,
+  WIND_BANDS,
+  WIND_LAYER_ID,
+  WIND_MIN_ZOOM,
+  alertCollection,
+  alertDetailUrl,
+  alertQueryUrl,
+  alertRows,
+  alertSummaryLine,
+  alertTitle,
+  alertsInView,
+  fetchAlertDetail,
+  fetchCurrentWeather,
+  isWeatherLayer,
+  isWeatherViewportDataset,
+  radarBucket,
+  radarTileUrl,
+  uniqueAlerts,
+  weatherLine,
+  windArrowImage,
+  windCollection,
+  windGridPoints,
+  windIconName,
+  windQueryUrl,
+  type AlertProps,
+} from './weather'
+import {
   LIDAR_BUTTON,
   LIDAR_EMPTY,
   LIDAR_LOOKUP_FAILED,
@@ -1599,9 +1630,10 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupCounts()
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
+        if (layer.id === RADAR_LAYER_ID && input.checked) retileRadar()
         syncBasinPicker()
       })
       const menuTitle = layerMenuTitle(layer)
@@ -3580,6 +3612,152 @@ function syncOfflineBadge() {
   if (!offline) setOfflineLayerNote(null)
 }
 
+const weatherTimers = new Map<string, number>()
+let weatherTicker = 0
+
+/** Wind and alerts load only while their box is checked. Off means no request and an empty source. */
+function scheduleWeatherLayer(layer: RegistryLayer, delay = WEATHER_DEBOUNCE_MS) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  if (!source) return
+  window.clearTimeout(weatherTimers.get(layer.id))
+  if (!fieldLayerOn(layer.id)) {
+    weatherTimers.delete(layer.id)
+    viewportAbort.get(layer.id)?.abort()
+    viewportToken.set(layer.id, (viewportToken.get(layer.id) || 0) + 1)
+    source.setData(emptyCollection())
+    return
+  }
+  weatherTimers.set(layer.id, window.setTimeout(() => { void loadWeatherLayer(layer) }, delay))
+}
+
+function ensureWindImages() {
+  if (!map) return
+  for (const band of WIND_BANDS) {
+    const name = windIconName(band.id)
+    if (map.hasImage(name)) continue
+    const image = windArrowImage(band.color)
+    map.addImage(name, { width: image.width, height: image.height, data: image.data }, { pixelRatio: 1.4 })
+  }
+}
+
+async function loadWeatherLayer(layer: RegistryLayer) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map || !fieldLayerOn(layer.id) || isAppOffline()) return
+  const zoom = map.getZoom()
+  const box = { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north }
+  const token = (viewportToken.get(layer.id) || 0) + 1
+  viewportToken.set(layer.id, token)
+  const live = () => viewportToken.get(layer.id) === token && fieldLayerOn(layer.id)
+  try {
+    if (layer.service?.dataset === 'nws-alerts') {
+      if (!alertsInView(zoom)) {
+        source.setData(emptyCollection())
+        return
+      }
+      const signal = nextViewportSignal(layer.id, WEATHER_TIMEOUT_MS)
+      const res = await fetch(alertQueryUrl(box, zoom), { signal })
+      if (!res.ok || !live()) return
+      const collection = alertCollection(await res.json())
+      if (live()) source.setData(collection as unknown as GeoJSON.FeatureCollection)
+      return
+    }
+    if (zoom < WIND_MIN_ZOOM) {
+      source.setData(emptyCollection())
+      return
+    }
+    const points = windGridPoints(box)
+    const signal = nextViewportSignal(layer.id, WEATHER_TIMEOUT_MS)
+    const res = await fetch(windQueryUrl(points), { signal })
+    if (!res.ok || !live()) return
+    const collection = windCollection(points, await res.json())
+    if (!live()) return
+    ensureWindImages()
+    source.setData(collection as unknown as GeoJSON.FeatureCollection)
+  } catch {
+    /* keep the last view */
+  }
+}
+
+function retileRadar() {
+  const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  source?.setTiles?.([radarTileUrl(radarBucket())])
+}
+
+/** One timer for the three weather layers. It does nothing while they are off. */
+function startWeatherRefresh() {
+  if (weatherTicker) return
+  for (const id of [ALERTS_LAYER_ID, WIND_LAYER_ID]) {
+    const layer = registry.layers.find(item => item.id === id)
+    if (layer && fieldLayerOn(id)) scheduleWeatherLayer(layer, 0)
+  }
+  weatherTicker = window.setInterval(() => {
+    if (document.hidden || isAppOffline() || !map) return
+    if (fieldLayerOn(RADAR_LAYER_ID)) retileRadar()
+    for (const id of [ALERTS_LAYER_ID, WIND_LAYER_ID]) {
+      const layer = registry.layers.find(item => item.id === id)
+      if (layer && fieldLayerOn(id)) scheduleWeatherLayer(layer, 0)
+    }
+  }, WEATHER_REFRESH_MS)
+}
+
+/** NWS alert polygons under a screen point. Empty unless the alerts layer is on. */
+function alertsAtPoint(point: { x: number; y: number }): Array<Partial<AlertProps>> {
+  const paintId = `${ALERTS_LAYER_ID}--0`
+  if (!map || !fieldLayerOn(ALERTS_LAYER_ID) || !map.getLayer(paintId)) return []
+  const hits = map.queryRenderedFeatures([point.x, point.y], { layers: [paintId] })
+  return uniqueAlerts(hits.map(hit => hit.properties as Partial<AlertProps>))
+}
+
+function openWeatherAlerts(alerts: Array<Partial<AlertProps>>, at: { lat: number; lng: number }) {
+  const detailToken = ++panelToken
+  etToken += 1
+  elevationToken += 1
+  lidarToken += 1
+  landPopup?.remove()
+  zonePopupZone = null
+  openSpot = null
+  selection = null
+  $('details-heading').textContent = alerts.length === 1 ? alertTitle(alerts[0]) : `${alerts.length} weather alerts here`
+  const host = $('details-content')
+  host.replaceChildren()
+  for (const alert of alerts) {
+    const card = document.createElement('section')
+    card.dataset.field = 'weather-alert'
+    const paint = (detail: Awaited<ReturnType<typeof fetchAlertDetail>>) => {
+      card.replaceChildren()
+      if (alerts.length > 1) {
+        const title = document.createElement('h3')
+        title.textContent = alertTitle(alert)
+        card.append(title)
+      }
+      appendRecordRows(card, alertRows(alert, detail))
+      const href = alertDetailUrl(alert)
+      if (href) {
+        const link = document.createElement('a')
+        link.href = href
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'NWS alert details'
+        card.append(link)
+      }
+    }
+    paint(null)
+    host.append(card)
+    void fetchAlertDetail(alert).then(detail => {
+      if (!detail || detailToken !== panelToken || !card.isConnected) return
+      paint(detail)
+    })
+  }
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.textContent = 'NOAA National Weather Service. Check weather.gov for the official text.'
+  host.append(cite)
+  appendInspectorActions(host, { spot: { lat: at.lat, lon: at.lng }, star: null })
+  $('details').classList.add('open')
+  writeHash()
+}
+
 async function refreshViewportLayers() {
   if (stage2Fixture() || !map) return
   if (isAppOffline()) {
@@ -3594,6 +3772,10 @@ async function refreshViewportLayers() {
     if (isPersistedWaterLayer(layer.id)) continue
     const source = map.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
     if (!source) continue
+    if (isWeatherViewportDataset(layer.service.dataset)) {
+      scheduleWeatherLayer(layer)
+      continue
+    }
     if (isFieldViewportDataset(layer.service.dataset)) {
       const token = (viewportToken.get(layer.id) || 0) + 1
       viewportToken.set(layer.id, token)
@@ -4092,7 +4274,31 @@ async function openSpotReport(lat: number, lng: number) {
     const elevation = host.querySelector('[data-field="elevation"]')
     ;(elevation || where).after(line)
   })
+  if (!isAppOffline()) {
+    void fetchCurrentWeather(lat, lng).then(weather => {
+      const text = weatherLine(weather)
+      if (!text || elevationGen !== elevationToken || !where.isConnected) return
+      if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+      const line = document.createElement('p')
+      line.dataset.field = 'weather'
+      line.setAttribute('role', 'status')
+      line.textContent = text
+      const anchor = host.querySelector('[data-field="aspect"]') || host.querySelector('[data-field="elevation"]') || where
+      anchor.after(line)
+    })
+  }
   appendLidarLookup(host, lat, lng)
+  if (map && fieldLayerOn(ALERTS_LAYER_ID)) {
+    const here = alertsAtPoint(map.project([lng, lat]))
+    if (here.length) {
+      const line = document.createElement('p')
+      line.dataset.field = 'weather-alerts'
+      const label = document.createElement('strong')
+      label.textContent = 'NWS alerts here: '
+      line.append(label, document.createTextNode(here.map(item => alertSummaryLine(item)).join('; ')))
+      host.append(line)
+    }
+  }
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
@@ -4921,7 +5127,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   const layers = [...paintOf.keys()].filter(id => {
     if (id.endsWith('--raster')) return false
     const layer = paintOf.get(id)
-    if (!layer || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || isAccessSource(layer.sourceLayer) || !map.getLayer(id)) return false
+    if (!layer || isWeatherLayer(layer.id) || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || isAccessSource(layer.sourceLayer) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
   const hits = layers.length ? map.queryRenderedFeatures([point.x, point.y], { layers }) : []
@@ -6558,6 +6764,7 @@ function buildMap() {
     raiseSmartFeedLayers()
     raisePointLayers()
     wireSmartFeedMapDrawing()
+    startWeatherRefresh()
     map.on('moveend', () => {
       writeHash()
       scheduleViewportScope()
@@ -6618,6 +6825,11 @@ function buildMap() {
     }
     if (!hit) {
       lastPouPickPoint = null
+      const alertsHere = alertsAtPoint(event.point)
+      if (alertsHere.length) {
+        openWeatherAlerts(alertsHere, { lat: event.lngLat.lat, lng: event.lngLat.lng })
+        return
+      }
       if (managersShown()) {
         const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
         if (opened) return

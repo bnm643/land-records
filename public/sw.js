@@ -28,6 +28,15 @@ const CORE = [
   '/data/state-borders.geojson',
 ]
 
+// Live weather feeds change every few minutes. The page asks the network every time, so radar,
+// alerts, and wind never come back from a cache.
+const LIVE_HOSTS = [
+  'mesonet.agron.iastate.edu',
+  'mapservices.weather.noaa.gov',
+  'api.weather.gov',
+  'api.open-meteo.com',
+]
+
 const TILE_HOSTS = [
   'services.arcgisonline.com',
   'server.arcgisonline.com',
@@ -67,6 +76,7 @@ self.addEventListener('fetch', event => {
   // SONRIS repeats Access-Control-Allow-Origin. A service-worker fetch cannot read that response,
   // and the page loads Louisiana wells as a JSONP script instead.
   if (url.hostname === 'sonris-gis.dnr.la.gov') return
+  if (LIVE_HOSTS.includes(url.hostname)) return
   event.respondWith(handleFetch(request, url))
 })
 

@@ -54,6 +54,7 @@ describe('about reference copy', () => {
       'Flood zones',
       'Soils',
       'Township and section',
+      'Weather',
       'Elevation',
       'Estimated plant water use',
       'Names',

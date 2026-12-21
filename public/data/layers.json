@@ -32617,6 +32617,262 @@
         }
       ],
       "ready": true
+    },
+    {
+      "license": "Public domain, U.S. government work (NOAA National Weather Service). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "weather-nexrad-radar",
+      "title": "Live NEXRAD radar",
+      "state": "US",
+      "kind": "service",
+      "group": "weather",
+      "sourceUrl": "https://mesonet.agron.iastate.edu/ogc/",
+      "officialRecord": "https://radar.weather.gov/",
+      "attribution": "NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet",
+      "disclaimer": "Base reflectivity from the NOAA National Weather Service NEXRAD radar mosaic, served as cached tiles by the Iowa Environmental Mesonet and refreshed about every 5 minutes while the layer is on. Colors are dBZ, the strength of the returned signal. Radar shows precipitation in the air, and what reaches the ground can differ. It can miss low-level weather far from a radar site. This map does not host the tiles.",
+      "namesNote": "Radar has no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "5–15 dBZ drizzle",
+          "color": "#019ff4",
+          "shape": "square"
+        },
+        {
+          "label": "20–30 light rain",
+          "color": "#02fd02",
+          "shape": "square"
+        },
+        {
+          "label": "35–40 moderate",
+          "color": "#fdf802",
+          "shape": "square"
+        },
+        {
+          "label": "45–50 heavy",
+          "color": "#fd9500",
+          "shape": "square"
+        },
+        {
+          "label": "55–60 intense",
+          "color": "#fd0000",
+          "shape": "square"
+        },
+        {
+          "label": "65+ hail",
+          "color": "#f800fd",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png",
+        "maxzoom": 12,
+        "opacity": 0.65,
+        "stack": "under"
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work (NOAA National Weather Service). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "weather-nws-alerts",
+      "title": "NWS weather alerts",
+      "state": "US",
+      "kind": "service",
+      "group": "weather",
+      "sourceUrl": "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer",
+      "officialRecord": "https://www.weather.gov/alerts",
+      "attribution": "NOAA National Weather Service",
+      "disclaimer": "Active National Weather Service watches, warnings, and advisories with a drawn area, requested for the current view and refreshed about every 5 minutes while the layer is on. Click an area for the event, severity, urgency, headline, times, and the NWS record. Always check weather.gov for the official text before acting.",
+      "namesNote": "Alerts have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Red flag / fire weather",
+          "color": "#e11d48",
+          "shape": "square"
+        },
+        {
+          "label": "Flood / flash flood",
+          "color": "#16a34a",
+          "shape": "square"
+        },
+        {
+          "label": "High wind / wind advisory",
+          "color": "#d97706",
+          "shape": "square"
+        },
+        {
+          "label": "Winter / freeze / frost",
+          "color": "#2563eb",
+          "shape": "square"
+        },
+        {
+          "label": "Severe thunderstorm / tornado",
+          "color": "#9333ea",
+          "shape": "square"
+        },
+        {
+          "label": "Other",
+          "color": "#64748b",
+          "shape": "square"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 3,
+          "paint": {
+            "fill-color": [
+              "get",
+              "color"
+            ],
+            "fill-opacity": 0.22
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 3,
+          "paint": {
+            "line-color": [
+              "get",
+              "color"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              3,
+              0.8,
+              8,
+              1.6,
+              12,
+              2.2
+            ],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "nws-alerts",
+        "minzoom": 3
+      }
+    },
+    {
+      "license": "Open-Meteo, CC BY 4.0, built on NOAA, DWD, and ECMWF weather models. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "weather-wind",
+      "title": "Live wind",
+      "state": "US",
+      "kind": "service",
+      "group": "weather",
+      "sourceUrl": "https://api.open-meteo.com/v1/forecast",
+      "officialRecord": "https://open-meteo.com/en/docs",
+      "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
+      "disclaimer": "Current 10 m wind on a 6 by 6 grid across the current view, one batch request after the map stops moving and about every 5 minutes while the layer is on. Arrows point the way the wind is blowing and labels are mph. Grid values are model output, and a nearby station can read differently.",
+      "namesNote": "Wind has no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Calm, under 5 mph",
+          "color": "#0d9488",
+          "shape": "square"
+        },
+        {
+          "label": "Light, 5–12 mph",
+          "color": "#16a34a",
+          "shape": "square"
+        },
+        {
+          "label": "Breezy, 12–20 mph",
+          "color": "#ca8a04",
+          "shape": "square"
+        },
+        {
+          "label": "Strong, 20–30 mph",
+          "color": "#ea580c",
+          "shape": "square"
+        },
+        {
+          "label": "Very strong, 30+ mph",
+          "color": "#dc2626",
+          "shape": "square"
+        }
+      ],
+      "styles": [
+        {
+          "type": "symbol",
+          "minzoom": 3,
+          "layout": {
+            "icon-image": [
+              "get",
+              "icon"
+            ],
+            "icon-rotate": [
+              "get",
+              "rot"
+            ],
+            "icon-rotation-alignment": "map",
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
+            "icon-size": 0.85,
+            "text-field": [
+              "get",
+              "label"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 11,
+            "text-offset": [
+              0,
+              1.55
+            ],
+            "text-anchor": "top",
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": [
+              "get",
+              "color"
+            ],
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.6
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wind",
+        "minzoom": 3
+      }
     }
   ],
   "groups": [
@@ -32638,6 +32894,11 @@
     {
       "id": "hazards",
       "title": "Hazards & soils",
+      "open": false
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
       "open": false
     },
     {

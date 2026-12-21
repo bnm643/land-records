@@ -27,7 +27,7 @@ Smart Feeds opens from the header. A new feed starts empty: place a pin or draw 
 | Public land | PAD-US ownership, including BLM, USFS, and state units. | Tile archives ready for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. Other states request the PAD-US fee-manager service for the current view. |
 | Land manager | BLM Surface Management Agency, including private land. Surface manager only; not a survey and not the mineral estate. | All 50 states, requested for the current view. |
 | PLSS | BLM CadNSDI township, range, and section grid. Township lines from about zoom 9; section lines and numbers from about zoom 12. | All 50 states. Off until Land & reference is turned on. |
-| What's here | Click or tap a point for the rights, tax lot, parcel, unit, terrain, and area records at that spot. Copy summary puts a plain-text dossier on the clipboard. Print / Save PDF opens the print dialog. | All 50 states. States without a wired parcel or water feed show: Federal layers active; state parcel/water feed coming soon. |
+| What's here | Click or tap a point for the rights, tax lot, parcel, unit, terrain, current weather, and area records at that spot. Copy summary puts a plain-text dossier on the clipboard. Print / Save PDF opens the print dialog. | All 50 states. States without a wired parcel or water feed show: Federal layers active; state parcel/water feed coming soon. |
 
 Grazing allotments and conservation easements sit in the Grazing & conservation group and start off. Ready archives cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.
 
@@ -47,6 +47,17 @@ Terrain layers start off. The map requests USGS 3D Elevation Program tiles for t
 | Elevation contours | USGS 3DEP ImageServer | Auto (25 ft), 10 ft, 5 ft, and 2 ft presets. |
 | Point elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer. |
 | Fetch LiDAR | USGS The National Map Access API | On-demand list of published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds, with official download links. Nothing is stored here. |
+
+### Weather
+
+The three Weather layers start off. Nothing is requested from any weather service until a layer is switched on, and this project hosts none of the data.
+
+| Layer | Source | Notes |
+| --- | --- | --- |
+| Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, cached tiles from the Iowa Environmental Mesonet | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. |
+| NWS weather alerts | NOAA National Weather Service watch, warning, and advisory service (the drawn polygons), plus the api.weather.gov alert record on click | Current view only, from about zoom 3. Colored by hazard: red flag, flood, wind, winter, severe storm and tornado, other. A click lists the event, severity, urgency, headline, effective and expiry times, area, and a link to the NWS record. |
+| Live wind | Open-Meteo current wind (CC BY 4.0) | A 6 by 6 grid across the view in one batch request after the map stops moving. Arrows point the way the wind blows, labels are mph, colors run calm to very strong. |
+| Current conditions | Open-Meteo | What's here adds one line, such as WNW 14 mph, gusts 22 mph, 31°F, 57% humidity. The line is omitted if the service does not answer. |
 
 ### Backcountry, hunting, and field overlays
 
