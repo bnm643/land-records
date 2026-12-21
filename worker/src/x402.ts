@@ -2,7 +2,7 @@ import { jsonResponse } from './http'
 
 export const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
 export const DEFAULT_PAY_TO = '0xf59621FC406D266e18f314Ae18eF0a33b8401004'
-export const DEFAULT_FACILITATOR = 'https://x402.org/facilitator'
+export const DEFAULT_FACILITATOR = 'https://facilitator.payai.network'
 export const DEFAULT_NETWORK = 'base'
 export const CAIP_BASE = 'eip155:8453'
 
@@ -72,7 +72,7 @@ export function buildRequirements(
     mimeType: 'application/json',
     maxTimeoutSeconds: 60,
     extra: {
-      name: 'USDC',
+      name: 'USD Coin',
       version: '2',
       networkCaip: CAIP_BASE,
     },

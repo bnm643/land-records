@@ -1,5 +1,7 @@
 name = "open-land-records-api"
 main = "src/index.ts"
+
+routes = [{ pattern = "api.openlandrecords.org", custom_domain = true }]
 compatibility_date = "2026-12-20"
 compatibility_flags = ["nodejs_compat"]
 
@@ -13,7 +15,7 @@ enabled = true
 TILE_BASE_URL = "https://pub-3b137df492f0441da681070e77bf4091.r2.dev"
 SITE_BASE_URL = "https://openlandrecords.org"
 X402_PAY_TO = "0xf59621FC406D266e18f314Ae18eF0a33b8401004"
-X402_FACILITATOR_URL = "https://x402.org/facilitator"
+X402_FACILITATOR_URL = "https://facilitator.payai.network"
 X402_NETWORK = "base"
 
 # Optional: bind the published tile bucket to read PMTiles without public HTTP.

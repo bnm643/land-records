@@ -33,7 +33,7 @@ Unpaid calls to paid endpoints return HTTP 402 with an x402 `accepts` payload (`
 | `TILE_BASE_URL` | `https://pub-3b137df492f0441da681070e77bf4091.r2.dev` |
 | `SITE_BASE_URL` | `https://openlandrecords.org` |
 | `X402_PAY_TO` | `0xf59621FC406D266e18f314Ae18eF0a33b8401004` |
-| `X402_FACILITATOR_URL` | `https://x402.org/facilitator` |
+| `X402_FACILITATOR_URL` | `https://facilitator.payai.network` |
 | `TILES` | optional R2 bucket binding |
 
 Layer metadata and `public/data/curtailment-west.json` are bundled at build time.
@@ -47,4 +47,4 @@ npm test
 npx wrangler deploy --dry-run
 ```
 
-The public `x402.org` facilitator is a development endpoint. Point `X402_FACILITATOR_URL` at a Base mainnet facilitator before taking live payments.
+The default facilitator `https://facilitator.payai.network` supports Base mainnet (`base` / `eip155:8453`) and needs no API key. The `extra.name` in payment requirements is `USD Coin`, the EIP-712 domain name of USDC on Base.
