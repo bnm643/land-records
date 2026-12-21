@@ -95,3 +95,17 @@ describe('x402 discovery surfaces', () => {
     expect(paid.result._meta.httpStatus).toBe(200)
   })
 })
+
+describe('x402 v2 PAYMENT-REQUIRED header', () => {
+  it('uses CAIP-2 network and amount on every accepts entry', async () => {
+    const response = await handleRequest(new Request('https://api.example/v1/curtailment'), TEST_ENV)
+    const decoded = JSON.parse(atob(response.headers.get('PAYMENT-REQUIRED')!)) as {
+      accepts: Array<{ network: string; amount?: string }>
+    }
+    expect(decoded.accepts.length).toBeGreaterThan(0)
+    for (const accept of decoded.accepts) {
+      expect(accept.network).toBe('eip155:8453')
+      expect(accept.amount).toBe('5000')
+    }
+  })
+})

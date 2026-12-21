@@ -23,11 +23,11 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       description:
         'Structured land, parcel, water-right, and curtailment records for AI agents. Discovery is free. Spatial lookups use HTTP 402 and settle in USDC on Base.',
       contact: { name: 'Open Land Records', url: 'https://openlandrecords.org/' },
+      'x-guidance':
+        'Free discovery: GET /v1/layers for the layer catalog, GET /sample for example responses, GET /.well-known/x402 for paid resource URLs, and MCP at /mcp. ' +
+        'Paid lookups: GET /v1/whats-here?lat=&lon= ($0.01), GET /v1/curtailment ($0.005), GET /v1/water-right?state=&id= ($0.01). ' +
+        'An unpaid GET on a paid path returns HTTP 402 with extensions.bazaar; retry with X-PAYMENT or PAYMENT-SIGNATURE.',
     },
-    'x-guidance':
-      'Free discovery: GET /v1/layers for the layer catalog, GET /sample for example responses, GET /.well-known/x402 for paid resource URLs, and MCP at /mcp. ' +
-      'Paid lookups: GET /v1/whats-here?lat=&lon= ($0.01), GET /v1/curtailment ($0.005), GET /v1/water-right?state=&id= ($0.01). ' +
-      'An unpaid GET on a paid path returns HTTP 402 with extensions.bazaar; retry with X-PAYMENT or PAYMENT-SIGNATURE.',
     'x-discovery': { ownershipProofs: [payTo] },
     'x-agentcash-guidance': {
       llmsTxtUrl: `${origin}/llms.txt`,

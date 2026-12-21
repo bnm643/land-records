@@ -134,7 +134,11 @@ export function paymentRequiredResponse(
 ): Response {
   const body = paymentRequiredBody(env, resource, description, amountAtomic, error, challenge)
   const headers = new Headers(extraHeaders)
-  headers.set('PAYMENT-REQUIRED', encodeBase64Json({ ...body, x402Version: 2 }))
+  // x402 v2 header: CAIP-2 network and `amount` on every accepts entry.
+  const v2Accepts = body.accepts
+    .filter(item => item.network === CAIP_BASE)
+    .map(item => ({ ...item, amount: item.maxAmountRequired }))
+  headers.set('PAYMENT-REQUIRED', encodeBase64Json({ ...body, x402Version: 2, accepts: v2Accepts.length ? v2Accepts : body.accepts }))
   return jsonResponse(body, 402, headers)
 }
 
