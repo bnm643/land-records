@@ -1,3 +1,5 @@
+import { queryBounds } from './viewBounds'
+import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -778,13 +780,29 @@ function selectedStateId(): string {
 
 function currentViewBounds(): ViewBounds | null {
   if (!map) return null
+  return cameraQueryBounds()
+}
+
+/** Bounds for viewport data queries. A tilted camera reports bounds out to the
+ *  horizon, which can be hundreds of miles wide, so tilt falls back to a flat
+ *  footprint around the center. */
+function cameraQueryBounds(): ViewBounds {
   const bounds = map.getBounds()
-  return {
-    west: bounds.getWest(),
-    south: bounds.getSouth(),
-    east: bounds.getEast(),
-    north: bounds.getNorth(),
-  }
+  const center = map.getCenter()
+  const canvas = map.getCanvas()
+  return queryBounds({
+    center: { lng: center.lng, lat: center.lat },
+    zoom: map.getZoom(),
+    width: canvas.clientWidth,
+    height: canvas.clientHeight,
+    pitch: map.getPitch(),
+    reported: {
+      west: bounds.getWest(),
+      south: bounds.getSouth(),
+      east: bounds.getEast(),
+      north: bounds.getNorth(),
+    },
+  })
 }
 
 function currentViewportStates(): string[] {
@@ -1132,7 +1150,7 @@ function renderShell(reg: Registry) {
               <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
               <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
             </div>
-            <p id="pin-help" class="fine">Drop pin, then click the map. Right-click or a long press also drops one.</p>
+            <p id="pin-help" class="fine">Drop pin, then click the map. A long press also drops one on touch screens.</p>
             <p id="pin-note" class="fine" hidden></p>
           </details>
           <p class="site-license">
@@ -2958,16 +2976,9 @@ function clearTouchDrop() {
 }
 
 function wireMapWaypointGestures() {
-  // A right-click is handled here. MapLibre also emits contextmenu for a long
-  // press; that path is covered by the touch timer below, so this stays on the
-  // canvas and a single press does not drop two pins.
-  map.getCanvas().addEventListener('contextmenu', (event) => {
-    event.preventDefault()
-    if (!mapLive) return
-    const rect = map.getCanvas().getBoundingClientRect()
-    const lngLat = map.unproject([event.clientX - rect.left, event.clientY - rect.top])
-    addWaypointAt(lngLat.lat, lngLat.lng)
-  })
+  // Right-button drag is the camera (rotate and pitch). It never drops a pin.
+  // A one-finger long press on touch screens still does, via the timer below.
+  suppressCanvasContextMenu(map.getCanvas())
   map.on('touchstart', (event) => {
     if (event.originalEvent.touches.length !== 1) {
       clearTouchDrop()
@@ -3522,7 +3533,7 @@ async function refreshViewportLayers() {
   }
   setOfflineLayerNote(null)
   schedulePersistedWater()
-  const bounds = map.getBounds()
+  const bounds = cameraQueryBounds()
   for (const layer of registry.layers) {
     if (layer.kind !== 'service' || layer.service?.mode !== 'viewport') continue
     if (isPersistedWaterLayer(layer.id)) continue
@@ -3545,10 +3556,10 @@ async function refreshViewportLayers() {
       continue
     }
     if (layer.service.dataset === 'plss') {
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
+      const west = bounds.west
+      const south = bounds.south
+      const east = bounds.east
+      const north = bounds.north
       const span = Math.max(Math.abs(east - west), Math.abs(north - south))
       const zoom = map.getZoom()
       syncPlssHints(document, zoom, span)
@@ -3577,10 +3588,10 @@ async function refreshViewportLayers() {
     }
     if (isWildlifeAccessDataset(layer.service.dataset)) {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
+      const west = bounds.west
+      const south = bounds.south
+      const east = bounds.east
+      const north = bounds.north
       const span = Math.max(Math.abs(east - west), Math.abs(north - south))
       const kind = layer.service.dataset === 'habitat' ? 'habitat' : 'migration'
       const enabled = !!input?.checked && wildlifeAccessInView(kind, map.getZoom(), span)
@@ -3614,10 +3625,10 @@ async function refreshViewportLayers() {
     }
     if (layer.service.dataset === 'hunt' || layer.service.dataset === 'access') {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
+      const west = bounds.west
+      const south = bounds.south
+      const east = bounds.east
+      const north = bounds.north
       const span = Math.max(Math.abs(east - west), Math.abs(north - south))
       const kind = layer.service.dataset === 'access' ? 'access' : 'hunt'
       const enabled = !!input?.checked && polygonsInView(kind, map.getZoom(), span)
@@ -3650,10 +3661,10 @@ async function refreshViewportLayers() {
     }
     if (layer.service.dataset === 'taxlots') {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
+      const west = bounds.west
+      const south = bounds.south
+      const east = bounds.east
+      const north = bounds.north
       const enabled = !!input?.checked && map.getZoom() >= TAX_LOTS_MIN_ZOOM
       const token = (viewportToken.get(layer.id) || 0) + 1
       viewportToken.set(layer.id, token)
@@ -3684,10 +3695,10 @@ async function refreshViewportLayers() {
     }
     if (isLiveViewportDataset(layer.service.dataset)) {
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-      const west = bounds.getWest()
-      const south = bounds.getSouth()
-      const east = bounds.getEast()
-      const north = bounds.getNorth()
+      const west = bounds.west
+      const south = bounds.south
+      const east = bounds.east
+      const north = bounds.north
       const minzoom = layer.service.minzoom ?? 0
       const enabled = !!input?.checked && map.getZoom() >= minzoom && layerInViewport(layer.state)
       const token = (viewportToken.get(layer.id) || 0) + 1
@@ -6470,7 +6481,7 @@ function buildMap() {
         hoverFrame = 0
         const point = hoverPoint
         hoverPoint = null
-        if (point && pointerInside) applyHover(point)
+        if (point && shouldRunHover({ moving: map.isMoving(), pointerInside })) applyHover(point)
       })
     })
     map.on('mouseout', () => {
@@ -7643,7 +7654,7 @@ function wireSmartFeedMapDrawing() {
       if (!point) return
       const last = smartFeedStroke[smartFeedStroke.length - 1]
       if (last && Math.hypot(point[0] - last[0], point[1] - last[1]) < 1e-7) return
-      smartFeedStroke.push(point)
+      if (smartFeedStroke.length < MAX_STROKE_POINTS) smartFeedStroke.push(point)
       paintSmartFeedOverlay()
       return
     }

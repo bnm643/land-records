@@ -108,7 +108,7 @@ The site is an installable PWA on iOS, Android, and desktop. On a narrow screen 
 
 - **My location.** Centers the map on the device GPS position and keeps a blue dot on the live location, including when the phone has no cell service.
 - **Offline.** Saves the current view, or a chosen box and zoom range. The drawer shows an estimated size first, applies quota caps, and can cancel or delete a saved area. Basemap tiles and the active state's record files stay in this browser. Live agency layers pause with a short note while the device is offline.
-- **Waypoints.** Pins stay in this browser (`localStorage` only, never uploaded), up to 2,000. Pin map center, Drop pin, right-click, or a long press adds one. Each pin has a title, notes, category, color, and coordinates. Export GPX, Export GeoJSON, and Import read `.gpx`, `.geojson`, and `.json` files, including a personal `.gpx` pin export from a hunting app, entirely in the browser.
+- **Waypoints.** Pins stay in this browser (`localStorage` only, never uploaded), up to 2,000. Pin map center, Drop pin, or a long press on a touch screen adds one (right-click drag is the camera and never drops a pin). Each pin has a title, notes, category, color, and coordinates. Export GPX, Export GeoJSON, and Import read `.gpx`, `.geojson`, and `.json` files, including a personal `.gpx` pin export from a hunting app, entirely in the browser.
 
 ## State coverage
 
