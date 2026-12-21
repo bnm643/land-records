@@ -19520,11 +19520,39 @@
       "ready": true,
       "legend": [
         {
-          "label": "Wetland",
-          "color": "#0f766e",
+          "label": "Freshwater emergent wetland",
+          "color": "#7fc319",
           "shape": "square",
-          "stroke": "#115e59",
-          "opacity": 0.45
+          "stroke": "#4d7c0f",
+          "opacity": 0.7
+        },
+        {
+          "label": "Forested or shrub wetland",
+          "color": "#008737",
+          "shape": "square",
+          "stroke": "#14532d",
+          "opacity": 0.7
+        },
+        {
+          "label": "Riverine",
+          "color": "#008fbf",
+          "shape": "square",
+          "stroke": "#0369a1",
+          "opacity": 0.7
+        },
+        {
+          "label": "Freshwater pond",
+          "color": "#678bc0",
+          "shape": "square",
+          "stroke": "#1d4ed8",
+          "opacity": 0.7
+        },
+        {
+          "label": "Lake",
+          "color": "#12007c",
+          "shape": "square",
+          "stroke": "#1e1b4b",
+          "opacity": 0.7
         }
       ],
       "styles": [],
@@ -19728,7 +19756,7 @@
           "minzoom": 6,
           "paint": {
             "fill-color": "#7c2d12",
-            "fill-opacity": 0.22
+            "fill-opacity": 0.08
           }
         },
         {
@@ -19736,8 +19764,8 @@
           "minzoom": 6,
           "paint": {
             "line-color": "#7c2d12",
-            "line-width": 1.2,
-            "line-opacity": 0.9
+            "line-width": 1,
+            "line-opacity": 0.45
           }
         }
       ],
@@ -19783,7 +19811,7 @@
           "minzoom": 6,
           "paint": {
             "fill-color": "#9a3412",
-            "fill-opacity": 0.22
+            "fill-opacity": 0.08
           }
         },
         {
@@ -19791,8 +19819,8 @@
           "minzoom": 6,
           "paint": {
             "line-color": "#9a3412",
-            "line-width": 1.2,
-            "line-opacity": 0.9
+            "line-width": 1,
+            "line-opacity": 0.45
           }
         }
       ],
@@ -19837,8 +19865,8 @@
           "minzoom": 6,
           "paint": {
             "line-color": "#9f1239",
-            "line-width": 1.6,
-            "line-opacity": 0.9
+            "line-width": 1,
+            "line-opacity": 0.45
           }
         }
       ],
