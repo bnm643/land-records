@@ -422,6 +422,7 @@ import {
 } from './elevation'
 import { registerTerrariumProtocols } from './terrariumDerivatives'
 import { abortRadarTiles, registerRadarProtocol, resetRadarBreaker } from './radarTiles'
+import { RADAR_PLANE_LAYER_ID, RADAR_RASTER_LAYER_ID, RadarPlane3dLayer, radarPlaneMode } from './radarPlane3d'
 import {
   ALERTS_LAYER_ID,
   RADAR_LAYER_ID,
@@ -1561,6 +1562,7 @@ function styleOpacity(layer: RegistryLayer, paintId: string, key: string): numbe
 
 function applyOverlayOpacity(layerId: string, percent: number) {
   if (!map) return
+  if (layerId === RADAR_LAYER_ID) radarPlane?.setOpacity(radarPlaneOpacity())
   const layer = registry.layers.find(item => item.id === layerId)
   if (!layer || layer.group !== 'terrain') return
   const fallback = defaultOpacityPercent(layer)
@@ -1945,6 +1947,7 @@ function setLayerVisible(layerId: string, on: boolean) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
+  if (layerId === RADAR_LAYER_ID) syncRadarMode(on)
   syncCountyCoverage()
   syncBasinPicker()
 }
@@ -2057,6 +2060,7 @@ function syncLayerVisibility() {
   syncHardinessLayer()
   syncCurtailmentLayer()
   syncOverlayOpacity()
+  syncRadarMode()
   syncCountyCoverage()
 }
 
@@ -3737,9 +3741,43 @@ async function loadWeatherLayer(layer: RegistryLayer) {
   }
 }
 
+/** Slider value for the radar as an opacity from 0 to 1. */
+function radarPlaneOpacity(): number {
+  const layer = registry.layers.find(item => item.id === RADAR_LAYER_ID)
+  if (!layer) return 0.65
+  return paintOpacity(styleOpacity(layer, RADAR_RASTER_LAYER_ID, 'raster-opacity'), overlayPercent(RADAR_LAYER_ID), defaultOpacityPercent(layer))
+}
+
+let radarPlane: RadarPlane3dLayer | null = null
+
+/**
+ * Radar draws one of two ways. Flat map: the ordinary draped raster layer. 3D terrain: that layer is hidden and
+ * the cloud plane draws instead, so radar never double-renders and never folds over the mountains. With radar off
+ * both are gone and the plane's textures and fetches are released. Safe to call repeatedly.
+ */
+function syncRadarMode(radarOn: boolean = fieldLayerOn(RADAR_LAYER_ID)) {
+  if (!map || !mapLive || !map.getLayer(RADAR_RASTER_LAYER_ID)) return
+  const mode = radarPlaneMode(radarOn, terrain3d.enabled)
+  const visibility = mode === 'raster' ? 'visible' : 'none'
+  if (map.getLayoutProperty(RADAR_RASTER_LAYER_ID, 'visibility') !== visibility) {
+    map.setLayoutProperty(RADAR_RASTER_LAYER_ID, 'visibility', visibility)
+  }
+  if (mode === 'plane') {
+    if (!map.getLayer(RADAR_PLANE_LAYER_ID)) {
+      radarPlane = new RadarPlane3dLayer({ bucket: radarBucket(), opacity: radarPlaneOpacity() })
+      map.addLayer(radarPlane as unknown as maplibregl.CustomLayerInterface, RADAR_RASTER_LAYER_ID)
+    }
+    return
+  }
+  if (map.getLayer(RADAR_PLANE_LAYER_ID)) map.removeLayer(RADAR_PLANE_LAYER_ID)
+  radarPlane = null
+  if (mode === 'off') abortRadarTiles()
+}
+
 function retileRadar() {
   const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
   abortRadarTiles()
+  radarPlane?.setBucket(radarBucket())
   source?.setTiles?.([radarTileUrl(radarBucket())])
 }
 
@@ -6604,6 +6642,7 @@ type TerrainTarget = Parameters<typeof toggleTerrain>[0]
 function setTerrain3d(next: TerrainState) {
   terrain3d = next
   syncTerrainControls(document, terrain3d)
+  syncRadarMode()
 }
 
 function wireTerrain3d() {
@@ -6688,6 +6727,8 @@ function buildMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
   // Basemap switches keep the style, but re-apply if a style reload drops the source.
   map.on('styledata', () => {
+    // A style reload drops the radar plane; put it back when 3D and radar are both on.
+    syncRadarMode()
     if (!terrain3d.enabled) return
     restoreTerrainAfterStyleChange(map as unknown as TerrainTarget, terrain3d)
   })
