@@ -101,6 +101,7 @@ export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'infra-substations') return 'In this view, from about zoom 8.'
   if (layer.id === 'infra-hospitals') return 'In this view, from about zoom 9.'
   if (layer.id === 'infra-cell-towers' || layer.id === 'infra-fire-stations') return 'In this view, from about zoom 10.'
+  if (layer.id === 'blm-mining-claims' || layer.id === 'usfs-timber-harvest') return 'In this view, from about zoom 9.'
   if (layer.id === 'zoning') return 'In this view, from about zoom 11.'
   if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
   return ''

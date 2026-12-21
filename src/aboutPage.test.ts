@@ -49,6 +49,7 @@ describe('about reference copy', () => {
       'Streams, waterbodies, and canals',
       'Stream gauges',
       'Infrastructure and utilities',
+      'Natural resources',
       'Zoning',
       'Field overlays',
       'Flood zones',

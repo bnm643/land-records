@@ -25148,7 +25148,7 @@
       "title": "Oil and gas wells",
       "state": "PA",
       "kind": "service",
-      "group": "hazards",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas_Collector/OG_Layers_OG_Well_Data/FeatureServer/0",
       "officialRecord": "https://gis.dep.pa.gov/depgisprd/rest/services/OilGas_Collector/OG_Layers_OG_Well_Data/FeatureServer/0",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -25208,7 +25208,7 @@
       "title": "Oil and gas wells",
       "state": "NY",
       "kind": "service",
-      "group": "hazards",
+      "group": "natural_resources",
       "sourceUrl": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Oil_Gas_and_Other_Regulated_Wells/FeatureServer/0",
       "officialRecord": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Oil_Gas_and_Other_Regulated_Wells/FeatureServer/0",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28478,7 +28478,7 @@
       "title": "Oil and gas wells",
       "state": "OH",
       "kind": "service",
-      "group": "infrastructure",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.ohiodnr.gov/arcgis/rest/services/DOG_Services/Oilgas_Wells_public/MapServer/0",
       "officialRecord": "https://ohiodnr.gov/discover-and-learn/safety-conservation/about-odnr/oil-gas",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28539,7 +28539,7 @@
       "title": "Oil and gas wells",
       "state": "MI",
       "kind": "service",
-      "group": "infrastructure",
+      "group": "natural_resources",
       "sourceUrl": "https://gisagoegle.state.mi.us/arcgis/rest/services/EGLE/GrmdOpenData/MapServer/10",
       "officialRecord": "https://www.michigan.gov/egle/about/organization/geologic-resources-management",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28600,7 +28600,7 @@
       "title": "Oil and gas wells",
       "state": "IL",
       "kind": "service",
-      "group": "infrastructure",
+      "group": "natural_resources",
       "sourceUrl": "https://maps.isgs.illinois.edu/arcgis/rest/services/ILOIL/Wells/MapServer/8",
       "officialRecord": "https://www.isgs.illinois.edu/il-oil-and-gas-resources",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28826,11 +28826,145 @@
       "ready": true
     },
     {
+      "id": "blm-mining-claims",
+      "title": "Mining claims",
+      "state": "AZ,CA,CO,ID,MT,NV,NM,OR,UT,WA,WY",
+      "kind": "service",
+      "group": "natural_resources",
+      "sourceUrl": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer/0",
+      "officialRecord": "https://www.blm.gov/programs/energy-and-minerals/mining-and-minerals/locatable-minerals/mining-claims",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management, Mineral and Land Records System",
+      "disclaimer": "Federal mining claims that are not closed, from the Bureau of Land Management Mineral and Land Records System. Each shape is the quarter-quarter sections in the claim's legal land description, not the surveyed claim lines. Claimant names and addresses are not copied. Source: Bureau of Land Management.",
+      "names": "hide",
+      "namesNote": "Claim name, serial number, type, status, and acres only. Claimant names and addresses are not copied.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "mining-claims",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Active or pending mining claim",
+          "color": "#7e22ce",
+          "shape": "square",
+          "stroke": "#7e22ce",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#7e22ce",
+            "fill-opacity": 0.25
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#6b21a8",
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              0.8,
+              14,
+              1.8
+            ],
+            "line-opacity": 0.85
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "mining-claims",
+        "minzoom": 9
+      }
+    },
+    {
+      "id": "usfs-timber-harvest",
+      "title": "Timber harvest",
+      "state": "US",
+      "kind": "service",
+      "group": "natural_resources",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TimberHarvest_01/MapServer/8",
+      "officialRecord": "https://data.fs.usda.gov/geodata/edw/datasets.php?xmlKeyword=Timber+Harvest",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "National forest timber harvest areas, all years, from the Forest Service Enterprise Data Warehouse. Units are self-reported by each forest and do not cover every harvest. Administrative and natural-change records are left out. Source: USDA Forest Service.",
+      "names": "hide",
+      "namesNote": "Sale name, activity, method, forest, district, fiscal year, and acres.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "timber-harvest",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Timber harvest unit",
+          "color": "#65a30d",
+          "shape": "square",
+          "stroke": "#4d7c0f",
+          "opacity": 0.45
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#65a30d",
+            "fill-opacity": 0.45
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#1a2e05",
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              0.8,
+              14,
+              1.6
+            ],
+            "line-opacity": 0.85
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "timber-harvest",
+        "minzoom": 9
+      }
+    },
+    {
       "id": "tx-oilgas",
       "title": "Oil and gas wells",
       "state": "TX",
       "kind": "service",
-      "group": "ownership",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.rrc.texas.gov/server/rest/services/rrc_public/RRC_Public_Viewer_Srvs/MapServer/1",
       "officialRecord": "https://www.rrc.texas.gov/resource-center/research/gis-viewer/",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28891,7 +29025,7 @@
       "title": "Oil and gas wells",
       "state": "OK",
       "kind": "service",
-      "group": "ownership",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.occ.ok.gov/server/rest/services/Hosted/RBDMS_WELLS/FeatureServer/2",
       "officialRecord": "https://oklahoma.gov/occ/divisions/oil-gas.html",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -28952,7 +29086,7 @@
       "title": "Oil and gas wells",
       "state": "KS",
       "kind": "service",
-      "group": "ownership",
+      "group": "natural_resources",
       "sourceUrl": "https://services.kansasgis.org/arcgis8/rest/services/oilgas/oilgas_wells/MapServer/0",
       "officialRecord": "https://www.kgs.ku.edu/PRS/petroDB.html",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -29013,7 +29147,7 @@
       "title": "Oil and gas wells",
       "state": "ND",
       "kind": "service",
-      "group": "ownership",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.dmr.nd.gov/dmrpublicservices/rest/services/Wells/FeatureServer/0",
       "officialRecord": "https://www.dmr.nd.gov/oilgas/",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -29074,7 +29208,7 @@
       "title": "Oil and gas wells",
       "state": "SD",
       "kind": "service",
-      "group": "ownership",
+      "group": "natural_resources",
       "sourceUrl": "https://gis.usd.edu/arcgis/rest/services/SDGS_Interactive_Data_Map/MapServer/9",
       "officialRecord": "https://www.sdgs.usd.edu/",
       "license": "Free to view with attribution. This project does not sell these records.",
@@ -32321,7 +32455,7 @@
           }
         }
       ],
-      "group": "water",
+      "group": "natural_resources",
       "ready": true,
       "service": {
         "mode": "viewport",
@@ -32382,7 +32516,7 @@
           }
         }
       ],
-      "group": "water",
+      "group": "natural_resources",
       "ready": true,
       "service": {
         "mode": "viewport",
@@ -32443,7 +32577,7 @@
           }
         }
       ],
-      "group": "water",
+      "group": "natural_resources",
       "ready": true,
       "service": {
         "mode": "viewport",
@@ -32504,7 +32638,7 @@
           }
         }
       ],
-      "group": "water",
+      "group": "natural_resources",
       "ready": true,
       "service": {
         "mode": "viewport",
@@ -32565,7 +32699,7 @@
           }
         }
       ],
-      "group": "water",
+      "group": "natural_resources",
       "ready": true,
       "service": {
         "mode": "viewport",
@@ -32889,6 +33023,11 @@
     {
       "id": "grazing",
       "title": "Grazing & conservation",
+      "open": false
+    },
+    {
+      "id": "natural_resources",
+      "title": "Natural resources",
       "open": false
     },
     {
