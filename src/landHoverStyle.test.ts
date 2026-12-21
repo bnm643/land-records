@@ -50,7 +50,7 @@ describe('land designation hover paint', () => {
   const landLayers = registry.layers.filter(layer => DESIGNATION.has(layer.sourceLayer || ''))
 
   it('finds the places-of-use hover fill and outline', () => {
-    expect(pouFillHover).toBe(0.26)
+    expect(pouFillHover).toBe(0.24)
     expect(new Set(pouLineWidthHover)).toEqual(new Set([1.75]))
     expect(new Set(pouLineOpacityHover)).toEqual(new Set([0.9]))
   })

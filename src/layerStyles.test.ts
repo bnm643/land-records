@@ -98,11 +98,11 @@ describe('shared kind paint', () => {
     const pouFill = pou.styles?.find(style => style.type === 'fill')?.paint
     const parcelFill = parcels.styles?.find(style => style.type === 'fill')?.paint
     const encoded = JSON.stringify({ pouFill, parcelFill })
-    expect(pouFill?.['fill-color']).toBe('#5eead4')
+    expect(pouFill?.['fill-color']).toBe('#6fcf8a')
     expect(parcelFill?.['fill-color']).toBe('#d6c49a')
     expect(encoded).toContain('["feature-state","hover"]')
+    expect(encoded).toContain('0.12')
     expect(encoded).toContain('0.15')
-    expect(encoded).toContain('0.18')
     const sortKey = ['*', -1, ['to-number', ['coalesce', ['get', 'a'], ['get', 'ac'], 0]]]
     const pouFillLayout = pou.styles?.find(style => style.type === 'fill')?.layout
     const pouLineLayout = pou.styles?.find(style => style.type === 'line')?.layout
@@ -110,8 +110,8 @@ describe('shared kind paint', () => {
     expect(pouLineLayout?.['line-sort-key']).toEqual(sortKey)
     expect(pouFill?.['fill-opacity']).toEqual([
       'interpolate', ['linear'], ['zoom'],
-      9, ['case', ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]], 0.24, 0.15],
-      13, ['case', ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]], 0.26, 0.18],
+      9, ['case', ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]], 0.22, 0.12],
+      13, ['case', ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]], 0.24, 0.15],
     ])
   })
 })
