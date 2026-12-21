@@ -158,6 +158,17 @@ describe('live state feeds', () => {
     })
   })
 
+  it('normalizes West Virginia oil and gas attributes for the detail card', () => {
+    const wvGas = LIVE_SOURCES.find(source => source.id === 'wv-oilgas')!
+    expect(livePointsToGeoJSON(wvGas, {
+      features: [{
+        attributes: { api: '47-000-00001', respparty: 'Example Energy', county: 'Example', farmname: 'Example Farm', welltype: 'Gas', wellstatus: 'Active', welldepth: 5000 },
+        geometry: { x: -80.5, y: 39.2 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '47-000-00001', o: 'Example Energy', st: 'Active', dep: '5000' })
+    expect(liveSourcesForStates(['WV']).map(s => s.id).sort()).toEqual(['wv-oilgas', 'wv-parcels'])
+  })
+
   it('normalizes Great Plains well and diversion attributes for the detail card', () => {
     const ksWells = LIVE_SOURCES.find(source => source.id === 'ks-wells')!
     expect(livePointsToGeoJSON(ksWells, {

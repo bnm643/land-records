@@ -389,6 +389,15 @@ export const LIVE_SOURCES: LiveSource[] = [
     note: 'Pennsylvania conventional oil and gas wells drilled since 2018 publish the API number, operator, county, farm name, type, and status.',
   },
   {
+    id: 'wv-oilgas',
+    state: 'WV',
+    kind: 'oilgas',
+    queryUrl: 'https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/oil_gas/MapServer/1',
+    outFields: 'api,permit,respparty,county,farmname,welltype,welluse,welldepth,wellstatus',
+    attribution: 'West Virginia Department of Environmental Protection',
+    note: 'West Virginia active oil and gas wells publish the API number, permit, operator, county, farm name, type, use, depth, and status.',
+  },
+  {
     id: 'tx-oilgas',
     state: 'TX',
     kind: 'oilgas',
@@ -1117,6 +1126,14 @@ export function livePointsToGeoJSON(source: LiveSource, payload: unknown): { typ
       props.name = text(attrs.FARM_NAME)
       props.use = text(attrs.WELL_TYPE)
       props.st = text(attrs.PF_STATUS)
+    } else if (source.id === 'wv-oilgas') {
+      props.id = text(attrs.api) || text(attrs.permit)
+      props.o = text(attrs.respparty)
+      props.cty = text(attrs.county)
+      props.name = text(attrs.farmname)
+      props.use = text(attrs.welltype) || text(attrs.welluse)
+      props.dep = text(attrs.welldepth)
+      props.st = text(attrs.wellstatus)
     } else if (source.kind === 'springs') {
       props.id = text(attrs.SPRING_NAME)
       props.name = text(attrs.SPRING_NAME)
