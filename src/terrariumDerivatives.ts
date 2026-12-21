@@ -6,6 +6,7 @@
  * matching DEM tile, derives the layer per pixel, and answers with a PNG.
  */
 import { ASPECT_LEGEND } from './elevation'
+import { decodePngRgba } from './pngDecode'
 
 export const TERRARIUM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 export const SLOPE_PROTOCOL = 'terrarium-slope'
@@ -363,26 +364,18 @@ export function createDerivativeLoader(deps: DerivativeDeps): DerivativeTileLoad
   }
 }
 
-/** Browser pixel access: fetch the PNG, decode it, and read RGBA. */
+/** Browser pixel access: fetch the PNG and decode its RGBA bytes without a canvas. */
 export function browserDeps(): DerivativeDeps {
   return {
     async loadPixels(url, signal) {
       const res = await fetch(url, { signal })
       if (res.status === 404 || res.status === 403) return null
       if (!res.ok) throw new Error('Terrarium tile ' + res.status + ' ' + url)
-      const bitmap = await createImageBitmap(await res.blob())
-      try {
-        const size = bitmap.width
-        const canvas = new OffscreenCanvas(size, bitmap.height)
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })
-        if (!ctx) throw new Error('No 2D canvas for Terrarium decoding')
-        // Never premultiply or color-manage: the RGB bytes are the elevation.
-        ctx.drawImage(bitmap, 0, 0)
-        const image = ctx.getImageData(0, 0, size, bitmap.height)
-        return { data: image.data, size }
-      } finally {
-        bitmap.close()
-      }
+      // Decode the raw bytes, not a canvas: canvas anti-fingerprinting noise would turn a +/-1
+      // Red byte into a 256 m elevation spike.
+      const png = await decodePngRgba(await res.arrayBuffer())
+      if (png.width !== png.height) throw new Error('Terrarium tile is not square')
+      return { data: png.data, size: png.width }
     },
     async encodePng(rgba, size) {
       const pixels = new ImageData(new Uint8ClampedArray(rgba), size, size)
