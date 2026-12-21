@@ -473,7 +473,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Map styles', [
       'Satellite is the default style. It uses Esri World Imagery.',
-      'The Imagery control in the layer menu selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
+      'The Imagery year slider in the Map control on the map selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
       'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
       'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
       'Each published state is outlined with the U.S. Census Bureau 2025 cartographic boundary. That line is the state edge on Satellite, Streets, Topo map, and Land managers.',
@@ -599,7 +599,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Withheld records and records marked no-download are excluded.',
     ]),
     section('Land managers', [
-      'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in Map style, next to Satellite, Streets, and Topo map.',
+      'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in the Map control on the map, under Map style, next to Satellite, Streets, and Topo map.',
       'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
       published ? `Coverage is ${published}.` : '',
       'The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',

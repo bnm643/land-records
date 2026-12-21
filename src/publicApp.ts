@@ -6,10 +6,10 @@ import {
   restoreTerrainAfterStyleChange,
   setTerrainExaggeration,
   syncTerrainControls,
-  terrainControlsHtml,
   toggleTerrain,
   type TerrainState,
 } from './terrain3d'
+import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
 import * as maplibregl from 'maplibre-gl'
@@ -1185,20 +1185,6 @@ function renderShell(reg: Registry) {
               <p id="cutoff-note" class="fine">Uses the earliest active curtailment cutoff in this state or basin.</p>
             </details>
           </div>
-          <fieldset id="basemap-control" class="basemap-control">
-            <legend>Map style</legend>
-            <label class="basemap-choice"><input type="radio" name="basemap" value="streets" /> Streets</label>
-            <label class="basemap-choice"><input type="radio" name="basemap" value="satellite" checked /> Satellite</label>
-            <label class="basemap-choice"><input type="radio" name="basemap" value="terrain" title="Roads, contours, and place names." aria-description="Roads, contours, and place names." /> Topo map</label>
-            <label class="basemap-choice"><input type="radio" name="basemap" value="managers" /> Land managers</label>
-          </fieldset>
-          <div id="imagery-slot">
-            <div id="imagery-controls">
-              <label for="imagery-year">Imagery year <span id="imagery-year-value">Current</span></label>
-              <input id="imagery-year" type="range" min="2014" max="2026" value="2026" aria-valuetext="Current imagery" />
-              <span id="imagery-year-ends" class="fine">2014–now</span>
-            </div>
-          </div>
           <details id="field-tools" class="field-tools">
             <summary>Field tools</summary>
             <div class="tool-row">
@@ -1232,7 +1218,7 @@ function renderShell(reg: Registry) {
         <div class="map-fabs">
           <button type="button" id="layers-fab" class="map-fab" aria-controls="sidebar" aria-expanded="false">Layers</button>
           <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
-          ${terrainControlsHtml()}
+          ${mapControlHtml()}
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
         ${locateStatusHtml()}
@@ -1659,46 +1645,22 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
   }
 }
 
-function mountImageryGroup(section: HTMLElement, groups: LayerGroupDef[]) {
-  const imageryDef = groups.find(group => group.id === 'imagery')
-  const details = document.createElement('details')
-  details.className = 'layer-group'
-  details.id = 'group-imagery'
-  const shot = fixtureParcel() || stage2Fixture()
-  if (imageryDef?.open || shot) details.open = true
-  const summary = document.createElement('summary')
-  fillGroupSummary(summary, imageryDef?.title || 'Imagery', 'imagery')
-  const body = document.createElement('div')
-  body.className = 'layer-group-body'
-  const basemap = document.getElementById('basemap-control')
-  if (basemap) body.append(basemap)
-  const year = document.getElementById('imagery-controls')
-  if (year) body.append(year)
-  const overlayHost = document.createElement('div')
-  overlayHost.id = 'group-terrain'
-  appendGroupLayers(overlayHost, 'terrain')
-  if (overlayHost.childNodes.length) {
-    mountGroupMaster('terrain', overlayHost)
-    const overlays = document.createElement('fieldset')
-    overlays.className = 'overlay-control'
-    const legend = document.createElement('legend')
-    legend.textContent = 'Overlays'
-    overlays.append(legend, overlayHost)
-    body.append(overlays)
-  }
-  details.append(summary, body)
-  section.append(details)
+/** Fill the imagery overlays in the Map popover with the layers of the terrain group. */
+function mountImageryOverlays() {
+  const host = document.getElementById('group-terrain')
+  const fieldset = document.getElementById('imagery-overlays')
+  if (!host) return
+  host.replaceChildren()
+  appendGroupLayers(host, 'terrain')
+  const any = host.childNodes.length > 0
+  if (any) mountGroupMaster('terrain', host)
+  if (fieldset) fieldset.hidden = !any
 }
 
 function renderToggles() {
   const host = $('layer-toggles')
   const parked = $('explore-panel')
-  const imagery = document.getElementById('imagery-controls')
-  const imagerySlot = document.getElementById('imagery-slot')
-  const basemap = document.getElementById('basemap-control')
-  if (imagery && imagerySlot) imagerySlot.append(imagery)
-  if (basemap) parked.append(basemap)
-  for (const id of ['filters-slot', 'imagery-slot', 'state-empty', 'area-slot']) {
+  for (const id of ['filters-slot', 'state-empty', 'area-slot']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
@@ -1723,10 +1685,8 @@ function renderToggles() {
   const empty = document.getElementById('state-empty')
   if (empty) empty.hidden = water || !selected
   for (const group of groups) {
-    if (group.id === 'terrain' || group.id === 'imagery') {
-      if (!section.querySelector('#group-imagery')) mountImageryGroup(section, groups)
-      continue
-    }
+    // Elevation overlays and the imagery slot live in the Map popover on the map canvas.
+    if (group.id === 'terrain' || group.id === 'imagery') continue
     const details = document.createElement('details')
     details.className = 'layer-group'
     details.id = `group-${group.id}`
@@ -1743,10 +1703,6 @@ function renderToggles() {
       if (areaSlot) body.prepend(areaSlot)
     }
     appendGroupLayers(body, group.id)
-    if (group.slot === 'imagery') {
-      const imagery = document.getElementById('imagery-controls')
-      if (imagery) body.append(imagery)
-    }
     if (groupHasMasterToggle(group.id) && body.querySelector('input[type="checkbox"][data-layer]')) {
       mountGroupMaster(group.id, body)
     }
@@ -1754,6 +1710,7 @@ function renderToggles() {
     section.append(details)
   }
   host.append(section)
+  mountImageryOverlays()
   if (previous.size) {
     for (const layer of registry.layers) {
       if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
@@ -1765,11 +1722,8 @@ function renderToggles() {
   renderViewPresets()
   syncBasinPicker()
   syncMapLegend()
-  for (const id of ['filters-slot', 'imagery-slot']) {
-    const slot = document.getElementById(id)
-    if (!slot) continue
-    slot.hidden = slot.parentElement === parked
-  }
+  const filtersSlot = document.getElementById('filters-slot')
+  if (filtersSlot) filtersSlot.hidden = filtersSlot.parentElement === parked
   syncLayerVisibility()
   syncGroupMasters()
   syncViewportScopeLabel()
@@ -1978,6 +1932,14 @@ function syncGroupCount(groupId: string) {
   const node = document.querySelector<HTMLElement>(`[data-group-count="${groupId}"]`)
   if (!node) return
   const { on, total } = groupActiveCount(sectionLayerInputs(groupId).map(box => box.checked))
+  if (groupId === 'imagery') {
+    // Badge on the Map button: how many imagery overlays are on.
+    node.hidden = on === 0
+    node.textContent = imageryBadgeText(on)
+    node.setAttribute('aria-label', imageryBadgeLabel(on))
+    node.closest('button')?.setAttribute('title', on ? `Map style, imagery (${imageryBadgeLabel(on)}), and 3D terrain` : 'Map style, imagery, and 3D terrain')
+    return
+  }
   node.hidden = total === 0
   node.textContent = formatGroupCount(on, total)
   node.classList.toggle('is-active', on > 0)
@@ -6540,10 +6502,21 @@ function wireTerrain3d() {
       setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d))
     })
   })
-  slider?.addEventListener('input', () => {
-    setTerrain3d(setTerrainExaggeration(terrain3d, slider.value))
+  const onSlide = (input: HTMLInputElement) => {
+    setTerrain3d(setTerrainExaggeration(terrain3d, input.value))
     if (terrain3d.enabled) applyTerrain(map as unknown as TerrainTarget, terrain3d)
+  }
+  slider?.addEventListener('input', () => onSlide(slider))
+  const popSlider = document.getElementById('terrain-3d-exaggeration-popover') as HTMLInputElement | null
+  popSlider?.addEventListener('input', () => onSlide(popSlider))
+  const check = document.getElementById('terrain-3d-check') as HTMLInputElement | null
+  check?.addEventListener('change', () => {
+    const want = check.checked
+    void mapReady.then(() => {
+      setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d, want))
+    })
   })
+  bindMapStylePopover(document)
   syncTerrainControls(document, terrain3d)
 }
 

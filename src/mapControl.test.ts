@@ -1,0 +1,158 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  MAP_STYLE_POPOVER_ID,
+  MAP_STYLE_TOGGLE_ID,
+  bindMapStylePopover,
+  imageryBadgeLabel,
+  imageryBadgeText,
+  isOutsideControl,
+  mapControlHtml,
+} from './mapControl'
+import { defaultTerrainState, syncTerrainControls } from './terrain3d'
+
+const appSource = readFileSync('src/publicApp.ts', 'utf8')
+const css = readFileSync('src/style.css', 'utf8')
+
+function mount() {
+  document.body.innerHTML = `<div class="map-fabs"><button id="locate-me">My location</button>${mapControlHtml()}</div><button id="elsewhere">Elsewhere</button>`
+  return bindMapStylePopover(document)!
+}
+
+describe('Map & imagery floating control markup', () => {
+  it('groups Map, the quick 3D button, and the popover in one cluster', () => {
+    mount()
+    const control = document.getElementById('map-style-control')!
+    expect(control.querySelector('#' + MAP_STYLE_TOGGLE_ID)?.textContent).toContain('Map')
+    expect(control.querySelector('#terrain-3d-toggle')?.textContent).toBe('3D')
+    expect(control.querySelector('#' + MAP_STYLE_POPOVER_ID)).not.toBeNull()
+    expect(document.getElementById(MAP_STYLE_POPOVER_ID)!.hidden).toBe(true)
+    expect(document.getElementById(MAP_STYLE_TOGGLE_ID)!.getAttribute('aria-expanded')).toBe('false')
+    expect(document.getElementById(MAP_STYLE_TOGGLE_ID)!.getAttribute('aria-controls')).toBe(MAP_STYLE_POPOVER_ID)
+  })
+
+  it('puts the cluster right after My location in the same fab column', () => {
+    const fabs = appSource.slice(appSource.indexOf('<div class="map-fabs">'))
+    expect(fabs.indexOf('id="locate-me"')).toBeLessThan(fabs.indexOf('${mapControlHtml()}'))
+  })
+
+  it('holds the map style radios, imagery year, imagery overlays, and 3D terrain', () => {
+    mount()
+    const popover = document.getElementById(MAP_STYLE_POPOVER_ID)!
+    const radios = [...popover.querySelectorAll<HTMLInputElement>('input[name="basemap"]')].map(item => item.value)
+    expect(radios).toEqual(['streets', 'satellite', 'terrain', 'managers'])
+    expect(popover.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')?.checked).toBe(true)
+    expect(popover.querySelector('legend')?.textContent).toBe('Map style')
+    expect(popover.querySelector('#imagery-year')).not.toBeNull()
+    expect(popover.querySelector('#imagery-overlays #group-terrain')).not.toBeNull()
+    const slider = popover.querySelector<HTMLInputElement>('#terrain-3d-exaggeration-popover')!
+    expect([slider.min, slider.max, slider.step]).toEqual(['1', '2.5', '0.1'])
+    expect(popover.querySelector('#terrain-3d-check')).not.toBeNull()
+  })
+
+  it('leaves the sidebar with data layers only', () => {
+    const sidebar = appSource.slice(appSource.indexOf('<aside id="sidebar">'), appSource.indexOf('<div id="map-wrap">'))
+    expect(sidebar).not.toContain('basemap-control')
+    expect(sidebar).not.toContain('name="basemap"')
+    expect(sidebar).not.toContain('Map style')
+    expect(sidebar).not.toContain('imagery-year')
+    expect(sidebar).toContain('id="layers-heading"')
+    expect(sidebar).toContain('id="presets-heading"')
+    expect(appSource).not.toContain('mountImageryGroup')
+    expect(appSource).not.toContain("id = 'group-imagery'")
+  })
+
+  it('shifts with the fab column and keeps the popover inside the map on phones', () => {
+    expect(css).toContain('.map-style-popover')
+    expect(css).toMatch(/smart-feed-open \.map-fabs/)
+    const mobile = css.slice(css.lastIndexOf('/* Map & imagery control'))
+    expect(mobile).toMatch(/@media \(max-width: 768px\)[\s\S]*\.map-style-popover[\s\S]*bottom: 0/)
+  })
+})
+
+describe('Map & imagery popover behavior', () => {
+  beforeEach(() => { document.body.innerHTML = '' })
+
+  it('opens from the Map button and closes from it again', () => {
+    mount()
+    const trigger = document.getElementById(MAP_STYLE_TOGGLE_ID)!
+    trigger.click()
+    expect(document.getElementById(MAP_STYLE_POPOVER_ID)!.hidden).toBe(false)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    trigger.click()
+    expect(document.getElementById(MAP_STYLE_POPOVER_ID)!.hidden).toBe(true)
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('closes on Escape and returns focus to the Map button', () => {
+    const popover = mount()
+    popover.open()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(popover.isOpen()).toBe(false)
+    expect(document.activeElement?.id).toBe(MAP_STYLE_TOGGLE_ID)
+  })
+
+  it('ignores Escape while closed so other handlers still see it', () => {
+    mount()
+    let seen = false
+    document.addEventListener('keydown', () => { seen = true })
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(seen).toBe(true)
+  })
+
+  it('closes on a click outside but not inside', () => {
+    const popover = mount()
+    popover.open()
+    document.getElementById('imagery-year')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(popover.isOpen()).toBe(true)
+    document.getElementById('elsewhere')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(popover.isOpen()).toBe(false)
+  })
+
+  it('closes from the Close button', () => {
+    const popover = mount()
+    popover.open()
+    document.getElementById('map-style-close')!.click()
+    expect(popover.isOpen()).toBe(false)
+  })
+
+  it('detects outside targets', () => {
+    mount()
+    const control = document.getElementById('map-style-control')!
+    expect(isOutsideControl(document.getElementById('elsewhere'), control)).toBe(true)
+    expect(isOutsideControl(document.getElementById('imagery-year'), control)).toBe(false)
+  })
+
+  it('keeps the popover 3D switch and slider in step with the 3D button', () => {
+    mount()
+    const check = document.getElementById('terrain-3d-check') as HTMLInputElement
+    const slider = document.getElementById('terrain-3d-exaggeration-popover') as HTMLInputElement
+    syncTerrainControls(document, defaultTerrainState())
+    expect(check.checked).toBe(false)
+    expect(slider.disabled).toBe(true)
+    syncTerrainControls(document, { enabled: true, exaggeration: 2.2 })
+    expect(check.checked).toBe(true)
+    expect(slider.disabled).toBe(false)
+    expect(slider.value).toBe('2.2')
+    expect(document.getElementById('terrain-3d-value-popover')!.textContent).toBe('2.2×')
+    expect(document.getElementById('terrain-3d-toggle')!.getAttribute('aria-pressed')).toBe('true')
+    expect((document.getElementById('terrain-3d-exaggeration') as HTMLInputElement).value).toBe('2.2')
+  })
+})
+
+describe('imagery overlay badge', () => {
+  it('shows nothing when no overlay is on and the count otherwise', () => {
+    expect(imageryBadgeText(0)).toBe('')
+    expect(imageryBadgeText(3)).toBe('3')
+    expect(imageryBadgeText(Number.NaN)).toBe('')
+    expect(imageryBadgeLabel(1)).toBe('1 imagery overlay on')
+    expect(imageryBadgeLabel(2)).toBe('2 imagery overlays on')
+  })
+
+  it('counts the layers that were in the Imagery group', () => {
+    const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: Array<{ title: string; group?: string }> }
+    const titles = registry.layers.filter(item => item.group === 'terrain').map(item => item.title)
+    expect(titles).toEqual(expect.arrayContaining(['Shaded terrain', 'Slope', 'Slope aspect', 'Elevation contours', 'Plant hardiness zones']))
+  })
+})

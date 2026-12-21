@@ -143,4 +143,15 @@ export function syncTerrainControls(root: Pick<Document, 'getElementById'>, stat
   }
   const output = root.getElementById('terrain-3d-value')
   if (output) output.textContent = label
+  // The Map popover repeats the 3D switch and slider.
+  const check = root.getElementById('terrain-3d-check') as HTMLInputElement | null
+  if (check) check.checked = state.enabled
+  const popSlider = root.getElementById('terrain-3d-exaggeration-popover') as HTMLInputElement | null
+  if (popSlider) {
+    if (popSlider.value !== String(state.exaggeration)) popSlider.value = String(state.exaggeration)
+    popSlider.disabled = !state.enabled
+    popSlider.setAttribute('aria-valuetext', label)
+  }
+  const popOutput = root.getElementById('terrain-3d-value-popover')
+  if (popOutput) popOutput.textContent = label
 }

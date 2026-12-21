@@ -3495,3 +3495,136 @@ body.public-viewer .terrain-3d-panel input[type="range"] {
 @media (max-width: 768px) {
   body.public-viewer .terrain-3d { align-items: flex-start; }
 }
+
+/* Map & imagery control: Map button and quick 3D button, with one popover for
+ * map style, imagery year, imagery overlays, and 3D terrain. It sits in the
+ * same column as My location, so it moves with it when the detail panel opens. */
+body.public-viewer .map-style-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+body.public-viewer .map-style-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+body.public-viewer .map-style-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+body.public-viewer .map-style-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+body.public-viewer .fab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.15rem;
+  block-size: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+body.public-viewer .fab-badge[hidden] { display: none; }
+body.public-viewer .map-style-control.is-open .terrain-3d-panel { display: none; }
+body.public-viewer .map-style-popover {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.45rem);
+  z-index: 2;
+  inline-size: 17rem;
+  max-block-size: max(14rem, calc(100dvh - 11.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 0.7rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  font-size: 0.875rem;
+  text-align: left;
+}
+body.public-viewer .map-style-popover[hidden] { display: none; }
+body.public-viewer .map-style-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+}
+body.public-viewer .map-style-popover-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+body.public-viewer .map-style-close {
+  min-block-size: 1.75rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35rem;
+  background: var(--control-bg, var(--panel));
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+body.public-viewer .map-style-popover .basemap-control,
+body.public-viewer .map-style-popover .overlay-control,
+body.public-viewer .map-style-popover .terrain-popover-control {
+  display: block;
+  border: 0;
+  padding: 0;
+  margin: 0.3rem 0 0.4rem;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+body.public-viewer .map-style-popover .overlay-control[hidden] { display: none; }
+body.public-viewer .map-style-popover legend {
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+body.public-viewer .map-style-popover .terrain-popover-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.2rem 0 0 1.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+body.public-viewer .map-style-popover .terrain-popover-slider label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+body.public-viewer .map-style-popover .terrain-popover-slider output { font-variant-numeric: tabular-nums; }
+body.public-viewer .map-style-popover .terrain-popover-slider input[type="range"] {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+body.public-viewer .map-style-popover .terrain-popover-slider input[type="range"]:disabled { opacity: 0.5; }
+@media (max-width: 768px) {
+  body.public-viewer .map-style-control { align-items: flex-start; }
+  body.public-viewer .map-style-row { justify-content: flex-start; }
+  body.public-viewer .map-style-popover {
+    top: auto;
+    bottom: 0;
+    right: auto;
+    left: calc(100% + 0.45rem);
+    inline-size: min(17rem, calc(100vw - 6.75rem));
+    max-block-size: max(12rem, calc(100dvh - var(--sheet-peek) - 6rem));
+  }
+  body.public-viewer .map-style-close {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+}
