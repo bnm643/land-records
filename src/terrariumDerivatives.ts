@@ -20,7 +20,9 @@ export const EQUATOR_METERS_PER_PIXEL = 156543.03392804097
 /** Below this slope the ground reads as flat and stays transparent on the slope layer. */
 export const SLOPE_FLAT_DEGREES = 1
 /** Below this slope the downhill direction is not meaningful and aspect stays transparent. */
-export const ASPECT_FLAT_DEGREES = 2
+export const ASPECT_FLAT_DEGREES = 3
+/** At and above this slope aspect is fully opaque; between ASPECT_FLAT_DEGREES and here it fades in. */
+export const ASPECT_FULL_DEGREES = 6
 /** Decoded DEM tiles kept in memory (256 KB each). */
 export const DEM_CACHE_LIMIT = 96
 
@@ -68,6 +70,41 @@ export interface SlopeAspectGrid {
   slope: Float32Array
   /** Compass azimuth of the downhill direction in degrees, 0 = N, 90 = E. NaN when flat. */
   aspect: Float32Array
+}
+
+/**
+ * Light 3x3 Gaussian blur, [1 2 1; 2 4 2; 1 2 1] / 16, over a decoded DEM tile.
+ * Removes single-pixel DEM noise bumps that otherwise paint tiny aspect "confetti"
+ * halos on flat valley floors, while leaving real ridges and hillsides intact.
+ * Outside the tile, samples are extrapolated linearly from the two edge pixels,
+ * so a planar ramp keeps its exact values right up to the border (plain clamping
+ * would flatten the border gradient and draw seams along tile edges).
+ */
+export function smoothElevation(elevation: Float32Array, size: number = TILE_SIZE): Float32Array {
+  const cols = new Float32Array(size * size)
+  // Horizontal pass.
+  for (let y = 0; y < size; y++) {
+    const row = y * size
+    for (let x = 0; x < size; x++) {
+      const c = elevation[row + x]
+      const l = x > 0 ? elevation[row + x - 1] : 2 * c - elevation[row + Math.min(1, size - 1)]
+      const r = x < size - 1 ? elevation[row + x + 1] : 2 * c - elevation[row + Math.max(size - 2, 0)]
+      cols[row + x] = (l + 2 * c + r) / 4
+    }
+  }
+  const out = new Float32Array(size * size)
+  // Vertical pass.
+  for (let y = 0; y < size; y++) {
+    const yt = y > 0 ? y - 1 : Math.min(1, size - 1)
+    const yb = y < size - 1 ? y + 1 : Math.max(size - 2, 0)
+    for (let x = 0; x < size; x++) {
+      const c = cols[y * size + x]
+      const t = y > 0 ? cols[yt * size + x] : 2 * c - cols[yt * size + x]
+      const b = y < size - 1 ? cols[yb * size + x] : 2 * c - cols[yb * size + x]
+      out[y * size + x] = (t + 2 * c + b) / 4
+    }
+  }
+  return out
 }
 
 /**
@@ -167,9 +204,10 @@ export function slopeColor(degrees: number): Rgba {
 }
 
 export function aspectColor(slopeDegrees: number, azimuth: number): Rgba {
-  if (!(slopeDegrees >= ASPECT_FLAT_DEGREES) || Number.isNaN(azimuth)) return [0, 0, 0, 0]
+  if (!(slopeDegrees > ASPECT_FLAT_DEGREES) || Number.isNaN(azimuth)) return [0, 0, 0, 0]
   const rgb = ASPECT_RGB[aspectOctant(azimuth)]
-  return [rgb[0], rgb[1], rgb[2], 255]
+  const alpha = Math.round(255 * Math.min(1, (slopeDegrees - ASPECT_FLAT_DEGREES) / (ASPECT_FULL_DEGREES - ASPECT_FLAT_DEGREES)))
+  return [rgb[0], rgb[1], rgb[2], alpha]
 }
 
 /** 256x256 RGBA bytes for a decoded DEM tile. */
@@ -180,7 +218,7 @@ export function renderDerivativeRgba(
   tileY: number,
   size: number = TILE_SIZE,
 ): Uint8ClampedArray {
-  const { slope, aspect } = computeSlopeAspect(elevation, zoom, tileY, size)
+  const { slope, aspect } = computeSlopeAspect(smoothElevation(elevation, size), zoom, tileY, size)
   const out = new Uint8ClampedArray(size * size * 4)
   for (let i = 0; i < slope.length; i++) {
     const color = kind === 'slope' ? slopeColor(slope[i]) : aspectColor(slope[i], aspect[i])

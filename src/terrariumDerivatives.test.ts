@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ASPECT_LEGEND, ASPECT_TILES, DERIVED_TERRAIN_MAXZOOM, SLOPE_TILES } from './elevation'
 import {
   ASPECT_FLAT_DEGREES,
+  ASPECT_FULL_DEGREES,
   ASPECT_PROTOCOL,
   DERIVATIVE_MAX_ZOOM,
   EQUATOR_METERS_PER_PIXEL,
@@ -19,6 +20,7 @@ import {
   parseDerivativeUrl,
   registerTerrariumProtocols,
   renderDerivativeRgba,
+  smoothElevation,
   rowResolutions,
   slopeColor,
   terrariumElevation,
@@ -170,7 +172,20 @@ describe('aspect', () => {
     expect(aspectColor(0, 123)[3]).toBe(0)
     expect(aspectColor(ASPECT_FLAT_DEGREES - 0.01, 123)[3]).toBe(0)
     expect(aspectColor(10, Number.NaN)[3]).toBe(0)
-    expect(aspectColor(ASPECT_FLAT_DEGREES, 123)[3]).toBe(255)
+    expect(aspectColor(ASPECT_FLAT_DEGREES, 123)[3]).toBe(0)
+  })
+
+  it('fades aspect in between 3 and 6 degrees instead of a hard cutoff', () => {
+    expect(ASPECT_FLAT_DEGREES).toBe(3)
+    expect(ASPECT_FULL_DEGREES).toBe(6)
+    expect(aspectColor(2.5, 90)[3]).toBe(0)
+    expect(aspectColor(3, 90)[3]).toBe(0)
+    expect(aspectColor(4.5, 90)[3]).toBe(128)
+    expect(aspectColor(4.5, 90)[3]).toBeGreaterThan(0)
+    expect(aspectColor(5.9, 90)[3]).toBeLessThan(255)
+    expect(aspectColor(5.9, 90)[3]).toBeGreaterThan(128)
+    expect(aspectColor(6, 90)[3]).toBe(255)
+    expect(aspectColor(30, 90)[3]).toBe(255)
   })
 
   it('points downhill: north-facing -> N, east-facing -> E, south-facing -> S, west-facing -> W', () => {
@@ -197,6 +212,74 @@ describe('aspect', () => {
     expect(centerAspect(plane(-0.5, -0.5)).aspect).toBeCloseTo(135, 2)
     expect(centerAspect(plane(0.5, -0.5)).aspect).toBeCloseTo(225, 2)
     expect(centerAspect(plane(0.5, 0.5)).aspect).toBeCloseTo(315, 2)
+  })
+})
+
+describe('confetti noise filtering', () => {
+  const at = (x: number, y: number) => (y * N + x) * 4
+
+  it('smooths with the 3x3 Gaussian [1 2 1; 2 4 2; 1 2 1] / 16', () => {
+    const e = new Float32Array(N * N).fill(1000)
+    e[50 * N + 50] += 16
+    const s = smoothElevation(e)
+    expect(s[50 * N + 50]).toBeCloseTo(1004, 4)
+    expect(s[50 * N + 51]).toBeCloseTo(1002, 4)
+    expect(s[49 * N + 50]).toBeCloseTo(1002, 4)
+    expect(s[51 * N + 51]).toBeCloseTo(1001, 4)
+    expect(s[50 * N + 52]).toBeCloseTo(1000, 4)
+  })
+
+  it('keeps planar ramps exact, tile borders and corners included', () => {
+    const e = plane(0.7, -0.3)
+    const s = smoothElevation(e)
+    for (let i = 0; i < e.length; i++) expect(s[i]).toBeCloseTo(e[i], 2)
+  })
+
+  it('leaves a flat plane with a single-pixel 0.4 m noise bump fully transparent in Aspect', () => {
+    const e = plane(0, 0)
+    e[128 * N + 128] += 0.4
+    const out = renderDerivativeRgba('aspect', e, Z, TILE_Y)
+    let visible = 0
+    for (let i = 3; i < out.length; i += 4) if (out[i] !== 0) visible++
+    expect(visible).toBe(0)
+  })
+
+  it('still removes the confetti halo a larger 1.5 m single-pixel bump would paint', () => {
+    const e = plane(0, 0)
+    e[128 * N + 128] += 1.5
+    const raw = computeSlopeAspect(e, Z, TILE_Y)
+    expect(Array.from(raw.slope).filter(v => v >= 2).length).toBeGreaterThan(0)
+    const out = renderDerivativeRgba('aspect', e, Z, TILE_Y)
+    let visible = 0
+    for (let i = 3; i < out.length; i += 4) if (out[i] !== 0) visible++
+    expect(visible).toBe(0)
+  })
+
+  it('keeps 45 degree north, south, east, and west ramps on the exact legend colors at full opacity', () => {
+    const cases: Array<[number, number, string]> = [
+      [0, 1, '#84d800'], // rises south, faces north
+      [0, -1, '#c8009c'], // faces south
+      [-1, 0, '#0068be'], // faces east
+      [1, 0, '#ffaa46'], // faces west
+    ]
+    for (const [east, south, color] of cases) {
+      const out = renderDerivativeRgba('aspect', plane(east, south), Z, TILE_Y)
+      for (const [x, y] of [[128, 128], [0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1], [0, 128], [N - 1, 128], [128, 0], [128, N - 1]]) {
+        const o = at(x, y)
+        expect(hex(out.subarray(o, o + 4))).toBe(color)
+        expect(out[o + 3]).toBe(255)
+      }
+    }
+  })
+
+  it('feathers a gentle ~4.5 degree ramp to partial alpha', () => {
+    const rise = Math.tan((4.5 * Math.PI) / 180)
+    for (const [east, south] of [[rise, 0], [-rise, 0], [0, rise], [0, -rise]]) {
+      const out = renderDerivativeRgba('aspect', plane(east, south), Z, TILE_Y)
+      const o = at(128, 128)
+      expect(out[o + 3]).toBeGreaterThan(100)
+      expect(out[o + 3]).toBeLessThan(160)
+    }
   })
 })
 
