@@ -332,7 +332,7 @@ function samePoint(a: LngLat, b: LngLat): boolean {
 }
 
 /** Draw connector lines only when a place has this many diversions or fewer. */
-export const DIVERSION_LINE_LIMIT = 15
+export const DIVERSION_LINE_LIMIT = 120
 
 /** Nearest diversions shown in the side list before "Show all N". */
 export const DIVERSION_LIST_LIMIT = 10

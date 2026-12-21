@@ -13,6 +13,7 @@ import {
   linkLineCount,
   linkPanelNote,
   nearestDiversions,
+  DIVERSION_LINE_LIMIT,
   omitDiversionLines,
   placeOfUseLinkNote,
   parseLinkIndex,
@@ -235,13 +236,20 @@ describe('place and diversion linkage', () => {
     expect(linkPanelNote('diversion', 'wdid', drawn)).toBe('Lines connect this diversion to the irrigated land that lists it.')
   })
 
-  it('omits connector lines when a place has more than 15 diversions, and keeps rings', () => {
-    const pods = Array.from({ length: 16 }, (_, i) => ({ wr: `34-${i + 1}`, lon: -113.7, lat: 42.72 + i * 0.001 }))
-    const withLines = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }])
-    const ringsOnly = linkCollection(pods, [{ lon: -113.7, lat: 42.72 }], { lines: false })
-    expect(withLines.features.filter(feature => feature.properties.kind === 'line').length).toBe(15)
+  it('draws every connector line up to the limit and omits them above it, keeping rings', () => {
+    const limit = DIVERSION_LINE_LIMIT
+    expect(limit).toBe(120)
+    const make = (n: number) => Array.from({ length: n }, (_, i) => ({ wr: '34-' + (i + 1), lon: -113.7 + i * 0.001, lat: 42.72 + i * 0.001 }))
+    const anchor = [{ lon: -113.7, lat: 42.72 }]
+    const atLimit = linkCollection(make(limit), anchor)
+    // the first pod sits on the anchor, so its line is skipped
+    expect(atLimit.features.filter(feature => feature.properties.kind === 'line')).toHaveLength(limit - 1)
+    const over = make(limit + 1)
+    const ringsOnly = linkCollection(over, anchor, { lines: false })
     expect(ringsOnly.features.filter(feature => feature.properties.kind === 'line')).toEqual([])
-    expect(ringsOnly.features.filter(feature => feature.properties.kind === 'pod')).toHaveLength(16)
+    expect(ringsOnly.features.filter(feature => feature.properties.kind === 'pod')).toHaveLength(limit + 1)
+    const revealed = linkCollection(over, anchor)
+    expect(revealed.features.filter(feature => feature.properties.kind === 'line')).toHaveLength(limit)
   })
 
   it('lists the nearest diversions to the place and leaves the rest for Show all', () => {
@@ -255,7 +263,10 @@ describe('place and diversion linkage', () => {
     expect(nearest.map(pod => pod.wr)).toEqual(['near', 'mid'])
     expect(rest.map(pod => pod.wr)).toEqual(['far'])
     expect(omitDiversionLines(15)).toBe(false)
-    expect(omitDiversionLines(16)).toBe(true)
+    expect(omitDiversionLines(73)).toBe(false)
+    expect(omitDiversionLines(120)).toBe(false)
+    expect(omitDiversionLines(121)).toBe(true)
+    expect(omitDiversionLines(400)).toBe(true)
     const ten = Array.from({ length: 10 }, (_, i) => ({ wr: `n-${i}`, lon: -113.7, lat: 42.72 }))
     expect(nearestDiversions(ten, origin, 10).rest).toEqual([])
     const twenty = Array.from({ length: 20 }, (_, i) => ({ wr: `n-${i}`, lon: -113.7, lat: 42.72 }))
