@@ -51,8 +51,26 @@ class Transfers(unittest.TestCase):
         self.assertEqual(ev["cfs"], 10.14)
         self.assertEqual(ev["acre_feet"], 2444)
         self.assertEqual(ev["acres"], 611)
-        self.assertIn("RelatedDocs.asp?TransferNumber=90145", ev["docs_url"])
+        self.assertEqual(
+            ev["docs_url"],
+            "https://research.idwr.idaho.gov/apps/shared/LfRelatedDocs/Home/SearchTransferGet?TransferNumber=90145",
+        )
         self.assertEqual(ev["docs_url"], ev["source_url"])
+
+    def test_no_retired_relateddocs_links(self):
+        for ev in self.rows:
+            self.assertNotIn("RelatedDocs.asp", ev["source_url"])
+            self.assertNotIn("RelatedDocs.asp", ev["docs_url"])
+            self.assertIn("/LfRelatedDocs/Home/SearchTransferGet?TransferNumber=", ev["source_url"])
+
+    def test_transfer_docs_url_rewrites_legacy_link(self):
+        want = "https://research.idwr.idaho.gov/apps/shared/LfRelatedDocs/Home/SearchTransferGet?TransferNumber=90001"
+        legacy = "https://research.idwr.idaho.gov/apps/ExtSearch/RelatedDocs.asp?TransferNumber=90001"
+        self.assertEqual(self.mod.transfer_docs_url(legacy, "90001"), want)
+        self.assertEqual(self.mod.transfer_docs_url(legacy.replace("ExtSearch", "waterrights/relateddocs"), ""), want)
+        self.assertEqual(self.mod.transfer_docs_url(want, "90001"), want)
+        self.assertEqual(self.mod.transfer_docs_url("", "90001"), want)
+        self.assertEqual(self.mod.transfer_docs_url("https://example.org/doc", "90001"), "https://example.org/doc")
 
     def test_zero_amounts_stay(self):
         ev = next(e for e in self.rows if e.get("record_id") == "90694")

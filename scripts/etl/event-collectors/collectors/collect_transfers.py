@@ -10,7 +10,23 @@ from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
 URL = "https://research.idwr.idaho.gov/apps/waterrights/querynewtransfers/Home/DownloadExcel"
+TRANSFER_DOCS_URL = "https://research.idwr.idaho.gov/apps/shared/LfRelatedDocs/Home/SearchTransferGet?TransferNumber="
 UA = "Land-Records-ETL (public notices collector; contact via land-records.pages.dev)"
+
+
+def transfer_docs_url(url, app_id=""):
+    """Return the live IDWR related-documents URL for a transfer application.
+
+    The IDWR spreadsheet still carries the retired ExtSearch/RelatedDocs.asp link,
+    which now redirects to a page that always says "No Results Found". The working
+    search is the LfRelatedDocs SearchTransferGet endpoint.
+    """
+    url = (url or "").replace("&amp;", "&").strip()
+    match = re.search(r"[?&]TransferNumber=(\d+)", url, re.I)
+    number = match.group(1) if match else (str(app_id).strip() if str(app_id).strip().isdigit() else "")
+    if number and (match or not url):
+        return TRANSFER_DOCS_URL + number
+    return url
 
 
 def _local(tag):
@@ -207,7 +223,7 @@ def parse_transfers(blob: bytes, first_seen: str) -> list[dict]:
                 summary = applicant + " applied for a water right transfer; current water rights: " + current + "."
                 if len(summary) > 280:
                     summary = summary[:277].rstrip() + "..."
-                url = url.replace("&amp;", "&").strip()
+                url = transfer_docs_url(url, app_id)
                 if not url:
                     continue
                 record = {
