@@ -485,6 +485,7 @@ import {
   presetLayerIds,
   type ViewPresetId,
 } from './viewPresets'
+import { basemapAfterPreset } from './basemapSync'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
   parseCatalog as parseChangeCatalog,
@@ -1813,6 +1814,11 @@ function applyViewPreset(preset: ViewPresetId) {
   const available = overlayLayerIds()
   const next = new Set(applyPresetLayers(available, currentlyOnLayers(), presetLayerIds(layers, preset)))
   for (const id of available) setOverlayLayer(id, next.has(id))
+  // Land managers has no checkbox, so show it as the Land managers map style.
+  // Otherwise the half-transparent overlay sits on Satellite while Satellite stays checked,
+  // and clicking Satellite does nothing because it is already selected.
+  const basemap = basemapAfterPreset({ base: currentBasemap(), managerOverlay }, [...next])
+  if (basemap.base !== currentBasemap() || managerOverlay !== basemap.managerOverlay) setBasemap(basemap.base)
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
@@ -9205,10 +9211,14 @@ function wire() {
     window.setTimeout(() => document.body.classList.remove('printing-dossier'), 500)
   })
   document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(button => {
-    button.addEventListener('change', () => {
+    // Click as well as change: clicking the style that is already checked fires no
+    // change event, but it must still clear a Land managers overlay on top of it.
+    const pick = () => {
       setBasemap(button.value || 'satellite')
       writeHash()
-    })
+    }
+    button.addEventListener('change', pick)
+    button.addEventListener('click', pick)
   })
   $('area').addEventListener('change', () => {
     const cutoff = document.getElementById('cutoff-year') as HTMLInputElement | null
