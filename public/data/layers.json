@@ -6,7 +6,7 @@
     {
       "state": "ID",
       "names": "show",
-      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code \u00a774-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
+      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code §74-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
     },
     {
       "state": "CO",
@@ -5332,7 +5332,7 @@
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600\u201333603 and pipeline FType 428).",
+      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600–33603 and pipeline FType 428).",
       "namesNote": "Line names are the USGS Geographic Names Information System name when one is published. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
       "sourceLayer": "canals",
       "legend": [
@@ -5608,11 +5608,11 @@
       "state": "US",
       "kind": "service",
       "group": "terrain",
-      "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "sourceUrl": "https://registry.opendata.aws/terrain-tiles/",
       "officialRecord": "https://www.usgs.gov/3d-elevation-program",
       "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
-      "attribution": "U.S. Geological Survey 3D Elevation Program",
-      "disclaimer": "Slope is U.S. Geological Survey elevation data (public domain), drawn for the current view under the other layers. Pale yellow is flatter ground and dark red is steeper. This map does not host the tiles.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles",
+      "disclaimer": "Slope is computed in your browser from AWS Open Data Terrain Tiles (built from U.S. Geological Survey 3DEP and other public elevation data), drawn for the current view under the other layers. Pale yellow is flatter ground and dark red is steeper. Nearly flat ground stays clear. This map does not host the tiles.",
       "names": "hide",
       "namesNote": "Slope has no owner field.",
       "fetched": null,
@@ -5643,7 +5643,8 @@
       "styles": [],
       "service": {
         "mode": "raster",
-        "tiles": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Slope%20Map%22%7D",
+        "tiles": "terrarium-slope://{z}/{x}/{y}",
+        "maxzoom": 14,
         "opacity": 0.42,
         "stack": "under"
       }
@@ -5654,11 +5655,11 @@
       "state": "US",
       "kind": "service",
       "group": "terrain",
-      "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+      "sourceUrl": "https://registry.opendata.aws/terrain-tiles/",
       "officialRecord": "https://www.usgs.gov/3d-elevation-program",
       "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
-      "attribution": "U.S. Geological Survey 3D Elevation Program",
-      "disclaimer": "Slope aspect is U.S. Geological Survey elevation data (public domain), drawn for the current view under the other layers. Colors show the downhill direction. This map does not host the tiles.",
+      "attribution": "U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles",
+      "disclaimer": "Slope aspect is computed in your browser from AWS Open Data Terrain Tiles (built from U.S. Geological Survey 3DEP and other public elevation data), drawn for the current view under the other layers. Colors show the downhill direction. Nearly flat ground stays clear. This map does not host the tiles.",
       "names": "hide",
       "namesNote": "Slope aspect has no owner field.",
       "fetched": null,
@@ -5714,7 +5715,8 @@
       "styles": [],
       "service": {
         "mode": "raster",
-        "tiles": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image&renderingRule=%7B%22rasterFunction%22%3A%22Aspect%20Map%22%7D",
+        "tiles": "terrarium-aspect://{z}/{x}/{y}",
+        "maxzoom": 14,
         "opacity": 0.42,
         "stack": "under"
       }
@@ -5766,7 +5768,7 @@
       "officialRecord": "https://planthardiness.ars.usda.gov/",
       "license": "Oregon State University retains ownership of the 2023 USDA Plant Hardiness Zone Map GIS datasets under a Specific Cooperative Agreement with the U.S. Department of Agriculture. The datasets may be freely reproduced and redistributed. An unaltered map must display the USDA-ARS and OSU logos. This layer is clipped, simplified, and recolored, so those logos are omitted and the map states that it is not the official USDA Plant Hardiness Zone Map. Terms retrieved 2026-12-07 from https://prism.oregonstate.edu/phzm/.",
       "attribution": "USDA Agricultural Research Service and PRISM Climate Group, Oregon State University",
-      "disclaimer": "Half-zones from the 2023 USDA Plant Hardiness Zone Map (1991\u20132020 average annual extreme minimum temperature), clipped to Idaho, Colorado, Utah, and Montana. Simplified view. This is not the official USDA Plant Hardiness Zone Map.",
+      "disclaimer": "Half-zones from the 2023 USDA Plant Hardiness Zone Map (1991–2020 average annual extreme minimum temperature), clipped to Idaho, Colorado, Utah, and Montana. Simplified view. This is not the official USDA Plant Hardiness Zone Map.",
       "names": "hide",
       "namesNote": "Plant hardiness zones have no owner field.",
       "fetched": "2026-12-07",
@@ -19094,14 +19096,14 @@
           "opacity": 0.35
         },
         {
-          "label": "Burned 1\u20133 years ago",
+          "label": "Burned 1–3 years ago",
           "color": "#d97706",
           "shape": "square",
           "stroke": "#d97706",
           "opacity": 0.32
         },
         {
-          "label": "Burned 4\u20137 years ago",
+          "label": "Burned 4–7 years ago",
           "color": "#ca8a04",
           "shape": "square",
           "stroke": "#ca8a04",

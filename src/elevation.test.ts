@@ -111,7 +111,8 @@ describe('USGS 3DEP elevation', () => {
     expect(legend.map(item => item.label)).toEqual(['Low', 'Moderate', 'Steep'])
     const aspectLegend = aspect?.legend as Array<{ label: string }>
     expect(aspectLegend.map(item => item.label)).toEqual(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'])
-    expect(ASPECT_TILES).toContain('Aspect%20Map')
+    expect(ASPECT_TILES).toBe('terrarium-aspect://{z}/{x}/{y}')
+    expect(SLOPE_TILES).toBe('terrarium-slope://{z}/{x}/{y}')
     expect(CONTOUR_TILES).toContain('Contour%2025')
     expect(contourTiles('10ft')).toContain('Preset%2010ft%20Contour%20Interval')
   })

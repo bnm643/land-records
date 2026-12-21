@@ -19,13 +19,19 @@ export function imageServerTiles(rasterFunction: string, format: 'png' | 'png32'
 }
 
 /**
- * 3DEP slope for the current view. The rendering rule is percent-encoded so
- * its braces are not read as a tile-URL token.
+ * Slope for the current view, computed in the browser from the AWS Open Data
+ * Terrarium DEM tiles (see terrariumDerivatives.ts). MapLibre custom protocol.
  */
-export const SLOPE_TILES = imageServerTiles('Slope Map')
+export const SLOPE_TILES = 'terrarium-slope://{z}/{x}/{y}'
 
-/** Color visualization of downslope direction from the same 3DEP ImageServer. */
-export const ASPECT_TILES = imageServerTiles('Aspect Map')
+/** Slope aspect (downhill compass direction), computed the same way. */
+export const ASPECT_TILES = 'terrarium-aspect://{z}/{x}/{y}'
+
+/** Highest Terrarium zoom the derived layers request. MapLibre overzooms z15-16. */
+export const DERIVED_TERRAIN_MAXZOOM = 14
+
+export const DERIVED_TERRAIN_ATTRIBUTION =
+  'U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles'
 
 export const CONTOUR_INTERVALS = [
   { id: 'auto', label: 'Auto', rasterFunction: 'Contour 25' },
@@ -48,7 +54,7 @@ export function contourTiles(interval: string | null | undefined = DEFAULT_CONTO
 
 export const CONTOUR_TILES = contourTiles(DEFAULT_CONTOUR_INTERVAL)
 
-/** USGS 3DEP Aspect Map colors, sampled from the live ImageServer. */
+/** Aspect colors, the USGS 3DEP Aspect Map palette. Also paints the in-browser aspect tiles. */
 export const ASPECT_LEGEND = [
   { label: 'N', color: '#84d800', shape: 'square' as const },
   { label: 'NE', color: '#00aa41', shape: 'square' as const },
@@ -142,6 +148,7 @@ export function slopeLegendVisible(slopeOn: boolean): boolean {
 }
 
 const TERRAIN_SOURCE_IDS = new Set([SLOPE_SOURCE_ID, ASPECT_SOURCE_ID, CONTOUR_SOURCE_ID])
+const DERIVED_PROTOCOLS = ['terrarium-slope://', 'terrarium-aspect://']
 const TERRAIN_RULES = [
   'Slope%20Map',
   'Slope Map',
@@ -157,11 +164,12 @@ const TERRAIN_RULES = [
   'Preset 2ft',
 ]
 
-/** True when a raster tile failure belongs to a 3DEP ImageServer overlay. */
+/** True when a raster tile failure belongs to a slope, aspect, or contour overlay. */
 export function isSlopeTileError(event: TileErrorLike): boolean {
   if (event.sourceId && TERRAIN_SOURCE_IDS.has(event.sourceId)) return true
   const tiles = (event.source?.tiles || []).join(' ')
   const message = event.error?.message || ''
+  if (DERIVED_PROTOCOLS.some(scheme => tiles.includes(scheme) || message.includes(scheme))) return true
   return TERRAIN_RULES.some(rule => tiles.includes(rule) || message.includes(rule))
 }
 

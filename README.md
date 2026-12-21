@@ -42,8 +42,8 @@ Terrain layers start off. The map requests USGS 3D Elevation Program tiles for t
 | Layer | Source | Notes |
 | --- | --- | --- |
 | Shaded terrain | USGS National Map shaded relief from 3DEP | Drawn under the other layers. |
-| Slope | USGS 3DEP ImageServer, Slope Map | Percent-slope classes for the current view. |
-| Slope aspect | USGS 3DEP ImageServer, Aspect Map | Compass legend on the map. What's here also reports aspect degrees and direction at the clicked point. |
+| Slope | AWS Open Data Terrain Tiles (USGS 3DEP and other public DEMs), computed in the browser | Slope angle for the current view. Nearly flat ground (under 1°) stays clear. |
+| Slope aspect | AWS Open Data Terrain Tiles, computed in the browser | Compass legend on the map. Nearly flat ground (under 2°) stays clear. What's here also reports aspect degrees and direction at the clicked point. |
 | Elevation contours | USGS 3DEP ImageServer | Auto (25 ft), 10 ft, 5 ft, and 2 ft presets. |
 | Point elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer. |
 | Fetch LiDAR | USGS The National Map Access API | On-demand list of published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds, with official download links. Nothing is stored here. |

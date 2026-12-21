@@ -400,6 +400,7 @@ import {
   handleMapError,
   type ContourIntervalId,
 } from './elevation'
+import { registerTerrariumProtocols } from './terrariumDerivatives'
 import {
   LIDAR_BUTTON,
   LIDAR_EMPTY,
@@ -521,6 +522,8 @@ interface RegistryLayer {
     tiles?: string
     layer?: number
     minzoom?: number
+    /** Highest tile zoom the source requests. MapLibre overzooms past it. */
+    maxzoom?: number
     dataset?: string
     opacity?: number
     /** Draw this raster above the basemap and beneath every vector layer. */
@@ -591,6 +594,7 @@ const WAYBACK_CONFIG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgi
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 const protocol = new Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
+registerTerrariumProtocols(maplibregl)
 
 const searchCache = new Map<string, Promise<SearchHit[]>>()
 const ownerShardCache = new Map<string, Promise<OwnerSearchHit[]>>()
@@ -6444,6 +6448,7 @@ function buildMap() {
           type: 'raster',
           tiles: [layer.service.tiles],
           tileSize: 256,
+          ...(layer.service.maxzoom != null ? { maxzoom: layer.service.maxzoom } : {}),
           ...(layer.service.stack === 'under' && layer.attribution ? { attribution: layer.attribution } : {}),
         })
         const paintId = `${layer.id}--raster`

@@ -37,8 +37,8 @@ def image_server_tiles(raster_function: str, image_format: str = "png") -> str:
     )
 
 
-SLOPE_TILES = image_server_tiles("Slope Map")
-ASPECT_TILES = image_server_tiles("Aspect Map")
+SLOPE_TILES = "terrarium-slope://{z}/{x}/{y}"
+ASPECT_TILES = "terrarium-aspect://{z}/{x}/{y}"
 CONTOUR_TILES = image_server_tiles("Contour 25", "png32")
 
 
@@ -202,14 +202,15 @@ def context_layers() -> list[dict]:
             state="US",
             kind="service",
             group="terrain",
-            sourceUrl=ELEVATION,
+            sourceUrl="https://registry.opendata.aws/terrain-tiles/",
             officialRecord="https://www.usgs.gov/3d-elevation-program",
             license=PUBLIC_DOMAIN,
-            attribution="U.S. Geological Survey 3D Elevation Program",
+            attribution="U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles",
             disclaimer=(
-                "Slope is the USGS 3DEP Elevation ImageServer Slope Map (public domain), drawn for "
-                "the current view under the other layers. Pale yellow is flatter ground and dark red "
-                "is steeper. This map does not host the tiles."
+                "Slope is computed in your browser from AWS Open Data Terrain Tiles (built from U.S. "
+                "Geological Survey 3DEP and other public elevation data), drawn for the current view "
+                "under the other layers. Pale yellow is flatter ground and dark red is steeper. "
+                "Nearly flat ground stays clear. This map does not host the tiles."
             ),
             namesNote="Slope has no owner field.",
             sourceLayer=None,
@@ -219,7 +220,7 @@ def context_layers() -> list[dict]:
                 {"label": "Steep", "color": "#a04010", "shape": "square"},
             ],
             styles=[],
-            service={"mode": "raster", "tiles": SLOPE_TILES, "opacity": 0.42, "stack": "under"},
+            service={"mode": "raster", "tiles": SLOPE_TILES, "maxzoom": 14, "opacity": 0.42, "stack": "under"},
         ),
         _row(
             id="usgs-aspect",
@@ -227,14 +228,15 @@ def context_layers() -> list[dict]:
             state="US",
             kind="service",
             group="terrain",
-            sourceUrl=ELEVATION,
+            sourceUrl="https://registry.opendata.aws/terrain-tiles/",
             officialRecord="https://www.usgs.gov/3d-elevation-program",
             license=PUBLIC_DOMAIN,
-            attribution="U.S. Geological Survey 3D Elevation Program",
+            attribution="U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles",
             disclaimer=(
-                "Slope aspect is the USGS 3DEP Elevation ImageServer Aspect Map (public domain), drawn for "
-                "the current view under the other layers. Colors show the downhill direction. "
-                "This map does not host the tiles."
+                "Slope aspect is computed in your browser from AWS Open Data Terrain Tiles (built from U.S. "
+                "Geological Survey 3DEP and other public elevation data), drawn for the current view "
+                "under the other layers. Colors show the downhill direction. Nearly flat ground stays "
+                "clear. This map does not host the tiles."
             ),
             namesNote="Slope aspect has no owner field.",
             sourceLayer=None,
@@ -249,7 +251,7 @@ def context_layers() -> list[dict]:
                 {"label": "NW", "color": "#fafa00", "shape": "square"},
             ],
             styles=[],
-            service={"mode": "raster", "tiles": ASPECT_TILES, "opacity": 0.42, "stack": "under"},
+            service={"mode": "raster", "tiles": ASPECT_TILES, "maxzoom": 14, "opacity": 0.42, "stack": "under"},
         ),
         _row(
             id="usgs-contours",
