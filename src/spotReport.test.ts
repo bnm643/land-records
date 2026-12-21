@@ -52,6 +52,17 @@ describe('spot report', () => {
     expect(spotGroup(sample('zoning', 'zoning'))).toBe('zoning')
   })
 
+  it('labels a basin or district with the published name', () => {
+    const rows = spotRows([{
+      layerId: 'tx-basins',
+      title: 'River basins',
+      sourceLayer: null,
+      properties: { b: 12, name: 'Brazos' },
+    }])
+    expect(rows[0]?.label).toBe('Brazos')
+    expect(rows[0]?.detail).toBe('Area 12')
+  })
+
   it('formats infrastructure voltage and a zoning fallback in the inspector', () => {
     const rows = spotRows([
       {

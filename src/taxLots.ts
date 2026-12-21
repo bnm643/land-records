@@ -101,11 +101,11 @@ const SOURCES: Record<string, TaxLotSource> = {
   },
   NV: {
     state: 'NV',
-    coverage: 'none',
-    queryUrl: null,
-    attribution: '',
-    note: 'Nevada county parcel GIS is not published for this map. NRS 250 keeps those rolls with the county.',
-    outFields: '',
+    coverage: 'attributes',
+    queryUrl: 'https://gis.dot.nv.gov/agsphs/rest/services/Reference/Statewide_Parcels/MapServer/0',
+    attribution: 'Nevada Department of Transportation',
+    note: 'Nevada statewide parcels publish parcel number, owner, acres, county, and situs from the Department of Transportation compilation dated 2018-12-31.',
+    outFields: 'APN,OwnerName,Acres,County,SiteAddress',
   },
   NM: {
     state: 'NM',
@@ -117,11 +117,11 @@ const SOURCES: Record<string, TaxLotSource> = {
   },
   CA: {
     state: 'CA',
-    coverage: 'none',
-    queryUrl: null,
-    attribution: '',
-    note: 'California has no verified free statewide assessor parcel service. County layers omit a common public schema.',
-    outFields: '',
+    coverage: 'geometry',
+    queryUrl: 'https://gis.water.ca.gov/arcgis/rest/services/Planning/i15_Parcels_Assessor_Lightbox/MapServer/0',
+    attribution: 'California Department of Water Resources',
+    note: 'California assessor parcels publish parcel number, county, and situs. Owner names are absent from this public Department of Water Resources layer.',
+    outFields: 'PARCEL_APN,TAXAPN,COUNTYNAME,SITE_ADDR',
   },
 }
 
@@ -297,6 +297,16 @@ export function parseTaxLot(state: string, raw: Record<string, unknown> | null |
     record.pid = text(attrs.AZ_APN)
     record.situs = text(attrs.AZ_Address)
     record.county = text(attrs.AZ_PlaceName)
+  } else if (state === 'NV') {
+    record.pid = text(attrs.APN)
+    record.owner = text(attrs.OwnerName)
+    record.acres = acres(attrs.Acres)
+    record.situs = text(attrs.SiteAddress)
+    record.county = text(attrs.County)
+  } else if (state === 'CA') {
+    record.pid = text(attrs.PARCEL_APN) || text(attrs.TAXAPN)
+    record.situs = text(attrs.SITE_ADDR)
+    record.county = text(attrs.COUNTYNAME)
   } else {
     const live = parseLiveParcel(state, attrs)
     if (live) {

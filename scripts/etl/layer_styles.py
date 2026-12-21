@@ -57,6 +57,7 @@ PARCEL_LINE = "#8a7348"
 KIND_ALIASES = {
     "areas": "basins",
     "districts": "basins",
+    "aquifers": "basins",
     "publicland": "public-land",
 }
 

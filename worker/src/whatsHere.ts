@@ -1,5 +1,6 @@
 import { curtailmentsAtPoint } from './curtailment'
 import { layerCatalog, selectLayersForPoint, statesAtPoint, type RegistryLayer } from './catalog'
+import { isLiveQueryable, queryLiveLayer } from './live'
 import { queryGeojsonLayer, queryPmtilesLayer, type LayerQueryResult, type MatchedFeature, type TileEnv } from './pmtiles'
 
 export interface WhatsHereEnv extends TileEnv {
@@ -57,6 +58,7 @@ function defaultQuerier(env: WhatsHereEnv): LayerQuerier {
   const site = (env.SITE_BASE_URL || DEFAULT_SITE).replace(/\/$/, '')
   return async (layer, lon, lat, radiusM) => {
     if (layer.kind === 'geojson') return queryGeojsonLayer(site, layer, lon, lat, radiusM)
+    if (isLiveQueryable(layer)) return queryLiveLayer(layer, lon, lat, radiusM)
     return queryPmtilesLayer(env, layer, lon, lat, radiusM)
   }
 }

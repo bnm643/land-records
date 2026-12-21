@@ -22,7 +22,8 @@
     "swl": "Static water level at construction (ft)",
     "gpm": "Pumping rate (gallons per minute)",
     "cty": "County",
-    "pid": "Parcel ID"
+    "pid": "Parcel ID",
+    "name": "Name"
   },
   "states": [
     {
@@ -480,8 +481,8 @@
           40.0
         ]
       ],
-      "areaLabel": "Area",
-      "areasPath": null,
+      "areaLabel": "District",
+      "areasPath": "/data/ks-areas.json",
       "ready": true,
       "region": "US"
     },
@@ -680,8 +681,8 @@
           43.0
         ]
       ],
-      "areaLabel": "Area",
-      "areasPath": null,
+      "areaLabel": "District",
+      "areasPath": "/data/ne-areas.json",
       "ready": true,
       "region": "US"
     },
@@ -820,8 +821,8 @@
           37.0
         ]
       ],
-      "areaLabel": "Area",
-      "areasPath": null,
+      "areaLabel": "Basin",
+      "areasPath": "/data/ok-areas.json",
       "ready": true,
       "region": "US"
     },
@@ -940,8 +941,8 @@
           36.5
         ]
       ],
-      "areaLabel": "Area",
-      "areasPath": null,
+      "areaLabel": "Basin",
+      "areasPath": "/data/tx-areas.json",
       "ready": true,
       "region": "US"
     },

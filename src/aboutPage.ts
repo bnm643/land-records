@@ -487,6 +487,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Colorado points are HydroBase net amounts. The diversion rate is the net absolute amount in cubic feet per second, or the net conditional amount when no absolute rate is decreed. Annual volume uses the same rule, in acre-feet.',
       'Oregon points come from the Water Resources Department water-rights service, including municipal rights. Nevada points come from the Division of Water Resources points-of-diversion service.',
       'Wyoming has no statewide surface point-of-diversion service on this map. Spring permits are a separate layer and stay off until turned on.',
+      'Nebraska points of diversion are Department of Natural Resources surface-water right diversions. South Dakota points are Department of Agriculture and Natural Resources water-right permits. Kansas points of diversion are the WIMAS service from the Division of Water Resources.',
       'Arizona points come from the Department of Water Resources surface-water filing points and from statement-of-claimant diversion points. Programs 33, 36, and 38 are on the filing service. Statements of claimant are the 39-series claims.',
       'Washington points come from the Department of Ecology WaterDiversionsNHD surface diversion layer. Groundwater device points on the public map service publish a location id without the water-right document.',
       'New Mexico points come from the Office of the State Engineer WATERS points-of-diversion service. That layer includes wells, surface declarations, and surface permits.',
@@ -517,7 +518,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Washington wells are Department of Ecology well reports. Street addresses, parcel numbers, and driller license numbers are omitted.',
       'New Mexico wells are groundwater points of diversion with a published well depth from the same WATERS extract.',
       'California wells are Department of Water Resources well completion reports. Most points sit at the center of the PLSS section. Street locations, cities, APNs, and driller names are omitted.',
-      'Texas wells are the Texas Water Development Board groundwater database. Nebraska wells are Department of Natural Resources registered wells. Oklahoma wells are Oklahoma Water Resources Board records. Kansas points of diversion are the WIMAS service from the Division of Water Resources.',
+      'Texas wells are the Texas Water Development Board groundwater database. Nebraska wells are Department of Natural Resources registered wells. Oklahoma wells are Oklahoma Water Resources Board records. Kansas wells are Kansas Geological Survey WWC5 logs. South Dakota wells are Department of Agriculture and Natural Resources well logs. Kansas points of diversion are the WIMAS service from the Division of Water Resources.',
     ]),
     section('Administrative areas', [
       'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
@@ -526,6 +527,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. New Mexico uses declared underground water basins. California uses Department of Water Resources hydrologic regions. Wyoming has no official water-division polygon on this map.',
       'Arizona uses groundwater basins in the area menu. Active Management Areas and Irrigation Non-Expansion Areas are a separate outline layer.',
       'Washington uses Water Resource Inventory Areas.',
+      'Texas uses river basins and groundwater conservation districts. Oklahoma uses Comprehensive Water Plan planning basins. Kansas uses groundwater management districts. Nebraska uses Natural Resources Districts. Oklahoma aquifers are the Water Resources Board aquifer outlines.',
     ]),
     section('Disputes', [
       disputeStates
@@ -555,7 +557,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Tax lots and assessor', [
       'Tax Lots / Assessor starts off. Turn it on to draw open public tax lots from zoom 13 and to read parcel id, acres, assessed values, tax class, and public owner or situs where the state publishes them. What\'s here asks for the tax lot at the point even when the layer is off. Mailing addresses, phones, and emails stay out.',
-      'Montana, Utah, Washington, Wyoming, Wisconsin, and North Carolina publish statewide cadastral attributes. Idaho, Colorado, Oregon, Minnesota, and New York publish county-gated or participating-county lots. Arizona, Indiana, Ohio, Virginia, and Pennsylvania publish parcel geometry and a parcel number. Nebraska publishes parcel id, acres, situs, and assessed values. North Dakota publishes parcel id, acres, and county. Nevada, New Mexico, California, Texas, Kansas, South Dakota, Oklahoma, Florida, Michigan, and the remaining states keep the federal layers while a free statewide assessor feed is coming soon.',
+      'Montana, Utah, Washington, Wyoming, Wisconsin, North Carolina, and Nevada publish statewide cadastral attributes. Idaho, Colorado, Oregon, Minnesota, and New York publish county-gated or participating-county lots. Arizona, California, Indiana, Ohio, Virginia, and Pennsylvania publish parcel geometry and a parcel number. Nebraska publishes parcel id, acres, situs, and assessed values. North Dakota publishes parcel id, acres, and county. New Mexico, Texas, Kansas, South Dakota, Oklahoma, Florida, Michigan, and the remaining states keep the federal layers while a free statewide assessor feed is coming soon.',
     ]),
     section('Parcels', [
       familyStates(layers, states, layer => layer.sourceLayer === 'parcels' || layer.id.endsWith('-parcels'))
@@ -566,11 +568,12 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Idaho parcels come from county assessor open services and the Idaho Office of Information Technology Services. Owner names are shown when the county publishes them. Mailing addresses, phones, and emails are omitted.',
       'Utah parcels are the Utah Geospatial Resource Center statewide parcel service. The parcel popup shows parcel id, acres when the county record has them, county, and the county record link. An owner is shown when a source field is present. The statewide service and the Land Information Record services have no owner-name column.',
       'Montana parcels are the Montana Cadastral layer. Parcel owner names are shown. Phone numbers, emails, and mailing addresses are omitted.',
-      'Arizona parcels stay off this map. The AZGeo statewide parcel cache publishes a parcel number, a place name, and a situs address, and the cache has no owner-name column. The ADWR county parcel service omits several counties.',
+      'Arizona parcels are the AZGeo statewide cache. The public layer publishes a parcel number, a place name, and a situs address. Owner names are absent from that cache.',
       'Washington parcels are the WaTech Current Parcels service. All 39 counties are on the 2026 layer. The public layer publishes parcel id, county, and the county record link. Owner names stay on the GeoPortal ownership service. Situs addresses and values are omitted. The layer stays off until the parcel tile archive is built.',
       'New Mexico has no clean public statewide parcel REST service. RGIS has no statewide property lines. The Office of the State Engineer parcel folder requires a token. The University of New Mexico parcel layer is a campus extract. County rolls stay with the county offices.',
-      'California owner parcels stay off this map. County public parcel layers omit owner names, and a verified free statewide owner-parcel service is absent.',
-      'Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, and North Dakota parcels load from the public statewide service for the current view.',
+      'California parcels are the Department of Water Resources assessor layer. The public layer publishes parcel number, county, and situs. Owner names are absent from that layer.',
+      'Nevada parcels are the Department of Transportation statewide compilation dated 2018-12-31. The public layer publishes parcel number, owner, acres, county, and situs.',
+      'Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, North Dakota, Nevada, Arizona, and California parcels load from the public statewide service for the current view.',
       MISSING_COUNTIES_NOTE,
     ]),
     section('Public land', [

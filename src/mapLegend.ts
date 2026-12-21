@@ -123,6 +123,8 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.id === 'ut-areas') return 'Water right areas'
   if (layer.id === 'nm-basins') return 'Declared underground water basins'
   if (layer.id.endsWith('-basins')) return 'Administrative basins'
+  if (layer.id.endsWith('-districts')) return layer.title
+  if (layer.id.endsWith('-aquifers')) return 'Aquifers'
   return layerMenuTitle(layer)
 }
 

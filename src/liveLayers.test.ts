@@ -12,6 +12,7 @@ import {
   padusLiveStates,
   padusToGeoJSON,
   padusViewUrl,
+  livePointsToGeoJSON,
   parseLiveParcel,
   parsePadus,
   stateFeedNote,
@@ -27,11 +28,15 @@ const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as 
 describe('live state feeds', () => {
   it('lists only verified public ArcGIS endpoints and keeps them viewport-scoped by state', () => {
     expect(LIVE_SOURCES.every(source => source.queryUrl.startsWith('https://'))).toBe(true)
-    expect(liveSourcesForStates(['NE']).map(source => source.id).sort()).toEqual(['ne-parcels', 'ne-wells'])
+    expect(liveSourcesForStates(['NE']).map(source => source.id).sort()).toEqual(['ne-parcels', 'ne-pods', 'ne-wells'])
     expect(liveSourcesForStates(['TX']).map(source => source.id)).toEqual(['tx-wells'])
-    expect(liveSourcesForStates(['KS']).map(source => source.id)).toEqual(['ks-pods'])
+    expect(liveSourcesForStates(['KS']).map(source => source.id).sort()).toEqual(['ks-pods', 'ks-wells'])
+    expect(liveSourcesForStates(['NV']).map(source => source.id)).toEqual(['nv-parcels'])
+    expect(liveSourcesForStates(['AZ']).map(source => source.id)).toEqual(['az-parcels'])
+    expect(liveSourcesForStates(['CA']).map(source => source.id)).toEqual(['ca-parcels'])
+    expect(liveSourcesForStates(['SD']).map(source => source.id).sort()).toEqual(['sd-pods', 'sd-wells'])
     expect(liveSourcesForStates(['ID', 'CO'])).toEqual([])
-    expect(liveSourcesForStates(['SD', 'MI', 'FL'])).toEqual([])
+    expect(liveSourcesForStates(['MI', 'FL'])).toEqual([])
     expect(liveParcelSource('WI')?.queryUrl).toContain('Wisconsin_Statewide_Parcels')
     expect(liveViewUrl(liveParcelSource('WI')!, -89.42, 43.06, -89.38, 43.09)).toContain('resultRecordCount=800')
     expect(liveViewUrl(LIVE_SOURCES.find(source => source.id === 'oh-parcels')!, -83.01, 39.95, -82.99, 39.97)).not.toContain('resultRecordCount')
@@ -53,6 +58,42 @@ describe('live state feeds', () => {
       county: 'Lancaster',
       owner: '',
     })
+    expect(parseLiveParcel('NV', { APN: '1309202', OwnerName: 'Example Owner', Acres: 0.13, County: 'Washoe', SiteAddress: '1 Main' })).toMatchObject({
+      pid: '1309202',
+      owner: 'Example Owner',
+      county: 'Washoe',
+    })
+    expect(parseLiveParcel('AZ', { AZ_APN: '11132020', AZ_Address: '1 Main' })).toMatchObject({ pid: '11132020', situs: '1 Main', owner: '' })
+    expect(parseLiveParcel('CA', { PARCEL_APN: '00101510050000', COUNTYNAME: 'SACRAMENTO', SITE_ADDR: '1 Main' })).toMatchObject({
+      pid: '00101510050000',
+      county: 'SACRAMENTO',
+    })
+  })
+
+  it('normalizes Great Plains well and diversion attributes for the detail card', () => {
+    const ksWells = LIVE_SOURCES.find(source => source.id === 'ks-wells')!
+    expect(livePointsToGeoJSON(ksWells, {
+      features: [{
+        attributes: { WELL_KID: '123', OWNER_NAME: 'Example Owner', COUNTY: 'SG', DEPTH_OF_COMPLETED_WELL: 80, STATIC_WATER_LEVEL: 20, ESTIMETED_YIELD: 15, USE_DESC: 'Irrigation' },
+        geometry: { x: -97.33, y: 37.69 },
+      }],
+    }).features[0]?.properties).toMatchObject({ id: '123', o: 'Example Owner', dep: '80', gpm: '15', use: 'Irrigation' })
+
+    const sdPods = LIVE_SOURCES.find(source => source.id === 'sd-pods')!
+    expect(livePointsToGeoJSON(sdPods, {
+      features: [{
+        attributes: { permit: '135-3', name: 'CITY OF PIERRE', status: 'LICENSE', use_: 'MUNICIPAL', priority: '1955-11-22', source: 'GROUNDWATER', cfs: 1.28 },
+        geometry: { x: -100.35, y: 44.37 },
+      }],
+    }).features[0]?.properties).toMatchObject({ wr: '135-3', o: 'CITY OF PIERRE', src: 'GROUNDWATER', pd: '1955-11-22' })
+
+    const nePods = LIVE_SOURCES.find(source => source.id === 'ne-pods')!
+    expect(livePointsToGeoJSON(nePods, {
+      features: [{
+        attributes: { ApplicationNumber: 'A-1', RightId: '99', RightStatus: 'Active', SourceName: 'Platte River', CountyName: 'Lancaster', GallonsPerMinute: 200 },
+        geometry: { x: -96.7, y: 40.81 },
+      }],
+    }).features[0]?.properties).toMatchObject({ wr: 'A-1', src: 'Platte River', cty: 'Lancaster' })
   })
 
   it('maps PAD-US fee fields and skips tiled western states', () => {
@@ -80,7 +121,9 @@ describe('live state feeds', () => {
     expect(stateHasParcelOrWaterFeed('TX', registry.layers)).toBe(true)
     expect(stateHasParcelOrWaterFeed('WI', registry.layers)).toBe(true)
     expect(stateHasParcelOrWaterFeed('ID', registry.layers)).toBe(true)
-    expect(stateFeedNote('SD', registry.layers)).toBe(STATE_FEED_COMING_SOON)
+    expect(stateFeedNote('SD', registry.layers)).toBeNull()
+    expect(stateHasParcelOrWaterFeed('KS', registry.layers)).toBe(true)
+    expect(stateHasParcelOrWaterFeed('NV', registry.layers)).toBe(true)
     expect(stateFeedNote('MI', registry.layers)).toBe(STATE_FEED_COMING_SOON)
     expect(stateFeedNote('FL', registry.layers)).toBe(STATE_FEED_COMING_SOON)
     expect(stateFeedNote('NE', registry.layers)).toBeNull()

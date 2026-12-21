@@ -46,12 +46,12 @@
     {
       "state": "NV",
       "names": "show",
-      "terms": "Nevada Division of Water Resources current permit owner names from the owners table are shown as published. That table has no mailing address, phone, or email. County parcel GIS is excluded by NRS 250. Well-log owner addresses and contractor addresses are not copied."
+      "terms": "Nevada Division of Water Resources current permit owner names from the owners table are shown as published. That table has no mailing address, phone, or email. Statewide parcel owner names from the Department of Transportation compilation are shown as published. Well-log owner addresses and contractor addresses are not copied."
     },
     {
       "state": "CA",
       "names": "show",
-      "terms": "State Water Resources Control Board owner names on eWRIMS points of diversion and CalWATRS claim names are shown as published. Well completion reports have no owner field. Well-site streets, cities, APNs, parcel numbers, and driller names are not copied. Owner parcels stay off: California publishes no verified free statewide owner-parcel service."
+      "terms": "State Water Resources Control Board owner names on eWRIMS points of diversion and CalWATRS claim names are shown as published. Well completion reports have no owner field. Well-site streets, cities, APNs, parcel numbers, and driller names are not copied. The Department of Water Resources assessor parcel layer publishes parcel number, county, and situs. Owner names are absent from that public layer."
     },
     {
       "state": "AZ",
@@ -22561,6 +22561,1171 @@
         "minzoom": 4
       },
       "version": "PAD-US 4.1"
+    },
+    {
+      "id": "nv-parcels",
+      "title": "Parcels",
+      "state": "NV",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://gis.dot.nv.gov/agsphs/rest/services/Reference/Statewide_Parcels/MapServer/0",
+      "officialRecord": "https://gis.dot.nv.gov/agsphs/rest/services/Reference/Statewide_Parcels/MapServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nevada Department of Transportation",
+      "disclaimer": "Nevada statewide parcels publish parcel number, owner, acres, county, and situs from the Department of Transportation compilation dated 2018-12-31.",
+      "names": "show",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "az-parcels",
+      "title": "Parcels",
+      "state": "AZ",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://azgeo.az.gov/arcgis/rest/services/TerraSystems/AZParcelFeatures/FeatureServer/0",
+      "officialRecord": "https://azgeo.az.gov/arcgis/rest/services/TerraSystems/AZParcelFeatures/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "AZGeo / Arizona State Land Department cache",
+      "disclaimer": "Arizona statewide parcels publish parcel number, place name, and situs. Owner names are absent from this public cache.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "ca-parcels",
+      "title": "Parcels",
+      "state": "CA",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://gis.water.ca.gov/arcgis/rest/services/Planning/i15_Parcels_Assessor_Lightbox/MapServer/0",
+      "officialRecord": "https://gis.water.ca.gov/arcgis/rest/services/Planning/i15_Parcels_Assessor_Lightbox/MapServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "California Department of Water Resources",
+      "disclaimer": "California assessor parcels publish parcel number, county, and situs. Owner names are absent from this public Department of Water Resources layer.",
+      "names": "hide",
+      "namesNote": "Owner names appear only where the public service publishes them. Mailing addresses stay out.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Parcel",
+          "color": "#d6c49a",
+          "shape": "square",
+          "stroke": "#8a7348",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "parcels",
+        "minzoom": 13
+      }
+    },
+    {
+      "id": "ks-wells",
+      "title": "Wells",
+      "state": "KS",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://services2.arcgis.com/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Water_Wells_WWC5/FeatureServer/0",
+      "officialRecord": "https://services2.arcgis.com/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Water_Wells_WWC5/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Kansas Geological Survey",
+      "disclaimer": "Kansas WWC5 water wells from the Kansas Geological Survey. Depth, static water level, and yield appear where the log publishes them.",
+      "names": "show",
+      "namesNote": "Owner is the published well owner field when the service includes it.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "wells",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "sd-wells",
+      "title": "Wells",
+      "state": "SD",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://sdgis.sd.gov/danr/rest/services/BIT_Systems/NR68_WellLogs_Public/MapServer/0",
+      "officialRecord": "https://sdgis.sd.gov/danr/rest/services/BIT_Systems/NR68_WellLogs_Public/MapServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "South Dakota Department of Agriculture and Natural Resources",
+      "disclaimer": "South Dakota well logs publish well owner, county, depth, and well type.",
+      "names": "show",
+      "namesNote": "Owner is the published well owner field when the service includes it.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "wells",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Well",
+          "color": "#8e44ad",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              1.1,
+              13,
+              2.4
+            ],
+            "circle-color": "#8e44ad",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 0.8,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "wells",
+        "minzoom": 8
+      }
+    },
+    {
+      "id": "ne-pods",
+      "title": "Points of diversion",
+      "state": "NE",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://giscat.ne.gov/enterprise/rest/services/SurfaceWaterRightsDiversionsExternal_DNR/FeatureServer/0",
+      "officialRecord": "https://giscat.ne.gov/enterprise/rest/services/SurfaceWaterRightsDiversionsExternal_DNR/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nebraska Department of Natural Resources",
+      "disclaimer": "Nebraska surface-water right diversion points publish the application number, status, source, and county.",
+      "names": "hide",
+      "namesNote": "The point is the published diversion location.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "pods",
+        "minzoom": 4
+      }
+    },
+    {
+      "id": "sd-pods",
+      "title": "Points of diversion",
+      "state": "SD",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://services.arcgis.com/4fG3YBzBoefRGq66/arcgis/rest/services/South_Dakota_Water_Rights/FeatureServer/0",
+      "officialRecord": "https://services.arcgis.com/4fG3YBzBoefRGq66/arcgis/rest/services/South_Dakota_Water_Rights/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "South Dakota Department of Agriculture and Natural Resources",
+      "disclaimer": "South Dakota water-right points publish the permit number, holder, status, use, priority date, source, and diversion rate.",
+      "names": "show",
+      "namesNote": "The holder name is the published water-right name.",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "pods",
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Surface diversion",
+          "color": "#1e88e5",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        },
+        {
+          "label": "Groundwater diversion",
+          "color": "#b5651d",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 4,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              4,
+              1.6,
+              8,
+              2.6,
+              12,
+              5
+            ],
+            "circle-color": [
+              "case",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "UNDER",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "GROUND",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              [
+                ">=",
+                [
+                  "index-of",
+                  "WELL",
+                  [
+                    "upcase",
+                    [
+                      "to-string",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "dv"
+                        ],
+                        [
+                          "get",
+                          "src"
+                        ],
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                0
+              ],
+              "#b5651d",
+              "#1e88e5"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              6,
+              0.6,
+              10,
+              1.1,
+              14,
+              1.6
+            ],
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "ready": true,
+      "service": {
+        "mode": "viewport",
+        "dataset": "pods",
+        "minzoom": 4
+      }
+    },
+    {
+      "id": "tx-basins",
+      "title": "River basins",
+      "state": "TX",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://services.twdb.texas.gov/arcgis/rest/services/Base/BaseLayerQueryService/MapServer/6",
+      "officialRecord": "https://services.twdb.texas.gov/arcgis/rest/services/Base/BaseLayerQueryService/MapServer/6",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Texas Water Development Board",
+      "disclaimer": "Texas river basins from the Texas Water Development Board.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/tx-basins.geojson",
+      "sourceLayer": null,
+      "count": 23,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "River basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
+    },
+    {
+      "id": "tx-districts",
+      "title": "Groundwater conservation districts",
+      "state": "TX",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://services.twdb.texas.gov/arcgis/rest/services/Base/GroundWaterConservationDistricts/MapServer/0",
+      "officialRecord": "https://services.twdb.texas.gov/arcgis/rest/services/Base/GroundWaterConservationDistricts/MapServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Texas Water Development Board",
+      "disclaimer": "Texas groundwater conservation districts from the Texas Water Development Board.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/tx-districts.geojson",
+      "sourceLayer": null,
+      "count": 101,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Groundwater conservation district",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
+    },
+    {
+      "id": "ks-districts",
+      "title": "Groundwater management districts",
+      "state": "KS",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://services.kansasgis.org/arcgis8/rest/services/wwc5/wwc5_v2/MapServer/9",
+      "officialRecord": "https://services.kansasgis.org/arcgis8/rest/services/wwc5/wwc5_v2/MapServer/9",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Kansas Geological Survey",
+      "disclaimer": "Kansas groundwater management districts from the Kansas Geological Survey well atlas.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/ks-districts.geojson",
+      "sourceLayer": null,
+      "count": 5,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Groundwater management district",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
+    },
+    {
+      "id": "ok-basins",
+      "title": "Planning basins",
+      "state": "OK",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://services2.arcgis.com/fI5CUOPa2wdhkCHV/arcgis/rest/services/OWRB_Dashboard_Planning_Basins/FeatureServer/3",
+      "officialRecord": "https://services2.arcgis.com/fI5CUOPa2wdhkCHV/arcgis/rest/services/OWRB_Dashboard_Planning_Basins/FeatureServer/3",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oklahoma Water Resources Board",
+      "disclaimer": "Oklahoma Comprehensive Water Plan planning basins from the Oklahoma Water Resources Board.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/ok-basins.geojson",
+      "sourceLayer": null,
+      "count": 82,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Planning basin",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
+    },
+    {
+      "id": "ok-aquifers",
+      "title": "Aquifers",
+      "state": "OK",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://services2.arcgis.com/fI5CUOPa2wdhkCHV/arcgis/rest/services/Aquifers/FeatureServer/18",
+      "officialRecord": "https://services2.arcgis.com/fI5CUOPa2wdhkCHV/arcgis/rest/services/Aquifers/FeatureServer/18",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Oklahoma Water Resources Board",
+      "disclaimer": "Oklahoma aquifers from the Oklahoma Water Resources Board.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/ok-aquifers.geojson",
+      "sourceLayer": null,
+      "count": 6,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Aquifer",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
+    },
+    {
+      "id": "ne-districts",
+      "title": "Natural Resources Districts",
+      "state": "NE",
+      "kind": "geojson",
+      "group": "water",
+      "sourceUrl": "https://gis.ne.gov/Enterprise/rest/services/NaturalResourcesDistrictBoundaries/FeatureServer/0",
+      "officialRecord": "https://gis.ne.gov/Enterprise/rest/services/NaturalResourcesDistrictBoundaries/FeatureServer/0",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Nebraska Department of Natural Resources",
+      "disclaimer": "Nebraska Natural Resources District boundaries.",
+      "names": "show",
+      "namesNote": "Boundary names are the published agency names. There is no owner field.",
+      "fetched": "2026-12-21",
+      "tilePath": null,
+      "dataPath": "/data/ne-districts.geojson",
+      "sourceLayer": null,
+      "count": 23,
+      "bytes": null,
+      "defaultOn": true,
+      "legend": [
+        {
+          "label": "Natural Resources District",
+          "color": "#64748b",
+          "shape": "outline"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "paint": {
+            "fill-color": "#64748b",
+            "fill-opacity": 0
+          }
+        },
+        {
+          "type": "line",
+          "paint": {
+            "line-color": "#64748b",
+            "line-width": 1.25
+          }
+        }
+      ],
+      "ready": true
     }
   ],
   "groups": [

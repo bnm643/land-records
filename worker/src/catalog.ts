@@ -23,7 +23,7 @@ export interface RegistryLayer {
   dataPath: string | null
   sourceLayer: string | null
   styles?: LayerStyle[]
-  service?: { minzoom?: number; maxzoom?: number }
+  service?: { minzoom?: number; maxzoom?: number; dataset?: string; mode?: string }
 }
 
 export interface CatalogLayer {
@@ -255,8 +255,11 @@ export function selectLayersForPoint(options: {
       continue
     }
     if (layer.kind === 'service') {
-      skipped.push({ id: layer.id, reason: 'live_service_not_bundled' })
-      continue
+      const dataset = layer.service?.dataset || layer.sourceLayer || ''
+      if (!layer.sourceUrl || !['parcels', 'wells', 'pods'].includes(dataset)) {
+        skipped.push({ id: layer.id, reason: 'live_service_not_bundled' })
+        continue
+      }
     }
     if (layer.kind === 'vector' && !layer.tilePath) {
       skipped.push({ id: layer.id, reason: 'missing_tile_archive' })

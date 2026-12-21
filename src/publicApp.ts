@@ -724,7 +724,7 @@ function isPouLayer(id: string | undefined): boolean {
 }
 
 function isOutlineLayer(id: string | undefined): boolean {
-  return !!id && (id.endsWith('-basins') || id.endsWith('-districts'))
+  return !!id && (id.endsWith('-basins') || id.endsWith('-districts') || id.endsWith('-aquifers'))
 }
 
 function placeLinkMode(layer: RegistryLayer): 'right' | 'wdid' | 'none' {
@@ -5899,7 +5899,7 @@ function openDetails(
   if (lidarAnchor && (layer.sourceLayer === 'parcels' || isLandSource(layer.sourceLayer))) {
     appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)
   }
-  const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div']
+  const order = ['wr', 'n', 'wrs', 'id', 'o', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div', 'name']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
     if (layer.id === GAUGE_LAYER_ID || isLandSource(layer.sourceLayer) || isAccessSource(layer.sourceLayer) || isWildlifeAccessSource(layer.sourceLayer) || shown.has(key)) return
@@ -6557,6 +6557,8 @@ function buildMap() {
         host.replaceChildren()
         void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
         $('details').classList.add('open')
+      } else {
+        openDetails(layer, props, { geometry: hit.geometry, id: hit.id })
       }
       return
     }

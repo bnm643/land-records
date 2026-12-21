@@ -164,6 +164,70 @@ export const LIVE_SOURCES: LiveSource[] = [
     attribution: 'Kansas Department of Agriculture Division of Water Resources',
     note: 'Kansas WIMAS points of diversion from the Division of Water Resources.',
   },
+  {
+    id: 'nv-parcels',
+    state: 'NV',
+    kind: 'parcels',
+    queryUrl: 'https://gis.dot.nv.gov/agsphs/rest/services/Reference/Statewide_Parcels/MapServer/0',
+    outFields: 'APN,OwnerName,Acres,County,SiteAddress',
+    attribution: 'Nevada Department of Transportation',
+    note: 'Nevada statewide parcels publish parcel number, owner, acres, county, and situs from the Department of Transportation compilation dated 2018-12-31.',
+  },
+  {
+    id: 'az-parcels',
+    state: 'AZ',
+    kind: 'parcels',
+    queryUrl: 'https://azgeo.az.gov/arcgis/rest/services/TerraSystems/AZParcelFeatures/FeatureServer/0',
+    outFields: 'AZ_APN,AZ_PlaceName,AZ_Address',
+    attribution: 'AZGeo / Arizona State Land Department cache',
+    note: 'Arizona statewide parcels publish parcel number, place name, and situs. Owner names are absent from this public cache.',
+  },
+  {
+    id: 'ca-parcels',
+    state: 'CA',
+    kind: 'parcels',
+    queryUrl: 'https://gis.water.ca.gov/arcgis/rest/services/Planning/i15_Parcels_Assessor_Lightbox/MapServer/0',
+    outFields: 'PARCEL_APN,TAXAPN,COUNTYNAME,SITE_ADDR',
+    attribution: 'California Department of Water Resources',
+    note: 'California assessor parcels publish parcel number, county, and situs. Owner names are absent from this public Department of Water Resources layer.',
+    timeoutMs: 25000,
+  },
+  {
+    id: 'ks-wells',
+    state: 'KS',
+    kind: 'wells',
+    queryUrl: 'https://services2.arcgis.com/ZOdjAzAQ2B0f85zi/arcgis/rest/services/Water_Wells_WWC5/FeatureServer/0',
+    outFields: 'WELL_KID,OWNER_NAME,COUNTY,DEPTH_OF_COMPLETED_WELL,STATIC_WATER_LEVEL,ESTIMETED_YIELD,USE_DESC',
+    attribution: 'Kansas Geological Survey',
+    note: 'Kansas WWC5 water wells from the Kansas Geological Survey. Depth, static water level, and yield appear where the log publishes them.',
+  },
+  {
+    id: 'sd-wells',
+    state: 'SD',
+    kind: 'wells',
+    queryUrl: 'https://sdgis.sd.gov/danr/rest/services/BIT_Systems/NR68_WellLogs_Public/MapServer/0',
+    outFields: 'GUID,PERMIT_NO,FIRST_NAME,LAST_NAME,BUSINESS,COUNTY_SN,DEPTH,WELL_TYPE',
+    attribution: 'South Dakota Department of Agriculture and Natural Resources',
+    note: 'South Dakota well logs publish well owner, county, depth, and well type.',
+  },
+  {
+    id: 'ne-pods',
+    state: 'NE',
+    kind: 'pods',
+    queryUrl: 'https://giscat.ne.gov/enterprise/rest/services/SurfaceWaterRightsDiversionsExternal_DNR/FeatureServer/0',
+    outFields: 'RightId,ApplicationNumber,RightStatus,SourceName,CountyName,GallonsPerMinute',
+    attribution: 'Nebraska Department of Natural Resources',
+    note: 'Nebraska surface-water right diversion points publish the application number, status, source, and county.',
+  },
+  {
+    id: 'sd-pods',
+    state: 'SD',
+    kind: 'pods',
+    queryUrl: 'https://services.arcgis.com/4fG3YBzBoefRGq66/arcgis/rest/services/South_Dakota_Water_Rights/FeatureServer/0',
+    outFields: 'permit,name,status,use_,priority,source,cfs,acres,county,link',
+    attribution: 'South Dakota Department of Agriculture and Natural Resources',
+    note: 'South Dakota water-right points publish the permit number, holder, status, use, priority date, source, and diversion rate.',
+  },
 ]
 
 export const PADUS_QUERY_URL = 'https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0'
@@ -417,6 +481,20 @@ export function parseLiveParcel(state: string, raw: Record<string, unknown> | nu
   } else if (state === 'PA') {
     record.pid = text(attrs.PIN)
     record.county = text(attrs.Source)
+  } else if (state === 'NV') {
+    record.pid = text(attrs.APN)
+    record.owner = text(attrs.OwnerName)
+    record.acres = acres(attrs.Acres)
+    record.county = text(attrs.County)
+    record.situs = text(attrs.SiteAddress)
+  } else if (state === 'AZ') {
+    record.pid = text(attrs.AZ_APN)
+    record.county = text(attrs.AZ_PlaceName)
+    record.situs = text(attrs.AZ_Address)
+  } else if (state === 'CA') {
+    record.pid = text(attrs.PARCEL_APN) || text(attrs.TAXAPN)
+    record.county = text(attrs.COUNTYNAME)
+    record.situs = text(attrs.SITE_ADDR)
   } else {
     return null
   }
@@ -511,10 +589,44 @@ export function livePointsToGeoJSON(source: LiveSource, payload: unknown): { typ
       props.cty = text(attrs.county)
       props.dep = text(attrs.total_depth__ft_)
       props.gpm = text(attrs.approximate_yield__gpm_)
-    } else if (source.state === 'KS') {
+    } else if (source.id === 'ks-pods') {
       props.wr = text(attrs.WR_ID)
       props.id = text(attrs.PDIV_ID) || text(attrs.DWR_ID)
       props.src = text(attrs.UMW_CODE)
+    } else if (source.id === 'ks-wells') {
+      props.id = text(attrs.WELL_KID)
+      props.o = text(attrs.OWNER_NAME)
+      props.cty = text(attrs.COUNTY)
+      props.dep = text(attrs.DEPTH_OF_COMPLETED_WELL)
+      props.swl = text(attrs.STATIC_WATER_LEVEL)
+      props.gpm = text(attrs.ESTIMETED_YIELD)
+      props.use = text(attrs.USE_DESC)
+    } else if (source.id === 'sd-wells') {
+      props.id = text(attrs.PERMIT_NO) || text(attrs.GUID).replace(/[{}]/g, '')
+      props.o = text(attrs.BUSINESS) || [text(attrs.FIRST_NAME), text(attrs.LAST_NAME)].filter(Boolean).join(' ')
+      props.cty = text(attrs.COUNTY_SN)
+      props.dep = text(attrs.DEPTH)
+      props.use = text(attrs.WELL_TYPE)
+    } else if (source.id === 'ne-pods') {
+      props.wr = text(attrs.ApplicationNumber) || text(attrs.RightId)
+      props.id = text(attrs.RightId)
+      props.st = text(attrs.RightStatus)
+      props.src = text(attrs.SourceName)
+      props.cty = text(attrs.CountyName)
+      const gpm = Number(attrs.GallonsPerMinute)
+      if (Number.isFinite(gpm) && gpm > 0) props.gpm = String(gpm)
+    } else if (source.id === 'sd-pods') {
+      props.wr = text(attrs.permit)
+      props.o = text(attrs.name)
+      props.st = text(attrs.status)
+      props.use = text(attrs.use_)
+      props.pd = text(attrs.priority)
+      props.src = text(attrs.source)
+      props.cfs = text(attrs.cfs)
+      props.ac = text(attrs.acres)
+      props.cty = text(attrs.county)
+      const href = text(attrs.link)
+      if (href.startsWith('https://')) props.doc = href
     }
     if (!props.id && !props.wr && !props.o) continue
     features.push({

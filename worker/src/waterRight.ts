@@ -1,10 +1,12 @@
 import { findLayer, layerCatalog, statesAtPoint } from './catalog'
 import { officialRecordFromFeature, officialWaterRightUrl } from './official'
 import { curtailmentsForRight } from './curtailment'
+import { isLiveQueryable, queryLiveLayer } from './live'
 import {
   queryPmtilesLayer,
   rightIdsMatch,
   waterRightIdsFromProperties,
+  type LayerQueryResult,
   type MatchedFeature,
   type TileEnv,
 } from './pmtiles'
@@ -43,7 +45,7 @@ function featureMatchesRight(feature: MatchedFeature, id: string): boolean {
 export async function runWaterRightLookup(
   env: TileEnv & { SITE_BASE_URL?: string },
   query: WaterRightQuery,
-  querier?: typeof queryPmtilesLayer,
+  querier?: (env: TileEnv, layer: Parameters<typeof queryPmtilesLayer>[1], lon: number, lat: number, radiusM: number) => Promise<LayerQueryResult>,
 ): Promise<Record<string, unknown>> {
   const prefix = query.state.toLowerCase()
   const pou = findLayer(`${prefix}-pou`)
@@ -58,9 +60,12 @@ export async function runWaterRightLookup(
   const notes: string[] = []
 
   if (query.lat != null && query.lon != null) {
-    const run = querier ?? queryPmtilesLayer
+    const run = querier ?? (async (tileEnv, layer, lon, lat, radiusM) => {
+      if (isLiveQueryable(layer)) return queryLiveLayer(layer, lon, lat, radiusM)
+      return queryPmtilesLayer(tileEnv, layer, lon, lat, radiusM)
+    })
     for (const layer of [pou, pods, wells]) {
-      if (!layer?.tilePath) continue
+      if (!layer?.tilePath && !(layer && isLiveQueryable(layer))) continue
       queriedLayers.push(layer.id)
       const result = await run(env, layer, query.lon, query.lat, 4000)
       const hits = result.features.filter(feature => featureMatchesRight(feature, query.id))
@@ -69,7 +74,7 @@ export async function runWaterRightLookup(
       else matches.wells.push(...hits)
     }
   } else {
-    notes.push('Provide lat and lon to search published place-of-use and point-of-diversion tiles for this right.')
+    notes.push('Provide lat and lon to search published place-of-use, point-of-diversion, and well layers for this right.')
   }
 
   const featureDoc =

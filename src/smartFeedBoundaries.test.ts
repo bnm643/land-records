@@ -47,4 +47,24 @@ describe('smart feed published boundaries', () => {
     expect(counties.some(choice => choice.label === 'Twin Falls County')).toBe(true)
     expect(boundarySourcesForStates(['UT']).map(source => source.unit)).toEqual(['area'])
   })
+
+  it('offers Great Plains basins and districts from the published extracts', () => {
+    expect(boundarySourcesForStates(['TX']).map(source => source.path)).toEqual([
+      '/data/tx-basins.geojson',
+      '/data/tx-districts.geojson',
+    ])
+    expect(boundarySourcesForStates(['OK']).map(source => source.unit)).toEqual(['basin'])
+    expect(boundarySourcesForStates(['KS']).map(source => source.unit)).toEqual(['district'])
+    expect(boundarySourcesForStates(['NE']).map(source => source.unit)).toEqual(['district'])
+    expect(boundarySourcesForStates(['SD'])).toEqual([])
+    const texas = BOUNDARY_SOURCES.find(item => item.state === 'TX' && item.unit === 'basin')
+    if (!texas) throw new Error('Texas basin source missing')
+    const basins = parseBoundaryChoices(load('public/data/tx-basins.geojson'), texas)
+    expect(basins.length).toBe(23)
+    expect(basins.some(choice => /brazos/i.test(choice.label))).toBe(true)
+    const kansas = BOUNDARY_SOURCES.find(item => item.state === 'KS' && item.unit === 'district')
+    if (!kansas) throw new Error('Kansas district source missing')
+    const districts = parseBoundaryChoices(load('public/data/ks-districts.geojson'), kansas)
+    expect(districts.length).toBe(5)
+  })
 })

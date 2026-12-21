@@ -214,6 +214,14 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   }
   if (group === 'infra') return infraSpotLabel(layerId, props, title)
   if (group === 'zoning') return zoningSpotLabel(props)
+  if (/-(basins|districts|aquifers|areas)$/.test(layerId)) {
+    const name = text(props.name)
+    const code = text(props.b)
+    return {
+      label: name || title,
+      detail: code ? `Area ${code}` : '',
+    }
+  }
   const right = text(props.wr || props.wrs || props.sid || props.id)
   const source = text(props.src)
   const owner = text(props.o)

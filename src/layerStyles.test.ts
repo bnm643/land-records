@@ -22,6 +22,7 @@ interface RegistryLayer {
 const KIND_ALIASES: Record<string, string> = {
   areas: 'basins',
   districts: 'basins',
+  aquifers: 'basins',
   publicland: 'public-land',
 }
 
@@ -57,22 +58,23 @@ describe('shared kind paint', () => {
     expect([...byKind.keys()].sort()).toEqual([...PAINTED].sort())
     const painted = registry.layers.filter(layer => layerKind(layer))
     expect(painted.map(layer => layer.id).sort()).toEqual([
-      'az-basins', 'az-easements', 'az-grazing', 'az-pods', 'az-public-land', 'az-wells', 'ca-basins', 'ca-easements', 'ca-grazing', 'ca-pods', 'ca-public-land', 'ca-wells',
+      'az-basins', 'az-easements', 'az-grazing', 'az-parcels', 'az-pods', 'az-public-land', 'az-wells', 'ca-basins', 'ca-easements', 'ca-grazing', 'ca-parcels', 'ca-pods', 'ca-public-land', 'ca-wells',
       'co-districts', 'co-easements', 'co-grazing', 'co-parcels', 'co-pods', 'co-pou', 'co-public-land', 'co-wells',
       'id-basins', 'id-easements', 'id-grazing', 'id-parcels', 'id-pods', 'id-pou', 'id-public-land', 'id-wells',
-      'in-parcels', 'ks-pods',
+      'in-parcels', 'ks-districts', 'ks-pods', 'ks-wells',
       'mn-parcels',
       'mt-basins', 'mt-easements', 'mt-grazing', 'mt-parcels', 'mt-pods', 'mt-pou', 'mt-public-land', 'mt-wells',
-      'nc-parcels', 'nd-parcels', 'ne-parcels', 'ne-wells',
+      'nc-parcels', 'nd-parcels', 'ne-districts', 'ne-parcels', 'ne-pods', 'ne-wells',
       'nfhl-flood', 'nhd-canals', 'nhd-streams', 'nhd-waterbodies',
       'nm-basins', 'nm-easements', 'nm-grazing', 'nm-pods', 'nm-public-land', 'nm-wells',
-      'nv-basins', 'nv-easements', 'nv-grazing', 'nv-pods', 'nv-pou', 'nv-public-land', 'nv-wells',
+      'nv-basins', 'nv-easements', 'nv-grazing', 'nv-parcels', 'nv-pods', 'nv-pou', 'nv-public-land', 'nv-wells',
       'ny-parcels',
-      'oh-parcels', 'ok-wells',
+      'oh-parcels', 'ok-aquifers', 'ok-basins', 'ok-wells',
       'or-basins', 'or-easements', 'or-grazing', 'or-pods', 'or-pou', 'or-public-land', 'or-wells',
       'pa-parcels',
+      'sd-pods', 'sd-wells',
       'ssurgo-soils',
-      'tx-wells',
+      'tx-basins', 'tx-districts', 'tx-wells',
       'us-public-land',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
       'va-parcels',

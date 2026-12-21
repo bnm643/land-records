@@ -11,6 +11,11 @@ const SEARCH_PAGES: Record<string, (id: string) => string> = {
   WA: id => `https://appswr.ecology.wa.gov/waterrighttrackingsystem/WaterRights/WaterRightSearch.aspx?search=${encodeURIComponent(id)}`,
   NM: id => `https://www.ose.nm.gov/WRAB/`,
   CA: id => `https://ciwqs.waterboards.ca.gov/ciwqs/ewrims/search.jsp?search=${encodeURIComponent(id)}`,
+  TX: () => 'https://www.tceq.texas.gov/permitting/water_rights/wr-permitting/wrwud',
+  OK: () => 'https://www.owrb.ok.gov/wd/search/search.php',
+  KS: () => 'https://www.agriculture.ks.gov/divisions-programs/division-of-water-resources/water-appropriation/water-right-search-tool-wimas',
+  NE: () => 'https://nednr.nebraska.gov/dynamic/WaterRights/WaterRights/SurfaceWaterRightsSearchIndex',
+  SD: () => 'https://danr.sd.gov/OfficeOfWater/WaterRights/default.aspx',
   ID: id => {
     const match = id.trim().match(/^(\d+)\s*-\s*(\d+)([A-Za-z]?)$/)
     if (!match) return 'https://research.idwr.idaho.gov/apps/Shared/LfRelatedDocs/Home/Search'

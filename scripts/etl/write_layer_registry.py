@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from extend_registry import extend_registry
 from context_layers import add_context_layers
+from live_layers import add_live_layers
 from layer_styles import apply_kind_styles, styles_for
 from land_registry import land_entries
 
@@ -416,6 +417,7 @@ def main() -> None:
     add_colorado(registry["layers"], fetched)
     extend_registry(registry)
     add_context_layers(registry)
+    add_live_layers(registry)
     apply_kind_styles(registry)
     path = os.path.join(PUBLIC, "layers.json")
     prior: dict[str, dict] = {}

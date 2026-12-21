@@ -20,16 +20,18 @@ describe('tax lots', () => {
     expect(taxLotSource('CO').coverage).toBe('county-gated')
     expect(taxLotSource('OR').coverage).toBe('county-gated')
     expect(taxLotSource('AZ').coverage).toBe('geometry')
-    expect(taxLotSource('NV').coverage).toBe('none')
+    expect(taxLotSource('NV').coverage).toBe('attributes')
+    expect(taxLotSource('NV').queryUrl).toContain('Statewide_Parcels')
     expect(taxLotSource('NM').queryUrl).toBeNull()
-    expect(taxLotSource('CA').queryUrl).toBeNull()
+    expect(taxLotSource('CA').coverage).toBe('geometry')
+    expect(taxLotSource('CA').queryUrl).toContain('i15_Parcels_Assessor_Lightbox')
     expect(taxLotSource('WI').coverage).toBe('attributes')
     expect(taxLotSource('WI').queryUrl).toContain('Wisconsin_Statewide_Parcels')
     expect(taxLotSource('NE').queryUrl).toContain('StatewideParcelsExternal')
     expect(taxLotSource('SD').coverage).toBe('none')
     expect(taxLotCoverageNote('SD')).toContain('Federal layers active')
     expect(taxLotCoverageNote('OR')).toContain('MapTaxlot')
-    expect(taxLotCoverageNote('NV')).toContain('NRS 250')
+    expect(taxLotCoverageNote('NV')).toContain('Department of Transportation')
   })
 
   it('reads Montana assessor values and drops mailing fields', () => {
@@ -87,7 +89,8 @@ describe('tax lots', () => {
   it('builds view and point queries only where a service exists', () => {
     expect(taxLotViewUrl('MT', -111.1, 45.6, -111.0, 45.7)).toContain('msdi_cadastral_map_v1')
     expect(taxLotPointUrl('WA', -120.5, 47.2)).toContain('Current_Parcels')
-    expect(taxLotPointUrl('NV', -117, 39)).toBeNull()
+    expect(taxLotPointUrl('NV', -117, 39)).toContain('Statewide_Parcels')
+    expect(taxLotPointUrl('CA', -121.5, 38.6)).toContain('i15_Parcels_Assessor_Lightbox')
   })
 
   it('turns an Esri payload into GeoJSON tax lots', () => {

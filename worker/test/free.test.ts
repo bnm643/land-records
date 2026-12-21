@@ -16,14 +16,14 @@ describe('free discovery endpoints', () => {
   it('returns health counts', async () => {
     const response = await handleRequest(new Request('https://api.example/v1/health'), TEST_ENV)
     const body = await response.json() as { ok: boolean; layers: number; curtailmentOrders: number }
-    expect(body).toEqual({ ok: true, layers: 183, curtailmentOrders: expect.any(Number) })
+    expect(body).toEqual({ ok: true, layers: 196, curtailmentOrders: expect.any(Number) })
     expect(body.curtailmentOrders).toBeGreaterThan(0)
   })
 
-  it('lists and filters the 183-layer catalog', async () => {
+  it('lists and filters the 196-layer catalog', async () => {
     const all = await handleRequest(new Request('https://api.example/v1/layers'), TEST_ENV)
     const allBody = await all.json() as { count: number; layers: Array<{ id: string; title: string; group: string; type: string }> }
-    expect(allBody.count).toBe(183)
+    expect(allBody.count).toBe(196)
     expect(allBody.layers[0]).toMatchObject({
       id: expect.any(String),
       title: expect.any(String),
