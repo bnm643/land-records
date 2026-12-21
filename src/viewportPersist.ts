@@ -7,7 +7,7 @@
  * the ones still missing.
  */
 
-export const PERSISTED_WATER_IDS = ['nhd-streams', 'nhd-waterbodies', 'nhd-canals', 'usgs-gauges'] as const
+export const PERSISTED_WATER_IDS = ['nhd-streams', 'nhd-waterbodies', 'nhd-canals', 'nhd-springs', 'usgs-gauges'] as const
 
 export const WATER_TILE_DEGREES = 0.08
 export const WATER_TILE_BUFFER = 1
