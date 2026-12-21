@@ -246,6 +246,7 @@ import {
 import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
+import { addressKindLabel, geocodeDetailed, looksLikeAddress, type AddressHit } from './addressSearch'
 import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows } from './landRecords'
 import {
@@ -1164,8 +1165,8 @@ function renderShell(reg: Registry) {
       </div>
       <search class="header-search">
         <label for="q">Search</label>
-        <input id="q" type="search" placeholder="Place, state, parcel, owner, water right, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
-        <p id="search-hint" class="visually-hidden">Search a place, a state, a parcel, an owner, a water-right number, or latitude and longitude. Choose a basin under Water to limit an owner search.</p>
+        <input id="q" type="search" placeholder="Address, place, parcel, owner, water right, or lat, lon" autocomplete="off" aria-describedby="search-hint" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
+        <p id="search-hint" class="visually-hidden">Search a street address, a place, a state, a parcel, an owner, a water-right number, or latitude and longitude. Choose a basin under Water to limit an owner search.</p>
         <div id="search-results" hidden role="listbox" aria-label="Search results"></div>
       </search>
       <div class="header-actions">
@@ -7011,6 +7012,7 @@ type SearchResult =
   | { kind: 'place'; name: string; lat: number; lon: number }
   | { kind: 'state'; id: string; name: string }
   | { kind: 'coord'; lat: number; lon: number }
+  | { kind: 'address'; hit: AddressHit }
   | { kind: 'basin'; b: number; id?: string; name?: string }
   | { kind: 'record'; layerId: string; hit: SearchHit }
 
@@ -7030,9 +7032,45 @@ function markSearchActive(index: number) {
 }
 
 let searchGen = 0
+let geocodeAbort: AbortController | null = null
+let addressMarker: maplibregl.Marker | null = null
+
+function cancelGeocode() {
+  geocodeAbort?.abort()
+  geocodeAbort = null
+}
+
+function clearAddressMarker() {
+  addressMarker?.remove()
+  addressMarker = null
+}
+
+/** Drop the single temporary search pin. Tapping the pin removes it. */
+function dropSearchPin(lat: number, lon: number, label: string) {
+  clearAddressMarker()
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.className = 'address-pin'
+  el.setAttribute('aria-label', 'Remove search pin: ' + label)
+  el.title = label
+  el.addEventListener('click', event => {
+    event.stopPropagation()
+    clearAddressMarker()
+  })
+  addressMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map)
+}
+
+function goToAddress(hit: AddressHit) {
+  closeDetails()
+  closeSearchResults()
+  dropSearchPin(hit.lat, hit.lon, hit.label)
+  map.flyTo({ center: [hit.lon, hit.lat], zoom: hit.zoom })
+  if (hit.kind === 'address') void openSpotReport(hit.lat, hit.lon)
+}
 
 function closeSearchResults() {
   searchGen += 1
+  cancelGeocode()
   const host = document.getElementById('search-results')
   const input = document.getElementById('q') as HTMLInputElement | null
   if (host) host.hidden = true
@@ -7042,7 +7080,8 @@ function closeSearchResults() {
 function goToCoord(lat: number, lon: number) {
   closeDetails()
   closeSearchResults()
-  map.flyTo({ center: [lon, lat], zoom: 13 })
+  dropSearchPin(lat, lon, formatLatLon(lat, lon))
+  map.flyTo({ center: [lon, lat], zoom: 15.5 })
   void openSpotReport(lat, lon)
 }
 
@@ -7080,8 +7119,17 @@ function renderResults(items: SearchResult[], note: string) {
         if (state) flyToState(state)
       })
     } else if (item.kind === 'coord') {
-      button.textContent = `Go to ${formatLatLon(item.lat, item.lon)}`
+      const tag = document.createElement('span')
+      tag.className = 'search-kind'
+      tag.textContent = 'Coordinates'
+      button.append(tag, document.createTextNode(` ${formatLatLon(item.lat, item.lon)}`))
       button.addEventListener('click', () => goToCoord(item.lat, item.lon))
+    } else if (item.kind === 'address') {
+      const tag = document.createElement('span')
+      tag.className = 'search-kind'
+      tag.textContent = addressKindLabel(item.hit.kind)
+      button.append(tag, document.createTextNode(' ' + item.hit.label))
+      button.addEventListener('click', () => goToAddress(item.hit))
     } else if (item.kind === 'basin') {
       const division = item.id?.startsWith('d')
       const prefix = division ? 'Division' : (activeState?.areaLabel || 'Area')
@@ -7112,9 +7160,18 @@ function renderResults(items: SearchResult[], note: string) {
   input.setAttribute('aria-expanded', host.hidden ? 'false' : 'true')
 }
 
+/** The trimmed text the dropdown last finished answering, so Enter knows whether to wait. */
+let settledQuery = ''
+
 async function runSearch(raw: string) {
+  await runSearchInner(raw)
+  if (raw.trim().length >= 2) settledQuery = raw.trim()
+}
+
+async function runSearchInner(raw: string) {
   const query = raw.trim()
   const gen = ++searchGen
+  cancelGeocode()
   if (query.length < 2) {
     $('search-results').hidden = true
     ;($('q') as HTMLInputElement).setAttribute('aria-expanded', 'false')
@@ -7135,6 +7192,26 @@ async function runSearch(raw: string) {
     const hits = rows.filter(row => (row.wr || '').replace(/\s/g, '').toUpperCase() === needle)
     const podsId = waterLayer('pods')?.id || 'id-pods'
     renderResults(hits.map(hit => ({ kind: 'record', layerId: podsId, hit })), hits.length ? '' : 'No matching water right in the extract.')
+    return
+  }
+  if (looksLikeAddress(query)) {
+    const quick: SearchResult[] = []
+    const lower = query.toLowerCase()
+    for (const place of PLACES) {
+      if (place.name.toLowerCase().includes(lower)) quick.push({ kind: 'place', ...place })
+    }
+    renderResults(quick, 'Looking up address…')
+    const abort = new AbortController()
+    geocodeAbort = abort
+    const center = map.getCenter()
+    const { hits, failed } = await geocodeDetailed(query, { signal: abort.signal, near: { lat: center.lat, lon: center.lng }, kinds: ['address', 'street', 'place'] })
+    if (gen !== searchGen || abort.signal.aborted) return
+    renderResults(
+      [...hits.map(hit => ({ kind: 'address', hit }) as SearchResult), ...quick],
+      hits.length || quick.length ? '' : failed
+        ? 'Address lookup is not responding. Check your connection and try again.'
+        : 'No address match found. Try adding the town or state.',
+    )
     return
   }
   const needle = query.toLowerCase()
@@ -7207,6 +7284,21 @@ async function runSearch(raw: string) {
         : `No matching record in this ${(activeState?.areaLabel || 'area').toLowerCase()}.`
   if (gen !== searchGen) return
   renderResults(items, note)
+  const localPlace = items.some(item => item.kind === 'place' || item.kind === 'state' || item.kind === 'basin')
+  if (!localPlace && /[A-Za-z]{3}/.test(query) && query.length >= 3) {
+    // No local place matched: look up towns, ZIP codes, counties and landmarks so "Kila" or
+    // "Flathead County, MT" still lands somewhere. Records stay first; matches follow them.
+    const abort = new AbortController()
+    geocodeAbort = abort
+    const center = map.getCenter()
+    const { hits, failed } = await geocodeDetailed(query, { signal: abort.signal, limit: 4, near: { lat: center.lat, lon: center.lng }, kinds: ['place', 'landmark'] })
+    if (gen !== searchGen || abort.signal.aborted) return
+    if (hits.length) {
+      renderResults([...items, ...hits.map(hit => ({ kind: 'address', hit }) as SearchResult)], '')
+    } else if (!items.length && failed) {
+      renderResults(items, 'Place lookup is not responding. Check your connection and try again.')
+    }
+  }
 }
 
 async function restoreSelection(sel: string) {
@@ -9117,10 +9209,23 @@ function wire() {
       markSearchActive(searchActive <= 0 ? hits.length - 1 : searchActive - 1)
       return
     }
-    if (key === 'Enter' && hits.length) {
+    if (key === 'Enter') {
       event.preventDefault()
-      const pick = hits[searchActive >= 0 ? searchActive : 0]
-      pick?.click()
+      const input = event.target as HTMLInputElement
+      const value = input.value.trim()
+      if (value.length < 2) return
+      // Enter must work before the debounce fires or while a lookup is still running.
+      if (hits.length && searchActive >= 0) {
+        hits[searchActive].click()
+        return
+      }
+      window.clearTimeout(timer)
+      void (async () => {
+        if (settledQuery !== value || !searchHits().length) await runSearch(value)
+        if (input.value.trim() !== value) return
+        const ready = searchHits()
+        ready[searchActive >= 0 ? searchActive : 0]?.click()
+      })()
       return
     }
     if (key === 'Escape') closeSearchResults()

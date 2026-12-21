@@ -36,6 +36,7 @@ const LIVE_HOSTS = [
   'mapservices.weather.noaa.gov',
   'api.weather.gov',
   'api.open-meteo.com',
+  'geocode.arcgis.com',
 ]
 
 const TILE_HOSTS = [
