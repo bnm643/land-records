@@ -26,7 +26,15 @@ export interface PaymentRequirements {
 export interface PaymentRequiredBody {
   x402Version: number
   error: string
+  resource?: { url: string; description: string; mimeType: string }
   accepts: PaymentRequirements[]
+  extensions?: Record<string, unknown>
+}
+
+export interface ChallengeOptions {
+  /** Resource URL without query string, used for discovery. Defaults to the request URL. */
+  resourceUrl?: string
+  extensions?: Record<string, unknown>
 }
 
 export interface SettleResult {
@@ -85,13 +93,17 @@ export function paymentRequiredBody(
   description: string,
   amountAtomic: string,
   error: string,
+  challenge: ChallengeOptions = {},
 ): PaymentRequiredBody {
-  const v1 = buildRequirements(env, resource, description, amountAtomic)
+  const canonical = challenge.resourceUrl || resource
+  const v1 = buildRequirements(env, canonical, description, amountAtomic)
   const v2: PaymentRequirements = { ...v1, network: CAIP_BASE }
   return {
     x402Version: 1,
     error,
+    resource: { url: canonical, description, mimeType: 'application/json' },
     accepts: [v1, v2],
+    ...(challenge.extensions ? { extensions: challenge.extensions } : {}),
   }
 }
 
@@ -118,8 +130,9 @@ export function paymentRequiredResponse(
   amountAtomic: string,
   error: string,
   extraHeaders?: HeadersInit,
+  challenge: ChallengeOptions = {},
 ): Response {
-  const body = paymentRequiredBody(env, resource, description, amountAtomic, error)
+  const body = paymentRequiredBody(env, resource, description, amountAtomic, error, challenge)
   const headers = new Headers(extraHeaders)
   headers.set('PAYMENT-REQUIRED', encodeBase64Json({ ...body, x402Version: 2 }))
   return jsonResponse(body, 402, headers)
@@ -175,8 +188,10 @@ export async function verifyAndSettle(options: {
   description: string
   amountAtomic: string
   fetchImpl?: typeof fetch
+  challenge?: ChallengeOptions
 }): Promise<{ ok: true; settle: SettleResult; header: string } | { ok: false; response: Response }> {
   const { request, env, resource, description, amountAtomic } = options
+  const challenge = options.challenge ?? {}
   const fetchImpl = options.fetchImpl ?? fetch
   const header = readPaymentHeader(request)
   if (!header) {
@@ -188,6 +203,8 @@ export async function verifyAndSettle(options: {
         description,
         amountAtomic,
         'X-PAYMENT header is required',
+        undefined,
+        challenge,
       ),
     }
   }
@@ -199,7 +216,7 @@ export async function verifyAndSettle(options: {
     const message = error instanceof Error ? error.message : 'Invalid payment header'
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Invalid payment payload: ${message}`),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Invalid payment payload: ${message}`, undefined, challenge),
     }
   }
 
@@ -207,7 +224,7 @@ export async function verifyAndSettle(options: {
   if (payload.scheme && payload.scheme !== 'exact') {
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, 'Payment scheme must be exact'),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, 'Payment scheme must be exact', undefined, challenge),
     }
   }
   if (payload.network && !networksCompatible(payload.network, requirements.network)) {
@@ -219,6 +236,8 @@ export async function verifyAndSettle(options: {
         description,
         amountAtomic,
         'Payment network must be Base (base / eip155:8453)',
+        undefined,
+        challenge,
       ),
     }
   }
@@ -237,7 +256,7 @@ export async function verifyAndSettle(options: {
     const message = error instanceof Error ? error.message : 'Facilitator verify failed'
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment verification failed: ${message}`),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment verification failed: ${message}`, undefined, challenge),
     }
   }
 
@@ -245,7 +264,7 @@ export async function verifyAndSettle(options: {
     const reason = String(verify.invalidReason || verify.errorReason || verify.error || 'payment_invalid')
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment verification failed: ${reason}`),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment verification failed: ${reason}`, undefined, challenge),
     }
   }
 
@@ -256,7 +275,7 @@ export async function verifyAndSettle(options: {
     const message = error instanceof Error ? error.message : 'Facilitator settle failed'
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment settlement failed: ${message}`),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment settlement failed: ${message}`, undefined, challenge),
     }
   }
 
@@ -264,7 +283,7 @@ export async function verifyAndSettle(options: {
     const reason = String(settle.errorReason || settle.invalidReason || settle.error || 'settlement_failed')
     return {
       ok: false,
-      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment settlement failed: ${reason}`),
+      response: paymentRequiredResponse(env, resource, description, amountAtomic, `Payment settlement failed: ${reason}`, undefined, challenge),
     }
   }
 

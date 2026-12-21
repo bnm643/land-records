@@ -18,6 +18,14 @@ Base URL: ${origin}
   This guide.
 - GET ${origin}/openapi.json
   OpenAPI 3.1 document.
+- GET ${origin}/.well-known/x402
+  x402 resource list (also /.well-known/x402.json): paid resource URLs, ownership proof, and discovery links.
+- GET ${origin}/sample
+  Free example responses for the paid lookups. Not a paid SKU.
+- GET/POST ${origin}/mcp
+  MCP Streamable HTTP endpoint. Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right.
+- GET ${origin}/robots.txt
+  Crawler rules and discovery links.
 
 ## Paid lookups (x402, USDC on Base)
 
@@ -27,6 +35,9 @@ Pay with the x402 exact scheme. USDC on Base:
 - asset: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
 - amount: 6-decimal atomic units
 
+An unpaid GET returns HTTP 402 even when query parameters are missing, so discovery crawlers can index the route.
+The 402 carries extensions.bazaar input/output metadata and a resource URL without the query string.
+Missing or invalid parameters return HTTP 400 only after a payment header is sent, and are not charged.
 Call a paid endpoint with no payment header to receive HTTP 402 and an accepts payload.
 Retry with header X-PAYMENT or PAYMENT-SIGNATURE (base64 JSON payment payload).
 Successful settlement returns header X-PAYMENT-RESPONSE.
@@ -56,6 +67,10 @@ Optional: lat, lon (needed to search place-of-use and point-of-diversion tiles)
 
 Example:
 ${origin}/v1/water-right?state=CO&id=4100545&lat=38.4783&lon=-107.8762
+
+## Map
+
+The interactive map is at https://openlandrecords.org/
 
 ## Notes
 

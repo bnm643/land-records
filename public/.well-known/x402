@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "resources": [
+    "https://api.openlandrecords.org/v1/whats-here",
+    "https://api.openlandrecords.org/v1/curtailment",
+    "https://api.openlandrecords.org/v1/water-right"
+  ],
+  "openapi": "https://api.openlandrecords.org/openapi.json",
+  "wellKnown": "https://api.openlandrecords.org/.well-known/x402",
+  "llmsTxt": "https://api.openlandrecords.org/llms.txt",
+  "mcp": "https://api.openlandrecords.org/mcp",
+  "instructions": "The Open Land Records x402 API is served at https://api.openlandrecords.org. See https://api.openlandrecords.org/.well-known/x402 for the canonical discovery document."
+}

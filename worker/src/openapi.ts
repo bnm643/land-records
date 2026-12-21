@@ -1,4 +1,8 @@
-export function openApiSpec(origin: string) {
+import { CAIP_BASE, USDC_BASE, payToAddress, type X402Env } from './x402'
+import { bazaarExtension } from './discovery'
+
+export function openApiSpec(origin: string, env: X402Env = {}) {
+  const payTo = payToAddress(env)
   const paid402 = {
     description: 'Payment required. Pay USDC on Base with the x402 exact scheme, then retry with X-PAYMENT or PAYMENT-SIGNATURE.',
     headers: {
@@ -18,17 +22,32 @@ export function openApiSpec(origin: string) {
       version: '1.0.0',
       description:
         'Structured land, parcel, water-right, and curtailment records for AI agents. Discovery is free. Spatial lookups use HTTP 402 and settle in USDC on Base.',
+      contact: { name: 'Open Land Records', url: 'https://openlandrecords.org/' },
+    },
+    'x-guidance':
+      'Free discovery: GET /v1/layers for the layer catalog, GET /sample for example responses, GET /.well-known/x402 for paid resource URLs, and MCP at /mcp. ' +
+      'Paid lookups: GET /v1/whats-here?lat=&lon= ($0.01), GET /v1/curtailment ($0.005), GET /v1/water-right?state=&id= ($0.01). ' +
+      'An unpaid GET on a paid path returns HTTP 402 with extensions.bazaar; retry with X-PAYMENT or PAYMENT-SIGNATURE.',
+    'x-discovery': { ownershipProofs: [payTo] },
+    'x-agentcash-guidance': {
+      llmsTxtUrl: `${origin}/llms.txt`,
+      wellKnownUrl: `${origin}/.well-known/x402`,
+      mcpUrl: `${origin}/mcp`,
+      sampleUrl: `${origin}/sample`,
+      layersUrl: `${origin}/v1/layers`,
     },
     servers: [{ url: origin }],
     paths: {
       '/': {
         get: {
+          'x-auth': { mode: 'none' },
           summary: 'Service overview',
           responses: { '200': { description: 'Pricing table and discovery links' } },
         },
       },
       '/v1/health': {
         get: {
+          'x-auth': { mode: 'none' },
           summary: 'Health and record counts',
           responses: {
             '200': {
@@ -40,6 +59,7 @@ export function openApiSpec(origin: string) {
       },
       '/v1/layers': {
         get: {
+          'x-auth': { mode: 'none' },
           summary: 'Layer catalog',
           parameters: [
             { name: 'state', in: 'query', schema: { type: 'string' }, example: 'CO' },
@@ -55,20 +75,54 @@ export function openApiSpec(origin: string) {
       },
       '/llms.txt': {
         get: {
+          'x-auth': { mode: 'none' },
           summary: 'Plain-text agent guide',
           responses: { '200': { description: 'llms.txt', content: { 'text/plain': { schema: { type: 'string' } } } } },
         },
       },
       '/openapi.json': {
         get: {
+          'x-auth': { mode: 'none' },
           summary: 'OpenAPI document',
           responses: { '200': { description: 'This document' } },
+        },
+      },
+      '/.well-known/x402': {
+        get: {
+          'x-auth': { mode: 'none' },
+          summary: 'x402 resource list',
+          description: 'Paid resource URLs, ownership proof, and discovery links. Also served at /.well-known/x402.json.',
+          responses: { '200': { description: 'x402 discovery document' } },
+        },
+      },
+      '/sample': {
+        get: {
+          'x-auth': { mode: 'none' },
+          summary: 'Free example responses',
+          responses: { '200': { description: 'Example paid-lookup responses. Not a paid SKU.' } },
+        },
+      },
+      '/mcp': {
+        post: {
+          summary: 'MCP Streamable HTTP endpoint (JSON-RPC)',
+          description: 'Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right (same x402 prices).',
+          responses: { '200': { description: 'JSON-RPC response' } },
         },
       },
       '/v1/whats-here': {
         get: {
           summary: 'What is at a coordinate',
           description: 'Paid lookup. $0.01 USDC (10000 atomic units).',
+          security: [{ x402: [] }],
+          'x-auth': { mode: 'x402' },
+          'x-payment-info': {
+            protocols: [{ x402: { scheme: 'exact', network: CAIP_BASE, asset: USDC_BASE, payTo, amount: '10000' } }],
+            price: { mode: 'fixed', currency: 'USD', amount: '0.01' },
+            network: CAIP_BASE,
+            asset: USDC_BASE,
+            payTo,
+          },
+          'x-bazaar': bazaarExtension('/v1/whats-here').bazaar,
           parameters: [
             { name: 'lat', in: 'query', required: true, schema: { type: 'number' }, example: 38.4783 },
             { name: 'lon', in: 'query', required: true, schema: { type: 'number' }, example: -107.8762 },
@@ -90,6 +144,16 @@ export function openApiSpec(origin: string) {
         get: {
           summary: 'Curtailment and administrative orders',
           description: 'Paid lookup. $0.005 USDC (5000 atomic units).',
+          security: [{ x402: [] }],
+          'x-auth': { mode: 'x402' },
+          'x-payment-info': {
+            protocols: [{ x402: { scheme: 'exact', network: CAIP_BASE, asset: USDC_BASE, payTo, amount: '5000' } }],
+            price: { mode: 'fixed', currency: 'USD', amount: '0.005' },
+            network: CAIP_BASE,
+            asset: USDC_BASE,
+            payTo,
+          },
+          'x-bazaar': bazaarExtension('/v1/curtailment').bazaar,
           parameters: [
             { name: 'state', in: 'query', schema: { type: 'string' }, example: 'UT' },
             { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'seasonal', 'stayed', 'historical'] } },
@@ -110,6 +174,16 @@ export function openApiSpec(origin: string) {
         get: {
           summary: 'Water right lookup',
           description: 'Paid lookup. $0.01 USDC (10000 atomic units).',
+          security: [{ x402: [] }],
+          'x-auth': { mode: 'x402' },
+          'x-payment-info': {
+            protocols: [{ x402: { scheme: 'exact', network: CAIP_BASE, asset: USDC_BASE, payTo, amount: '10000' } }],
+            price: { mode: 'fixed', currency: 'USD', amount: '0.01' },
+            network: CAIP_BASE,
+            asset: USDC_BASE,
+            payTo,
+          },
+          'x-bazaar': bazaarExtension('/v1/water-right').bazaar,
           parameters: [
             { name: 'state', in: 'query', required: true, schema: { type: 'string' }, example: 'CO' },
             { name: 'id', in: 'query', required: true, schema: { type: 'string' }, example: '4100545' },

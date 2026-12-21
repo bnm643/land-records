@@ -12,3 +12,7 @@ User-agent: Claude-Web
 Disallow: /
 
 Sitemap: https://openlandrecords.org/sitemap.xml
+
+# Agent API (x402): https://api.openlandrecords.org/
+# API llms.txt: https://api.openlandrecords.org/llms.txt
+# API x402 resources: https://api.openlandrecords.org/.well-known/x402

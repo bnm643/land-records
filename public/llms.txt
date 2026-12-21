@@ -1,0 +1,25 @@
+# Open Land Records
+
+A map of public land, parcel, and water records for the United States.
+
+## Map
+
+- https://openlandrecords.org/
+
+## Agent API (x402, USDC on Base)
+
+Structured lookups for AI agents. Discovery is free. Paid lookups settle in USDC on Base with the x402 exact scheme.
+
+- API base: https://api.openlandrecords.org/
+- Agent guide: https://api.openlandrecords.org/llms.txt
+- OpenAPI: https://api.openlandrecords.org/openapi.json
+- x402 resources: https://api.openlandrecords.org/.well-known/x402
+- MCP: https://api.openlandrecords.org/mcp
+- Free examples: https://api.openlandrecords.org/sample
+
+Paid lookups:
+- GET https://api.openlandrecords.org/v1/whats-here?lat=38.4783&lon=-107.8762 ($0.01)
+- GET https://api.openlandrecords.org/v1/curtailment?state=UT&status=active ($0.005)
+- GET https://api.openlandrecords.org/v1/water-right?state=CO&id=4100545 ($0.01)
+
+This is a discovery service. Verify every record with the publishing agency.

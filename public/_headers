@@ -10,3 +10,9 @@
 
 /sw-precache.json
   Cache-Control: no-cache
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
+/.well-known/x402
+  Content-Type: application/json; charset=utf-8

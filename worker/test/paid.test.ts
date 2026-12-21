@@ -34,7 +34,16 @@ describe('paid query endpoints', () => {
     expect(ok.ok).toBe(true)
 
     const unpaid = await handleRequest(new Request('https://api.example/v1/whats-here?lat=38.4783'), TEST_ENV)
-    expect(unpaid.status).toBe(400)
+    expect(unpaid.status).toBe(402)
+
+    let facilitatorCalled = false
+    const paidInvalid = await handleRequest(
+      new Request('https://api.example/v1/whats-here?lat=38.4783', { headers: { 'X-PAYMENT': encodePayment() } }),
+      TEST_ENV,
+      { fetchImpl: (async () => { facilitatorCalled = true; return new Response('{}') }) as typeof fetch },
+    )
+    expect(paidInvalid.status).toBe(400)
+    expect(facilitatorCalled).toBe(false)
   })
 
   it('returns a structured whats-here response from mocked tiles', async () => {
