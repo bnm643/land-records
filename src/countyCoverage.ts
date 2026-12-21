@@ -31,7 +31,8 @@ export interface CoverageRow {
 
 export type ClickKind = 'parcel' | 'county' | 'other'
 
-const RANK: Record<ClickKind, number> = { parcel: 0, county: 1, other: 2 }
+// Click priority: a parcel, then any other real layer (public land, grazing, easements, ...), then the county placeholder.
+const RANK: Record<ClickKind, number> = { parcel: 0, other: 1, county: 2 }
 
 /** Owners-shown counties draw nothing. Boundary-only counties get a light tint. Unpublished counties are hatched. */
 export function coveragePaint(status: string): CoveragePaint {
@@ -158,7 +159,7 @@ export function parcelGapNote(
   return row.reason
 }
 
-/** A parcel under the pointer wins over the county polygon, even when the county hit is listed first. */
+/** Pick the click target: parcel beats other real layers, which beat the unpublished-county polygon, whatever order the hits are listed in. */
 export function parcelOverCounty<T>(hits: Array<{ kind: ClickKind; item: T }>): T | null {
   let best: { kind: ClickKind; item: T } | null = null
   for (const hit of hits) {

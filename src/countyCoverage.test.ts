@@ -115,18 +115,34 @@ describe('coverage status display', () => {
 describe('click priority', () => {
   it('prefers a parcel when the county polygon is also under the pointer', () => {
     expect(parcelOverCounty([
-      { kind: 'county', item: 'Cheyenne County' },
+      { kind: 'county', item: 'County placeholder' },
       { kind: 'parcel', item: 'gid-1' },
       { kind: 'other', item: 'public land' },
     ])).toBe('gid-1')
   })
 
-  it('uses the county when no parcel is there, and anything else only after that', () => {
+  it('prefers another real layer over the county placeholder when no parcel is there', () => {
+    expect(parcelOverCounty([
+      { kind: 'county', item: 'County placeholder' },
+      { kind: 'other', item: 'public land' },
+    ])).toBe('public land')
     expect(parcelOverCounty([
       { kind: 'other', item: 'public land' },
-      { kind: 'county', item: 'Cheyenne County' },
-    ])).toBe('Cheyenne County')
+      { kind: 'county', item: 'County placeholder' },
+    ])).toBe('public land')
     expect(parcelOverCounty([{ kind: 'other', item: 'public land' }])).toBe('public land')
+  })
+
+  it('still prefers a parcel over both another layer and the county placeholder', () => {
+    expect(parcelOverCounty([
+      { kind: 'other', item: 'public land' },
+      { kind: 'county', item: 'County placeholder' },
+      { kind: 'parcel', item: 'gid-2' },
+    ])).toBe('gid-2')
+  })
+
+  it('uses the county placeholder only when it is the only hit', () => {
+    expect(parcelOverCounty([{ kind: 'county', item: 'County placeholder' }])).toBe('County placeholder')
     expect(parcelOverCounty([])).toBeNull()
   })
 
