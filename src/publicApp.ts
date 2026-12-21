@@ -462,6 +462,8 @@ import {
   canalsFromEsri,
   nearestCanal,
 } from './canals'
+import { streamDetailRows } from './streamClass'
+import { waterbodyDetailRows } from './waterbodyFacts'
 import {
   SPRING_LAYER_ID,
   springDetailRows,
@@ -8770,6 +8772,8 @@ function openDetails(
   }
   if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
   if (layer.id === String(SPRING_LAYER_ID)) appendRecordRows(host, springDetailRows(props))
+  if (layer.id === 'nhd-streams') appendRecordRows(host, streamDetailRows(props))
+  if (layer.id === 'nhd-waterbodies') appendRecordRows(host, waterbodyDetailRows(props))
   if (isWildlifeAccessSource(layer.sourceLayer) || isWildlifeAccessLayer(layer.id)) {
     appendRecordRows(host, wildlifeAccessDetailRows(props))
   }
