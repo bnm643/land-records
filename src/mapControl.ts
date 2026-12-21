@@ -7,6 +7,7 @@
  * the terrain overlay host), so share links and persistence are unchanged.
  */
 
+import { labelsButtonHtml } from './referenceLabels'
 import {
   EXAGGERATION_DEFAULT,
   EXAGGERATION_MAX,
@@ -24,6 +25,7 @@ export function mapControlHtml(): string {
   return `<div class="map-style-control" id="map-style-control">
     <div class="map-style-row">
       <button type="button" id="${MAP_STYLE_TOGGLE_ID}" class="map-fab map-style-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="${MAP_STYLE_POPOVER_ID}" title="Map style, imagery, and 3D terrain">Map<span id="${MAP_STYLE_BADGE_ID}" class="fab-badge" data-group-count="imagery" hidden></span></button>
+      ${labelsButtonHtml()}
       ${terrainControlsHtml()}
     </div>
     <div id="${MAP_STYLE_POPOVER_ID}" class="map-style-popover" role="dialog" aria-label="Map style, imagery, and 3D terrain" hidden>

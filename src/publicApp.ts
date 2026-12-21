@@ -10,6 +10,10 @@ import {
   toggleTerrain,
   type TerrainState,
 } from './terrain3d'
+import {
+  LABELS_PREF_KEY, labelsOn, mountLabelLayers, parseLabelsPref, raiseLabels, setLabelsVisible, syncLabelsButton, withLabelsChoice,
+  type LabelsPref,
+} from './referenceLabels'
 import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
@@ -1048,9 +1052,29 @@ function setBasemap(which: string) {
     item.checked = item.value === id
   })
   syncManagerRaster()
+  syncReferenceLabels()
   syncMapLegend()
   const imagery = document.getElementById('imagery-controls')
   if (imagery) imagery.hidden = id !== 'satellite'
+}
+
+let labelsPref: LabelsPref = {}
+try { labelsPref = parseLabelsPref(localStorage.getItem(LABELS_PREF_KEY)) } catch { /* private mode */ }
+
+/** Show or hide the town and street names for the current basemap and saved choice. */
+function syncReferenceLabels() {
+  const on = labelsOn(currentBasemap(), labelsPref)
+  syncLabelsButton(document, on)
+  if (map?.getLayer('basemap-labels-places')) setLabelsVisible(map as never, on)
+}
+
+function wireLabelsToggle() {
+  document.getElementById('labels-toggle')?.addEventListener('click', () => {
+    const base = currentBasemap()
+    labelsPref = withLabelsChoice(base, labelsPref, !labelsOn(base, labelsPref))
+    writeStorage(LABELS_PREF_KEY, JSON.stringify(labelsPref))
+    syncReferenceLabels()
+  })
 }
 
 function syncImageryLabel() {
@@ -6611,6 +6635,10 @@ function buildMap() {
   })
   map.on('load', () => {
     mapLive = true
+    mountLabelLayers(map as never)
+    syncReferenceLabels()
+    // Data layers arrive after load; keep the names on top of them.
+    map.on('idle', () => { raiseLabels(map as never) })
     const underlay = (layer: RegistryLayer) => layer.service?.stack === 'under'
     const drawOrder = [
       ...registry.layers.filter(underlay),
@@ -8949,6 +8977,7 @@ function wire() {
   }
   $('locate-me').addEventListener('click', () => { void locateMe() })
   wireTerrain3d()
+  wireLabelsToggle()
   $('copy-summary').addEventListener('click', () => {
     void copyText($('copy-summary') as HTMLButtonElement, panelSummaryText())
   })

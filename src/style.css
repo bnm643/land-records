@@ -2902,6 +2902,7 @@ body.public-viewer .map-fab {
   cursor: pointer;
 }
 body.public-viewer .map-fab:hover { border-color: var(--accent); }
+body.public-viewer .labels-toggle[aria-pressed="true"] { border-color: var(--accent); }
 body.public-viewer #layers-fab,
 body.public-viewer #offline-fab { display: none; }
 body.public-viewer .gps-dot {
