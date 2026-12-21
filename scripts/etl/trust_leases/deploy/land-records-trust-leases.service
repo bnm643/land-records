@@ -1,0 +1,12 @@
+[Unit]
+Description=Land-records weekly Western state-trust lease layer refresh (clean main clone, deploy only if changed)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/land-records-deploy/repo
+ExecStart=%h/land-records-deploy/bin/lr-trust-leases.sh
+Environment=TZ=America/Boise
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h

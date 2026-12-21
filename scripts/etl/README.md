@@ -265,3 +265,15 @@ on the GeoJSONL before building tiles.
 The deploy uploads `public/data/tiles/id-parcels.pmtiles`. Idaho parcels are on.
 Colorado parcels are on. The deploy uploads `public/data/tiles/co-parcels.pmtiles`, built from owner names cleaned by `scrub_owner_text` in `scripts/etl/state_fields.py`: a street address, including one glued to a trust date, a care-of mailbox, a mail stop, a phone, or an email in the owner field is dropped and the published name, including trust names, is kept. After any refresh, run `python3 scripts/etl/pii_scan.py` on the GeoJSONL and on a decoded tile before upload.
 Wyoming parcels are on. The deploy uploads `public/data/tiles/wy-parcels.pmtiles`, built from owner names cleaned by `wy_parcel_owner` in `scripts/etl/state_fields.py`: a street address, care-of mailbox, phone, or email in the owner field is dropped and the published name, including trust names, is kept. After any refresh, run `python3 scripts/etl/scrub_owners.py data/etl-work/wy/wy-parcels.geojsonl` and audit the decoded tile before upload.
+
+## State trust leases (Montana, Nebraska, Utah)
+
+`scripts/etl/trust_leases/` is a self-contained, zero-inference pipeline for school-trust grazing and agricultural lease tracts. It reads the state land office postings, joins geometry, strips and checks for names, and writes `public/data/trust-leases/` (combined GeoJSON, CSV, grazing-rate table, `meta.json`). Lease and agreement numbers are kept; no lessee or permittee names are read or published.
+
+```bash
+python3 scripts/etl/trust_leases/scripts/refresh_trust_leases.py --out public/data/trust-leases
+python3 scripts/etl/register_trust_leases.py     # one State Trust Leases layer in the Grazing & conservation group
+python3 -m unittest discover -s scripts/etl/trust_leases/tests
+```
+
+Arizona is held out until a full land department table is placed in `scripts/etl/trust_leases/manual_inputs/az/`. The weekly timer is in `scripts/etl/trust_leases/deploy/`.

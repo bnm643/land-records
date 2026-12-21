@@ -218,6 +218,12 @@ import {
   naturalResourceQueryUrl,
 } from './naturalResourceLayers'
 import {
+  TRUST_LEASE_CSV_PATH,
+  isTrustLeaseLayer,
+  trustLeaseDetailRows,
+  trustLeaseOfficialHref,
+} from './trustLeases'
+import {
   isNortheastLayer,
   isNortheastViewportDataset,
   northeastDetailRows,
@@ -2624,6 +2630,19 @@ function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value:
     line.append(label, document.createTextNode(row.value))
     host.append(line)
   }
+}
+
+function appendTrustLeaseDetails(host: HTMLElement, props: Record<string, unknown>) {
+  appendRecordRows(host, trustLeaseDetailRows(props))
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = 'Lease and agreement numbers only. No lessee or permittee names are collected. Confirm the lease number, acres, and dates with the state land office before bidding.'
+  host.append(note)
+  const csv = document.createElement('a')
+  csv.href = TRUST_LEASE_CSV_PATH
+  csv.download = 'trust_land_leases.csv'
+  csv.textContent = 'Download CSV'
+  host.append(csv)
 }
 
 function hideLandPopupSoon() {
@@ -5192,13 +5211,15 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   const countyHit = countyCoverageHits(point)[0] || null
   const curtailmentHit = others.find(feature => paintOf.get(feature.layer.id)?.id === CURTAILMENT_LAYER_ID) || null
   const otherHit = others.find(feature => paintOf.get(feature.layer.id)?.id !== CURTAILMENT_LAYER_ID) || others[0] || null
+  // State trust leases are the same ground as the state's own parcels. With the toggle on, the lease wins the click.
+  const leaseHit = others.find(feature => isTrustLeaseLayer(paintOf.get(feature.layer.id)?.id)) || null
   const mapped = parcelOverCounty([
     ...(parcelHit ? [{ kind: 'parcel' as const, item: parcelHit }] : []),
     ...(countyHit ? [{ kind: 'county' as const, item: countyHit }] : []),
     ...(otherHit ? [{ kind: 'other' as const, item: otherHit }] : []),
   ])
   return hitBeforeCanal(
-    chooseHit(null, polygons, []) || curtailmentHit || mapped,
+    chooseHit(null, polygons, []) || curtailmentHit || leaseHit || mapped,
     canalAt(point),
   ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
 }
@@ -6249,6 +6270,7 @@ function openDetails(
   else if (isNaturalResourceLayer(layer.id)) appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
   else if (isNortheastLayer(layer.id) && (layer.id === 'pa-oil-gas' || layer.id === 'ny-oil-gas')) appendRecordRows(host, northeastDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
+  else if (isTrustLeaseLayer(layer.id)) appendTrustLeaseDetails(host, props)
   else if (layer.id !== CURTAILMENT_LAYER_ID) {
     for (const key of order) {
       if (multiRightPlace && (key === 'pd' || key === 'y' || key === 'cfs' || key === 'af' || key === 'st')) continue
@@ -6307,10 +6329,11 @@ function openDetails(
   const infraHref = isInfraLayer(layer.id)
     ? infraOfficialHref(layer.id, props)
     : (isNaturalResourceLayer(layer.id) ? naturalResourceOfficialHref(layer.id, props) : '')
+  const trustHref = isTrustLeaseLayer(layer.id) ? trustLeaseOfficialHref(props) : ''
   const zoningHref = isZoningLayer(layer.id) && typeof props.href === 'string' ? props.href : ''
   const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID
     ? null
-    : (infraHref || zoningHref || officialRecordUrl(layer.officialRecord, props))
+    : (infraHref || trustHref || zoningHref || officialRecordUrl(layer.officialRecord, props))
   if (href) {
     const link = document.createElement('a')
     link.href = href

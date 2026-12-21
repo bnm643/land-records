@@ -6,6 +6,7 @@ import { safeHttpsUrl } from './huntAccess'
 import { wildlifeAccessSpotLabel } from './wildlifeAccess'
 import { infraSpotLabel, isInfraLayer } from './infraLayers'
 import { isNaturalResourceLayer, naturalResourceSpotLabel } from './naturalResourceLayers'
+import { isTrustLeaseLayer, trustLeaseSpotLabel } from './trustLeases'
 import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
 import { isNortheastLayer, northeastSpotLabel } from './northeastLayers'
 
@@ -102,7 +103,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'access' || id === 'id-access' || id === 'co-trust' || id === 'mt-block') return 'access'
   if (source === 'parcels' || id.endsWith('-parcels') || source === 'taxlots' || id === 'tax-lots') return 'parcel'
   if (source === 'publicland' || id.endsWith('-public-land')) return 'public'
-  if (source === 'grazing' || id.endsWith('-grazing')) return 'grazing'
+  if (source === 'grazing' || id.endsWith('-grazing') || isTrustLeaseLayer(id)) return 'grazing'
   if (source === 'easements' || id.endsWith('-easements')) return 'easement'
   if (source === 'plss' || id === 'plss-grid') return 'survey'
   if (id === 'nifc-fires' || source === 'fires') return 'fire'
@@ -205,6 +206,7 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'public') {
     return { label: text(props.unit || props.mname || props.oname) || title, detail: text(props.mtype) }
   }
+  if (group === 'grazing' && isTrustLeaseLayer(layerId)) return trustLeaseSpotLabel(props, title)
   if (group === 'grazing') {
     return { label: text(props.name) || title, detail: text(props.num) }
   }

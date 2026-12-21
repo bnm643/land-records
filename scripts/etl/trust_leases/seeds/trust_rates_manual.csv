@@ -1,0 +1,4 @@
+state,trust_rate_per_aum_usd,trust_rate_year,trust_basis,trust_source_url,verified_on,note
+MT,33.85,2026,minimum bid rate per AUM on a 10-year grazing lease bid invitation (Gallatin Co. example),https://dnrc.mt.gov/TrustLand/surface-leasing-licensing/AgricultureGrazing/RenewalTractsOpenBid,2026-12-21,Taken from DNRC INVITATION FOR BIDS PDFs (BID-INVITATION-4504/5279); rate is set per bid and may differ by tract
+CO,25.64,2026,SLB base grazing rate effective 2026-07-01,https://slb.colorado.gov/agriculturerates,2026-12-21,Page is behind a bot challenge for scripts; value read via a normal page view
+AZ,3.82,2026,Commissioner Order 111-2025/2026 grazing fee per animal unit month for 2026/2027,https://land.az.gov/,2026-12-21,Order text read from a clearinghouse copy; the ASLD site blocks scripted access

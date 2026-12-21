@@ -1,0 +1,5 @@
+cache/
+.staging/
+manual_inputs/
+__pycache__/
+*.pyc

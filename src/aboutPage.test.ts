@@ -39,6 +39,7 @@ describe('about reference copy', () => {
       'Parcels',
       'Public land',
       'Grazing allotments',
+      'State trust leases',
       'Conservation easements',
       'Land managers',
       'Hunting units',

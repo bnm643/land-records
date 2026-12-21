@@ -28781,6 +28781,133 @@
       }
     },
     {
+      "id": "trust-leases",
+      "title": "State Trust Leases",
+      "state": "MT,NE,UT",
+      "kind": "geojson",
+      "sourceUrl": "https://dnrc.mt.gov/TrustLand/surface-leasing-licensing/AgricultureGrazing/",
+      "officialRecord": "https://dnrc.mt.gov/TrustLand/surface-leasing-licensing/AgricultureGrazing/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Montana DNRC; Nebraska Board of Educational Lands and Funds; Utah SITLA",
+      "disclaimer": "State school-trust grazing and agricultural lease tracts as the state land offices post them. Outlines can be a whole section or a permit polygon. Verify the lease number, acres, and dates with the linked state land office before relying on them.",
+      "names": "hide",
+      "namesNote": "Lease and agreement numbers only; no lessee or permittee names are collected.",
+      "fetched": "2026-12-21",
+      "downloaded": "2026-12-21",
+      "version": "Montana, Nebraska, and Utah state trust lease postings",
+      "tilePath": null,
+      "dataPath": "/data/trust-leases/trust_land_leases.geojson",
+      "sourceLayer": null,
+      "count": 1912,
+      "bytes": 1942593,
+      "defaultOn": false,
+      "legend": [
+        {
+          "label": "Open for bid",
+          "color": "#22c55e",
+          "shape": "square",
+          "stroke": "#22c55e",
+          "opacity": 0.3
+        },
+        {
+          "label": "Upcoming auction",
+          "color": "#3b82f6",
+          "shape": "square",
+          "stroke": "#3b82f6",
+          "opacity": 0.3
+        },
+        {
+          "label": "Auctioned, term not ended",
+          "color": "#a855f7",
+          "shape": "square",
+          "stroke": "#a855f7",
+          "opacity": 0.3
+        },
+        {
+          "label": "Expiring",
+          "color": "#f59e0b",
+          "shape": "square",
+          "stroke": "#f59e0b",
+          "opacity": 0.3
+        },
+        {
+          "label": "Past",
+          "color": "#ec4899",
+          "shape": "square",
+          "stroke": "#ec4899",
+          "opacity": 0.3
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 3,
+          "paint": {
+            "fill-color": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "open_for_bid",
+              "#22c55e",
+              "upcoming_auction",
+              "#3b82f6",
+              "auctioned",
+              "#a855f7",
+              "expiring",
+              "#f59e0b",
+              "past",
+              "#ec4899",
+              "#ec4899"
+            ],
+            "fill-opacity": 0.38
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 3,
+          "paint": {
+            "line-color": [
+              "match",
+              [
+                "get",
+                "status"
+              ],
+              "open_for_bid",
+              "#22c55e",
+              "upcoming_auction",
+              "#3b82f6",
+              "auctioned",
+              "#a855f7",
+              "expiring",
+              "#f59e0b",
+              "past",
+              "#ec4899",
+              "#ec4899"
+            ],
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              3,
+              1.2,
+              9,
+              1.4,
+              14,
+              2
+            ],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "group": "grazing"
+    },
+    {
       "id": "mn-districts",
       "title": "Watershed districts",
       "state": "MN",

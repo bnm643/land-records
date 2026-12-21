@@ -1,0 +1,60 @@
+Garfield County
+Agreement Number: AG-10226
+
+Tract:
+18N 40E 36               ALL
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     640.000          0.000           0.000           0.000       640.000      0.000      129             0
+
+Tract:
+18N 40E 16               ALL
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     640.000          0.000           0.000           0.000       640.000      0.000      126             0
+
+Agreement Number: AG-10661
+
+Tract:
+17N 31E 36               LOTS 1_2_3_4_ N2_N2S2
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     646.000          0.000           0.000           0.000       646.000      0.000      133             0
+
+Agreement Number:     AG-1233
+
+Tract:
+17N 40E 36               W2
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     320.000          0.000           0.000           0.000       320.000      0.000       80             0
+
+Agreement Number:     AG-1248
+
+Tract:
+18N 31E 16               ALL
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     640.000          0.000           0.000           0.000       640.000      0.000      159             0
+
+Agreement Number:     AG-1716
+
+Tract:
+13N 41E 16               ALL
+
+                       Total           Ag            CRP              Hay         Grazing   Unsuitable   Grazing      Aftermath
+                      Acres           Acres          Acres           Acres         Acres      Acres      AUMs          AUMs
+
+                     640.000          0.000           0.000           0.000       640.000      0.000      150             0
+
+Agreement Number:     AG-1722

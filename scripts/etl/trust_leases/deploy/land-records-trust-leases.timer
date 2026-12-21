@@ -1,0 +1,11 @@
+[Unit]
+Description=Land-records trust-lease layer refresh (Sunday 5:15 AM America/Boise)
+
+[Timer]
+OnCalendar=Sun *-*-* 05:15:00
+Persistent=true
+RandomizedDelaySec=120
+Unit=land-records-trust-leases.service
+
+[Install]
+WantedBy=timers.target

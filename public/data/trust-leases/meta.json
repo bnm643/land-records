@@ -1,0 +1,136 @@
+{
+ "pipeline_version": "1.0.0",
+ "generatedAt": "2026-12-21T18:40:23Z",
+ "state_content_sha256": {
+  "MT": "c8f66b2f852b4812a7110d328daa58ec52bf9d17ecea44bed0c2c6959e043fa8",
+  "NE": "e1cb49e23efc4635eb45056e7fca78d0513113838420c3c863d080c2e98d89ad",
+  "UT": "8d653b2e145e014c24665aa725652a90362aacf738eed42134883f6b8fed0bf8"
+ },
+ "state_fetched_at_utc": {
+  "MT": "2026-12-21T18:40:16Z",
+  "NE": "2026-12-21T18:40:17Z",
+  "UT": "2026-12-21T18:40:18Z"
+ },
+ "rates_content_sha256": "39c3c8f2ae0c83497e2193fc67a965c05559e1e401ada312ec7d1c3dc3b41893",
+ "rates_fetched_at_utc": "2026-12-21T18:40:23Z",
+ "reference_date": "2026-12-21",
+ "license": {
+  "spdx": "LicenseRef-MITNC-1.0",
+  "name": "MIT + NO CLAUDE License (MITNC-1.0)",
+  "url": "https://github.com/the-shop/mitnc"
+ },
+ "owner_free": true,
+ "owner_free_note": "No lessee/permittee/owner/customer names are read, stored or published. Lease/agreement numbers are kept.",
+ "counts_by_state": {
+  "MT": 1410,
+  "NE": 384,
+  "UT": 118
+ },
+ "total_rows": 1912,
+ "unique_leases_by_state": {
+  "MT": 872,
+  "NE": 369,
+  "UT": 118
+ },
+ "counties_by_state": {
+  "MT": 55,
+  "NE": 37,
+  "UT": 22
+ },
+ "status_by_state": {
+  "MT": {
+   "open_for_bid": 1410
+  },
+  "NE": {
+   "auctioned": 383,
+   "past": 1
+  },
+  "UT": {
+   "past": 118
+  }
+ },
+ "geometry": {
+  "MT": {
+   "rows": 1410,
+   "with_geometry": 1410,
+   "match_rate": 1.0,
+   "by_source": {
+    "dnrc_trust_lands_surface_tracts": 1410
+   }
+  },
+  "NE": {
+   "rows": 384,
+   "with_geometry": 384,
+   "match_rate": 1.0,
+   "by_source": {
+    "blm_plss_section": 384
+   }
+  },
+  "UT": {
+   "rows": 118,
+   "with_geometry": 118,
+   "match_rate": 1.0,
+   "by_source": {
+    "sitla_grazing_renewal_permit_polygon": 118
+   }
+  }
+ },
+ "geometry_stats": {
+  "mt_sections_requested": 1324,
+  "mt_sections_from_dnrc": 1324,
+  "blm_township_requests": 271,
+  "blm_sections_found": 318
+ },
+ "geometry_match_rate_overall": 1.0,
+ "states_included": [
+  "MT",
+  "NE",
+  "UT"
+ ],
+ "sources": {
+  "MT": {
+   "source_pdf": "https://dnrc.mt.gov/TrustLand/surface-leasing-licensing/AgricultureGrazing/2027-Comprehensive-without-lessee.pdf",
+   "tract_blocks_in_pdf": 1410,
+   "tracts_parsed": 1410,
+   "agreement_headers": 882,
+   "unique_agreements": 872
+  },
+  "NE": {
+   "county_pages": 37,
+   "ad_pdfs_parsed": 37,
+   "ad_pdfs_missing": [],
+   "ad_tracts": 349,
+   "ad_tracts_unmatched": 0
+  },
+  "UT": {
+   "page": "https://gis.trustlands.utah.gov/applications/Grazing_Renewals/26GPRenewals.html",
+   "table_rows": 118,
+   "layer_features": 120,
+   "polygon_matches": 118,
+   "layer_only_labels": [
+    "GP22632-26"
+   ]
+  },
+  "RATES": {
+   "private_states_parsed": 17,
+   "private_year": "2025",
+   "trust_rows": 3
+  }
+ },
+ "failed_states": [],
+ "warnings": [
+  "UT: 1 permit polygons in the GIS layer are not in the HTML table (e.g. ['GP22632-26'])"
+ ],
+ "privacy_leak_terms_checked": 104,
+ "validation": {
+  "errors": [],
+  "warnings": [],
+  "ok": true
+ },
+ "file_sizes_bytes": {
+  "grazing_rates.csv": 3963,
+  "grazing_rates.json": 10159,
+  "trust_land_leases.csv": 841165,
+  "trust_land_leases.geojson": 1942593
+ }
+}

@@ -591,6 +591,12 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       pendingFamily(layers, states, layer => layer.sourceLayer === 'grazing' || layer.id.endsWith('-grazing')),
       versionSentence(layers, readyLayers(layers).filter(layer => layer.sourceLayer === 'grazing' || layer.id.endsWith('-grazing')).map(layer => layer.id)),
     ]),
+    ...(byId(layers, 'trust-leases') ? [section('State trust leases', [
+      'State trust leases are school-trust grazing and agricultural lease tracts posted by the Montana Department of Natural Resources and Conservation, the Nebraska Board of Educational Lands and Funds, and the Utah School and Institutional Trust Lands Administration. The layer starts off.',
+      'Each tract keeps its lease or agreement number, county, acres, and status, plus the bid deadline, auction date, rental, or improvement buyout when the state posts them. Lessee and permittee names are not collected or shown.',
+      'An outline can be a whole section, the state trust parcels in a section, or the state permit polygon, so it can be larger than the leased part. Each record links to the state posting, and the table is available as a CSV download. The data refreshes weekly.',
+      versionSentence(layers, ['trust-leases']),
+    ])] : []),
     section('Conservation easements', [
       'Conservation easements are the National Conservation Easement Database complete dataset. The layer starts off.',
       familyCoverage(layers, states, layer => layer.sourceLayer === 'easements' || layer.id.endsWith('-easements'), 'easements'),
