@@ -1,0 +1,50 @@
+# Open Land Records API (x402 Worker)
+
+Prototype Cloudflare Worker that lets AI agents query structured land, parcel, water-right, and curtailment records. Discovery is free. Spatial lookups use HTTP 402 and settle in USDC on Base. Tile archives stay on the public R2 origin, so this Worker does not host a database.
+
+## Endpoints
+
+| Path | Price | Purpose |
+| --- | --- | --- |
+| `GET /` | free | Overview, pricing, discovery links |
+| `GET /v1/health` | free | `{ ok, layers, curtailmentOrders }` |
+| `GET /v1/layers` | free | Catalog from `public/data/layers.json` (`?state=&group=`) |
+| `GET /llms.txt` | free | Agent guide |
+| `GET /openapi.json` | free | OpenAPI 3.1 |
+| `GET /v1/whats-here` | $0.01 | Point lookup against PMTiles + curtailment polygons |
+| `GET /v1/curtailment` | $0.005 | Curtailment search (`state`, `status`, optional `lat`/`lon`) |
+| `GET /v1/water-right` | $0.01 | Water-right lookup (`state`, `id`, optional `lat`/`lon`) |
+
+Example paid query (Montrose, Colorado):
+
+```
+/v1/whats-here?lat=38.4783&lon=-107.8762
+/v1/water-right?state=CO&id=4100545&lat=38.4783&lon=-107.8762
+```
+
+## Payment
+
+Unpaid calls to paid endpoints return HTTP 402 with an x402 `accepts` payload (`scheme: exact`, `network: base` / `eip155:8453`, Base USDC). Retry with `X-PAYMENT` or `PAYMENT-SIGNATURE`. The Worker calls the configured facilitator `/verify` then `/settle`.
+
+## Configuration
+
+| Variable | Default |
+| --- | --- |
+| `TILE_BASE_URL` | `https://pub-3b137df492f0441da681070e77bf4091.r2.dev` |
+| `SITE_BASE_URL` | `https://openlandrecords.org` |
+| `X402_PAY_TO` | `0xf59621FC406D266e18f314Ae18eF0a33b8401004` |
+| `X402_FACILITATOR_URL` | `https://x402.org/facilitator` |
+| `TILES` | optional R2 bucket binding |
+
+Layer metadata and `public/data/curtailment-west.json` are bundled at build time.
+
+## Develop
+
+```bash
+cd worker
+npm install
+npm test
+npx wrangler deploy --dry-run
+```
+
+The public `x402.org` facilitator is a development endpoint. Point `X402_FACILITATOR_URL` at a Base mainnet facilitator before taking live payments.

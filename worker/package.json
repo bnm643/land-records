@@ -1,0 +1,24 @@
+{
+  "name": "open-land-records-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.toml",
+    "test": "vitest run",
+    "types": "wrangler types --config wrangler.toml",
+    "deploy:dry": "wrangler deploy --dry-run --config wrangler.toml",
+    "build": "wrangler deploy --dry-run --config wrangler.toml"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^2.0.4",
+    "pbf": "^4.0.1",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251220.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.10",
+    "wrangler": "^4.54.0"
+  }
+}
