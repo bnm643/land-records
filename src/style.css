@@ -119,6 +119,8 @@ header .subtitle {
   cursor: pointer;
 }
 .header-btn:hover { background: var(--border); }
+.header-btn:disabled { opacity: 0.45; cursor: default; }
+.header-btn:disabled:hover { background: transparent; }
 a.header-btn {
   display: inline-block;
   text-decoration: none;

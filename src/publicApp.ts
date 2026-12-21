@@ -54,7 +54,7 @@ import {
   defaultTopics,
   emptyTopics,
   evaluateLocalHits,
-  federalRegisterUrl,
+  federalRegisterCountyUrl,
   geometryToFeature,
   newAreaId,
   parseFederalRegister,
@@ -92,6 +92,8 @@ import {
   watchAreaLabel,
   type LngLat as SmartFeedLngLat,
 } from './smartFeedDraw'
+import { lookupWatchCounties } from './smartFeedCounties'
+import { filterPermitsByCounties } from './smartFeeds'
 import {
   boundaryAtPoint,
   boundaryFeatureCollection,
@@ -1256,6 +1258,7 @@ function renderShell(reg: Registry) {
           <div class="tool-row">
             <button type="button" id="smart-feed-draw" class="header-btn">Draw</button>
             <button type="button" id="smart-feed-finish" class="header-btn">Apply</button>
+            <button type="button" id="smart-feed-clear-polygon" class="header-btn" disabled>Clear</button>
           </div>
         </div>
         <div id="watch-boundary" hidden>
@@ -7375,6 +7378,7 @@ function paintSmartFeedOverlay() {
   const open = smartFeedDialogOpen()
   const features: GeoJSON.Feature[] = []
   for (const area of smartFeedStore.areas) {
+    if (open && smartFeedPolygonCleared && area.id === smartFeedEditingId && area.geometry.kind === 'polygon') continue
     const feature = geometryToFeature(area)
     feature.properties = {
       ...(feature.properties || {}),
@@ -7615,6 +7619,7 @@ function applyDrawnRing(points: SmartFeedLngLat[]) {
 }
 
 function startSmartFeedDrawing() {
+  smartFeedPolygonCleared = false
   smartFeedDrawing = true
   smartFeedDraw = []
   smartFeedStroke = []
@@ -7896,6 +7901,29 @@ function showSmartFeedPrompt(message = smartFeedPrompt()) {
   $('smart-feed-empty').hidden = !message
 }
 
+let smartFeedPolygonCleared = false
+
+function smartFeedPolygonPresent(): boolean {
+  if (smartFeedDraw.length > 0 || smartFeedStroke.length > 0) return true
+  if (smartFeedDraft?.geometry.kind === 'polygon') return true
+  const editing = smartFeedStore.areas.find(area => area.id === smartFeedEditingId)
+  return !smartFeedPolygonCleared && editing?.geometry.kind === 'polygon'
+}
+
+/** Wipe the drawn polygon, applied or not, so the user can start over from the sidebar. */
+function clearSmartFeedPolygon() {
+  stopSmartFeedStroke()
+  smartFeedDraw = []
+  smartFeedStroke = []
+  smartFeedDrawing = false
+  if (smartFeedDraft?.geometry.kind === 'polygon') smartFeedDraft = null
+  smartFeedPolygonCleared = true
+  setSmartFeedSaveNote('')
+  refreshSmartFeedDraft()
+  const note = document.getElementById('watch-polygon-note')
+  if (note) note.textContent = 'Drag on the map to draw a border, or switch to Points.'
+}
+
 function renderAreaWatch() {
   const mode = watchMode()
   $('watch-radius').hidden = mode !== 'radius'
@@ -7913,6 +7941,8 @@ function renderAreaWatch() {
     : smartFeedDraw.length >= 3
       ? `Drawn area ready${watchAreaLabel({ kind: 'polygon', ring: closeRing(smartFeedDraw as SmartFeedLngLat[]) }) ? ` · ${watchAreaLabel({ kind: 'polygon', ring: closeRing(smartFeedDraw as SmartFeedLngLat[]) })}` : ''}.`
       : 'Drag on the map to draw a border, or switch to Points.'
+  const clearPolygon = document.getElementById('smart-feed-clear-polygon') as HTMLButtonElement | null
+  if (clearPolygon) clearPolygon.disabled = !smartFeedPolygonPresent()
   const boundaryNote = document.getElementById('watch-boundary-note')
   if (boundaryNote) {
     boundaryNote.textContent = smartFeedBoundary
@@ -7935,6 +7965,7 @@ function refreshSmartFeedDraft() {
 }
 
 function resetSmartFeedDraft() {
+  smartFeedPolygonCleared = false
   smartFeedDraft = null
   smartFeedHits = []
   smartFeedDraw = []
@@ -8037,14 +8068,26 @@ async function collectAreaHits(area: SmartFeedArea): Promise<FeedEvaluation> {
       lng: item.lon as number,
     }))
   let permits: Array<{ id: string; title: string; date: string; url: string; source: string }> | undefined
+  let permitCountyUnknown = false
+  let smartFeedPermitCounties: string[] | undefined
   if (area.topics.includes('permits')) {
     const center = watchCenter(area.geometry)
     const stateName = catalog.states.find(state => state.id === stateIdAt(center.lng, center.lat))?.name || ''
-    try {
-      const res = await fetch(federalRegisterUrl(stateName), { signal: AbortSignal.timeout(10000) })
-      permits = res.ok ? parseFederalRegister(await res.json(), stateName) : undefined
-    } catch {
-      permits = undefined
+    // Federal Register notices have no coordinates. Only notices that name a county
+    // overlapping the watch area count as "in this area".
+    const counties = await lookupWatchCounties(area.geometry)
+    if (!counties) {
+      permits = []
+      permitCountyUnknown = true
+    } else {
+      const names = counties.map(county => county.name)
+      smartFeedPermitCounties = names
+      try {
+        const res = await fetch(federalRegisterCountyUrl(stateName, names), { signal: AbortSignal.timeout(10000) })
+        permits = res.ok ? filterPermitsByCounties(parseFederalRegister(await res.json(), stateName), names) : undefined
+      } catch {
+        permits = undefined
+      }
     }
   } else {
     permits = []
@@ -8074,7 +8117,7 @@ async function collectAreaHits(area: SmartFeedArea): Promise<FeedEvaluation> {
   } else {
     wildfire = []
   }
-  const evaluation = evaluateLocalHits(area, { disputes, curtailments, transfers, permits, wildfire })
+  const evaluation = evaluateLocalHits(area, { disputes, curtailments, transfers, permits, wildfire, permitCountyUnknown, permitCounties: smartFeedPermitCounties })
   return evaluation
 }
 
@@ -8116,6 +8159,7 @@ async function checkFeed(area: SmartFeedArea) {
 }
 
 function loadFeedIntoForm(area: SmartFeedArea) {
+  smartFeedPolygonCleared = false
   smartFeedEditingId = area.id
   smartFeedSelectedId = area.id
   smartFeedDraft = area
@@ -8601,6 +8645,7 @@ function wire() {
     else showSmartFeedPrompt()
   })
   $('smart-feed-draw').addEventListener('click', () => startSmartFeedDrawing())
+  $('smart-feed-clear-polygon').addEventListener('click', () => clearSmartFeedPolygon())
   $('smart-feed-finish').addEventListener('click', () => {
     if (commitDraftPolygon()) refreshSmartFeedDraft()
   })

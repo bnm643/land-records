@@ -305,7 +305,7 @@ export function topicCatalog(): TopicStatus[] {
         id: topic.id,
         label: topic.label,
         status: 'live' as const,
-        note: 'Federal Register notices that name this state. County hearing calendars are a feed source coming soon.',
+        note: 'Federal Register notices that name a county overlapping this area. Statewide notices that name no county here are left out. County hearing calendars are a feed source coming soon.',
       }
     }
     if (topic.id === 'wildfire') {
@@ -332,6 +332,10 @@ export function evaluateLocalHits(
     curtailments?: Array<{ id: string; title: string; date?: string; url?: string; source?: string; lat: number; lng: number }>
     transfers?: Array<{ id: string; title: string; date?: string; url?: string; source?: string; lat: number; lng: number }>
     permits?: Array<{ id: string; title: string; date?: string; url?: string; source?: string; lat?: number; lng?: number }>
+    /** True when the counties overlapping the area could not be determined, so no permit notice can be placed here. */
+    permitCountyUnknown?: boolean
+    /** County names overlapping the area. When given, permit notices must name one of them. */
+    permitCounties?: readonly string[]
     wildfire?: Array<{ id: string; title: string; date?: string; url?: string; source?: string; lat: number; lng: number }>
   },
 ): FeedEvaluation {
@@ -362,12 +366,15 @@ export function evaluateLocalHits(
   take('disputes', input.disputes, true)
   take('curtailments', input.curtailments, true)
   take('transfers', input.transfers, true)
-  take('permits', input.permits, false)
+  take('permits', input.permitCounties ? filterPermitsByCounties(input.permits || [], input.permitCounties) : input.permits, false)
   take('wildfire', input.wildfire, true)
   hits.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
   const topics = topicCatalog().filter(topic => wanted.has(topic.id)).map(topic => {
     if (topic.id === 'permits' && input.permits == null) {
       return { ...topic, status: 'unavailable' as const, note: 'Federal Register did not answer. County hearing calendars are a feed source coming soon.' }
+    }
+    if (topic.id === 'permits' && input.permitCountyUnknown) {
+      return { ...topic, note: PERMIT_COUNTY_UNKNOWN_NOTE }
     }
     if (topic.id === 'wildfire' && input.wildfire == null) {
       return { ...topic, status: 'unavailable' as const, note: 'The wildfire incident service did not answer.' }
@@ -386,6 +393,73 @@ export function diffCheck(previousIds: readonly string[], currentIds: readonly s
   }
 }
 
+export const PERMIT_COUNTY_UNKNOWN_NOTE =
+  'No county-matched Federal Register notices in this area: the county for this area could not be determined, so statewide notices are not shown.'
+
+export interface PermitNotice {
+  id: string
+  title: string
+  abstract: string
+  date: string
+  url: string
+  source: string
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function countyBaseName(name: string): string {
+  return name.trim().replace(/\s+(County|Parish|Borough|Census Area|City and Borough|Municipality)$/i, '').trim()
+}
+
+const COUNTY_WORD = '(?:Count(?:y|ies)|Parish(?:es)?|Boroughs?)'
+
+/**
+ * True when the notice names this county as a county ("Gallatin County",
+ * "Gallatin and Park Counties", "County of Gallatin"). A bare mention such as a
+ * forest or river name ("Custer Gallatin National Forest") does not count.
+ */
+export function noticeNamesCounty(text: string, county: string): boolean {
+  const base = countyBaseName(county)
+  if (!base) return false
+  const name = escapeRegExp(base).replace(/\s+/g, '\\s+')
+  const other = "[A-Z][\\w.'-]*(?:\\s+[A-Z][\\w.'-]*){0,2}"
+  const patterns = [
+    new RegExp(`\\b${name}\\s+${COUNTY_WORD}\\b`, 'i'),
+    new RegExp(`\\b${name}(?:\\s*,\\s*${other})*\\s*,?\\s+(?:and|or|&)\\s+${other}\\s+Counties\\b`, 'i'),
+    new RegExp(`\\b(?:Count(?:y|ies)|Parish(?:es)?)\\s+of\\s+(?:${other}\\s*,\\s*)*(?:(?:and|or)\\s+)?${name}\\b`, 'i'),
+  ]
+  return patterns.some(pattern => pattern.test(text))
+}
+
+/** Keep only notices that name at least one county overlapping the watch area. */
+export function filterPermitsByCounties<T extends { title: string; abstract?: string }>(
+  rows: readonly T[],
+  counties: readonly string[],
+): T[] {
+  const names = counties.map(countyBaseName).filter(Boolean)
+  if (!names.length) return []
+  return rows.filter(row => {
+    const text = `${row.title} ${row.abstract || ''}`
+    return names.some(name => noticeNamesCounty(text, name))
+  })
+}
+
+/**
+ * Federal Register search for a watch area. The API treats quoted phrases loosely,
+ * so the county match is done locally by filterPermitsByCounties; this asks for a
+ * larger page of the state's notices so county notices are not crowded out.
+ */
+export function federalRegisterCountyUrl(stateName: string, _counties: readonly string[] = []): string {
+  const params = new URLSearchParams({
+    per_page: '100',
+    order: 'newest',
+    'conditions[term]': stateName + ' (NEPA OR "environmental impact" OR "notice of intent" OR hearing)',
+  })
+  return 'https://www.federalregister.gov/api/v1/documents.json?' + params.toString()
+}
+
 export function federalRegisterUrl(stateName: string): string {
   const params = new URLSearchParams({
     per_page: '20',
@@ -395,18 +469,12 @@ export function federalRegisterUrl(stateName: string): string {
   return `https://www.federalregister.gov/api/v1/documents.json?${params.toString()}`
 }
 
-export function parseFederalRegister(payload: unknown, stateName: string): Array<{
-  id: string
-  title: string
-  date: string
-  url: string
-  source: string
-}> {
+export function parseFederalRegister(payload: unknown, stateName: string): PermitNotice[] {
   const results = payload && typeof payload === 'object' && Array.isArray((payload as { results?: unknown }).results)
     ? (payload as { results: unknown[] }).results
     : []
   const needle = stateName.trim().toLowerCase()
-  const out: Array<{ id: string; title: string; date: string; url: string; source: string }> = []
+  const out: PermitNotice[] = []
   for (const row of results) {
     if (!row || typeof row !== 'object') continue
     const item = row as { document_number?: string; title?: string; abstract?: string; publication_date?: string; html_url?: string }
@@ -419,6 +487,7 @@ export function parseFederalRegister(payload: unknown, stateName: string): Array
     out.push({
       id,
       title,
+      abstract,
       date: String(item.publication_date || ''),
       url: String(item.html_url || ''),
       source: 'Federal Register',
