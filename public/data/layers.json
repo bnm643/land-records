@@ -5378,10 +5378,24 @@
       "sourceLayer": "streams",
       "legend": [
         {
-          "label": "Stream",
+          "label": "Perennial stream",
           "color": "#0284c7",
           "shape": "line",
           "stroke": "#0284c7"
+        },
+        {
+          "label": "Intermittent stream (dashed)",
+          "color": "#0284c7",
+          "shape": "outline",
+          "stroke": "#0284c7",
+          "opacity": 0.85
+        },
+        {
+          "label": "Ephemeral stream (dotted)",
+          "color": "#0284c7",
+          "shape": "outline",
+          "stroke": "#0284c7",
+          "opacity": 0.55
         }
       ],
       "styles": [
@@ -5461,7 +5475,306 @@
               1,
               0.9
             ]
-          }
+          },
+          "filter": [
+            "in",
+            [
+              "get",
+              "fcode"
+            ],
+            [
+              "literal",
+              [
+                46006
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#0c4a6e",
+              "#0284c7"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.1
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.85
+            ],
+            "line-dasharray": [
+              4,
+              2
+            ]
+          },
+          "filter": [
+            "in",
+            [
+              "get",
+              "fcode"
+            ],
+            [
+              "literal",
+              [
+                46003
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#0c4a6e",
+              "#0284c7"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              0.9
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.55
+            ],
+            "line-dasharray": [
+              1,
+              2.5
+            ]
+          },
+          "filter": [
+            "in",
+            [
+              "get",
+              "fcode"
+            ],
+            [
+              "literal",
+              [
+                46007
+              ]
+            ]
+          ]
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#0c4a6e",
+              "#0284c7"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.25
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          },
+          "filter": [
+            "!",
+            [
+              "in",
+              [
+                "get",
+                "fcode"
+              ],
+              [
+                "literal",
+                [
+                  46006,
+                  46003,
+                  46007
+                ]
+              ]
+            ]
+          ]
         }
       ],
       "service": {
@@ -5593,6 +5906,101 @@
         "layer": 9,
         "minzoom": 9
       }
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": true,
+      "ready": true,
+      "id": "nhd-springs",
+      "title": "Springs & Seeps",
+      "state": "US",
+      "kind": "service",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "attribution": "U.S. Geological Survey",
+      "disclaimer": "Springs and seeps for the current view. The national geodatabase is not downloaded. Source: NHDPlus HR point features (ftype 458).",
+      "namesNote": "Spring names are the GNIS name, as published. Many springs are unnamed.",
+      "sourceLayer": "nhd-springs",
+      "legend": [
+        {
+          "label": "Spring or seep",
+          "color": "#06b6d4",
+          "shape": "circle",
+          "stroke": "#ffffff",
+          "small": true
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "layer": 2,
+        "minzoom": 10
+      },
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 10,
+          "paint": {
+            "circle-radius": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              7,
+              4.5
+            ],
+            "circle-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#0e7490",
+              "#06b6d4"
+            ],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 1.25,
+            "circle-opacity": 0.95
+          }
+        }
+      ]
     },
     {
       "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
