@@ -21,9 +21,24 @@ export const SMART_FEED_TOPICS = [
 
 export type SmartFeedTopicId = (typeof SMART_FEED_TOPICS)[number]['id']
 
+export type BoundaryUnit = 'basin' | 'district' | 'area' | 'county'
+
+export type WatchShape = {
+  type: 'Polygon' | 'MultiPolygon'
+  coordinates: unknown
+}
+
 export type WatchGeometry =
   | { kind: 'radius'; lat: number; lng: number; miles: SmartFeedRadius }
   | { kind: 'polygon'; ring: Array<[number, number]> }
+  | {
+    kind: 'boundary'
+    state: string
+    unit: BoundaryUnit
+    id: string
+    name: string
+    geometry: WatchShape
+  }
 
 export interface SmartFeedArea {
   id: string
@@ -120,7 +135,37 @@ function parseGeometry(raw: unknown): WatchGeometry | null {
     if (!ring) return null
     return { kind: 'polygon', ring }
   }
+  if (item.kind === 'boundary') {
+    return parseBoundaryGeometry(item)
+  }
   return null
+}
+
+const BOUNDARY_UNITS = new Set<BoundaryUnit>(['basin', 'district', 'area', 'county'])
+
+function parseBoundaryGeometry(raw: Partial<WatchGeometry> & { kind?: string }): WatchGeometry | null {
+  const item = raw as {
+    state?: unknown
+    unit?: unknown
+    id?: unknown
+    name?: unknown
+    geometry?: { type?: unknown; coordinates?: unknown }
+  }
+  const state = String(item.state || '').trim().toUpperCase()
+  const unit = String(item.unit || '') as BoundaryUnit
+  const id = String(item.id || '').trim()
+  const name = String(item.name || '').trim()
+  const geometry = item.geometry
+  if (!/^[A-Z]{2}$/.test(state) || !BOUNDARY_UNITS.has(unit) || !id || !name) return null
+  if (!geometry || (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') || !geometry.coordinates) return null
+  return {
+    kind: 'boundary',
+    state,
+    unit,
+    id,
+    name: name.slice(0, 120),
+    geometry: { type: geometry.type, coordinates: geometry.coordinates },
+  }
 }
 
 function parseRing(raw: unknown): Array<[number, number]> | null {
@@ -160,6 +205,7 @@ export function pointInWatch(lng: number, lat: number, geometry: WatchGeometry):
   if (geometry.kind === 'radius') {
     return milesApart(geometry.lat, geometry.lng, lat, lng) <= geometry.miles + 1e-6
   }
+  if (geometry.kind === 'boundary') return polygonContains(lng, lat, geometry.geometry)
   return polygonContains(lng, lat, { type: 'Polygon', coordinates: [geometry.ring] })
 }
 
@@ -168,6 +214,7 @@ export function watchBounds(geometry: WatchGeometry): { west: number; south: num
     const ring = circleRing(geometry.lng, geometry.lat, geometry.miles, 32)
     return ringBounds(ring)
   }
+  if (geometry.kind === 'boundary') return shapeBounds(geometry.geometry)
   return ringBounds(geometry.ring)
 }
 
@@ -185,16 +232,35 @@ function ringBounds(ring: Array<[number, number]>): { west: number; south: numbe
   return { west, south, east, north }
 }
 
+function shapeBounds(geometry: WatchShape): { west: number; south: number; east: number; north: number } {
+  const rings: Array<Array<[number, number]>> = []
+  if (geometry.type === 'Polygon') {
+    const coords = geometry.coordinates as Array<Array<[number, number]>>
+    if (coords?.[0]) rings.push(coords[0])
+  } else {
+    const polys = geometry.coordinates as Array<Array<Array<[number, number]>>>
+    for (const poly of polys || []) {
+      if (poly?.[0]) rings.push(poly[0])
+    }
+  }
+  const bounds = { west: Infinity, south: Infinity, east: -Infinity, north: -Infinity }
+  for (const ring of rings) {
+    const next = ringBounds(ring)
+    bounds.west = Math.min(bounds.west, next.west)
+    bounds.south = Math.min(bounds.south, next.south)
+    bounds.east = Math.max(bounds.east, next.east)
+    bounds.north = Math.max(bounds.north, next.north)
+  }
+  return bounds
+}
+
 export function watchCenter(geometry: WatchGeometry): { lat: number; lng: number } {
   if (geometry.kind === 'radius') return { lat: geometry.lat, lng: geometry.lng }
-  const bounds = ringBounds(geometry.ring)
+  const bounds = watchBounds(geometry)
   return { lat: (bounds.south + bounds.north) / 2, lng: (bounds.west + bounds.east) / 2 }
 }
 
 export function geometryToFeature(area: SmartFeedArea): GeoJSON.Feature {
-  const ring = area.geometry.kind === 'radius'
-    ? circleRing(area.geometry.lng, area.geometry.lat, area.geometry.miles)
-    : area.geometry.ring
   return {
     type: 'Feature',
     properties: {
@@ -204,8 +270,24 @@ export function geometryToFeature(area: SmartFeedArea): GeoJSON.Feature {
       miles: area.geometry.kind === 'radius' ? area.geometry.miles : null,
       topics: area.topics.join(','),
     },
-    geometry: { type: 'Polygon', coordinates: [ring] },
+    geometry: watchGeometryGeoJson(area.geometry),
   }
+}
+
+export function watchGeometryGeoJson(geometry: WatchGeometry): GeoJSON.Geometry {
+  if (geometry.kind === 'radius') {
+    return { type: 'Polygon', coordinates: [circleRing(geometry.lng, geometry.lat, geometry.miles)] }
+  }
+  if (geometry.kind === 'boundary') {
+    return { type: geometry.geometry.type, coordinates: geometry.geometry.coordinates } as GeoJSON.Geometry
+  }
+  return { type: 'Polygon', coordinates: [geometry.ring] }
+}
+
+export function watchGeometryLabel(geometry: WatchGeometry): string {
+  if (geometry.kind === 'radius') return `${geometry.miles} mi radius`
+  if (geometry.kind === 'boundary') return geometry.name
+  return 'Drawn area'
 }
 
 export function topicCatalog(): TopicStatus[] {
@@ -395,27 +477,31 @@ export function emptyTopics(): SmartFeedTopicId[] {
 }
 
 export const SMART_FEED_EMPTY_HINT =
-  'Click the map to place a pin (or switch to Draw polygon), then pick the topics you want to follow.'
+  'Pick how to define the area, then name and save it.'
 
 export const SMART_FEED_NEED_TOPICS = 'Select one or more topics to see matching items.'
 
-export const SMART_FEED_NEED_PIN = 'Click the map to set your pin.'
+export const SMART_FEED_NEED_PIN = 'Click the map to place a pin.'
 
-export const SMART_FEED_NEED_POLYGON = 'Draw a polygon on the map, then Finish polygon.'
+export const SMART_FEED_NEED_POLYGON = 'Draw an area on the map.'
+
+export const SMART_FEED_NEED_BOUNDARY = 'Click a published boundary on the map, or pick one from the list.'
 
 export function smartFeedReady(geometry: WatchGeometry | null, topics: readonly SmartFeedTopicId[]): boolean {
   return geometry != null && topics.length > 0
 }
 
 export function smartFeedStatusCopy(input: {
-  mode: 'radius' | 'polygon'
+  mode: 'radius' | 'polygon' | 'boundary'
   hasGeometry: boolean
   topicCount: number
 }): string {
   if (!input.hasGeometry && input.topicCount === 0) return SMART_FEED_EMPTY_HINT
   if (input.hasGeometry && input.topicCount === 0) return SMART_FEED_NEED_TOPICS
   if (!input.hasGeometry && input.topicCount > 0) {
-    return input.mode === 'polygon' ? SMART_FEED_NEED_POLYGON : SMART_FEED_NEED_PIN
+    if (input.mode === 'polygon') return SMART_FEED_NEED_POLYGON
+    if (input.mode === 'boundary') return SMART_FEED_NEED_BOUNDARY
+    return SMART_FEED_NEED_PIN
   }
   return ''
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   SMART_FEED_EMPTY_HINT,
+  SMART_FEED_NEED_BOUNDARY,
   SMART_FEED_NEED_PIN,
   SMART_FEED_NEED_POLYGON,
   SMART_FEED_NEED_TOPICS,
@@ -189,13 +190,37 @@ describe('smart feed empty start and live readiness', () => {
   it('uses plain prompts for the empty, pin-only, and topics-only states', () => {
     expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: false, topicCount: 0 })).toBe(SMART_FEED_EMPTY_HINT)
     expect(SMART_FEED_EMPTY_HINT).toBe(
-      'Click the map to place a pin (or switch to Draw polygon), then pick the topics you want to follow.',
+      'Pick how to define the area, then name and save it.',
     )
     expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: true, topicCount: 0 })).toBe(SMART_FEED_NEED_TOPICS)
     expect(smartFeedStatusCopy({ mode: 'polygon', hasGeometry: true, topicCount: 0 })).toBe(SMART_FEED_NEED_TOPICS)
     expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: false, topicCount: 2 })).toBe(SMART_FEED_NEED_PIN)
     expect(smartFeedStatusCopy({ mode: 'polygon', hasGeometry: false, topicCount: 1 })).toBe(SMART_FEED_NEED_POLYGON)
+    expect(smartFeedStatusCopy({ mode: 'boundary', hasGeometry: false, topicCount: 1 })).toBe(SMART_FEED_NEED_BOUNDARY)
     expect(smartFeedStatusCopy({ mode: 'radius', hasGeometry: true, topicCount: 1 })).toBe('')
+  })
+
+  it('matches a published Montana basin and keeps the saved boundary name', () => {
+    const basins = JSON.parse(readFileSync('public/data/mt-basins.geojson', 'utf8')) as {
+      features: Array<{ properties?: { b?: string; name?: string }; geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: unknown } }>
+    }
+    const gallatin = basins.features.find(feature => /gallatin/i.test(String(feature.properties?.name || '')))
+    if (!gallatin) throw new Error('Gallatin basin missing')
+    const geometry = {
+      kind: 'boundary' as const,
+      state: 'MT',
+      unit: 'basin' as const,
+      id: String(gallatin.properties?.b || '41H'),
+      name: 'Basin 41H — GALLATIN RIVER',
+      geometry: gallatin.geometry,
+    }
+    expect(pointInWatch(-111.043, 45.677, geometry)).toBe(true)
+    expect(pointInWatch(-121.315, 44.058, geometry)).toBe(false)
+    const loaded = parseSmartFeeds(saveSmartFeeds({
+      areas: [{ ...radiusArea, id: 'sf-gallatin', name: 'Gallatin watch', geometry }],
+    }))
+    expect(loaded.areas[0]?.geometry.kind).toBe('boundary')
+    expect(geometryToFeature(loaded.areas[0]!).geometry.type).toMatch(/Polygon/)
   })
 })
 
@@ -240,5 +265,19 @@ describe('smart feed shell placement', () => {
     expect(app).toContain('function closeSmartFeedDialog()')
     expect(app).toContain("event.key !== 'Escape'")
     expect(app).toContain('smartFeedDrawing = false')
+  })
+
+  it('keeps three compact area modes and a map hint for pin placement', () => {
+    const dialog = app.slice(app.indexOf('<dialog id="area-watch"'), app.indexOf('<dialog id="activity-dialog"'))
+    expect(dialog).toContain('Pin + radius')
+    expect(dialog).toContain('Draw area')
+    expect(dialog).toContain('id="watch-mode-boundary"')
+    expect(dialog).toContain('smart-feed-modes')
+    expect(app).toContain('id="smart-feed-hint"')
+    expect(app).toContain('id="smart-feed-toolbar"')
+    expect(app).toContain('smartFeedPinMarker')
+    expect(css).toContain('.smart-feed-hint')
+    expect(css).toContain('.smart-feed-toolbar')
+    expect(css).toContain('#4f46e5')
   })
 })
