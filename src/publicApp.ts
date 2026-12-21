@@ -9245,7 +9245,8 @@ function wire() {
   $('q').addEventListener('input', () => {
     window.clearTimeout(timer)
     const value = (document.getElementById('q') as HTMLInputElement).value
-    timer = window.setTimeout(() => { void runSearch(value) }, 200)
+    // A pasted coordinate is parsed locally, so it needs no debounce.
+    timer = window.setTimeout(() => { void runSearch(value) }, parseLatLon(value.trim()) ? 0 : 200)
   })
   $('q').addEventListener('keydown', event => {
     const key = (event as KeyboardEvent).key
