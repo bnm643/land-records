@@ -3404,3 +3404,45 @@ body.public-viewer .more-menu > summary:focus-visible {
     width: 100%;
   }
 }
+
+
+/* Smart Feeds save note */
+#area-watch .smart-feed-save-note {
+  margin: 0.35rem 0 0;
+  color: #b45309;
+  font-weight: 600;
+}
+#area-watch .smart-feed-save-note[hidden] { display: none; }
+
+/* Smart Feeds docks as the full-height right column on desktop, replacing the inspector while open. */
+@media (min-width: 769px) {
+  body.public-viewer.smart-feed-open main > #details,
+  body.public-viewer.smart-feed-open main > #details.open {
+    display: none !important;
+  }
+  body.public-viewer main > #area-watch[open] {
+    position: relative;
+    inset: auto;
+    margin: 0;
+    z-index: 5;
+    flex: 0 0 360px;
+    width: 360px;
+    max-width: min(360px, 40vw);
+    height: auto;
+    max-height: none;
+    align-self: stretch;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--panel);
+  }
+}
+
+/* On narrow screens the inspector is a bottom sheet; keep it from peeking out under Smart Feeds. */
+@media (max-width: 768px) {
+  body.public-viewer.smart-feed-open #details,
+  body.public-viewer.smart-feed-open #details.open {
+    display: none !important;
+  }
+}

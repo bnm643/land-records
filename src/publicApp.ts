@@ -40,6 +40,7 @@ import {
   SMART_FEED_TOPICS,
   diffCheck,
   emptySmartFeeds,
+  defaultTopics,
   emptyTopics,
   evaluateLocalHits,
   federalRegisterUrl,
@@ -1250,6 +1251,7 @@ function renderShell(reg: Registry) {
         <div class="tool-row">
           <button type="button" id="smart-feed-save" class="header-btn header-btn-primary">Save area</button>
         </div>
+        <p id="smart-feed-save-note" class="fine smart-feed-save-note" role="status" hidden></p>
         <details class="smart-feed-more">
           <summary>Topics</summary>
           <div id="smart-feed-topics" class="smart-feed-topics"></div>
@@ -7221,6 +7223,24 @@ function persistSmartFeeds() {
   try { localStorage.setItem(SMART_FEEDS_KEY, saveSmartFeeds(smartFeedStore)) } catch { /* private mode */ }
 }
 
+/** A drawn border with 3+ corners counts even before Apply: Save area, Apply, and exports all use it. */
+function commitDraftPolygon(): boolean {
+  if (watchMode() !== 'polygon' || smartFeedDraw.length < 3) return false
+  if (smartFeedDrawing) {
+    smartFeedDrawing = false
+    smartFeedStroke = []
+    smartFeedStrokeActive = false
+  }
+  return true
+}
+
+function setSmartFeedSaveNote(message: string) {
+  const note = document.getElementById('smart-feed-save-note')
+  if (!note) return
+  note.textContent = message
+  note.hidden = !message
+}
+
 function draftGeometry(): WatchGeometry | null {
   if (watchMode() === 'polygon') {
     if (smartFeedDrawing || smartFeedDraw.length < 3) return null
@@ -8057,38 +8077,95 @@ function editFeed(area: SmartFeedArea) {
   jumpToFeed(area)
 }
 
+function smartFeedUpdatesSection(): HTMLDetailsElement | null {
+  return document.getElementById('whats-new')?.closest('details') as HTMLDetailsElement | null
+}
+
 function saveCurrentFeed() {
+  const committed = commitDraftPolygon()
+  // Topics start unchecked. Saving an area with none checked watches the default live topics
+  // instead of refusing to save.
+  if (!selectedTopics().length && draftGeometry()) {
+    renderTopicToggles(defaultTopics())
+    setSmartFeedSaveNote('')
+  }
   const area = currentDraftArea()
   if (!area) {
-    showSmartFeedPrompt(smartFeedPrompt() || (
+    const mode = watchMode()
+    const noAreaMessage = mode === 'polygon'
+      ? (smartFeedDraw.length > 0
+        ? 'Add at least 3 corners to the drawn area, then Save area.'
+        : 'Draw an area on the map first, then Save area.')
+      : mode === 'boundary'
+        ? 'Click a published boundary on the map, or pick one from the list.'
+        : smartFeedPin
+          ? ''
+          : 'Click the map to place a pin.'
+    const message = (!draftGeometry() && noAreaMessage) || smartFeedPrompt() || (
       selectedTopics().length
         ? (watchMode() === 'polygon'
-          ? 'Draw an area on the map.'
+          ? (smartFeedDraw.length > 0
+            ? 'Add at least 3 corners to the drawn area, then Save area.'
+            : 'Draw an area on the map first, then Save area.')
           : watchMode() === 'boundary'
             ? 'Click a published boundary on the map, or pick one from the list.'
             : 'Click the map to place a pin.')
         : 'Select one or more topics to see matching items.'
-    ))
+    )
+    showSmartFeedPrompt(message)
+    setSmartFeedSaveNote(message)
+    if (committed) refreshSmartFeedDraft()
     return
   }
+  setSmartFeedSaveNote('')
   smartFeedStore = upsertArea(smartFeedStore, area)
   persistSmartFeeds()
   smartFeedEditingId = area.id
   smartFeedSelectedId = area.id
   smartFeedDraft = area
   smartFeedDrawing = false
+  smartFeedStroke = []
+  smartFeedStrokeActive = false
   const topics = document.querySelector('#area-watch details.smart-feed-more') as HTMLDetailsElement | null
   if (topics) topics.open = false
+  const updates = smartFeedUpdatesSection()
+  if (updates) updates.open = true
   renderSavedFeeds()
+  renderAreaWatch()
   paintSmartFeedOverlay()
   syncSmartFeedMapChrome()
-  void evaluateArea(area)
+  const savedNote = 'Saved "' + area.name + '".'
+  $('whats-new-count').textContent = savedNote + ' Checking updates…'
+  void evaluateArea(area).then(hits => {
+    if (smartFeedSelectedId !== area.id) return
+    $('whats-new-count').textContent = hits.length
+      ? savedNote + ' ' + hits.length.toLocaleString('en-US') + ' published ' + (hits.length === 1 ? 'item' : 'items') + ' in this area.'
+      : savedNote + ' 0 matching updates in this area yet.'
+    // Keep the saved-area list in view; only scroll down if the updates heading is off screen.
+    const body = document.querySelector('#area-watch .smart-feed-body')
+    const heading = updates?.querySelector('summary')
+    if (body && heading) {
+      const b = body.getBoundingClientRect()
+      const h = heading.getBoundingClientRect()
+      if (h.bottom > b.bottom || h.top < b.top) heading.scrollIntoView({ block: 'nearest' })
+    }
+  })
+}
+
+function dockSmartFeedPanel() {
+  const dialog = document.getElementById('area-watch')
+  const main = document.querySelector('main')
+  const details = document.getElementById('details')
+  if (!dialog || !main || !details) return
+  if (dialog.parentElement !== main) main.insertBefore(dialog, details.nextSibling)
 }
 
 async function openAreaWatch() {
+  dockSmartFeedPanel()
   ensureSmartFeedLayers()
   resetSmartFeedDraft()
   renderSavedFeeds()
+  setSmartFeedSaveNote('')
   refreshSmartFeedDraft()
   const dialog = $('area-watch') as HTMLDialogElement
   if (!dialog.open) dialog.show()
@@ -8431,16 +8508,14 @@ function wire() {
   })
   $('smart-feed-save').addEventListener('click', () => saveCurrentFeed())
   $('smart-feed-check').addEventListener('click', () => {
+    if (commitDraftPolygon()) renderAreaWatch()
     const area = currentDraftArea()
     if (area) void checkFeed(area)
     else showSmartFeedPrompt()
   })
   $('smart-feed-draw').addEventListener('click', () => startSmartFeedDrawing())
   $('smart-feed-finish').addEventListener('click', () => {
-    if (smartFeedDraw.length >= 3) {
-      smartFeedDrawing = false
-      refreshSmartFeedDraft()
-    }
+    if (commitDraftPolygon()) refreshSmartFeedDraft()
   })
   $('smart-feed-tool-draw').addEventListener('click', () => {
     smartFeedDrawTool = 'freehand'
@@ -8468,10 +8543,7 @@ function wire() {
     refreshSmartFeedDraft()
   })
   $('smart-feed-apply').addEventListener('click', () => {
-    if (smartFeedDraw.length >= 3) {
-      smartFeedDrawing = false
-      refreshSmartFeedDraft()
-    }
+    if (commitDraftPolygon()) refreshSmartFeedDraft()
   })
   $('smart-feed-boundary-select').addEventListener('change', () => {
     const select = $('smart-feed-boundary-select') as HTMLSelectElement
