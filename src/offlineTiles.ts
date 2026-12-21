@@ -27,8 +27,8 @@ export const OFFLINE_BASEMAPS: Record<OfflineBasemap, { label: string; template:
   },
 }
 
-export const TILE_CACHE = 'lr-pwa-v2-tiles'
-export const DATA_CACHE = 'lr-pwa-v2-data'
+export const TILE_CACHE = 'lr-pwa-v3-tiles'
+export const DATA_CACHE = 'lr-pwa-v3-data'
 export const MIN_OFFLINE_ZOOM = 8
 export const MAX_OFFLINE_ZOOM = 16
 

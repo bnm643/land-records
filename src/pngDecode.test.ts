@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib'
 import { describe, expect, it, vi } from 'vitest'
-import { decodePngRgba } from './pngDecode'
+import { decodePngRgba, encodePngRgba } from './pngDecode'
 import { TILE_SIZE, browserDeps, decodeTerrarium, terrariumElevation } from './terrariumDerivatives'
 
 const SIG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -219,5 +219,42 @@ describe('Terrarium elevation straight from PNG bytes', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
     await expect(browserDeps().loadPixels('u', new AbortController().signal)).rejects.toThrow(/500/)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('encodePngRgba and abort cleanup', () => {
+  it('round-trips a full 256x256 RGBA tile across multiple stored deflate blocks with zero canvas', async () => {
+    const n = 256
+    const rgba = new Uint8ClampedArray(n * n * 4)
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = (y * n + x) * 4
+        rgba[i] = x
+        rgba[i + 1] = y
+        rgba[i + 2] = (x + y) & 0xff
+        rgba[i + 3] = (x ^ y) & 0xff
+      }
+    }
+    const canvasSpy = vi.fn(() => { throw new Error('canvas used') })
+    vi.stubGlobal('OffscreenCanvas', canvasSpy)
+    vi.stubGlobal('document', { createElement: canvasSpy })
+    try {
+      const encoded = await browserDeps().encodePng(rgba, n)
+      expect(encoded.byteLength).toBeGreaterThan(n * n * 4)
+      expect(canvasSpy).not.toHaveBeenCalled()
+      const decoded = await decodePngRgba(encoded)
+      expect(decoded.width).toBe(n)
+      expect(decoded.height).toBe(n)
+      expect(decoded.data).toEqual(new Uint8Array(rgba))
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects decodePngRgba immediately when AbortSignal is already aborted', async () => {
+    const ac = new AbortController()
+    ac.abort()
+    const buf = encodePngRgba(new Uint8Array([1, 2, 3, 255]), 1, 1)
+    await expect(decodePngRgba(buf, ac.signal)).rejects.toMatchObject({ name: 'AbortError' })
   })
 })

@@ -4,6 +4,7 @@ import {
   applyTerrain,
   defaultTerrainState,
   restoreTerrainAfterStyleChange,
+  setTerrainEnabled,
   setTerrainExaggeration,
   syncTerrainControls,
   toggleTerrain,
@@ -623,6 +624,7 @@ interface AcctDistrict {
 const WAYBACK_CONFIG = 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
+maplibregl.setWorkerCount(2)
 const protocol = new Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
 registerTerrariumProtocols(maplibregl)
@@ -6502,9 +6504,14 @@ function wireTerrain3d() {
       setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d))
     })
   })
+  let terrainSlideFrame = 0
   const onSlide = (input: HTMLInputElement) => {
     setTerrain3d(setTerrainExaggeration(terrain3d, input.value))
-    if (terrain3d.enabled) applyTerrain(map as unknown as TerrainTarget, terrain3d)
+    if (!terrain3d.enabled || terrainSlideFrame) return
+    terrainSlideFrame = requestAnimationFrame(() => {
+      terrainSlideFrame = 0
+      if (terrain3d.enabled) applyTerrain(map as unknown as TerrainTarget, terrain3d)
+    })
   }
   slider?.addEventListener('input', () => onSlide(slider))
   const popSlider = document.getElementById('terrain-3d-exaggeration-popover') as HTMLInputElement | null
@@ -6528,6 +6535,8 @@ function buildMap() {
     fitBoundsOptions: { padding: 24 },
     maxZoom: 16,
     maxPitch: MAP_MAX_PITCH,
+    maxTileCacheSize: 32,
+    maxTileCacheZoomLevels: 2,
     attributionControl: { compact: true },
     style: {
       version: 8,
@@ -6571,6 +6580,10 @@ function buildMap() {
   map.on('styledata', () => {
     if (!terrain3d.enabled) return
     restoreTerrainAfterStyleChange(map as unknown as TerrainTarget, terrain3d)
+  })
+  map.getCanvas().addEventListener('webglcontextlost', (event) => {
+    event.preventDefault()
+    if (terrain3d.enabled) setTerrain3d(setTerrainEnabled(terrain3d, false))
   })
   const collapseAttrib = () => {
     document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')

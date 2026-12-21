@@ -6,7 +6,7 @@
  * - map tiles and PMTiles: cache first, with Range slicing for archives
  * - API GET: network first
  */
-const VERSION = 'lr-pwa-v2'
+const VERSION = 'lr-pwa-v3'
 const SHELL = `${VERSION}-shell`
 const DATA = `${VERSION}-data`
 const TILES = `${VERSION}-tiles`
@@ -169,20 +169,9 @@ async function cacheFirstRange(request, cacheName) {
   const cached = await cache.match(request.url, { ignoreVary: true })
     || await caches.match(request.url, { ignoreVary: true })
   if (cached) return sliceRange(cached, request)
-  try {
-    const full = await fetch(request.url)
-    if (full.ok && isArchiveResponse(full)) await cache.put(request.url, full.clone())
-    if (request.headers.has('Range') && full.ok && isArchiveResponse(full)) return sliceRange(full, request)
-    return full
-  } catch (err) {
-    if (cached) return sliceRange(cached, request)
-    throw err
-  }
-}
-
-function isArchiveResponse(response) {
-  const type = (response.headers.get('content-type') || '').toLowerCase()
-  return !type.includes('text/html')
+  // Pass Range requests straight through to the network so multi-hundred-MB PMTiles
+  // archives are never fetched in full or materialized into RAM per tile.
+  return fetch(request)
 }
 
 async function sliceRange(cached, request) {
@@ -190,17 +179,20 @@ async function sliceRange(cached, request) {
   if (!range) return cached
   const match = /^bytes=(\d+)-(\d+)?$/.exec(range)
   if (!match) return cached
-  const buf = await cached.arrayBuffer()
+  // Use Blob.slice() instead of arrayBuffer() so offline archives are sliced without
+  // copying hundreds of megabytes into renderer RAM on every concurrent tile request.
+  const blob = await cached.blob()
+  const total = blob.size
   const start = Number(match[1])
-  const end = match[2] ? Number(match[2]) : buf.byteLength - 1
-  if (!Number.isFinite(start) || start >= buf.byteLength) {
-    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${buf.byteLength}` } })
+  const end = match[2] ? Number(match[2]) : total - 1
+  if (!Number.isFinite(start) || start >= total) {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } })
   }
-  const stop = Math.min(end, buf.byteLength - 1)
-  const slice = buf.slice(start, stop + 1)
+  const stop = Math.min(end, total - 1)
+  const slice = blob.slice(start, stop + 1)
   const headers = new Headers(cached.headers)
-  headers.set('Content-Range', `bytes ${start}-${stop}/${buf.byteLength}`)
-  headers.set('Content-Length', String(slice.byteLength))
+  headers.set('Content-Range', `bytes ${start}-${stop}/${total}`)
+  headers.set('Content-Length', String(slice.size))
   headers.set('Accept-Ranges', 'bytes')
   return new Response(slice, { status: 206, statusText: 'Partial Content', headers })
 }

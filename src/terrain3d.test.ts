@@ -86,7 +86,7 @@ describe('3D terrain exaggeration', () => {
     expect(spec.type).toBe('raster-dem')
     expect(spec.encoding).toBe('terrarium')
     expect(spec.tileSize).toBe(256)
-    expect(spec.maxzoom).toBe(15)
+    expect(spec.maxzoom).toBe(14)
     expect(spec.tiles[0]).toContain('elevation-tiles-prod/terrarium/{z}/{x}/{y}.png')
     expect(spec.attribution).toContain('USGS 3DEP')
     expect(spec.attribution).toContain('AWS Open Data')

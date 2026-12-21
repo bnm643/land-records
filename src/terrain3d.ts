@@ -63,7 +63,7 @@ export function terrainSourceSpec() {
     tiles: [TERRAIN_TILES],
     encoding: 'terrarium' as const,
     tileSize: 256,
-    maxzoom: 15,
+    maxzoom: 14,
     attribution: TERRAIN_ATTRIBUTION,
   }
 }
@@ -98,6 +98,7 @@ export function applyTerrain(map: TerrainMap, state: TerrainState): void {
 
 /** Toggle 3D and move the camera: tilt in when flat, flatten when leaving. */
 export function toggleTerrain(map: TerrainMap, state: TerrainState, enabled = !state.enabled): TerrainState {
+  if (enabled === state.enabled) return state
   const next = setTerrainEnabled(state, enabled)
   applyTerrain(map, next)
   if (next.enabled) {

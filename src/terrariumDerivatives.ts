@@ -6,7 +6,7 @@
  * matching DEM tile, derives the layer per pixel, and answers with a PNG.
  */
 import { ASPECT_LEGEND } from './elevation'
-import { decodePngRgba } from './pngDecode'
+import { decodePngRgba, encodePngRgba } from './pngDecode'
 
 export const TERRARIUM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 export const SLOPE_PROTOCOL = 'terrarium-slope'
@@ -24,8 +24,10 @@ export const SLOPE_FLAT_DEGREES = 1
 export const ASPECT_FLAT_DEGREES = 3
 /** At and above this slope aspect is fully opaque; between ASPECT_FLAT_DEGREES and here it fades in. */
 export const ASPECT_FULL_DEGREES = 6
-/** Decoded DEM tiles kept in memory (256 KB each). */
-export const DEM_CACHE_LIMIT = 96
+/** Decoded DEM tiles kept in memory (256 KB each; 48 tiles ≈ 12 MB). */
+export const DEM_CACHE_LIMIT = 48
+/** Maximum concurrent DEM fetches/decodes so 3D pitched views cannot flood memory or main thread. */
+export const MAX_CONCURRENT_TILES = 4
 
 export type Rgba = readonly [number, number, number, number]
 export type DerivativeKind = 'slope' | 'aspect'
@@ -296,6 +298,67 @@ export interface DerivativeDeps {
   /** Encode RGBA pixels as PNG bytes. */
   encodePng(rgba: Uint8ClampedArray, size: number): Promise<ArrayBuffer>
   cacheLimit?: number
+  maxConcurrent?: number
+}
+
+/** AbortSignal-aware concurrency limiter so queued tiles drop immediately when MapLibre cancels them. */
+function createSemaphore(limit: number) {
+  let active = 0
+  const queue: Array<{ resolve: () => void; reject: (err: Error) => void; signal: AbortSignal; onAbort: () => void }> = []
+
+  function releaseSlot() {
+    active--
+    while (queue.length > 0) {
+      const next = queue.shift()!
+      next.signal.removeEventListener('abort', next.onAbort)
+      if (next.signal.aborted) {
+        next.reject(abortError())
+        continue
+      }
+      active++
+      next.resolve()
+      break
+    }
+  }
+
+  function makeReleaser(): () => void {
+    let released = false
+    return () => {
+      if (released) return
+      released = true
+      releaseSlot()
+    }
+  }
+
+  return {
+    tryAcquire(): (() => void) | null {
+      if (active >= limit) return null
+      active++
+      return makeReleaser()
+    },
+    async acquire(signal: AbortSignal): Promise<() => void> {
+      if (signal.aborted) throw abortError()
+      if (active < limit) {
+        active++
+        return makeReleaser()
+      }
+      await new Promise<void>((resolve, reject) => {
+        const entry = {
+          resolve,
+          reject,
+          signal,
+          onAbort: () => {
+            const idx = queue.indexOf(entry)
+            if (idx !== -1) queue.splice(idx, 1)
+            reject(abortError())
+          },
+        }
+        signal.addEventListener('abort', entry.onAbort, { once: true })
+        queue.push(entry)
+      })
+      return makeReleaser()
+    },
+  }
 }
 
 function abortError(): Error {
@@ -315,6 +378,7 @@ export interface DerivativeTileLoader {
 export function createDerivativeLoader(deps: DerivativeDeps): DerivativeTileLoader {
   const cache = new LruCache<Float32Array | null>(deps.cacheLimit ?? DEM_CACHE_LIMIT)
   const inflight = new Map<string, Promise<Float32Array | null>>()
+  const sem = createSemaphore(Math.max(1, deps.maxConcurrent ?? MAX_CONCURRENT_TILES))
   let empty: ArrayBuffer | null = null
 
   async function dem(z: number, x: number, y: number, signal: AbortSignal): Promise<Float32Array | null> {
@@ -327,10 +391,17 @@ export function createDerivativeLoader(deps: DerivativeDeps): DerivativeTileLoad
       if (!pending) {
         // The shared download is not tied to one caller. It aborts only if its starter does.
         pending = (async () => {
-          const pixels = await deps.loadPixels(terrariumTileUrl(z, x, y), signal)
-          const decoded = pixels ? decodeTerrarium(pixels.data, pixels.size) : null
-          cache.set(key, decoded)
-          return decoded
+          const release = sem.tryAcquire() ?? (await sem.acquire(signal))
+          try {
+            if (signal.aborted) throw abortError()
+            const pixels = await deps.loadPixels(terrariumTileUrl(z, x, y), signal)
+            if (signal.aborted) throw abortError()
+            const decoded = pixels ? decodeTerrarium(pixels.data, pixels.size) : null
+            cache.set(key, decoded)
+            return decoded
+          } finally {
+            release()
+          }
         })()
         inflight.set(key, pending)
         const clear = () => {
@@ -353,44 +424,41 @@ export function createDerivativeLoader(deps: DerivativeDeps): DerivativeTileLoad
   return {
     cacheSize: () => cache.size,
     async load(address, signal) {
+      if (signal.aborted) throw abortError()
       const elevation = await dem(address.z, address.x, address.y, signal)
+      if (signal.aborted) throw abortError()
       if (!elevation) {
         if (!empty) empty = await deps.encodePng(new Uint8ClampedArray(TILE_SIZE * TILE_SIZE * 4), TILE_SIZE)
         return empty.slice(0)
       }
       const rgba = renderDerivativeRgba(address.kind, elevation, address.z, address.y)
+      if (signal.aborted) throw abortError()
       return deps.encodePng(rgba, TILE_SIZE)
     },
   }
 }
 
-/** Browser pixel access: fetch the PNG and decode its RGBA bytes without a canvas. */
+/** Browser pixel access: fetch, decode, and encode PNGs purely in JS with zero canvas allocations. */
 export function browserDeps(): DerivativeDeps {
   return {
     async loadPixels(url, signal) {
+      if (signal.aborted) throw abortError()
       const res = await fetch(url, { signal })
+      if (signal.aborted) throw abortError()
       if (res.status === 404 || res.status === 403) return null
       if (!res.ok) throw new Error('Terrarium tile ' + res.status + ' ' + url)
+      const buf = await res.arrayBuffer()
+      if (signal.aborted) throw abortError()
       // Decode the raw bytes, not a canvas: canvas anti-fingerprinting noise would turn a +/-1
       // Red byte into a 256 m elevation spike.
-      const png = await decodePngRgba(await res.arrayBuffer())
+      const png = await decodePngRgba(buf, signal)
       if (png.width !== png.height) throw new Error('Terrarium tile is not square')
       return { data: png.data, size: png.width }
     },
     async encodePng(rgba, size) {
-      const pixels = new ImageData(new Uint8ClampedArray(rgba), size, size)
-      if (typeof OffscreenCanvas !== 'undefined') {
-        const canvas = new OffscreenCanvas(size, size)
-        canvas.getContext('2d')?.putImageData(pixels, 0, 0)
-        return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()
-      }
-      const canvas = document.createElement('canvas')
-      canvas.width = size
-      canvas.height = size
-      canvas.getContext('2d')?.putImageData(pixels, 0, 0)
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-      if (!blob) throw new Error('PNG encoding failed')
-      return blob.arrayBuffer()
+      // Pure-JS PNG encoding avoids allocating GPU-backed OffscreenCanvas surfaces while 3D terrain
+      // is allocating WebGL framebuffers.
+      return encodePngRgba(rgba, size, size)
     },
   }
 }

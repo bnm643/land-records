@@ -477,3 +477,66 @@ describe('layer registry wiring', () => {
     expect(String(find('usgs-contours').service?.tiles)).toContain('elevation.nationalmap.gov')
   })
 })
+
+describe('concurrency limiting and abort cleanup', () => {
+  it('caps concurrent DEM downloads and immediately drops aborted queued tiles', async () => {
+    let active = 0
+    let maxActive = 0
+    const started: string[] = []
+    const releases: Array<() => void> = []
+    const flatRgba = new Uint8ClampedArray(N * N * 4)
+    for (let i = 0; i < N * N; i++) {
+      flatRgba[i * 4] = 128
+      flatRgba[i * 4 + 3] = 255
+    }
+
+    const deps: DerivativeDeps = {
+      maxConcurrent: 2,
+      async loadPixels(url, signal) {
+        if (signal.aborted) throw new DOMException('aborted', 'AbortError')
+        started.push(url)
+        active++
+        if (active > maxActive) maxActive = active
+        await new Promise<void>(resolve => releases.push(resolve))
+        active--
+        return { data: flatRgba, size: N }
+      },
+      async encodePng(rgba) {
+        return rgba.buffer.slice(0) as ArrayBuffer
+      },
+    }
+
+    const loader = createDerivativeLoader(deps)
+    const controllers = Array.from({ length: 6 }, () => new AbortController())
+    const jobs = controllers.map((ac, idx) =>
+      loader.load({ kind: 'slope', z: Z, x: idx + 10, y: TILE_Y }, ac.signal),
+    )
+
+    // Let first 2 acquire slots; remaining 4 wait in queue.
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(maxActive).toBe(2)
+    expect(started).toHaveLength(2)
+
+    // Abort two queued tiles (indices 2 and 3) before they ever start.
+    controllers[2].abort()
+    controllers[3].abort()
+    await expect(jobs[2]).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(jobs[3]).rejects.toMatchObject({ name: 'AbortError' })
+
+    // Drain remaining active + queued tiles.
+    while (releases.length > 0 || active > 0) {
+      const next = releases.shift()
+      if (next) next()
+      await new Promise(r => setTimeout(r, 0))
+    }
+
+    const settled = await Promise.all([jobs[0], jobs[1], jobs[4], jobs[5]])
+    expect(settled).toHaveLength(4)
+    expect(maxActive).toBe(2)
+    // Aborted queued tiles (x=12, x=13) never even called loadPixels.
+    expect(started).toHaveLength(4)
+    expect(started.some(u => u.includes('/12/'))).toBe(false)
+    expect(started.some(u => u.includes('/13/'))).toBe(false)
+  })
+})
