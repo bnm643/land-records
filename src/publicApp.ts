@@ -1,4 +1,15 @@
 import { queryBounds } from './viewBounds'
+import {
+  MAP_MAX_PITCH,
+  applyTerrain,
+  defaultTerrainState,
+  restoreTerrainAfterStyleChange,
+  setTerrainExaggeration,
+  syncTerrainControls,
+  terrainControlsHtml,
+  toggleTerrain,
+  type TerrainState,
+} from './terrain3d'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
 import * as maplibregl from 'maplibre-gl'
@@ -1176,6 +1187,7 @@ function renderShell(reg: Registry) {
         <div class="map-fabs">
           <button type="button" id="layers-fab" class="map-fab" aria-controls="sidebar" aria-expanded="false">Layers</button>
           <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
+          ${terrainControlsHtml()}
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
         ${locateStatusHtml()}
@@ -6253,6 +6265,29 @@ function syncStateBorders() {
   map.setFilter(STATE_BORDER_LINE_SELECTED, selectedBorderFilter(selected, ids) as maplibregl.FilterSpecification)
 }
 
+let terrain3d: TerrainState = defaultTerrainState()
+type TerrainTarget = Parameters<typeof toggleTerrain>[0]
+
+function setTerrain3d(next: TerrainState) {
+  terrain3d = next
+  syncTerrainControls(document, terrain3d)
+}
+
+function wireTerrain3d() {
+  const button = document.getElementById('terrain-3d-toggle')
+  const slider = document.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
+  button?.addEventListener('click', () => {
+    void mapReady.then(() => {
+      setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d))
+    })
+  })
+  slider?.addEventListener('input', () => {
+    setTerrain3d(setTerrainExaggeration(terrain3d, slider.value))
+    if (terrain3d.enabled) applyTerrain(map as unknown as TerrainTarget, terrain3d)
+  })
+  syncTerrainControls(document, terrain3d)
+}
+
 function buildMap() {
   mapReady = new Promise<void>(resolve => { resolveMap = resolve })
   map = new maplibregl.Map({
@@ -6260,6 +6295,7 @@ function buildMap() {
     bounds: activeState?.bounds || [[-125, 24], [-66, 49]],
     fitBoundsOptions: { padding: 24 },
     maxZoom: 16,
+    maxPitch: MAP_MAX_PITCH,
     attributionControl: { compact: true },
     style: {
       version: 8,
@@ -6299,6 +6335,11 @@ function buildMap() {
     console.error(error)
   }))
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  // Basemap switches keep the style, but re-apply if a style reload drops the source.
+  map.on('styledata', () => {
+    if (!terrain3d.enabled) return
+    restoreTerrainAfterStyleChange(map as unknown as TerrainTarget, terrain3d)
+  })
   const collapseAttrib = () => {
     document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
   }
@@ -8613,6 +8654,7 @@ function wire() {
     if (locateHost) locateStatus = bindLocateStatus(locateHost)
   }
   $('locate-me').addEventListener('click', () => { void locateMe() })
+  wireTerrain3d()
   $('copy-summary').addEventListener('click', () => {
     void copyText($('copy-summary') as HTMLButtonElement, panelSummaryText())
   })
