@@ -463,6 +463,12 @@ import {
   nearestCanal,
 } from './canals'
 import {
+  SPRING_LAYER_ID,
+  springDetailRows,
+  springQueryUrl,
+  springsFromEsri,
+} from './springs'
+import {
   accessDetailRows,
   accessFeatureId,
   featuresFromEsri,
@@ -4519,6 +4525,15 @@ async function loadCanalTile(tile: GridTile, signal: AbortSignal) {
   }
 }
 
+async function loadSpringTile(tile: GridTile, signal: AbortSignal) {
+  const res = await fetch(springQueryUrl(tile.west, tile.south, tile.east, tile.north), { signal })
+  if (!res.ok) return { ok: false, features: [], exceeded: false }
+  const payload = await res.json()
+  if (esriFailed(payload)) return { ok: false, features: [], exceeded: false }
+  const parsed = springsFromEsri(payload)
+  return { ok: true, features: parsed.features as GeoJSON.Feature[], exceeded: parsed.exceeded }
+}
+
 async function fillGauges(signal: AbortSignal) {
   const layer = registry.layers.find(item => item.id === GAUGE_LAYER_ID)
   const bounds = currentViewBounds()
@@ -4556,6 +4571,9 @@ async function refreshPersistedWater() {
   }
   if (persistedWaterOn('nhd-canals')) {
     jobs.push(fillWaterTiles('nhd-canals', zoom, signal, loadCanalTile))
+  }
+  if (persistedWaterOn(String(SPRING_LAYER_ID))) {
+    jobs.push(fillWaterTiles(String(SPRING_LAYER_ID), zoom, signal, loadSpringTile))
   }
   syncCanalNames(persistedWaterOn('nhd-canals'))
   if (persistedWaterOn(GAUGE_LAYER_ID)) jobs.push(fillGauges(signal))
@@ -8751,6 +8769,7 @@ function openDetails(
     host.append(line)
   }
   if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
+  if (layer.id === String(SPRING_LAYER_ID)) appendRecordRows(host, springDetailRows(props))
   if (isWildlifeAccessSource(layer.sourceLayer) || isWildlifeAccessLayer(layer.id)) {
     appendRecordRows(host, wildlifeAccessDetailRows(props))
   }
