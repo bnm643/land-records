@@ -23,7 +23,7 @@ describe('x402 payment middleware', () => {
       network: 'base',
       maxAmountRequired: '10000',
       asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
-      payTo: '0xf59621FC406D266e18f314Ae18eF0a33b8401004',
+      payTo: '0x56877Dc8ebe46EE425B4BbDAB0a76f7DeCB9dDbF',
       mimeType: 'application/json',
       maxTimeoutSeconds: 60,
     })

@@ -4,7 +4,7 @@
 interface __BaseEnv_Env {
 	TILE_BASE_URL: "https://pub-3b137df492f0441da681070e77bf4091.r2.dev";
 	SITE_BASE_URL: "https://openlandrecords.org";
-	X402_PAY_TO: "0xf59621FC406D266e18f314Ae18eF0a33b8401004";
+	X402_PAY_TO: "0x56877Dc8ebe46EE425B4BbDAB0a76f7DeCB9dDbF";
 	X402_FACILITATOR_URL: "https://x402.org/facilitator";
 	X402_NETWORK: "base";
 }

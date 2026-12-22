@@ -5,7 +5,7 @@
     {
       "label": "EVM",
       "note": "USDC or ETH on Base, Ethereum, Arbitrum, or Optimism (EVM chains only)",
-      "address": "0xf59621FC406D266e18f314Ae18eF0a33b8401004",
+      "address": "0x56877Dc8ebe46EE425B4BbDAB0a76f7DeCB9dDbF",
       "network": "eip155:8453"
     },
     {
