@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEM_1M_DATASET,
@@ -99,5 +100,16 @@ describe('USGS TNM LiDAR lookup', () => {
     fetchMock.mockReset()
     fetchMock.mockRejectedValue(new Error('down'))
     await expect(fetchLidarProducts(-110.695, 43.755)).resolves.toBeNull()
+  })
+
+  it('moves Fetch LiDAR onto the map control stack and keeps the USGS lookup', () => {
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    const controls = readFileSync('src/mapPlaceControls.ts', 'utf8')
+    expect(controls).toContain('lidar-toggle')
+    expect(controls).toContain('LIDAR_BUTTON')
+    expect(app).toContain('wireLidarToggle()')
+    expect(app).toContain('fetchLidarProducts(lng, lat)')
+    expect(app).toContain('showLidarPanel(point.lat, point.lng)')
+    expect(app).not.toContain("appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)")
   })
 })

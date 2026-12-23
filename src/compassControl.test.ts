@@ -87,7 +87,7 @@ describe('map compass', () => {
     expect(appSource.indexOf('new CompassControl()')).toBeLessThan(appSource.indexOf('new maplibregl.NavigationControl'))
     expect(css).toContain('.map-compass')
     expect(css).toContain('.map-compass-north')
-    expect(css).toContain('top: 12rem;')
+    expect(css).toContain('top: 16rem;')
     expect(css).toContain('body.public-viewer .map-compass-btn')
     expect(css).not.toMatch(/\.map-compass[^{]*\{[^}]*display:\s*none/)
   })

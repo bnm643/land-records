@@ -16,7 +16,16 @@ import {
 } from './referenceLabels'
 import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
 import { CompassControl } from './compassControl'
-import { PlaceControls } from './mapPlaceControls'
+import { LIDAR_BUTTON_ID, PlaceControls, WEATHER_BUTTON_ID } from './mapPlaceControls'
+import {
+  RADAR_ALERTS_ID,
+  RADAR_WIND_ID,
+  RadarPlayback,
+  bindRadarScrubber,
+  radarScrubberHtml,
+  setRadarScrubberVisible,
+} from './radarScrubber'
+import { RADAR_AUTOPLAY_DEFAULT, type RadarFrame } from './radarTimeline'
 import { bindMapExplore, classifyClickedLayer, startMapAnalytics, trackMapEvent } from './mapAnalytics'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
@@ -1099,6 +1108,164 @@ function wireLabelsToggle() {
   })
 }
 
+let radarPlayback: RadarPlayback | null = null
+
+function weatherStateHost(): HTMLElement {
+  let host = document.getElementById('weather-layer-state')
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'weather-layer-state'
+    host.hidden = true
+    document.body.append(host)
+  }
+  return host
+}
+
+/** Keep weather checkboxes in the DOM for share links, without putting Weather on the research sidebar. */
+function mountWeatherLayerState() {
+  const host = weatherStateHost()
+  for (const layer of registry.layers) {
+    if (!isWeatherLayer(layer.id) || host.querySelector(`input[data-layer="${CSS.escape(layer.id)}"]`)) continue
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.checked = initialChecked(layer)
+    input.dataset.layer = layer.id
+    input.addEventListener('change', () => {
+      trackMapEvent('layer_toggle', { layer: layer.id, meta: input.checked ? 'on' : 'off' })
+      setLayerVisible(layer.id, input.checked)
+      writeHash()
+      syncMapLegend()
+      syncOverlayOpacity(layer.id)
+      if (isWeatherViewportDataset(layer.service?.dataset)) void refreshViewportLayers()
+      if (layer.id === RADAR_LAYER_ID) {
+        if (input.checked) startRadarPlayback()
+        else stopRadarPlayback()
+      }
+      syncWeatherChrome()
+    })
+    host.append(input)
+  }
+}
+
+function setWeatherLayer(layerId: string, on: boolean) {
+  mountWeatherLayerState()
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+  if (input) input.checked = on
+  setLayerVisible(layerId, on)
+  if (isWeatherViewportDataset(registry.layers.find(layer => layer.id === layerId)?.service?.dataset)) {
+    void refreshViewportLayers()
+  }
+}
+
+function syncWeatherChrome() {
+  const radarOn = fieldLayerOn(RADAR_LAYER_ID)
+  const weather = document.getElementById(WEATHER_BUTTON_ID)
+  if (weather) {
+    weather.setAttribute('aria-pressed', radarOn ? 'true' : 'false')
+    weather.classList.toggle('is-active', radarOn)
+  }
+  const alerts = document.getElementById(RADAR_ALERTS_ID) as HTMLInputElement | null
+  if (alerts) alerts.checked = fieldLayerOn(ALERTS_LAYER_ID)
+  const wind = document.getElementById(RADAR_WIND_ID) as HTMLInputElement | null
+  if (wind) wind.checked = fieldLayerOn(WIND_LAYER_ID)
+  setRadarScrubberVisible(radarOn)
+}
+
+function startRadarPlayback() {
+  if (!radarPlayback) {
+    radarPlayback = new RadarPlayback({
+      onFrame: frame => {
+        radarFrame = frame
+        if (fieldLayerOn(RADAR_LAYER_ID)) retileRadar(false)
+      },
+    })
+    bindRadarScrubber(radarPlayback)
+    document.getElementById(RADAR_ALERTS_ID)?.addEventListener('change', event => {
+      const on = (event.target as HTMLInputElement).checked
+      setWeatherLayer(ALERTS_LAYER_ID, on)
+      writeHash()
+      syncMapLegend()
+      syncWeatherChrome()
+    })
+    document.getElementById(RADAR_WIND_ID)?.addEventListener('change', event => {
+      const on = (event.target as HTMLInputElement).checked
+      setWeatherLayer(WIND_LAYER_ID, on)
+      writeHash()
+      syncMapLegend()
+      syncWeatherChrome()
+    })
+  }
+  setRadarScrubberVisible(true)
+  radarPlayback.show(RADAR_AUTOPLAY_DEFAULT)
+}
+
+function stopRadarPlayback() {
+  radarPlayback?.hide()
+  radarFrame = null
+  setRadarScrubberVisible(false)
+}
+
+function wireWeatherToggle() {
+  document.getElementById(WEATHER_BUTTON_ID)?.addEventListener('click', () => {
+    const on = !fieldLayerOn(RADAR_LAYER_ID)
+    setWeatherLayer(RADAR_LAYER_ID, on)
+    if (on) {
+      resetRadarBreaker()
+      startRadarPlayback()
+    } else {
+      setWeatherLayer(ALERTS_LAYER_ID, false)
+      setWeatherLayer(WIND_LAYER_ID, false)
+      stopRadarPlayback()
+      abortRadarTiles()
+    }
+    writeHash()
+    syncMapLegend()
+    syncWeatherChrome()
+  })
+}
+
+function lidarAnchorPoint(): { lat: number; lng: number } | null {
+  if (openSpot) return openSpot
+  if (lastMapPoint) return lastMapPoint
+  if (!map) return null
+  const center = map.getCenter()
+  return { lat: center.lat, lng: center.lng }
+}
+
+function setLidarButtonState(state: 'idle' | 'loading' | 'ready') {
+  const button = document.getElementById(LIDAR_BUTTON_ID)
+  if (!button) return
+  button.classList.toggle('is-loading', state === 'loading')
+  button.classList.toggle('is-active', state === 'ready')
+  button.setAttribute('aria-pressed', state === 'ready' ? 'true' : 'false')
+  button.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false')
+}
+
+function showLidarPanel(lat: number, lng: number) {
+  const host = $('details-content')
+  $('details-heading').textContent = LIDAR_BUTTON
+  host.replaceChildren()
+  const where = document.createElement('p')
+  where.className = 'fine'
+  where.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+  host.append(where)
+  const lookupLat = lat
+  const lookupLng = lng
+  appendLidarLookup(host, lookupLat, lookupLng)
+  $('details').classList.add('open')
+}
+
+function runLidarLookup() {
+  const point = lidarAnchorPoint()
+  if (!point) return
+  setLidarButtonState('loading')
+  showLidarPanel(point.lat, point.lng)
+}
+
+function wireLidarToggle() {
+  document.getElementById(LIDAR_BUTTON_ID)?.addEventListener('click', () => runLidarLookup())
+}
+
 function syncImageryLabel() {
   const slider = document.getElementById('imagery-year') as HTMLInputElement | null
   const label = document.getElementById('imagery-year-value')
@@ -1268,6 +1435,7 @@ function renderShell(reg: Registry) {
           ${mapControlHtml()}
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
+        ${radarScrubberHtml()}
         ${locateStatusHtml()}
         <p id="offline-badge" class="offline-badge" role="status" hidden>Offline</p>
         <p id="offline-layer-note" class="offline-layer-note" role="status" hidden></p>
@@ -1713,6 +1881,7 @@ function renderToggles() {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
   }
+  mountWeatherLayerState()
   const previous = snapshotLayerChecks()
   host.replaceChildren()
   const selected = selectedStateId()
@@ -1735,7 +1904,7 @@ function renderToggles() {
   if (empty) empty.hidden = water || !selected
   for (const group of groups) {
     // Elevation overlays and the imagery slot live in the Map popover on the map canvas.
-    if (group.id === 'terrain' || group.id === 'imagery') continue
+    if (group.id === 'terrain' || group.id === 'imagery' || group.id === 'weather') continue
     const details = document.createElement('details')
     details.className = 'layer-group'
     details.id = `group-${group.id}`
@@ -1850,10 +2019,14 @@ function resetLayersToDefaults() {
   writeStorage(LABELS_PREF_KEY, JSON.stringify(labelsPref))
   syncReferenceLabels()
   collapseSidebarGroups()
+  stopRadarPlayback()
+  setWeatherLayer(ALERTS_LAYER_ID, false)
+  setWeatherLayer(WIND_LAYER_ID, false)
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
   syncBasinPicker()
+  syncWeatherChrome()
   void refreshViewportLayers()
   writeHash()
   syncPresetButtons()
@@ -3784,7 +3957,7 @@ function syncRadarMode(radarOn: boolean = fieldLayerOn(RADAR_LAYER_ID)) {
   }
   if (mode === 'plane') {
     if (!map.getLayer(RADAR_PLANE_LAYER_ID)) {
-      radarPlane = new RadarPlane3dLayer({ bucket: radarBucket(), opacity: radarPlaneOpacity() })
+      radarPlane = new RadarPlane3dLayer({ bucket: radarPlaneBucket(), opacity: radarPlaneOpacity() })
       map.addLayer(radarPlane as unknown as maplibregl.CustomLayerInterface, RADAR_RASTER_LAYER_ID)
     }
     return
@@ -3794,11 +3967,19 @@ function syncRadarMode(radarOn: boolean = fieldLayerOn(RADAR_LAYER_ID)) {
   if (mode === 'off') abortRadarTiles()
 }
 
-function retileRadar() {
+let radarFrame: RadarFrame | null = null
+
+function radarPlaneBucket(): number | string {
+  if (radarFrame && !radarFrame.live && radarFrame.id && radarFrame.id !== 'live') return `frame:${radarFrame.id}`
+  return radarBucket()
+}
+
+function retileRadar(abort = true) {
   const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
-  abortRadarTiles()
-  radarPlane?.setBucket(radarBucket())
-  source?.setTiles?.([radarTileUrl(radarBucket())])
+  if (abort) abortRadarTiles()
+  const frame = radarFrame && !radarFrame.live && radarFrame.id !== 'live' ? radarFrame.id : null
+  radarPlane?.setBucket(radarPlaneBucket())
+  source?.setTiles?.([radarTileUrl(frame ? undefined : radarBucket(), frame)])
 }
 
 /** One timer for the three weather layers. It does nothing while they are off. */
@@ -3810,7 +3991,10 @@ function startWeatherRefresh() {
   }
   weatherTicker = window.setInterval(() => {
     if (document.hidden || isAppOffline() || !map) return
-    if (fieldLayerOn(RADAR_LAYER_ID)) retileRadar()
+    if (fieldLayerOn(RADAR_LAYER_ID)) {
+      radarPlayback?.refreshLive()
+      if (!radarFrame || radarFrame.live) retileRadar()
+    }
     for (const id of [ALERTS_LAYER_ID, WIND_LAYER_ID]) {
       const layer = registry.layers.find(item => item.id === id)
       if (layer && fieldLayerOn(id)) scheduleWeatherLayer(layer, 0)
@@ -4412,7 +4596,6 @@ async function openSpotReport(lat: number, lng: number) {
       anchor.after(line)
     })
   }
-  appendLidarLookup(host, lat, lng)
   if (map && fieldLayerOn(ALERTS_LAYER_ID)) {
     const here = alertsAtPoint(map.project([lng, lat]))
     if (here.length) {
@@ -6304,10 +6487,6 @@ function openDetails(
       }
     }
   }
-  const lidarAnchor = focusAnchor(props, focus)
-  if (lidarAnchor && (layer.sourceLayer === 'parcels' || isLandSource(layer.sourceLayer))) {
-    appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)
-  }
   const order = ['wr', 'n', 'wrs', 'id', 'api', 'o', 'op', 'lease', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div', 'name', 'au', 'note']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
@@ -6557,17 +6736,22 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
       button.disabled = false
       if (!result) {
         status.textContent = LIDAR_LOOKUP_FAILED
+        setLidarButtonState('idle')
         return
       }
       renderLidarResults(status, list, result.dem, result.lpc)
+      setLidarButtonState('ready')
     }).catch(() => {
       if (gen !== lidarToken || !block.isConnected) return
       button.disabled = false
       status.textContent = LIDAR_LOOKUP_FAILED
+      setLidarButtonState('idle')
     })
   })
   block.append(button, status, list)
   host.append(block)
+  button.hidden = true
+  button.click()
 }
 
 function renderLidarResults(status: HTMLElement, list: HTMLElement, dem: LidarProduct[], lpc: LidarProduct[]) {
@@ -6617,6 +6801,7 @@ function closeDetails() {
   lastDossier = null
   openSpot = null
   $('details').classList.remove('open')
+  setLidarButtonState('idle')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
@@ -6749,7 +6934,10 @@ function buildMap() {
   map.addControl(new PlaceControls(), 'top-right')
   document.getElementById('locate-me')?.addEventListener('click', () => { void locateMe() })
   wireLabelsToggle()
+  wireWeatherToggle()
+  wireLidarToggle()
   syncReferenceLabels()
+  syncWeatherChrome()
   // Basemap switches keep the style, but re-apply if a style reload drops the source.
   map.on('styledata', () => {
     // A style reload drops the radar plane; put it back when 3D and radar are both on.
@@ -9421,6 +9609,9 @@ async function main() {
     applySharedLayers(incoming.layers)
     syncLayerVisibility()
     syncGroupMasters()
+    if (fieldLayerOn(RADAR_LAYER_ID)) startRadarPlayback()
+    else stopRadarPlayback()
+    syncWeatherChrome()
   }
   writeHash()
   await openFixtureParcel()

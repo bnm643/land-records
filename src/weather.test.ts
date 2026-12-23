@@ -65,7 +65,7 @@ const layer = (id: string) => registry.layers.find(item => item.id === id)
 const polygon = { type: 'Polygon', coordinates: [[[-111, 40], [-110, 40], [-110, 41], [-111, 40]]] }
 
 describe('weather registry', () => {
-  it('adds a closed Weather group with three layers that all start off', () => {
+  it('keeps three weather layers that all start off, and leaves the Weather group off the research sidebar', () => {
     const group = registry.groups.find(item => item.id === 'weather')
     expect(group).toMatchObject({ title: 'Weather', open: false })
     const ids = registry.groups.map(item => item.id)
@@ -80,6 +80,11 @@ describe('weather registry', () => {
       expect(row.attribution, row.id).toBeTruthy()
       expect(row.legend?.length, row.id).toBeGreaterThan(0)
     }
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    expect(app).toContain("if (group.id === 'terrain' || group.id === 'imagery' || group.id === 'weather') continue")
+    expect(app).toContain('mountWeatherLayerState()')
+    expect(app).toContain('showLidarPanel(point.lat, point.lng)')
+    expect(app).not.toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
   })
 
   it('draws radar from the NEXRAD protocol tiles at 65% opacity under the vector layers', () => {
@@ -161,6 +166,8 @@ describe('radar tiles', () => {
     expect(radarTileUrl(5)).toBe(RADAR_TILE_BASE + '?t=5')
     expect(radarTileUrl(5.9)).toContain('?t=5')
     expect(radarTileUrl(5)).toContain('{z}/{x}/{y}')
+    expect(radarTileUrl(undefined, '202612232030')).toBe(RADAR_TILE_BASE + '?frame=202612232030')
+    expect(radarTileUrl(5, 'live')).toBe(RADAR_TILE_BASE + '?t=5')
   })
 
   it('moves to a new bucket every five minutes', () => {

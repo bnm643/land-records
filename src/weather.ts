@@ -49,9 +49,14 @@ export const RADAR_OPACITY = 0.65
 export const RADAR_MAXZOOM = 12
 export const RADAR_ATTRIBUTION = 'NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet'
 
-/** Tile template. The bucket changes every refresh so the browser asks for a fresh mosaic. */
-export function radarTileUrl(bucket?: number): string {
-  return bucket == null ? RADAR_TILE_BASE : `${RADAR_TILE_BASE}?t=${Math.floor(bucket)}`
+/** Tile template. The bucket changes every refresh so the browser asks for a fresh mosaic.
+ * An archive `frame` stamp loads that IEM composite instead of the live mosaic. */
+export function radarTileUrl(bucket?: number, frame?: string | null): string {
+  const params = new URLSearchParams()
+  if (frame && /^\d{12}$/.test(frame)) params.set('frame', frame)
+  else if (bucket != null) params.set('t', String(Math.floor(bucket)))
+  const query = params.toString()
+  return query ? `${RADAR_TILE_BASE}?${query}` : RADAR_TILE_BASE
 }
 
 export function radarBucket(now: number = Date.now()): number {

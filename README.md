@@ -46,15 +46,15 @@ Terrain layers start off. The map requests USGS 3D Elevation Program tiles for t
 | Slope aspect | AWS Open Data Terrain Tiles, computed in the browser | Compass legend on the map. Nearly flat ground (under 2°) stays clear. What's here also reports aspect degrees and direction at the clicked point. |
 | Elevation contours | USGS 3DEP ImageServer | Auto (25 ft), 10 ft, 5 ft, and 2 ft presets. |
 | Point elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer. |
-| Fetch LiDAR | USGS The National Map Access API | On-demand list of published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds, with official download links. Nothing is stored here. |
+| Fetch LiDAR | USGS The National Map Access API | Map control that lists published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds, with official download links. Nothing is stored here. |
 
 ### Weather
 
-The three Weather layers start off. Nothing is requested from any weather service until a layer is switched on, and this project hosts none of the data.
+The three Weather layers start off. The Weather button on the map turns on live NEXRAD radar and starts playback. Alerts and wind stay optional. Nothing is requested from any weather service until radar, alerts, or wind is switched on, and this project hosts none of the data.
 
 | Layer | Source | Notes |
 | --- | --- | --- |
-| Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, NOAA NCEP radar service, with Iowa Environmental Mesonet cached tiles as a fallback | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. |
+| Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, NOAA NCEP radar service, with Iowa Environmental Mesonet cached tiles as a fallback | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. Playback covers 3 hours of 5-minute frames, plus 24-hour and 7-day hourly frames from Iowa Environmental Mesonet timestamped composites. |
 | NWS weather alerts | NOAA National Weather Service watch, warning, and advisory service (the drawn polygons), plus the api.weather.gov alert record on click | Current view only, from about zoom 3. Colored by hazard: red flag, flood, wind, winter, severe storm and tornado, other. A click lists the event, severity, urgency, headline, effective and expiry times, area, and a link to the NWS record. |
 | Live wind | Open-Meteo current wind (CC BY 4.0) | A 6 by 6 grid across the view in one batch request after the map stops moving. Arrows point the way the wind blows, labels are mph, colors run calm to very strong. |
 | Current conditions | Open-Meteo | What's here adds one line, such as WNW 14 mph, gusts 22 mph, 31°F, 57% humidity. The line is omitted if the service does not answer. |

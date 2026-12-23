@@ -175,7 +175,10 @@ export function planeTileMatrix(mvp: Mat4, tile: PlaneTile, mercatorZ: number): 
 
 export function planeTileUrl(tile: PlaneTile, bucket: number | string | null): string {
   const base = RADAR_PROTOCOL + '://' + tile.z + '/' + tile.x + '/' + tile.y
-  return bucket == null ? base : base + '?t=' + encodeURIComponent(String(bucket))
+  if (bucket == null) return base
+  const text = String(bucket)
+  if (text.startsWith('frame:')) return base + '?frame=' + encodeURIComponent(text.slice(6))
+  return base + '?t=' + encodeURIComponent(text)
 }
 
 const tileKey = (bucket: number | string | null, tile: PlaneTile) => String(bucket) + '/' + tile.z + '/' + tile.x + '/' + tile.y

@@ -12,11 +12,13 @@
  * with the Iowa Environmental Mesonet cached tiles as a fallback.
  */
 import { encodePngRgba } from './pngDecode'
+import { iemFrameTileUrl } from './radarTimeline'
 
 export const RADAR_PROTOCOL = 'nexrad'
 export const RADAR_PROTOCOL_TEMPLATE = RADAR_PROTOCOL + '://{z}/{x}/{y}'
 export const RADAR_NOAA_WMS = 'https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows'
 export const RADAR_MESONET_TILES = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png'
+export const RADAR_MESONET_ARCHIVE = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-'
 /** Hard ceiling for one radar tile, fallback included. */
 export const RADAR_TILE_TIMEOUT_MS = 3500
 /** The first source gets this long before the fallback runs in the remaining time. */
@@ -54,9 +56,21 @@ export function noaaRadarUrl(address: RadarAddress, bucket?: string | null): str
   return RADAR_NOAA_WMS + '?' + params + (bucket ? '&_t=' + encodeURIComponent(bucket) : '')
 }
 
-export function mesonetRadarUrl({ z, x, y }: RadarAddress, bucket?: string | null): string {
-  const url = RADAR_MESONET_TILES.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+export function mesonetRadarUrl({ z, x, y }: RadarAddress, bucket?: string | null, frame?: string | null): string {
+  const url = frame && frame !== 'live'
+    ? iemFrameTileUrl(frame, z, x, y)
+    : RADAR_MESONET_TILES.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
   return bucket ? url + '?t=' + encodeURIComponent(bucket) : url
+}
+
+/** Timestamped IEM composite used for 3h / 24h / 7d playback. */
+export function mesonetArchiveRadarUrl({ z, x, y }: RadarAddress, stamp: string): string {
+  return `${RADAR_MESONET_ARCHIVE}${stamp}/${z}/${x}/${y}.png`
+}
+
+export function parseRadarFrame(url: string): string | null {
+  const match = /[?&]frame=(\d{12})(?:[&#]|$)/.exec(url)
+  return match ? match[1] : null
 }
 
 let transparent: ArrayBuffer | null = null
@@ -152,6 +166,7 @@ export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): Rad
     if (signal?.aborted) throw abortError()
     if (breakerOpen()) return transparentRadarTile()
     const bucket = /[?&]t=([^&#]*)/.exec(url)?.[1] ?? null
+    const frame = parseRadarFrame(url)
 
     const control = new AbortController()
     let byCaller = false
@@ -161,16 +176,24 @@ export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): Rad
     const started = deps.now()
     try {
       let data: ArrayBuffer | null = null
-      try {
-        data = await attempt(noaaRadarUrl(address, bucket), control.signal, deps.primaryTimeoutMs)
-      } catch (err) {
-        if (control.signal.aborted) throw err
-        const left = deps.timeoutMs - (deps.now() - started)
-        if (left > 0) {
-          try {
-            data = await attempt(mesonetRadarUrl(address, bucket), control.signal, left)
-          } catch (second) {
-            if (control.signal.aborted) throw second
+      if (frame) {
+        try {
+          data = await attempt(mesonetArchiveRadarUrl(address, frame), control.signal, deps.timeoutMs)
+        } catch (err) {
+          if (control.signal.aborted) throw err
+        }
+      } else {
+        try {
+          data = await attempt(noaaRadarUrl(address, bucket), control.signal, deps.primaryTimeoutMs)
+        } catch (err) {
+          if (control.signal.aborted) throw err
+          const left = deps.timeoutMs - (deps.now() - started)
+          if (left > 0) {
+            try {
+              data = await attempt(mesonetRadarUrl(address, bucket), control.signal, left)
+            } catch (second) {
+              if (control.signal.aborted) throw second
+            }
           }
         }
       }

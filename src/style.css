@@ -2868,7 +2868,7 @@ body.public-viewer .view-presets .preset-btn {
 body.public-viewer .map-fabs {
   position: absolute;
   right: 10px;
-  top: 12rem;
+  top: 16rem;
   z-index: 900;
   display: flex;
   flex-direction: column;
@@ -2915,6 +2915,80 @@ body.public-viewer .labels-toggle.is-active {
 body.public-viewer .labels-toggle[aria-pressed="false"] {
   background: transparent;
   color: #333;
+}
+body.public-viewer .weather-toggle[aria-pressed="true"],
+body.public-viewer .weather-toggle.is-active,
+body.public-viewer .lidar-toggle[aria-pressed="true"],
+body.public-viewer .lidar-toggle.is-active {
+  background: #0ea5e9;
+  color: #fff;
+}
+body.public-viewer .weather-toggle[aria-pressed="false"],
+body.public-viewer .lidar-toggle[aria-pressed="false"] {
+  background: transparent;
+  color: #333;
+}
+body.public-viewer .lidar-toggle.is-loading {
+  opacity: 0.55;
+}
+body.public-viewer .radar-scrubber {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 920;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-inline-size: min(42rem, calc(100% - 7.5rem));
+  padding: 0.35rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  color: var(--text);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(10px);
+  transform: translateX(-50%);
+}
+body.public-viewer .radar-scrubber[hidden] { display: none; }
+body.public-viewer .radar-play,
+body.public-viewer .radar-range {
+  min-block-size: 1.7rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.public-viewer .radar-range[aria-pressed="true"],
+body.public-viewer .radar-range.is-active {
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #fff;
+}
+body.public-viewer .radar-slider {
+  flex: 1 1 8rem;
+  min-inline-size: 5.5rem;
+  accent-color: #0ea5e9;
+}
+body.public-viewer .radar-time {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.public-viewer .radar-ranges {
+  display: flex;
+  gap: 0.2rem;
+}
+body.public-viewer .radar-extra {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
 }
 body.public-viewer #layers-fab,
 body.public-viewer #offline-fab { display: none; }
@@ -3179,8 +3253,20 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
   body.public-viewer.sheet-expanded .map-fabs,
   body.public-viewer.sheet-expanded .locate-status,
   body.public-viewer.sheet-expanded .offline-badge,
-  body.public-viewer.sheet-expanded .offline-layer-note {
+  body.public-viewer.sheet-expanded .offline-layer-note,
+  body.public-viewer.sheet-expanded .radar-scrubber {
     display: none;
+  }
+  body.public-viewer .radar-scrubber {
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--sheet-peek) + 10.6rem);
+    max-inline-size: none;
+    transform: none;
+    flex-wrap: wrap;
+  }
+  body.public-viewer .maplibregl-ctrl-top-right {
+    top: 4px;
   }
   body.public-viewer .map-legend-body {
     max-block-size: min(28dvh, 11rem);
@@ -3203,6 +3289,7 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
   body.printing-dossier .details-actions,
   body.printing-dossier #close-details,
   body.printing-dossier .map-fabs,
+  body.printing-dossier .radar-scrubber,
   body.printing-dossier .locate-status,
   body.printing-dossier .offline-badge,
   body.printing-dossier .offline-layer-note,
@@ -3719,4 +3806,6 @@ body.public-viewer .map-compass-n {
   body.public-viewer .map-compass-south { fill: #cbd5e1; }
   body.public-viewer .map-place-controls .map-ctrl-icon { color: #e2e8f0; }
   body.public-viewer .labels-toggle[aria-pressed="false"] { color: #e2e8f0; }
+  body.public-viewer .weather-toggle[aria-pressed="false"],
+  body.public-viewer .lidar-toggle[aria-pressed="false"] { color: #e2e8f0; }
 }

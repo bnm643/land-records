@@ -484,6 +484,6 @@ describe('publicApp wiring', () => {
     expect(app).toContain('if (layerId === RADAR_LAYER_ID) syncRadarMode(on)')
     expect(app).toMatch(/map\.on\('styledata', \(\) => \{[^}]*syncRadarMode\(\)/)
     expect(app).toContain('if (layerId === RADAR_LAYER_ID) radarPlane?.setOpacity(radarPlaneOpacity())')
-    expect(app).toContain('radarPlane?.setBucket(radarBucket())')
+    expect(app).toContain('radarPlane?.setBucket(radarPlaneBucket())')
   })
 })

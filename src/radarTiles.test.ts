@@ -6,8 +6,10 @@ import {
   RADAR_PROTOCOL,
   RADAR_TILE_TIMEOUT_MS,
   createRadarLoader,
+  mesonetArchiveRadarUrl,
   mesonetRadarUrl,
   noaaRadarUrl,
+  parseRadarFrame,
   parseRadarUrl,
   registerRadarProtocol,
   tileBounds3857,
@@ -43,6 +45,9 @@ describe('radar tile addressing', () => {
   it('parses nexrad:// urls and ignores the refresh bucket', () => {
     expect(parseRadarUrl('nexrad://6/12/23')).toEqual({ z: 6, x: 12, y: 23 })
     expect(parseRadarUrl('nexrad://6/12/23?t=5')).toEqual({ z: 6, x: 12, y: 23 })
+    expect(parseRadarUrl('nexrad://6/12/23?frame=202612232030')).toEqual({ z: 6, x: 12, y: 23 })
+    expect(parseRadarFrame('nexrad://6/12/23?frame=202612232030')).toBe('202612232030')
+    expect(parseRadarFrame('nexrad://6/12/23?t=5')).toBeNull()
     expect(parseRadarUrl('https://example.com/6/12/23')).toBeNull()
     expect(parseRadarUrl('nexrad://2/9/1')).toBeNull()
   })
@@ -68,6 +73,9 @@ describe('radar tile addressing', () => {
     expect(mesonetRadarUrl({ z: 6, x: 12, y: 23 }, '9')).toBe(
       'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/6/12/23.png?t=9',
     )
+    expect(mesonetArchiveRadarUrl({ z: 6, x: 12, y: 23 }, '202612232030')).toBe(
+      'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612232030/6/12/23.png',
+    )
   })
 
   it('wires the layer to the protocol and keeps the refresh bucket', () => {
@@ -91,6 +99,14 @@ describe('radar loader', () => {
     expect(calls).toHaveLength(1)
     expect(calls[0]).toContain('opengeo.ncep.noaa.gov')
     expect(loader.inFlight).toBe(0)
+  })
+
+  it('loads archived frames from the IEM timestamped composite and skips NOAA', async () => {
+    const calls: string[] = []
+    const loader = loaderWith(async url => { calls.push(url); return okResponse() })
+    const data = await loader.load('nexrad://6/12/23?frame=202612232030')
+    expect(new Uint8Array(data)).toEqual(new Uint8Array(PNG))
+    expect(calls).toEqual(['https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202612232030/6/12/23.png'])
   })
 
   it('falls back to Mesonet when NOAA errors', async () => {
@@ -227,7 +243,7 @@ describe('radar protocol registration and wiring', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     expect(app).toContain('registerRadarProtocol(maplibregl)')
     expect(app).toMatch(/if \(layerId === RADAR_LAYER_ID\) \{[^}]*resetRadarBreaker\(\)[^}]*abortRadarTiles\(\)/s)
-    expect(app).toMatch(/function retileRadar\(\) \{[\s\S]*?abortRadarTiles\(\)[\s\S]*?setTiles/)
+    expect(app).toMatch(/function retileRadar\(abort = true\) \{[\s\S]*?abortRadarTiles\(\)[\s\S]*?setTiles/)
   })
 
   it('the service worker leaves the NOAA radar host alone and never blocks tiles on cache.put', () => {
