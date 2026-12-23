@@ -83,8 +83,8 @@ describe('weather registry', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     expect(app).toContain("if (group.id === 'terrain' || group.id === 'imagery' || group.id === 'weather') continue")
     expect(app).toContain('mountWeatherLayerState()')
-    expect(app).toContain('showLidarPanel(point.lat, point.lng)')
-    expect(app).not.toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
+    expect(app).toContain('appendLidarLookup(host, lat, lng)')
+    expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
   })
 
   it('draws radar from the NEXRAD protocol tiles at 65% opacity under the vector layers', () => {

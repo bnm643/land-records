@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { layerGroupId, parseGroups, visibleGroups, type GroupedLayer } from './layerGroups'
 import { layerMatchesState } from './states'
@@ -55,5 +56,18 @@ describe('layer groups', () => {
     expect(show([
       { id: 'ut-pods', group: 'water', state: 'UT', ready: false },
     ])).toEqual(['imagery'])
+  })
+
+  it('styles parent group headers as sticky collapsible sections above indented child rows', () => {
+    const css = readFileSync('src/style.css', 'utf8')
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    expect(app).toContain("details.className = 'layer-group'")
+    expect(app).toContain("summary.className = 'layer-group-header'")
+    expect(app).toContain("body.className = 'layer-group-body'")
+    expect(app).toContain("count.className = 'layer-group-count'")
+    expect(css).toMatch(/\.layer-group-header \{[^}]*position: sticky;[^}]*top: 0;/s)
+    expect(css).toMatch(/\.layer-group-body \{[^}]*border-inline-start:/s)
+    expect(css).toContain('.layer-group-header::before')
+    expect(css).toContain('.layer-group-count')
   })
 })
