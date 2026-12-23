@@ -18,14 +18,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LAYERS = os.path.join(ROOT, "public", "data", "layers.json")
 
 GROUPS = [
-    {"id": "water", "title": "Water", "open": True},
+    {"id": "water", "title": "Water", "open": False},
     {"id": "ownership", "title": "Ownership", "open": False},
     {"id": "grazing", "title": "Grazing & conservation", "open": False},
     {"id": "hazards", "title": "Hazards & soils", "open": False},
     {"id": "reference", "title": "Land & reference", "open": False},
     {"id": "hunting", "title": "Hunting & Wildlife", "open": False},
     {"id": "terrain", "title": "Elevation", "open": False},
-    {"id": "imagery", "title": "Imagery", "open": True, "slot": "imagery"},
+    {"id": "imagery", "title": "Imagery", "open": False, "slot": "imagery"},
 ]
 
 TERMS = "Free to view with attribution. This project does not sell these records."
@@ -108,7 +108,7 @@ def _parcel(state: str, name: str, source_url: str, attribution: str, disclaimer
         "sourceLayer": "parcels",
         "count": None,
         "bytes": None,
-        "defaultOn": True,
+        "defaultOn": False,
         "placeLink": "none",
         "legend": LEGENDS["parcels"],
         "styles": styles_for("parcels"),
@@ -174,7 +174,7 @@ def extend_registry(registry: dict) -> dict:
             disclaimer="Well logs published by the Division. The link opens the well log. Phone numbers are not copied.",
             namesNote="Owner is the well-log Owner field, as published.",
             tilePath="/data/tiles/ut-wells.pmtiles",
-            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=True,
+            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=False,
         ))
         add(_clone(
             pods, "mt-pods",
@@ -208,7 +208,7 @@ def extend_registry(registry: dict) -> dict:
             disclaimer="GWIC well sites. The link opens the site summary. Contact persons, phone numbers, and emails are not copied.",
             namesNote="GWIC site records do not include an owner field on this layer.",
             tilePath="/data/tiles/mt-wells.pmtiles",
-            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=True,
+            count=None, bytes=None, fetched=None, placeLink="none", defaultOn=False,
         ))
     if basins:
         add(_clone(

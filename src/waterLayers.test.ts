@@ -36,22 +36,14 @@ const line = (id: string): CachedFeature => ({
 const view: ViewBounds = { west: -114.4, south: 42.4, east: -114.2, north: 42.6 }
 
 describe('water layer defaults', () => {
-  it('turns every water sublayer on so All matches the sublayers', () => {
+  it('keeps every water sublayer off until a View or a toggle turns it on', () => {
     const water = registry.layers.filter(layer => (layer.group || 'water') === 'water')
     expect(water.map(layer => layer.id)).toEqual(expect.arrayContaining([
       'nhd-streams', 'nhd-waterbodies', 'nhd-canals', 'usgs-gauges', 'id-wells',
     ]))
-    // Spring permits are not the statewide diversion layer, so they stay off.
-    // Disputes and curtailment polygons stay off so they do not cover the map.
-    const springs = water.find(layer => layer.id === 'wy-springs')
-    expect(springs?.defaultOn).toBe(false)
-    expect(water.find(layer => layer.id === 'water-disputes')?.defaultOn).toBe(false)
-    expect(water.find(layer => layer.id === 'water-curtailment')?.defaultOn).toBe(false)
-    const offByDefault = new Set(['wy-springs', 'water-disputes', 'water-curtailment'])
-    const onByDefault = water.filter(layer => !offByDefault.has(layer.id))
-    for (const layer of onByDefault) expect(layer.defaultOn, layer.id).toBe(true)
-    expect(groupCheckState(onByDefault.map(layer => layer.defaultOn === true))).toBe('on')
-    expect(groupCheckDom('on')).toEqual({ checked: true, indeterminate: false })
+    for (const layer of water) expect(layer.defaultOn, layer.id).toBe(false)
+    expect(groupCheckState(water.map(layer => layer.defaultOn === true))).toBe('off')
+    expect(groupCheckDom('off')).toEqual({ checked: false, indeterminate: false })
     const streams = water.find(layer => layer.id === 'nhd-streams')
     const canals = water.find(layer => layer.id === 'nhd-canals')
     const gauges = water.find(layer => layer.id === 'usgs-gauges')
@@ -65,13 +57,13 @@ describe('water layer defaults', () => {
   })
 
   it('lets a share hash override the water defaults', () => {
-    expect(layerChecked(true, parseShare('').layers, 'nhd-streams')).toBe(true)
-    expect(layerChecked(true, parseShare('#').layers, 'nhd-canals')).toBe(true)
+    expect(layerChecked(false, parseShare('').layers, 'nhd-streams')).toBe(false)
+    expect(layerChecked(false, parseShare('#').layers, 'nhd-canals')).toBe(false)
     const saved = parseShare('#layers=id-pods,nhd-streams')
-    expect(layerChecked(true, saved.layers, 'nhd-streams')).toBe(true)
-    expect(layerChecked(true, saved.layers, 'nhd-waterbodies')).toBe(false)
-    expect(layerChecked(true, saved.layers, 'usgs-gauges')).toBe(false)
-    expect(layerChecked(true, parseShare('#layers=-').layers, 'nhd-canals')).toBe(false)
+    expect(layerChecked(false, saved.layers, 'nhd-streams')).toBe(true)
+    expect(layerChecked(false, saved.layers, 'nhd-waterbodies')).toBe(false)
+    expect(layerChecked(false, saved.layers, 'usgs-gauges')).toBe(false)
+    expect(layerChecked(false, parseShare('#layers=-').layers, 'nhd-canals')).toBe(false)
   })
 })
 

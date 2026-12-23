@@ -117,8 +117,8 @@ describe('parcel and block flags stay as published', () => {
   }>
   const byId = new Map(layers.map(layer => [layer.id, layer]))
 
-  it('keeps Wyoming parcels on, Colorado parcels published, and Montana block management ready', () => {
-    expect(byId.get('wy-parcels')?.defaultOn).toBe(true)
+  it('keeps Wyoming parcels off by default, Colorado parcels published, and Montana block management ready', () => {
+    expect(byId.get('wy-parcels')?.defaultOn).toBe(false)
     expect(byId.get('co-parcels')?.ready).toBe(true)
     expect(byId.get('mt-block')?.ready).toBe(true)
   })

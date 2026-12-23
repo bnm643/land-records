@@ -15,6 +15,8 @@ import {
   type LabelsPref,
 } from './referenceLabels'
 import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
+import { CompassControl } from './compassControl'
+import { PlaceControls } from './mapPlaceControls'
 import { bindMapExplore, classifyClickedLayer, startMapAnalytics, trackMapEvent } from './mapAnalytics'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
@@ -1208,7 +1210,7 @@ function renderShell(reg: Registry) {
           <div class="preset-block">
             <div class="preset-head">
               <h2 id="presets-heading">Views</h2>
-              <button type="button" id="reset-layers" class="text-link" title="Restore the default layers for this state.">Reset layers</button>
+              <button type="button" id="reset-layers" class="text-link" title="Restore satellite, labels, and no data layers.">Reset layers</button>
             </div>
             <div id="view-presets" class="view-presets" role="toolbar" aria-labelledby="presets-heading"></div>
           </div>
@@ -1263,7 +1265,6 @@ function renderShell(reg: Registry) {
         </div>
         <div class="map-fabs">
           <button type="button" id="layers-fab" class="map-fab" aria-controls="sidebar" aria-expanded="false">Layers</button>
-          <button type="button" id="locate-me" class="map-fab" aria-describedby="locate-status">My location</button>
           ${mapControlHtml()}
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
@@ -1830,6 +1831,12 @@ function applyViewPreset(preset: ViewPresetId) {
   syncPresetButtons()
 }
 
+function collapseSidebarGroups() {
+  for (const details of document.querySelectorAll<HTMLDetailsElement>('#layer-toggles details.layer-group')) {
+    details.open = false
+  }
+}
+
 function resetLayersToDefaults() {
   if (!registry) return
   for (const layer of registry.layers) {
@@ -1839,6 +1846,10 @@ function resetLayersToDefaults() {
   const satellite = document.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')
   if (satellite) satellite.checked = true
   setBasemap('satellite')
+  labelsPref = withLabelsChoice('satellite', labelsPref, true)
+  writeStorage(LABELS_PREF_KEY, JSON.stringify(labelsPref))
+  syncReferenceLabels()
+  collapseSidebarGroups()
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
@@ -6733,7 +6744,12 @@ function buildMap() {
     }
     console.error(error)
   }))
+  map.addControl(new CompassControl(), 'top-right')
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  map.addControl(new PlaceControls(), 'top-right')
+  document.getElementById('locate-me')?.addEventListener('click', () => { void locateMe() })
+  wireLabelsToggle()
+  syncReferenceLabels()
   // Basemap switches keep the style, but re-apply if a style reload drops the source.
   map.on('styledata', () => {
     // A style reload drops the radar plane; put it back when 3D and radar are both on.
@@ -9207,9 +9223,7 @@ function wire() {
     const locateHost = document.getElementById('locate-status')
     if (locateHost) locateStatus = bindLocateStatus(locateHost)
   }
-  $('locate-me').addEventListener('click', () => { void locateMe() })
   wireTerrain3d()
-  wireLabelsToggle()
   $('copy-summary').addEventListener('click', () => {
     void copyText($('copy-summary') as HTMLButtonElement, panelSummaryText())
   })

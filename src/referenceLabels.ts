@@ -76,7 +76,11 @@ export function withLabelsChoice(base: LabelsBasemap, pref: LabelsPref, on: bool
 }
 
 export function labelsButtonHtml(): string {
-  return `<button type="button" id="labels-toggle" class="map-fab labels-toggle" aria-pressed="true" title="Town and street names">Labels</button>`
+  return `<button type="button" id="labels-toggle" class="map-ctrl-icon labels-toggle" aria-pressed="true" title="Toggle map labels" aria-label="Toggle map labels">
+    <svg viewBox="0 0 29 29" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="M8.2 20.6 13.1 8.4h2.8l4.9 12.2h-2.5l-1-2.6h-5.6l-1 2.6H8.2zm4.2-4.6h4.2L14.5 10.7 12.4 16z" fill="currentColor"/>
+    </svg>
+  </button>`
 }
 
 export function syncLabelsButton(root: Pick<Document, 'getElementById'>, on: boolean): void {

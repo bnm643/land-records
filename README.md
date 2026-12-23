@@ -12,7 +12,7 @@ Jackson Hole, Wyoming: parcels, public-land ownership, PLSS sections, and USGS s
 
 ## What the map covers
 
-The sidebar groups layers by topic. Five presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, Due Diligence, and Infrastructure. The map follows the viewport: pan, zoom, search, or My location loads the federal and state layers for every state that intersects the view. A shared link keeps the center, zoom, basemap, layers, focused state, area, selected record, and an open What's here report. `?state=MT` still flies to that state on first load.
+A first load is Satellite with Labels on, no data layers, and every sidebar group collapsed. The sidebar groups layers by topic. Five presets turn on a matching set: Water & Curtailment, Ownership & Parcels, Hunting & Wildlife, Due Diligence, and Infrastructure. Reset layers returns to that clean Satellite view. The map follows the viewport: pan, zoom, search, or My location loads the federal and state layers for every state that intersects the view. A shared link keeps the center, zoom, basemap, layers, focused state, area, selected record, and an open What's here report. `?state=MT` still flies to that state on first load. A hash that lists layers still turns those layers on.
 
 Search accepts a water-right number, owner, area, place name, state name, or a pasted latitude and longitude. Satellite imagery includes a year slider for the Esri World Imagery Wayback archive, from 2014 to the current mosaic.
 

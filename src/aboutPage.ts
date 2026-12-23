@@ -472,7 +472,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       ...layerInventory(layers, states, groups),
     ]),
     section('Map styles', [
-      'Satellite is the default style. It uses Esri World Imagery.',
+      'Satellite is the default style. It uses Esri World Imagery. Labels start on. A first load turns no data layers on, and every sidebar group starts collapsed.',
       'The Imagery year slider in the Map control on the map selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
       'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
       'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
@@ -480,7 +480,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
-      'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts on.',
+      'The priority-year filter and the groundwater or surface-water filter apply to these points. The layer starts off. Turn it on, or pick Water & Curtailment.',
       familyCoverage(layers, states, layer => layer.id.endsWith('-pods'), 'points'),
       pendingFamily(layers, states, layer => layer.id.endsWith('-pods')),
       'Idaho points come from the IDWR WaterRightPods service. Appropriation applications and permits are separate IDWR services. Those services feed the filings list and are omitted from this layer.',
@@ -495,7 +495,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     ]),
     section('Places of use', [
       'A place of use is where water may be used. The polygon is the land the water right is allowed to cover.',
-      'Click a polygon to open the water right. The popup shows the priority date and priority year first. When a place-of-use polygon omits that date, the map joins it from the linked point of diversion, the search index, or the agency record. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts on.',
+      'Click a polygon to open the water right. The popup shows the priority date and priority year first. When a place-of-use polygon omits that date, the map joins it from the linked point of diversion, the search index, or the agency record. When the link index has a point of diversion, the map draws a line to that point. The priority-year filter applies to these polygons. The layer starts off. Turn it on, or pick Water & Curtailment.',
       familyCoverage(layers, states, layer => layer.id.endsWith('-pou') || layer.sourceLayer === 'pou', 'places'),
       pendingFamily(layers, states, layer => layer.id.endsWith('-pou') || layer.sourceLayer === 'pou'),
       'Colorado places of use are the Division of Water Resources irrigated-lands inventory. In the 2026-12-06 extract, 66,513 parcels list a structure id and link to a diversion. Twelve parcels have no structure id and stay on the map without that link.',
@@ -507,7 +507,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'California places of use stay off this map. CalWATRS lists place-of-use records without polygon shapes, and the public Water Board GIS folder publishes points of diversion.',
     ]),
     section('Wells', [
-      'Wells are a separate layer from water-right points. The layer starts on.',
+      'Wells are a separate layer from water-right points. The layer starts off. Turn it on, or pick Water & Curtailment.',
       familyCoverage(layers, states, layer => layer.id.endsWith('-wells') || layer.sourceLayer === 'wells', 'wells'),
       pendingFamily(layers, states, layer => layer.id.endsWith('-wells') || layer.sourceLayer === 'wells'),
       'Idaho wells include the static water level recorded at construction. Priority stays on the water right.',
@@ -522,7 +522,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Florida springs come from the Department of Environmental Protection. Louisiana, Arkansas, Kentucky, Alabama, and Mississippi oil and gas wells load from the state oil and gas services for the current view.',
     ]),
     section('Administrative areas', [
-      'Administrative areas are the boundaries the state uses to administer water. The layer starts on.',
+      'Administrative areas are the boundaries the state uses to administer water. The layer starts off.',
       familyCoverage(layers, states, layer => /-(basins|districts|areas)$/.test(layer.id), 'areas'),
       pendingFamily(layers, states, layer => /-(basins|districts|areas)$/.test(layer.id)),
       'Idaho and Montana use basins. Colorado uses water districts. Utah uses water-right areas. Oregon uses administrative basins. Nevada uses hydrographic basins. New Mexico uses declared underground water basins. California uses Department of Water Resources hydrologic regions. Wyoming has no official water-division polygon on this map.',
@@ -667,11 +667,11 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Idaho winter range is absent. The Idaho Fish and Game seasonal-range download is limited to signed-in agency users. The public mule deer, elk, and pronghorn feature services from that agency are migration corridors and stopovers. A public moose winter-range service was not found.',
     ]),
     section('Streams, waterbodies, and canals', [
-      'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. Loaded features stay put while you move. The layers start on.',
+      'Streams, waterbodies, and canals and ditches come from the U.S. Geological Survey NHDPlus High Resolution service. The map requests the current view when the layer is on. Loaded features stay put while you move. The layers start off.',
       'Streams and waterbodies draw from about zoom 9. Canal and ditch lines draw from zoom 11. Dashed lines are canals and ditches. Dotted lines are pipelines. Names appear as you zoom in.',
     ]),
     section('Stream gauges', [
-      'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts on. The site page opens from the gauge record.',
+      'Stream gauges are active U.S. Geological Survey streamflow sites in the current view, from about zoom 7. The layer starts off. Turn it on, or pick Water & Curtailment. The site page opens from the gauge record.',
     ]),
     section('Infrastructure and utilities', [
       'Infrastructure and utilities cover electric transmission lines, electric substations, natural gas pipelines, rail lines, cell towers, airports, fire stations, and hospitals. Each layer starts off. The map requests the current view from the publishing agency.',

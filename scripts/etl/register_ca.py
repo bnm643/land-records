@@ -106,7 +106,7 @@ def apply(registry: dict) -> list[str]:
         attribution="California Department of Water Resources",
         disclaimer="Well completion report index points published by the Department of Water Resources. Most locations are the center of the PLSS section. The link opens the report. Street locations, cities, APNs, and driller names are not copied.",
         namesNote="The well-completion index has no owner field.",
-        tilePath="/data/tiles/ca-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/ca-wells.pmtiles", placeLink="none", defaultOn=False,
     ))
     add(clone(
         areas, "ca-basins",
@@ -117,7 +117,7 @@ def apply(registry: dict) -> list[str]:
         disclaimer="Department of Water Resources hydrologic regions. Water rights and wells are tagged with the region that contains them.",
         namesNote="Region names are the published HR_NAME field. There is no owner field.",
         dataPath="/data/ca-basins.geojson", tilePath=None, sourceLayer=None, kind="geojson",
-        count=10, bytes=None, fetched="2026-12-20", ready=True, defaultOn=True,
+        count=10, bytes=None, fetched="2026-12-20", ready=True, defaultOn=False,
     ))
 
     land = (

@@ -144,7 +144,7 @@ def context_layers() -> list[dict]:
             legend=LEGENDS["streams"],
             styles=styles_for("streams"),
             service={"mode": "viewport", "layer": 3, "minzoom": 9},
-            defaultOn=True,
+            defaultOn=False,
         ),
         _row(
             id="nhd-waterbodies",
@@ -161,7 +161,7 @@ def context_layers() -> list[dict]:
             legend=LEGENDS["waterbodies"],
             styles=styles_for("waterbodies"),
             service={"mode": "viewport", "layer": 9, "minzoom": 9},
-            defaultOn=True,
+            defaultOn=False,
         ),
         _row(
             id="nhd-canals",
@@ -192,7 +192,7 @@ def context_layers() -> list[dict]:
             legend=LEGENDS["canals"],
             styles=styles_for("canals"),
             service={"mode": "viewport", "dataset": "canals", "layer": 3, "minzoom": 11},
-            defaultOn=True,
+            defaultOn=False,
         ),
         _row(
             id="usgs-hillshade",

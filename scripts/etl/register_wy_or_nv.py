@@ -129,7 +129,7 @@ def apply(registry: dict) -> list[str]:
         attribution="Oregon Water Resources Department",
         disclaimer="Well-report locations published by the Department. The link opens the well log. Street addresses and driller names are not copied.",
         namesNote="Owner is the well-report owner_name field, as published.",
-        tilePath="/data/tiles/or-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/or-wells.pmtiles", placeLink="none", defaultOn=False,
     ))
     add(clone(
         areas, "or-basins",
@@ -171,7 +171,7 @@ def apply(registry: dict) -> list[str]:
         attribution="Nevada Division of Water Resources",
         disclaimer="Well driller reports. The link opens the well log. Owner addresses and contractor names and addresses are not copied.",
         namesNote="Owner is the well-log OwnerCurrent field, as published.",
-        tilePath="/data/tiles/nv-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/nv-wells.pmtiles", placeLink="none", defaultOn=False,
     ))
     add(clone(
         areas, "nv-basins",
@@ -193,7 +193,7 @@ def apply(registry: dict) -> list[str]:
         attribution="Wyoming State Engineer's Office",
         disclaimer="Groundwater permits compiled by the Wyoming State Geological Survey from the State Engineer's e-Permit system. One point per permit. This is not a survey.",
         namesNote="Owner is the permit company, or first and last name, as published.",
-        tilePath="/data/tiles/wy-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/wy-wells.pmtiles", placeLink="none", defaultOn=False,
     ))
     add(tile(
         pods, "wy-springs",

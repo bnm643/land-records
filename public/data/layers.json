@@ -78,7 +78,7 @@
       "sourceLayer": null,
       "count": 53,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -123,7 +123,7 @@
       "sourceLayer": "pou",
       "count": 219754,
       "bytes": 104756404,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -396,7 +396,7 @@
       "sourceLayer": "pods",
       "count": 274042,
       "bytes": 25643095,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -557,7 +557,7 @@
       "sourceLayer": "wells",
       "count": 209760,
       "bytes": 24350049,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -613,7 +613,7 @@
       "sourceLayer": null,
       "count": 78,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Water district",
@@ -658,7 +658,7 @@
       "sourceLayer": "pou",
       "count": 66525,
       "bytes": 26566510,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -932,7 +932,7 @@
       "sourceLayer": "pods",
       "count": 167449,
       "bytes": 29295122,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -1094,7 +1094,7 @@
       "sourceLayer": "wells",
       "count": 638818,
       "bytes": 48914181,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -3121,7 +3121,7 @@
       "sourceLayer": "gauges",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "legend": [
         {
@@ -3196,7 +3196,7 @@
       "sourceLayer": "pods",
       "count": 385530,
       "bytes": 50780609,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -3357,7 +3357,7 @@
       "sourceLayer": "pou",
       "count": 67290,
       "bytes": 33283288,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -3630,7 +3630,7 @@
       "sourceLayer": "wells",
       "count": 56275,
       "bytes": 7541789,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -3686,7 +3686,7 @@
       "sourceLayer": "pods",
       "count": 600000,
       "bytes": 113427292,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -3847,7 +3847,7 @@
       "sourceLayer": "pou",
       "count": 820719,
       "bytes": 273041671,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -4120,7 +4120,7 @@
       "sourceLayer": "wells",
       "count": 332165,
       "bytes": 28341991,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -4176,7 +4176,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Water right area",
@@ -4220,7 +4220,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -4265,7 +4265,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -4414,7 +4414,7 @@
       "sourceLayer": "parcels",
       "count": 2599954,
       "bytes": 370250138,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -4564,7 +4564,7 @@
       "sourceLayer": "parcels",
       "count": 1511140,
       "bytes": 153291929,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -4706,7 +4706,7 @@
       "sourceLayer": "parcels",
       "count": 887717,
       "bytes": 234012817,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -5083,7 +5083,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "id": "nhd-streams",
       "title": "Streams",
@@ -5198,7 +5198,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "id": "nhd-waterbodies",
       "title": "Waterbodies",
@@ -5322,7 +5322,7 @@
       "dataPath": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "ready": true,
       "id": "nhd-canals",
       "title": "Canals and ditches",
@@ -8497,7 +8497,7 @@
       "sourceLayer": "pods",
       "count": 200792,
       "bytes": 29205585,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -8659,7 +8659,7 @@
       "sourceLayer": "pou",
       "count": 111544,
       "bytes": 113137293,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -8933,7 +8933,7 @@
       "sourceLayer": "wells",
       "count": 597973,
       "bytes": 48805304,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -8990,7 +8990,7 @@
       "sourceLayer": null,
       "count": 18,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -9034,7 +9034,7 @@
       "sourceLayer": "pods",
       "count": 111149,
       "bytes": 23848886,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -9196,7 +9196,7 @@
       "sourceLayer": "pou",
       "count": 37412,
       "bytes": 132127757,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -9470,7 +9470,7 @@
       "sourceLayer": "wells",
       "count": 146400,
       "bytes": 15543808,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -9527,7 +9527,7 @@
       "sourceLayer": null,
       "count": 256,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -9571,7 +9571,7 @@
       "sourceLayer": "wells",
       "count": 212076,
       "bytes": 28086322,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -9791,7 +9791,7 @@
       "sourceLayer": "parcels",
       "count": 367028,
       "bytes": 87182111,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -13824,7 +13824,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -13987,7 +13987,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -14045,7 +14045,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -14090,7 +14090,7 @@
       "sourceLayer": null,
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -14998,7 +14998,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -15161,7 +15161,7 @@
       "sourceLayer": "pou",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Place of use",
@@ -15436,7 +15436,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -15494,7 +15494,7 @@
       "sourceLayer": null,
       "count": 62,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "WRIA",
@@ -15540,7 +15540,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "placeLink": "none",
       "legend": [
         {
@@ -16670,7 +16670,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -16833,7 +16833,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -16891,7 +16891,7 @@
       "sourceLayer": null,
       "count": 40,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Declared underground water basin",
@@ -17769,7 +17769,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -17932,7 +17932,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -17990,7 +17990,7 @@
       "sourceLayer": null,
       "count": 10,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Administrative basin",
@@ -20469,7 +20469,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -20623,7 +20623,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -20777,7 +20777,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -20931,7 +20931,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21085,7 +21085,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21239,7 +21239,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21393,7 +21393,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21547,7 +21547,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21701,7 +21701,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -21855,7 +21855,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -22008,7 +22008,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -22069,7 +22069,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -22130,7 +22130,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -22191,7 +22191,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -22611,7 +22611,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -22758,7 +22758,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -22905,7 +22905,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -23052,7 +23052,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -23113,7 +23113,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -23174,7 +23174,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -23340,7 +23340,7 @@
       "sourceLayer": "pods",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surface diversion",
@@ -23506,7 +23506,7 @@
       "sourceLayer": null,
       "count": 23,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "River basin",
@@ -23551,7 +23551,7 @@
       "sourceLayer": null,
       "count": 101,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Groundwater conservation district",
@@ -23596,7 +23596,7 @@
       "sourceLayer": null,
       "count": 5,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Groundwater management district",
@@ -23641,7 +23641,7 @@
       "sourceLayer": null,
       "count": 82,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Planning basin",
@@ -23686,7 +23686,7 @@
       "sourceLayer": null,
       "count": 6,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Aquifer",
@@ -23731,7 +23731,7 @@
       "sourceLayer": null,
       "count": 23,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Natural Resources District",
@@ -23776,7 +23776,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -23930,7 +23930,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24084,7 +24084,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24238,7 +24238,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24392,7 +24392,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24546,7 +24546,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24700,7 +24700,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -24854,7 +24854,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -25008,7 +25008,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -28248,7 +28248,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -28309,7 +28309,7 @@
       "sourceLayer": "wells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Well",
@@ -28926,7 +28926,7 @@
       "sourceLayer": null,
       "count": 64,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Watershed district",
@@ -30774,7 +30774,7 @@
       "sourceLayer": null,
       "count": 12,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Edwards Aquifer zone",
@@ -30819,7 +30819,7 @@
       "sourceLayer": null,
       "count": 280,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Surficial aquifer",
@@ -30864,7 +30864,7 @@
       "sourceLayer": null,
       "count": 87,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Ogallala Group",
@@ -30909,7 +30909,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -31063,7 +31063,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -31217,7 +31217,7 @@
       "sourceLayer": "parcels",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Parcel",
@@ -32486,7 +32486,7 @@
       "sourceLayer": "springs",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Spring",
@@ -32547,7 +32547,7 @@
       "sourceLayer": "ogwells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Oil and gas well",
@@ -32608,7 +32608,7 @@
       "sourceLayer": "ogwells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Oil and gas well",
@@ -32669,7 +32669,7 @@
       "sourceLayer": "ogwells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Oil and gas well",
@@ -32730,7 +32730,7 @@
       "sourceLayer": "ogwells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Oil and gas well",
@@ -32791,7 +32791,7 @@
       "sourceLayer": "ogwells",
       "count": null,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Oil and gas well",
@@ -32853,7 +32853,7 @@
       "sourceLayer": null,
       "count": 5,
       "bytes": null,
-      "defaultOn": true,
+      "defaultOn": false,
       "legend": [
         {
           "label": "Water management district",
@@ -33140,7 +33140,7 @@
     {
       "id": "water",
       "title": "Water",
-      "open": true
+      "open": false
     },
     {
       "id": "ownership",
@@ -33195,7 +33195,7 @@
     {
       "id": "imagery",
       "title": "Imagery",
-      "open": true,
+      "open": false,
       "slot": "imagery"
     }
   ]

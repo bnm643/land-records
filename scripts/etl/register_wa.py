@@ -103,7 +103,7 @@ def apply(registry: dict) -> list[str]:
         attribution="Washington State Department of Ecology",
         disclaimer="Well-report locations published by the Department. Street addresses, parcel numbers, and driller license numbers are not copied.",
         namesNote="Owner is the well-report OwnerName field, as published.",
-        tilePath="/data/tiles/wa-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/wa-wells.pmtiles", placeLink="none", defaultOn=False,
         license="Category 1 public information. " + TERMS,
     ))
     add(clone(

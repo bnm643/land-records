@@ -101,7 +101,7 @@ def apply(registry: dict) -> list[str]:
         attribution="Arizona Department of Water Resources",
         disclaimer="Wells 55 registry locations published by the Department. The link opens the well registry record. Mailing addresses and driller license numbers are not copied.",
         namesNote="Owner is the well-registry OWNER_NAME field, as published.",
-        tilePath="/data/tiles/az-wells.pmtiles", placeLink="none", defaultOn=True,
+        tilePath="/data/tiles/az-wells.pmtiles", placeLink="none", defaultOn=False,
     ))
     add(clone(
         areas, "az-basins",
@@ -112,7 +112,7 @@ def apply(registry: dict) -> list[str]:
         disclaimer="Groundwater basins published by the Department. The area menu uses these basins.",
         namesNote="Basin names are the published BASIN_NAME field. There is no owner field.",
         dataPath="/data/az-basins.geojson", tilePath=None, sourceLayer=None, kind="geojson",
-        count=None, bytes=None, fetched=None, ready=True, defaultOn=True,
+        count=None, bytes=None, fetched=None, ready=True, defaultOn=False,
     ))
     add(clone(
         areas, "az-ama",
@@ -123,7 +123,7 @@ def apply(registry: dict) -> list[str]:
         disclaimer="Active Management Areas and Irrigation Non-Expansion Areas published by the Department. Assured-water-supply rules apply inside AMAs.",
         namesNote="Area names are the published BASIN_NAME field. There is no owner field.",
         dataPath="/data/az-ama.geojson", tilePath=None, sourceLayer=None, kind="geojson",
-        count=None, bytes=None, fetched=None, ready=True, defaultOn=True,
+        count=None, bytes=None, fetched=None, ready=True, defaultOn=False,
     ))
 
     land = (

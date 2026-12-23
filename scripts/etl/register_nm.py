@@ -62,7 +62,7 @@ def new_rows(by_id: dict) -> list[dict]:
             disclaimer="Groundwater points of diversion with a published well depth. The same WATERS extract feeds the point-of-diversion layer. Contact names are not copied.",
             names="show",
             namesNote="Owner is the published first and last name. Mailing addresses are not copied.",
-            tilePath="/data/tiles/nm-wells.pmtiles", placeLink="none", defaultOn=True,
+            tilePath="/data/tiles/nm-wells.pmtiles", placeLink="none", defaultOn=False,
         ),
     ]
     basins = clone(
@@ -75,7 +75,7 @@ def new_rows(by_id: dict) -> list[dict]:
         names="show",
         namesNote="Basin names are the published basin description. There is no owner field.",
         dataPath="/data/nm-basins.geojson", tilePath=None, sourceLayer=None, kind="geojson",
-        count=40, bytes=None, fetched="2026-12-20", defaultOn=True, ready=True,
+        count=40, bytes=None, fetched="2026-12-20", defaultOn=False, ready=True,
     )
     basins["legend"] = [{"label": "Declared underground water basin", "color": "#64748b", "shape": "outline"}]
     rows.append(basins)

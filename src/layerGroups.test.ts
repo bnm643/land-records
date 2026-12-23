@@ -3,11 +3,11 @@ import { layerGroupId, parseGroups, visibleGroups, type GroupedLayer } from './l
 import { layerMatchesState } from './states'
 
 const groups = parseGroups([
-  { id: 'water', title: 'Water', open: true },
+  { id: 'water', title: 'Water', open: false },
   { id: 'ownership', title: 'Ownership' },
   { id: 'grazing', title: 'Grazing & conservation' },
   { id: 'hazards', title: 'Hazards & soils' },
-  { id: 'imagery', title: 'Imagery', open: true, slot: 'imagery' },
+  { id: 'imagery', title: 'Imagery', open: false, slot: 'imagery' },
 ])
 
 function show(layers: GroupedLayer[], state = 'UT') {

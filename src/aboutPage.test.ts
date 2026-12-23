@@ -67,6 +67,8 @@ describe('about reference copy', () => {
     expect(text).toContain("The number is the state's basin or water-district code.")
     expect(text).toContain('priority date and priority year')
     expect(text).toContain('Tax Lots / Assessor starts off')
+    expect(text).toContain('A first load turns no data layers on, and every sidebar group starts collapsed.')
+    expect(text).toContain('The layer starts off. Turn it on, or pick Water & Curtailment.')
     const inventory = (doc.sections.find(section => section.title === 'Published layers')?.paragraphs || []).join('\n')
     expect(inventory).toContain('Hunting & Wildlife:')
     expect(inventory).toContain('Sage-grouse habitat')

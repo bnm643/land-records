@@ -192,7 +192,7 @@ def main() -> None:
                 "sourceLayer": None,
                 "count": stats.get("basinPolygons"),
                 "bytes": None,
-                "defaultOn": True,
+                "defaultOn": False,
                 "legend": [{"label": "Administrative basin", "color": "#64748b", "shape": "outline"}],
                 "styles": [
                     {
@@ -223,7 +223,7 @@ def main() -> None:
                 "sourceLayer": "pou",
                 "count": stats.get("pou"),
                 "bytes": tile_bytes("id-pou.pmtiles"),
-                "defaultOn": True,
+                "defaultOn": False,
                 "legend": [{
                     "label": "Place of use",
                     "color": "#6fcf8a",
@@ -304,7 +304,7 @@ def main() -> None:
                 "sourceLayer": "pods",
                 "count": stats.get("pods"),
                 "bytes": tile_bytes("id-pods.pmtiles"),
-                "defaultOn": True,
+                "defaultOn": False,
                 "legend": [
                     {"label": "Surface diversion", "color": "#1e88e5", "shape": "circle", "stroke": "#ffffff"},
                     {"label": "Groundwater diversion", "color": "#b5651d", "shape": "circle", "stroke": "#ffffff"},
@@ -346,7 +346,7 @@ def main() -> None:
                 "sourceLayer": "wells",
                 "count": stats.get("wells"),
                 "bytes": tile_bytes("id-wells.pmtiles"),
-                "defaultOn": True,
+                "defaultOn": False,
                 "legend": [{"label": "Well", "color": "#8e44ad", "shape": "circle", "stroke": "#ffffff", "small": True}],
                 "styles": [
                     {

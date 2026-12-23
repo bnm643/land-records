@@ -16,7 +16,7 @@ const appSource = readFileSync('src/publicApp.ts', 'utf8')
 const css = readFileSync('src/style.css', 'utf8')
 
 function mount() {
-  document.body.innerHTML = `<div class="map-fabs"><button id="locate-me">My location</button>${mapControlHtml()}</div><button id="elsewhere">Elsewhere</button>`
+  document.body.innerHTML = `<div class="map-fabs">${mapControlHtml()}</div><button id="elsewhere">Elsewhere</button>`
   return bindMapStylePopover(document)!
 }
 
@@ -32,18 +32,18 @@ describe('Map & imagery floating control markup', () => {
     expect(document.getElementById(MAP_STYLE_TOGGLE_ID)!.getAttribute('aria-controls')).toBe(MAP_STYLE_POPOVER_ID)
   })
 
-  it('puts one compact Labels toggle between Map and 3D, with no new fab column', () => {
+  it('keeps Map and 3D in the imagery cluster, with no Labels pill', () => {
     mount()
     const row = document.querySelector('.map-style-row')!
     const ids = [...row.querySelectorAll('button')].map(button => button.id)
-    expect(ids.slice(0, 3)).toEqual([MAP_STYLE_TOGGLE_ID, 'labels-toggle', 'terrain-3d-toggle'])
-    expect(document.querySelectorAll('#labels-toggle')).toHaveLength(1)
-    expect(document.getElementById('labels-toggle')!.classList.contains('map-fab')).toBe(true)
+    expect(ids.slice(0, 2)).toEqual([MAP_STYLE_TOGGLE_ID, 'terrain-3d-toggle'])
+    expect(document.querySelector('#labels-toggle')).toBeNull()
   })
 
-  it('puts the cluster right after My location in the same fab column', () => {
-    const fabs = appSource.slice(appSource.indexOf('<div class="map-fabs">'))
-    expect(fabs.indexOf('id="locate-me"')).toBeLessThan(fabs.indexOf('${mapControlHtml()}'))
+  it('leaves My location and Labels to the top-right map control stack', () => {
+    const fabs = appSource.slice(appSource.indexOf('<div class="map-fabs">'), appSource.indexOf('${mapControlHtml()}') + 20)
+    expect(fabs).not.toContain('id="locate-me"')
+    expect(fabs).toContain('${mapControlHtml()}')
   })
 
   it('holds the map style radios, imagery year, imagery overlays, and 3D terrain', () => {
