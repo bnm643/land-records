@@ -2868,7 +2868,7 @@ body.public-viewer .view-presets .preset-btn {
 body.public-viewer .map-fabs {
   position: absolute;
   right: 10px;
-  top: 14rem;
+  top: 16rem;
   z-index: 900;
   display: flex;
   flex-direction: column;
@@ -2917,13 +2917,19 @@ body.public-viewer .labels-toggle[aria-pressed="false"] {
   color: #333;
 }
 body.public-viewer .weather-toggle[aria-pressed="true"],
-body.public-viewer .weather-toggle.is-active {
+body.public-viewer .weather-toggle.is-active,
+body.public-viewer .lidar-toggle[aria-pressed="true"],
+body.public-viewer .lidar-toggle.is-active {
   background: #0ea5e9;
   color: #fff;
 }
-body.public-viewer .weather-toggle[aria-pressed="false"] {
+body.public-viewer .weather-toggle[aria-pressed="false"],
+body.public-viewer .lidar-toggle[aria-pressed="false"] {
   background: transparent;
   color: #333;
+}
+body.public-viewer .lidar-toggle.is-loading {
+  opacity: 0.55;
 }
 body.public-viewer .radar-scrubber {
   position: absolute;
@@ -3800,5 +3806,6 @@ body.public-viewer .map-compass-n {
   body.public-viewer .map-compass-south { fill: #cbd5e1; }
   body.public-viewer .map-place-controls .map-ctrl-icon { color: #e2e8f0; }
   body.public-viewer .labels-toggle[aria-pressed="false"] { color: #e2e8f0; }
-  body.public-viewer .weather-toggle[aria-pressed="false"] { color: #e2e8f0; }
+  body.public-viewer .weather-toggle[aria-pressed="false"],
+  body.public-viewer .lidar-toggle[aria-pressed="false"] { color: #e2e8f0; }
 }

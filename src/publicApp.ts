@@ -16,7 +16,7 @@ import {
 } from './referenceLabels'
 import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
 import { CompassControl } from './compassControl'
-import { PlaceControls, WEATHER_BUTTON_ID } from './mapPlaceControls'
+import { LIDAR_BUTTON_ID, PlaceControls, WEATHER_BUTTON_ID } from './mapPlaceControls'
 import {
   RADAR_ALERTS_ID,
   RADAR_WIND_ID,
@@ -1222,6 +1222,48 @@ function wireWeatherToggle() {
     syncMapLegend()
     syncWeatherChrome()
   })
+}
+
+function lidarAnchorPoint(): { lat: number; lng: number } | null {
+  if (openSpot) return openSpot
+  if (lastMapPoint) return lastMapPoint
+  if (!map) return null
+  const center = map.getCenter()
+  return { lat: center.lat, lng: center.lng }
+}
+
+function setLidarButtonState(state: 'idle' | 'loading' | 'ready') {
+  const button = document.getElementById(LIDAR_BUTTON_ID)
+  if (!button) return
+  button.classList.toggle('is-loading', state === 'loading')
+  button.classList.toggle('is-active', state === 'ready')
+  button.setAttribute('aria-pressed', state === 'ready' ? 'true' : 'false')
+  button.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false')
+}
+
+function showLidarPanel(lat: number, lng: number) {
+  const host = $('details-content')
+  $('details-heading').textContent = LIDAR_BUTTON
+  host.replaceChildren()
+  const where = document.createElement('p')
+  where.className = 'fine'
+  where.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+  host.append(where)
+  const lookupLat = lat
+  const lookupLng = lng
+  appendLidarLookup(host, lookupLat, lookupLng)
+  $('details').classList.add('open')
+}
+
+function runLidarLookup() {
+  const point = lidarAnchorPoint()
+  if (!point) return
+  setLidarButtonState('loading')
+  showLidarPanel(point.lat, point.lng)
+}
+
+function wireLidarToggle() {
+  document.getElementById(LIDAR_BUTTON_ID)?.addEventListener('click', () => runLidarLookup())
 }
 
 function syncImageryLabel() {
@@ -4554,7 +4596,6 @@ async function openSpotReport(lat: number, lng: number) {
       anchor.after(line)
     })
   }
-  appendLidarLookup(host, lat, lng)
   if (map && fieldLayerOn(ALERTS_LAYER_ID)) {
     const here = alertsAtPoint(map.project([lng, lat]))
     if (here.length) {
@@ -6446,10 +6487,6 @@ function openDetails(
       }
     }
   }
-  const lidarAnchor = focusAnchor(props, focus)
-  if (lidarAnchor && (layer.sourceLayer === 'parcels' || isLandSource(layer.sourceLayer))) {
-    appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)
-  }
   const order = ['wr', 'n', 'wrs', 'id', 'api', 'o', 'op', 'lease', 'pd', 'y', 'st', 'src', 'cfs', 'af', 'dv', 'u', 'use', 'ac', 'dep', 'swl', 'gpm', 'cty', 'd', 'b', 'div', 'name', 'au', 'note']
   const shown = new Set<string>()
   const addField = (key: string, value: unknown) => {
@@ -6699,17 +6736,22 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
       button.disabled = false
       if (!result) {
         status.textContent = LIDAR_LOOKUP_FAILED
+        setLidarButtonState('idle')
         return
       }
       renderLidarResults(status, list, result.dem, result.lpc)
+      setLidarButtonState('ready')
     }).catch(() => {
       if (gen !== lidarToken || !block.isConnected) return
       button.disabled = false
       status.textContent = LIDAR_LOOKUP_FAILED
+      setLidarButtonState('idle')
     })
   })
   block.append(button, status, list)
   host.append(block)
+  button.hidden = true
+  button.click()
 }
 
 function renderLidarResults(status: HTMLElement, list: HTMLElement, dem: LidarProduct[], lpc: LidarProduct[]) {
@@ -6759,6 +6801,7 @@ function closeDetails() {
   lastDossier = null
   openSpot = null
   $('details').classList.remove('open')
+  setLidarButtonState('idle')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
@@ -6892,6 +6935,7 @@ function buildMap() {
   document.getElementById('locate-me')?.addEventListener('click', () => { void locateMe() })
   wireLabelsToggle()
   wireWeatherToggle()
+  wireLidarToggle()
   syncReferenceLabels()
   syncWeatherChrome()
   // Basemap switches keep the style, but re-apply if a style reload drops the source.
