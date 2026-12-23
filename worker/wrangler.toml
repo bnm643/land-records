@@ -30,5 +30,5 @@ X402_NETWORK = "base"
 [[d1_databases]]
 binding = "MAP_EVENTS"
 database_name = "olr-map-events"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "a9db5784-0791-4c2c-9192-74ea0f6542a0"
 migrations_dir = "migrations"
