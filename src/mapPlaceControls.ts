@@ -1,9 +1,11 @@
-/** My location, Labels, and Weather, stacked under zoom in the top-right map controls. */
+/** My location, Labels, Weather, and Fetch LiDAR, stacked under zoom in the top-right map controls. */
 
 import { labelsButtonHtml } from './referenceLabels'
+import { LIDAR_BUTTON } from './lidar'
 
 export const LOCATE_BUTTON_ID = 'locate-me'
 export const WEATHER_BUTTON_ID = 'weather-toggle'
+export const LIDAR_BUTTON_ID = 'lidar-toggle'
 
 export function locateButtonHtml(): string {
   return `<button type="button" id="${LOCATE_BUTTON_ID}" class="map-ctrl-icon" title="My location" aria-label="My location" aria-describedby="locate-status">
@@ -24,13 +26,22 @@ export function weatherButtonHtml(): string {
   </button>`
 }
 
+export function lidarButtonHtml(): string {
+  return `<button type="button" id="${LIDAR_BUTTON_ID}" class="map-ctrl-icon lidar-toggle" aria-pressed="false" title="${LIDAR_BUTTON}" aria-label="${LIDAR_BUTTON}">
+    <svg viewBox="0 0 29 29" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="M5.2 20.8 11 9.6l3.4 5.2 2.3-3.4 7.1 9.4H5.2z" fill="currentColor"/>
+      <path d="M8.4 20.8h12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </svg>
+  </button>`
+}
+
 export class PlaceControls {
   private container: HTMLElement | null = null
 
   onAdd(): HTMLElement {
     const container = document.createElement('div')
     container.className = 'maplibregl-ctrl maplibregl-ctrl-group map-place-controls'
-    container.innerHTML = `${locateButtonHtml()}${labelsButtonHtml()}${weatherButtonHtml()}`
+    container.innerHTML = `${locateButtonHtml()}${labelsButtonHtml()}${weatherButtonHtml()}${lidarButtonHtml()}`
     this.container = container
     return container
   }

@@ -102,14 +102,14 @@ describe('USGS TNM LiDAR lookup', () => {
     await expect(fetchLidarProducts(-110.695, 43.755)).resolves.toBeNull()
   })
 
-  it('keeps Fetch LiDAR in the What\'s here panel and off the map control stack', () => {
+  it('moves Fetch LiDAR onto the map control stack and keeps the USGS lookup', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     const controls = readFileSync('src/mapPlaceControls.ts', 'utf8')
-    expect(controls).not.toContain('lidar-toggle')
-    expect(controls).not.toContain('LIDAR_BUTTON')
-    expect(app).not.toContain('wireLidarToggle()')
+    expect(controls).toContain('lidar-toggle')
+    expect(controls).toContain('LIDAR_BUTTON')
+    expect(app).toContain('wireLidarToggle()')
     expect(app).toContain('fetchLidarProducts(lng, lat)')
-    expect(app).toContain('appendLidarLookup(host, lat, lng)')
-    expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
+    expect(app).toContain('showLidarPanel(point.lat, point.lng)')
+    expect(app).not.toContain("appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)")
   })
 })
