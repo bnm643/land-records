@@ -15,6 +15,7 @@ import {
   type LabelsPref,
 } from './referenceLabels'
 import { mapControlHtml, bindMapStylePopover, imageryBadgeLabel, imageryBadgeText } from './mapControl'
+import { bindMapExplore, classifyClickedLayer, startMapAnalytics, trackMapEvent } from './mapAnalytics'
 import { MAX_STROKE_POINTS, shouldRunHover, suppressCanvasContextMenu } from './mapGestures'
 import './style.css'
 import * as maplibregl from 'maplibre-gl'
@@ -1655,6 +1656,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
       input.checked = initialChecked(layer)
       input.dataset.layer = layer.id
       input.addEventListener('change', () => {
+        trackMapEvent('layer_toggle', { layer: layer.id, meta: input.checked ? 'on' : 'off' })
         setLayerVisible(layer.id, input.checked)
         writeHash()
         syncMapLegend()
@@ -2029,6 +2031,7 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
   input.addEventListener('change', () => {
     const on = input.checked
     input.indeterminate = false
+    trackMapEvent('layer_toggle', { layer: groupId, meta: on ? 'group-on' : 'group-off' })
     for (const box of groupLayerInputs(groupId)) {
       box.checked = on
       setLayerVisible(box.dataset.layer || '', on)
@@ -6998,6 +7001,7 @@ function buildMap() {
       const layer = waterLayer('pods')
       const anchor = geometryAnchor(hit.geometry)
       if (!layer || !anchor) return
+      trackMapEvent('water_right_click', { layer: layer.id, meta: 'link-point' })
       openDetails(layer, {
         wr: hit.properties?.wr,
         o: hit.properties?.o || undefined,
@@ -7008,6 +7012,8 @@ function buildMap() {
     }
     const layer = paintOf.get(hit.layer.id)
     if (!layer) return
+    const clickEvent = classifyClickedLayer(layer)
+    if (clickEvent) trackMapEvent(clickEvent, { layer: layer.id })
     if (layer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
     if (isOutlineLayer(layer.id) && hit.properties.b != null) {
       const select = $('area') as HTMLSelectElement
@@ -7197,6 +7203,8 @@ function renderResults(items: SearchResult[], note: string) {
       button.textContent = who ? `${label} — ${who}` : label
       button.addEventListener('click', () => {
         closeSearchResults()
+        const clickEvent = classifyClickedLayer(layer)
+        if (clickEvent) trackMapEvent(clickEvent, { layer: layer?.id, meta: 'search-hit' })
         map.flyTo({ center: [item.hit.lon, item.hit.lat], zoom: 13 })
         if (layer) openDetails(layer, { ...item.hit })
       })
@@ -9266,6 +9274,7 @@ function wire() {
       const input = event.target as HTMLInputElement
       const value = input.value.trim()
       if (value.length < 2) return
+      trackMapEvent('search', { meta: 'submit' })
       // Enter must work before the debounce fires or while a lookup is still running.
       if (hits.length && searchActive >= 0) {
         hits[searchActive].click()
@@ -9384,6 +9393,8 @@ async function main() {
   buildMap()
   await loadAreas()
   await mapReady
+  startMapAnalytics({ getState: selectedStateId })
+  bindMapExplore(map)
   if (new URLSearchParams(location.search).get('panel') === 'area') void openAreaWatch()
   void loadImageryYears()
   const deepState = parseStateQuery(location.search)

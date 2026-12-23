@@ -10,6 +10,8 @@ import {
   wellKnownX402,
   type PaidPath,
 } from './discovery'
+import { handleEventsRequest, isEventsPath } from './events'
+import type { EventStore } from './eventStore'
 import { errorResponse, jsonResponse, optionsResponse, textResponse } from './http'
 import { llmsTxt } from './llms'
 import { handleMcp, mcpDescriptor } from './mcp'
@@ -26,11 +28,15 @@ import type { TileEnv } from './pmtiles'
 
 export interface Env extends X402Env, TileEnv {
   SITE_BASE_URL?: string
+  MAP_EVENTS?: D1Database
+  EVENTS_ADMIN_TOKEN?: string
 }
 
 export interface AppDeps {
   fetchImpl?: typeof fetch
   queryLayer?: LayerQuerier
+  eventStore?: EventStore
+  now?: () => number
 }
 
 const PRICES = {
@@ -146,11 +152,13 @@ function parseCurtailment(url: URL):
 }
 
 export async function handleRequest(request: Request, env: Env, deps: AppDeps = {}): Promise<Response> {
-  if (request.method === 'OPTIONS') return optionsResponse()
-
   const url = new URL(request.url)
   const origin = originOf(request)
   const path = url.pathname.replace(/\/+$/, '') || '/'
+
+  if (isEventsPath(path)) return handleEventsRequest(request, env, deps, path)
+
+  if (request.method === 'OPTIONS') return optionsResponse()
 
   if (path === '/mcp') {
     if (request.method === 'GET') return jsonResponse(mcpDescriptor(origin))

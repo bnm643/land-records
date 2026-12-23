@@ -22,3 +22,13 @@ X402_NETWORK = "base"
 # [[r2_buckets]]
 # binding = "TILES"
 # bucket_name = "land-records-tiles"
+
+# First-party map interaction events. Create the database, paste its id, then apply migrations:
+#   npx wrangler d1 create olr-map-events
+#   npx wrangler d1 migrations apply olr-map-events --remote --config wrangler.toml
+#   npx wrangler secret put EVENTS_ADMIN_TOKEN --config wrangler.toml
+[[d1_databases]]
+binding = "MAP_EVENTS"
+database_name = "olr-map-events"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

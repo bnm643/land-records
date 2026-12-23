@@ -14,6 +14,8 @@ Prototype Cloudflare Worker that lets AI agents query structured land, parcel, w
 | `GET /v1/whats-here` | $0.01 | Point lookup against PMTiles + curtailment polygons |
 | `GET /v1/curtailment` | $0.005 | Curtailment search (`state`, `status`, optional `lat`/`lon`) |
 | `GET /v1/water-right` | $0.01 | Water-right lookup (`state`, `id`, optional `lat`/`lon`) |
+| `POST /events` | free | First-party anonymous map interaction beacon from `https://openlandrecords.org` |
+| `GET /events/summary` | admin | Human vs bot traffic digest. Requires `Authorization: Bearer $EVENTS_ADMIN_TOKEN`. |
 
 Example paid query (Montrose, Colorado):
 
@@ -35,6 +37,8 @@ Unpaid calls to paid endpoints return HTTP 402 with an x402 `accepts` payload (`
 | `X402_PAY_TO` | `0x56877Dc8ebe46EE425B4BbDAB0a76f7DeCB9dDbF` |
 | `X402_FACILITATOR_URL` | `https://facilitator.payai.network` |
 | `TILES` | optional R2 bucket binding |
+| `MAP_EVENTS` | D1 database `olr-map-events` for anonymous map events |
+| `EVENTS_ADMIN_TOKEN` | secret for `GET /events/summary` |
 
 Layer metadata and `public/data/curtailment-west.json` are bundled at build time.
 
@@ -45,6 +49,21 @@ cd worker
 npm install
 npm test
 npx wrangler deploy --dry-run
+```
+
+Map analytics stores compact events in D1. Create the database once, paste the returned id into `wrangler.toml`, apply migrations, and set the admin token before deploy:
+
+```bash
+npx wrangler d1 create olr-map-events
+npx wrangler d1 migrations apply olr-map-events --remote --config wrangler.toml
+npx wrangler secret put EVENTS_ADMIN_TOKEN --config wrangler.toml
+```
+
+Daily digest:
+
+```bash
+EVENTS_ADMIN_TOKEN=... node ../scripts/olr-traffic-summary.mjs --days 1
+EVENTS_ADMIN_TOKEN=... node ../scripts/olr-traffic-summary.mjs --days 7 --json
 ```
 
 The default facilitator `https://facilitator.payai.network` supports Base mainnet (`base` / `eip155:8453`) and needs no API key. The `extra.name` in payment requirements is `USD Coin`, the EIP-712 domain name of USDC on Base.
