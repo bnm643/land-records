@@ -405,7 +405,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -560,7 +560,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -941,7 +941,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -1097,7 +1097,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -3205,7 +3205,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -3633,7 +3633,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -3695,7 +3695,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -4123,7 +4123,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -5100,7 +5100,7 @@
         {
           "label": "Stream",
           "color": "#0284c7",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#0284c7"
         }
       ],
@@ -5339,14 +5339,14 @@
         {
           "label": "Canal or ditch",
           "color": "#2dd4bf",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#134e4a",
           "mark": "dashed"
         },
         {
           "label": "Pipeline",
           "color": "#2dd4bf",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#134e4a",
           "mark": "dotted"
         }
@@ -8671,7 +8671,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -9101,7 +9101,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -9208,7 +9208,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -9638,7 +9638,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -9739,7 +9739,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -9802,7 +9802,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -13275,7 +13275,7 @@
         {
           "label": "Public access easement",
           "color": "#4d7c0f",
-          "shape": "outline"
+          "shape": "line"
         }
       ],
       "styles": [
@@ -13998,7 +13998,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -14155,7 +14155,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -15172,7 +15172,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -15604,7 +15604,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -16844,7 +16844,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -17001,7 +17001,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -17943,7 +17943,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -18100,7 +18100,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -19613,7 +19613,7 @@
         {
           "label": "Forest road or trail",
           "color": "#166534",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#166534"
         }
       ],
@@ -19651,7 +19651,7 @@
         {
           "label": "BLM route",
           "color": "#1d4ed8",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#1d4ed8"
         }
       ],
@@ -20022,7 +20022,7 @@
         {
           "label": "Migration route",
           "color": "#9f1239",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#9f1239"
         }
       ],
@@ -20107,7 +20107,7 @@
         {
           "label": "Transmission line",
           "color": "#b45309",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#b45309"
         }
       ],
@@ -20163,10 +20163,10 @@
       "ready": true,
       "legend": [
         {
-          "label": "Substation",
-          "color": "#b45309",
+          "label": "Electric substation",
+          "color": "#facc15",
           "shape": "circle",
-          "stroke": "#ffffff"
+          "stroke": "#1e293b"
         }
       ],
       "styles": [
@@ -20183,14 +20183,14 @@
                 "zoom"
               ],
               8,
-              3.2,
+              4.2,
               12,
-              6
+              7.5
             ],
-            "circle-color": "#b45309",
+            "circle-color": "#facc15",
             "circle-opacity": 0.95,
-            "circle-stroke-width": 1.2,
-            "circle-stroke-color": "#ffffff"
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#1e293b"
           }
         }
       ],
@@ -20225,7 +20225,7 @@
         {
           "label": "Natural gas pipeline",
           "color": "#7c3aed",
-          "shape": "outline",
+          "shape": "line",
           "stroke": "#7c3aed"
         }
       ],
@@ -20283,7 +20283,8 @@
         {
           "label": "Rail line",
           "color": "#334155",
-          "shape": "outline",
+          "shape": "line",
+          "mark": "dashed",
           "stroke": "#334155"
         }
       ],
@@ -22176,7 +22177,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -22237,7 +22238,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -22298,7 +22299,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -22365,7 +22366,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -23220,7 +23221,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -23281,7 +23282,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -23348,7 +23349,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -23514,7 +23515,7 @@
           "stroke": "#ffffff"
         },
         {
-          "label": "Groundwater diversion",
+          "label": "Groundwater diversion (well)",
           "color": "#b5651d",
           "shape": "circle",
           "stroke": "#ffffff"
@@ -28416,7 +28417,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",
@@ -28477,7 +28478,7 @@
       "defaultOn": false,
       "legend": [
         {
-          "label": "Well",
+          "label": "Domestic well",
           "color": "#8e44ad",
           "shape": "circle",
           "stroke": "#ffffff",

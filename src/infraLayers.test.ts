@@ -119,7 +119,7 @@ describe('infrastructure and utilities layers', () => {
     expect(features[0]?.properties.name).toBe('Substation')
     expect(features[0]?.properties.voltage).toBe('138 kV')
     expect(infraDetailRows(SUBSTATION_LAYER_ID, features[0].properties).map(row => row.label)).toEqual([
-      'Facility', 'Voltage', 'Status', 'City', 'State',
+      'Facility', 'Max voltage', 'Status', 'City', 'State',
     ])
     expect(isInfraPointLayer('infra-substations--0')).toBe(true)
     expect(isInfraPointLayer('infra-transmission--0')).toBe(false)

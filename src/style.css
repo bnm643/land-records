@@ -1523,6 +1523,21 @@ body.public-viewer .legend-swatch.outline.dashed {
 body.public-viewer .legend-swatch.outline.dotted {
   border-top: 2px dotted var(--swatch);
 }
+/* Line layers (rail, transmission, pipelines, canals, streams, routes) draw as a horizontal line. */
+body.public-viewer .legend-swatch.line {
+  width: 1.35rem;
+  height: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-top: 3px solid var(--swatch);
+}
+body.public-viewer .legend-swatch.line.dashed {
+  border-top-style: dashed;
+}
+body.public-viewer .legend-swatch.line.dotted {
+  border-top-style: dotted;
+}
 body.public-viewer .record-notice {
   position: absolute;
   left: 8px;

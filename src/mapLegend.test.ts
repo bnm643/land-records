@@ -24,7 +24,7 @@ describe('on-map legend', () => {
     expect(sections.find(item => item.id === 'id-pods')?.title).toBe('Points of diversion')
     expect(sections.find(item => item.id === 'id-pods')?.entries.map(entry => entry.label)).toEqual([
       'Surface diversion',
-      'Groundwater diversion',
+      'Groundwater diversion (well)',
     ])
   })
 
@@ -154,8 +154,8 @@ describe('on-map legend', () => {
 
   it('shares well, grazing, and easement labels', () => {
     for (const id of ['id-wells', 'co-wells', 'ut-wells', 'mt-wells', 'wy-wells', 'or-wells', 'nv-wells', 'az-wells', 'wa-wells', 'nm-wells']) {
-      expect(layerMenuTitle(byId(id))).toBe('Wells')
-      expect(section(id).entries[0].label).toBe('Well')
+      expect(layerMenuTitle(byId(id))).toBe('Domestic wells')
+      expect(section(id).entries[0].label).toBe('Domestic well')
       expect(section(id).entries[0].swatch.color).toBe('#8e44ad')
     }
     for (const id of ['id-grazing', 'co-grazing', 'mt-grazing', 'ut-grazing', 'wy-grazing', 'or-grazing', 'nv-grazing', 'az-grazing', 'wa-grazing']) {

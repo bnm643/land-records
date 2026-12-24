@@ -119,7 +119,7 @@ const DATASETS: Record<string, DatasetSpec> = {
     id: SUBSTATION_LAYER_ID,
     dataset: 'substations',
     url: SUBSTATION_URL,
-    outFields: 'OBJECTID,ID,NAME,CITY,STATE,TYPE,STATUS,MAX_VOLT,MIN_VOLT,COUNTY',
+    outFields: 'OBJECTID,ID,NAME,CITY,STATE,TYPE,STATUS,MAX_VOLT,MIN_VOLT,COUNTY,LINES',
     where: "TYPE='SUBSTATION'",
     official: EIA_ATLAS,
     minzoom: SUBSTATION_MIN_ZOOM,
@@ -204,6 +204,13 @@ function kvLabel(value: unknown): string {
   if (n == null || n <= 0 || n <= -99999) return ''
   const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)
   return `${rounded} kV`
+}
+
+/** Whole-number count (transmission lines into a substation). Blank when missing or a sentinel. */
+function countLabel(value: unknown): string {
+  const n = finite(value)
+  if (n == null || n < 0 || n <= -99999) return ''
+  return String(Math.round(n))
 }
 
 export function isInfraLayer(id: string | null | undefined): boolean {
@@ -314,6 +321,7 @@ function normalize(dataset: string, props: Record<string, unknown>): Record<stri
       city: cleanName(attr(props, 'city')),
       state: cleanName(attr(props, 'state')),
       county: cleanName(attr(props, 'county')),
+      lines: countLabel(attr(props, 'lines')),
       href: official,
     }
   }
@@ -422,7 +430,9 @@ export function infraDetailRows(layerId: string, props: Record<string, unknown>)
   }
   if (layerId === SUBSTATION_LAYER_ID) {
     push(rows, 'Facility', attr(clean, 'name'))
-    push(rows, 'Voltage', attr(clean, 'voltage'))
+    push(rows, 'Max voltage', attr(clean, 'voltage'))
+    push(rows, 'Min voltage', attr(clean, 'minVoltage', 'min_voltage'))
+    push(rows, 'Transmission lines', attr(clean, 'lines'))
     push(rows, 'Status', attr(clean, 'status'))
     push(rows, 'City', attr(clean, 'city'))
     push(rows, 'County', attr(clean, 'county'))

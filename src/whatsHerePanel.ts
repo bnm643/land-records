@@ -14,7 +14,7 @@ export interface ShowLayerHost {
 
 function swatchNode(key: FeatureKey): HTMLSpanElement {
   const mark = document.createElement('span')
-  mark.className = `legend-swatch ${key.shape} feature-key-swatch`
+  mark.className = `legend-swatch ${key.shape}${key.small ? ' small' : ''}${key.mark ? ` ${key.mark}` : ''} feature-key-swatch`
   mark.style.setProperty('--swatch', key.color)
   if (key.stroke) mark.style.setProperty('--swatch-stroke', key.stroke)
   if (key.shape === 'square') {
@@ -112,12 +112,12 @@ export function fillOverlapStack(
   section.dataset.field = 'overlap-stack'
   if (opts.collapsible) {
     const summary = document.createElement('summary')
-    summary.textContent = cards.length === 1 ? '1 overlapping polygon' : `${cards.length} overlapping polygons`
+    summary.textContent = cards.length === 1 ? '1 overlapping feature' : `${cards.length} overlapping features`
     section.append(summary)
   } else {
     const heading = document.createElement('h3')
     heading.className = 'overlap-stack-heading'
-    heading.textContent = cards.length === 1 ? 'Polygon at this spot' : 'Overlapping polygons'
+    heading.textContent = cards.length === 1 ? 'Feature at this spot' : 'Overlapping features'
     section.append(heading)
   }
   const body = document.createElement('div')

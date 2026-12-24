@@ -216,6 +216,7 @@ import {
   type SnotelStation,
 } from './fieldOverlays'
 import {
+  SUBSTATION_LAYER_ID,
   infraDetailRows,
   infraFeatures,
   infraOfficialHref,
@@ -5976,6 +5977,10 @@ function activePointLayerIds(): string[] {
   if (disputes && layerInViewport(disputes.state)) ids.push(disputes.id)
   const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
   if (curtailment && layerInViewport(curtailment.state)) ids.push(curtailment.id)
+  // Electric substation dots are clickable pins too: without this a background polygon
+  // under the dot wins the click and the substation card never opens.
+  const substations = registry.layers.find(layer => layer.id === SUBSTATION_LAYER_ID)
+  if (substations && layerInViewport(substations.state)) ids.push(substations.id)
   return ids.filter((id): id is string => !!id)
 }
 
@@ -7475,7 +7480,7 @@ function openDetails(
   elevationToken += 1
   resetLidarSession()
   const heading = $('details-heading')
-  heading.textContent = layer.title
+  heading.textContent = layer.sourceLayer === 'wells' ? 'Domestic well' : layer.title
   const host = $('details-content')
   host.replaceChildren()
   clearWaterTrace()

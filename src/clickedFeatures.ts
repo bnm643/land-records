@@ -1,6 +1,6 @@
 /** Clicked map features as compact What's here cards. Skip internal GIS junk. */
 
-import { infraDetailRows, isInfraLayer } from './infraLayers'
+import { SUBSTATION_LAYER_ID, infraDetailRows, isInfraLayer } from './infraLayers'
 import { featureKey, type KeyLayer } from './featureKey'
 import { spotRows, type SpotFeature } from './spotReport'
 
@@ -50,6 +50,9 @@ function attr(props: Record<string, unknown>, key: string): string {
   }
   return ''
 }
+
+/** Card heading that names an electric substation, so it is never mistaken for a water diversion. */
+export const SUBSTATION_CARD_HEADING = 'Electric substation'
 
 export function clickedFeatureTitle(feature: SpotFeature): string {
   const labeled = spotRows([feature])[0]?.label?.trim()
@@ -110,6 +113,20 @@ export function clickedFeatureCards(features: SpotFeature[]): ClickedFeatureCard
     const title = clickedFeatureTitle(feature)
     const rows = formattedFeatureProperties(feature.layerId, feature.properties)
       .filter(row => row.value !== title)
+    if (feature.sourceLayer === 'wells' || feature.layerId.endsWith('-wells')) {
+      return { layerId: feature.layerId, layerTitle: 'Domestic wells', title, rows }
+    }
+    if (feature.layerId === SUBSTATION_LAYER_ID) {
+      // Heading says what the dot is; the published name (if any) stays as the Facility row.
+      const name = formatPropertyValue(feature.properties.name)
+      const facility = name && name !== 'Substation' ? [{ label: 'Facility', value: name }] : []
+      return {
+        layerId: feature.layerId,
+        layerTitle: feature.title,
+        title: SUBSTATION_CARD_HEADING,
+        rows: [...facility, ...rows.filter(row => row.label !== 'Facility')],
+      }
+    }
     return {
       layerId: feature.layerId,
       layerTitle: feature.title,
@@ -128,7 +145,7 @@ export function fillClickedFeatureCards(host: HTMLElement, features: SpotFeature
   wrap.dataset.field = 'clicked-features'
   const heading = document.createElement('h3')
   heading.className = 'clicked-features-heading'
-  heading.textContent = cards.length === 1 ? 'Clicked feature' : 'Overlapping polygons'
+  heading.textContent = cards.length === 1 ? 'Clicked feature' : 'Overlapping features'
   wrap.append(heading)
   const unique = uniqueClickedFeatures(features)
   for (const [index, card] of cards.entries()) {
@@ -141,7 +158,7 @@ export function fillClickedFeatureCards(host: HTMLElement, features: SpotFeature
       pill.className = 'feature-key'
       pill.dataset.field = 'feature-key'
       const mark = document.createElement('span')
-      mark.className = `legend-swatch ${key.shape} feature-key-swatch`
+      mark.className = `legend-swatch ${key.shape}${key.small ? ' small' : ''}${key.mark ? ` ${key.mark}` : ''} feature-key-swatch`
       mark.style.setProperty('--swatch', key.color)
       if (key.stroke) mark.style.setProperty('--swatch-stroke', key.stroke)
       mark.setAttribute('aria-hidden', 'true')

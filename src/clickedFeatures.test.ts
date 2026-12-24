@@ -108,7 +108,7 @@ describe('clicked feature property formatting', () => {
   it('paints compact cards into What\'s here', () => {
     const host = document.createElement('div')
     fillClickedFeatureCards(host, [hospital, airport])
-    expect(host.querySelector('.clicked-features-heading')?.textContent).toBe('Overlapping polygons')
+    expect(host.querySelector('.clicked-features-heading')?.textContent).toBe('Overlapping features')
     expect(host.querySelectorAll('.clicked-feature')).toHaveLength(2)
     expect(host.textContent).toContain('Hospitals')
     expect(host.textContent).toContain('Bozeman Health Deaconess Hospital')

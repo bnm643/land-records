@@ -14,6 +14,8 @@ export interface FeatureKey {
   color: string
   label: string
   shape: NonNullable<LegendSwatch['shape']> | 'square'
+  small?: boolean
+  mark?: LegendSwatch['mark']
   stroke?: string
   opacity?: number
   swatch: LegendSwatch
@@ -73,6 +75,8 @@ function asKey(swatch: LegendSwatch, label: string): FeatureKey {
     shape: swatch.shape || 'square',
     stroke: swatch.stroke,
     opacity: swatch.opacity,
+    small: swatch.small,
+    mark: swatch.mark,
     swatch,
   }
 }
@@ -134,11 +138,16 @@ export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch): string {
   if (layer.id === 'blm-sma' || layer.sourceLayer === 'manager') {
     return swatch.label
   }
+  if (layer.sourceLayer === 'wells' || layer.id.endsWith('-wells')) return 'Domestic well'
   const title = layer.sourceLayer === 'pou' || layer.id.endsWith('-pou')
     ? 'Place of use'
     : layer.title
   if (!swatch.label || swatch.label === title) return title
   return `${title} — ${swatch.label}`
+}
+
+function isDiversionLayer(layer: KeyLayer): boolean {
+  return layer.sourceLayer === 'pods' || layer.id.endsWith('-pods') || layer.id === 'wy-springs'
 }
 
 /** Legend swatch that matches this feature's drawn color. */
@@ -158,6 +167,12 @@ export function featureKey(layer: KeyLayer | null | undefined, props: Record<str
   } else if (layer.id === 'water-curtailment') {
     const kind = lower(props.kind || props.status || props.label)
     swatch = legend.find(item => kind && item.label.toLowerCase().includes(kind)) || legend[0]
+  } else if (isDiversionLayer(layer) && legend.length > 1) {
+    // Same rule the map paint uses: dv/src containing UNDER, GROUND, or WELL is a groundwater diversion.
+    const source = `${text(props.dv)} ${text(props.src)}`.toUpperCase()
+    const ground = ['UNDER', 'GROUND', 'WELL'].some(word => source.includes(word))
+    swatch = legend.find(item => item.label.toLowerCase().startsWith('groundwater')) || legend[0]
+    if (!ground) swatch = legend.find(item => item.label.toLowerCase().startsWith('surface')) || legend[0]
   } else if (legend.length > 1) {
     const hint = text(props.label || props.kind || props.mname || props.name)
     swatch = (hint && findSwatch(legend, hint)) || legend[0]

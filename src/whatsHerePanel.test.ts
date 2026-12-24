@@ -34,7 +34,7 @@ describe('what\'s here panel keys and stack', () => {
   it('lists every overlapping polygon with its key', () => {
     const host = document.createElement('div')
     fillOverlapStack(host, [habitat, forest], registry.layers)
-    expect(host.querySelector('.overlap-stack-heading')?.textContent).toBe('Overlapping polygons')
+    expect(host.querySelector('.overlap-stack-heading')?.textContent).toBe('Overlapping features')
     expect(host.querySelectorAll('.clicked-feature')).toHaveLength(2)
     expect(host.textContent).toContain('Sage-grouse habitat — Priority habitat')
     expect(host.textContent).toContain('Forest Service')

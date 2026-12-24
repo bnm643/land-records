@@ -29,7 +29,7 @@ import {
 export interface LegendSwatch {
   label: string
   color: string
-  shape?: 'circle' | 'square' | 'outline'
+  shape?: 'circle' | 'square' | 'outline' | 'line'
   stroke?: string
   opacity?: number
   small?: boolean
@@ -85,7 +85,7 @@ export function layerMenuTitle(layer: LegendLayer): string {
   if (layer.sourceLayer === 'publicland') return 'Public land'
   if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
   if (layer.sourceLayer === 'easements') return 'Conservation easements'
-  if (layer.sourceLayer === 'wells') return 'Wells'
+  if (layer.sourceLayer === 'wells') return 'Domestic wells'
   return layer.title
 }
 
@@ -141,7 +141,7 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.sourceLayer === 'publicland') return 'Public land'
   if (layer.sourceLayer === 'grazing') return 'Grazing allotments'
   if (layer.sourceLayer === 'easements') return 'Conservation easements'
-  if (layer.sourceLayer === 'wells') return 'Wells'
+  if (layer.sourceLayer === 'wells') return 'Domestic wells'
   if (layer.sourceLayer === 'sagegrouse') return 'Sage-grouse habitat'
   if (layer.sourceLayer === 'migration') return 'Migration corridors'
   if (layer.id === 'usfws-critical-habitat') return 'Critical habitat'
