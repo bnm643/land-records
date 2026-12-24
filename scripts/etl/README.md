@@ -246,16 +246,24 @@ Area activity, including those filings and the other dated notices, is built wit
 
 Idaho owner parcels are not statewide. They come from four county open services
 (Bingham, Blaine, Bonneville Parcel_Viewer, Jefferson Assessor/Property_Information)
-plus the 11 counties that publish `OWNER1` on the ITS Parcels Public layer.
-Do not use IDL WhiteStar or the IDWR parcel service.
+plus the ITS Parcels Public counties (owner names where published; Ada and
+Lincoln are boundaries only). Twenty more counties from the 2026-12-23 free
+county sweep are downloaded by `fetch_county_expansion.py`. Clark is
+boundaries only. Do not use IDL WhiteStar or the IDWR parcel service.
 
   ETL_WORKERS=6 python3 scripts/etl/fetch_id_parcels.py
+  ETL_WORKERS=6 python3 scripts/etl/fetch_county_expansion.py
+  python3 scripts/etl/merge_parcel_expansion.py --state ID
   bash scripts/etl/build_id_parcel_tiles.sh
 
 Colorado uses the official OIT Public Parcels aggregate (owner names only).
 A full run is about 2.6 million parcels and can take several hours.
+Costilla, Las Animas, Mineral, and Montrose are added from county services.
+Chaffee, Delta, and Phillips stay out until their license flags are reviewed.
 
   ETL_WORKERS=6 python3 scripts/etl/fetch_co_parcels.py
+  ETL_WORKERS=6 python3 scripts/etl/fetch_county_expansion.py --only costilla,las-animas,mineral,montrose
+  python3 scripts/etl/merge_parcel_expansion.py --state CO
   bash scripts/etl/build_co_parcel_tiles.sh
 
 Mailing addresses, phones, emails, and values are not copied. Attribution for

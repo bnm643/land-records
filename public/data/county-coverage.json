@@ -1,9 +1,9 @@
 {
-  "fetched": "2026-12-06",
+  "fetched": "2026-12-23",
   "counts": {
-    "owners_shown": 56,
-    "boundaries_only": 5,
-    "not_published": 47
+    "owners_shown": 79,
+    "boundaries_only": 6,
+    "not_published": 23
   },
   "counties": [
     {
@@ -12,7 +12,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 188475,
-      "with_owner": 187992
+      "with_owner": 187990
     },
     {
       "state": "CO",
@@ -28,7 +28,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 231438,
-      "with_owner": 226658
+      "with_owner": 226653
     },
     {
       "state": "CO",
@@ -60,7 +60,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 144551,
-      "with_owner": 143688
+      "with_owner": 143687
     },
     {
       "state": "CO",
@@ -74,7 +74,7 @@
       "state": "CO",
       "county": "Chaffee",
       "status": "not published",
-      "reason": "County doesn't publish parcel data online",
+      "reason": "County license does not allow redistributing the parcel file",
       "parcels": 0,
       "with_owner": 0
     },
@@ -105,10 +105,12 @@
     {
       "state": "CO",
       "county": "Costilla",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 64688,
+      "with_owner": 62522,
+      "source": "https://services7.arcgis.com/qznFlX1g8SfaPebZ/arcgis/rest/services/CostillaParcelsOct2026/FeatureServer/8",
+      "fetched": "2026-12-23"
     },
     {
       "state": "CO",
@@ -130,7 +132,7 @@
       "state": "CO",
       "county": "Delta",
       "status": "not published",
-      "reason": "County doesn't publish parcel data online",
+      "reason": "County license limits free spatial data and does not allow resale",
       "parcels": 0,
       "with_owner": 0
     },
@@ -140,7 +142,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 240257,
-      "with_owner": 238285
+      "with_owner": 238271
     },
     {
       "state": "CO",
@@ -227,8 +229,8 @@
       "county": "Hinsdale",
       "status": "owners shown",
       "reason": "",
-      "parcels": 2909,
-      "with_owner": 2845
+      "parcels": 2712,
+      "with_owner": 2650
     },
     {
       "state": "CO",
@@ -252,7 +254,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 258817,
-      "with_owner": 230099
+      "with_owner": 230096
     },
     {
       "state": "CO",
@@ -292,15 +294,17 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 180961,
-      "with_owner": 178617
+      "with_owner": 178615
     },
     {
       "state": "CO",
       "county": "Las Animas",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 18166,
+      "with_owner": 16934,
+      "source": "https://services7.arcgis.com/NWWOCaXnjdetEWUz/arcgis/rest/services/LasAnimasParcels/FeatureServer/2",
+      "fetched": "2026-12-23"
     },
     {
       "state": "CO",
@@ -329,10 +333,12 @@
     {
       "state": "CO",
       "county": "Mineral",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 2653,
+      "with_owner": 2253,
+      "source": "https://services7.arcgis.com/QRZ3Fl7A33hVHixV/arcgis/rest/services/Parcels_Mineral2/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "CO",
@@ -353,10 +359,12 @@
     {
       "state": "CO",
       "county": "Montrose",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 29216,
+      "with_owner": 24749,
+      "source": "https://mcmap.montrosecounty.net/server/rest/services/MontroseCounty/FeatureServer/47",
+      "fetched": "2026-12-23"
     },
     {
       "state": "CO",
@@ -394,7 +402,7 @@
       "state": "CO",
       "county": "Phillips",
       "status": "not published",
-      "reason": "County doesn't publish parcel data online",
+      "reason": "County license does not allow official or commercial use",
       "parcels": 0,
       "with_owner": 0
     },
@@ -420,7 +428,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 101146,
-      "with_owner": 100973
+      "with_owner": 100972
     },
     {
       "state": "CO",
@@ -444,7 +452,7 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 25414,
-      "with_owner": 25377
+      "with_owner": 25376
     },
     {
       "state": "CO",
@@ -529,10 +537,12 @@
     {
       "state": "ID",
       "county": "Adams",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 7632,
+      "with_owner": 6268,
+      "source": "https://services9.arcgis.com/ab7oZGsZDc90ZJE2/arcgis/rest/services/Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -547,64 +557,70 @@
       "county": "Bear Lake",
       "status": "owners shown",
       "reason": "",
-      "parcels": 11127,
-      "with_owner": 11065
+      "parcels": 12419,
+      "with_owner": 11433
     },
     {
       "state": "ID",
       "county": "Benewah",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 11649,
+      "with_owner": 11374,
+      "source": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Benewah_County_Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Bingham",
       "status": "owners shown",
       "reason": "",
-      "parcels": 37657,
-      "with_owner": 34975
+      "parcels": 38704,
+      "with_owner": 35002
     },
     {
       "state": "ID",
       "county": "Blaine",
       "status": "owners shown",
       "reason": "",
-      "parcels": 24341,
-      "with_owner": 24339
+      "parcels": 24390,
+      "with_owner": 24352
     },
     {
       "state": "ID",
       "county": "Boise",
       "status": "owners shown",
       "reason": "",
-      "parcels": 10927,
-      "with_owner": 10901
+      "parcels": 12147,
+      "with_owner": 10902
     },
     {
       "state": "ID",
       "county": "Bonner",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 45754,
+      "with_owner": 45744,
+      "source": "https://cloudgis.bonnercountyid.gov/server/rest/services/Map_Services/Cadastral_Public/MapServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Bonneville",
       "status": "owners shown",
       "reason": "",
-      "parcels": 65537,
-      "with_owner": 64299
+      "parcels": 65549,
+      "with_owner": 64241
     },
     {
       "state": "ID",
       "county": "Boundary",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 10841,
+      "with_owner": 10740,
+      "source": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Boundary_Parcels_Public/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -619,16 +635,18 @@
       "county": "Camas",
       "status": "owners shown",
       "reason": "",
-      "parcels": 4459,
-      "with_owner": 4420
+      "parcels": 4617,
+      "with_owner": 4577
     },
     {
       "state": "ID",
       "county": "Canyon",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 100818,
+      "with_owner": 95766,
+      "source": "https://services1.arcgis.com/Qqv4dYPC8Vv8e3c3/arcgis/rest/services/D3_Parcels/FeatureServer/1",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -641,26 +659,32 @@
     {
       "state": "ID",
       "county": "Cassia",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 17704,
+      "with_owner": 16462,
+      "source": "https://services5.arcgis.com/KM00R7oq4pAOgM9q/ArcGIS/rest/services/2023Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Clark",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "boundaries only, no owners",
+      "reason": "County doesn't publish owner names",
+      "parcels": 4017,
+      "with_owner": 0,
+      "source": "https://maps.terragis.net/clarkid/json-data/parcels.topo.json",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Clearwater",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 11349,
+      "with_owner": 11278,
+      "source": "https://services2.arcgis.com/bkAz0G7Qq4dmkYCg/arcgis/rest/services/ParcelOwnership_view/FeatureServer/3",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -673,42 +697,50 @@
     {
       "state": "ID",
       "county": "Elmore",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 20973,
+      "with_owner": 20917,
+      "source": "https://services1.arcgis.com/Qqv4dYPC8Vv8e3c3/arcgis/rest/services/D3_Parcels/FeatureServer/3",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Franklin",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 11219,
+      "with_owner": 9546,
+      "source": "https://services5.arcgis.com/p5Cexs4wkcaZvTjT/arcgis/rest/services/Franklin_County_Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Fremont",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 22796,
+      "with_owner": 22790,
+      "source": "https://services6.arcgis.com/tNgqqEFlzKrVeDPz/arcgis/rest/services/ownership/FeatureServer/64",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Gem",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 12173,
+      "with_owner": 11646,
+      "source": "https://services7.arcgis.com/IG8lUXQpcTiHlZLc/arcgis/rest/services/Parcels_Public_view/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Gooding",
       "status": "owners shown",
       "reason": "",
-      "parcels": 10048,
-      "with_owner": 9999
+      "parcels": 10098,
+      "with_owner": 10026
     },
     {
       "state": "ID",
@@ -724,31 +756,35 @@
       "status": "owners shown",
       "reason": "",
       "parcels": 18123,
-      "with_owner": 18030
+      "with_owner": 18028
     },
     {
       "state": "ID",
       "county": "Jerome",
       "status": "owners shown",
       "reason": "",
-      "parcels": 13803,
-      "with_owner": 13671
+      "parcels": 17611,
+      "with_owner": 17314
     },
     {
       "state": "ID",
       "county": "Kootenai",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 91522,
+      "with_owner": 91410,
+      "source": "https://services1.arcgis.com/igNkUJZ7SGoMjDNi/arcgis/rest/services/ParcelsFull_KC/FeatureServer/7",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Latah",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 21438,
+      "with_owner": 20639,
+      "source": "https://gis.latah.id.us/arcgis/rest/services/Parcels/MapServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -761,10 +797,12 @@
     {
       "state": "ID",
       "county": "Lewis",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 5132,
+      "with_owner": 5132,
+      "source": "https://services6.arcgis.com/MzNRwfxJp71yxjQd/arcgis/rest/services/POL_Parcels/FeatureServer/4",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -777,42 +815,46 @@
     {
       "state": "ID",
       "county": "Madison",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 17944,
+      "with_owner": 17774,
+      "source": "https://madison.rexburg.org/mrgis/rest/services/Data/Parcels/MapServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Minidoka",
       "status": "owners shown",
       "reason": "",
-      "parcels": 13030,
-      "with_owner": 13017
+      "parcels": 13153,
+      "with_owner": 13136
     },
     {
       "state": "ID",
       "county": "Nez Perce",
       "status": "owners shown",
       "reason": "",
-      "parcels": 25317,
-      "with_owner": 25154
+      "parcels": 25792,
+      "with_owner": 25404
     },
     {
       "state": "ID",
       "county": "Oneida",
       "status": "owners shown",
       "reason": "",
-      "parcels": 5794,
-      "with_owner": 5730
+      "parcels": 10603,
+      "with_owner": 7894
     },
     {
       "state": "ID",
       "county": "Owyhee",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 9934,
+      "with_owner": 9379,
+      "source": "https://services1.arcgis.com/Qqv4dYPC8Vv8e3c3/arcgis/rest/services/D3_Parcels/FeatureServer/6",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
@@ -825,50 +867,56 @@
     {
       "state": "ID",
       "county": "Power",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 7834,
+      "with_owner": 7452,
+      "source": "https://services.arcgis.com/cfmdyB05xBau1dNQ/arcgis/rest/services/PowerCounty_Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Shoshone",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 16039,
+      "with_owner": 16039,
+      "source": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Shoshone_County_Parcels/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Teton",
       "status": "owners shown",
       "reason": "",
-      "parcels": 14782,
-      "with_owner": 14636
+      "parcels": 15552,
+      "with_owner": 15331
     },
     {
       "state": "ID",
       "county": "Twin Falls",
-      "status": "not published",
-      "reason": "County doesn't publish parcel data online",
-      "parcels": 0,
-      "with_owner": 0
+      "status": "owners shown",
+      "reason": "",
+      "parcels": 46090,
+      "with_owner": 45946,
+      "source": "https://services3.arcgis.com/2lFfYsoBD697ZuE3/arcgis/rest/services/TFCO_Parcels_08_2025/FeatureServer/0",
+      "fetched": "2026-12-23"
     },
     {
       "state": "ID",
       "county": "Valley",
       "status": "owners shown",
       "reason": "",
-      "parcels": 25996,
-      "with_owner": 24954
+      "parcels": 26024,
+      "with_owner": 24982
     },
     {
       "state": "ID",
       "county": "Washington",
       "status": "owners shown",
       "reason": "",
-      "parcels": 10347,
-      "with_owner": 10243
+      "parcels": 10996,
+      "with_owner": 10821
     }
   ]
 }

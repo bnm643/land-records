@@ -48,10 +48,11 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--refresh-ids", action="store_true")
     args = parser.parse_args()
+    dest = os.path.join(WORK, "co-parcels.geojsonl")
     pull_layer(
         PARCELS,
         WORK,
-        os.path.join(WORK, "co-parcels.geojsonl"),
+        dest,
         FIELDS,
         lambda props: record_id(props, "OBJECTID") or record_id(props, "countyName", "parcel_id"),
         limit=args.limit,
@@ -59,6 +60,14 @@ def main() -> None:
         map_feature=convert,
         batch=400,
     )
+    expansion = os.path.join(WORK, "expansion", "co-expansion.geojsonl")
+    if os.path.isfile(expansion):
+        from merge_parcel_expansion import merge
+        base = os.path.join(WORK, "co-parcels-base.geojsonl")
+        if not os.path.isfile(base):
+            import shutil
+            shutil.copy2(dest, base)
+        merge([base, expansion], dest)
 
 
 if __name__ == "__main__":

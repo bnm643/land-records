@@ -14,11 +14,15 @@ County sources (Basin 34, with owner names):
   Jefferson (Assessor/Property_Information, not Parcel_Fabric alone):
     https://gisportal.co.jefferson.id.us/archost/rest/services/Assessor/Property_Information/MapServer/0
 
-ITS Public polygons, only the 11 counties that publish OWNER1:
+ITS Public polygons: the 11 counties that publish OWNER1, plus Ada and
+Lincoln as boundaries only (those two counties do not publish owner names):
 
   https://services1.arcgis.com/CNPdEkvnGl65jCX8/ArcGIS/rest/services/Public_Idaho_Parcels_/FeatureServer/7
   Valley, Nez Perce, Jerome, Teton, Minidoka, Bear Lake, Boise, Washington,
-  Oneida, Gooding, Camas.
+  Oneida, Gooding, Camas, Ada, Lincoln.
+
+Additional county sources from the 2026-12-23 expansion live in
+fetch_county_expansion.py and merge into the same id-parcels.geojsonl.
 
 Mailing addresses, situs-as-contact, values, phones, and emails are not copied.
 A skipped county is recorded in data/etl-work/id/parcels/skipped.json and the
@@ -55,6 +59,8 @@ ITS_COUNTIES = (
     "Oneida",
     "Gooding",
     "Camas",
+    "Ada",
+    "Lincoln",
 )
 
 # Official open sources only. No WhiteStar, no IDWR parcels.
@@ -106,7 +112,7 @@ SOURCES = [
     },
     {
         "id": "its-public",
-        "title": "Idaho ITS Public (11 counties)",
+        "title": "Idaho ITS Public (13 counties)",
         "url": "https://services1.arcgis.com/CNPdEkvnGl65jCX8/ArcGIS/rest/services/Public_Idaho_Parcels_/FeatureServer/7",
         "where": "County IN ('" + "','".join(ITS_COUNTIES) + "')",
         "fields": "OBJECTID,PARCEL_ID,County,FIPS,ASR_ACRES,OWNER1,OWNER2,WEBSITE",
@@ -233,6 +239,9 @@ def main() -> None:
         os.path.join(WORK, source["id"], f"{source['id']}.geojsonl")
         for source in SOURCES
     ]
+    expansion = os.path.join(WORK, "expansion", "id-expansion.geojsonl")
+    if os.path.isfile(expansion):
+        all_outputs.append(expansion)
     merged = merge_outputs(all_outputs, MERGED)
     write_stats(os.path.join(WORK, "fetch-stats.json"), results, skipped)
     print(f"merged {merged} -> {MERGED}", flush=True)
