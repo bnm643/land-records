@@ -29153,7 +29153,7 @@
           "minzoom": 9,
           "paint": {
             "fill-color": "#7e22ce",
-            "fill-opacity": 0.25
+            "fill-opacity": 0.1
           }
         },
         {
@@ -29170,11 +29170,11 @@
                 "zoom"
               ],
               9,
-              0.8,
+              1.25,
               14,
-              1.8
+              1.5
             ],
-            "line-opacity": 0.85
+            "line-opacity": 0.8
           }
         }
       ],

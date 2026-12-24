@@ -41,9 +41,17 @@ export function isPolygonGeometry(geometry: GeoJSON.Geometry | null | undefined)
   return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon'
 }
 
+/** Administrative basin paint layers, e.g. `id-basins--0` or `mt-basins--0`. */
+export function isAdministrativeBasinLayer(layerId: string | null | undefined): boolean {
+  return !!layerId && /(^|-)basins(--|$)/.test(layerId)
+}
+
 export function isHoverableFillLayer(layerId: string | null | undefined, type?: string | null): boolean {
   if (!layerId || type !== 'fill') return false
   if (SKIP_FILL_IDS.has(layerId) || layerId.startsWith('basemap-')) return false
+  // Administrative basins span many vector tiles; their clipped geometry is a straight-edged
+  // tile rectangle, so hovering one would paint a giant box across the map.
+  if (isAdministrativeBasinLayer(layerId)) return false
   return true
 }
 

@@ -38,6 +38,19 @@ describe('universal polygon hover highlight', () => {
     expect(isHoverableFillLayer('mt-hunt--1', 'line')).toBe(false)
   })
 
+  it('never highlights administrative basins, whose tile-clipped fills are straight-edged rectangles', () => {
+    expect(isHoverableFillLayer('id-basins--0', 'fill')).toBe(false)
+    expect(isHoverableFillLayer('mt-basins--0', 'fill')).toBe(false)
+    expect(isHoverableFillLayer('id-basins', 'fill')).toBe(false)
+    expect(isHoverableFillLayer('or-basins--0', 'fill')).toBe(false)
+    expect(isHoverableFillLayer('id-pou--0', 'fill')).toBe(true)
+    expect(isHoverableFillLayer('mt-public-land--0', 'fill')).toBe(true)
+    const basin = hit('id-basins--0', LARGE, 'basin')
+    const pou = hit('id-pou--0', SMALL, 'pou')
+    expect(pickHoverPolygon([basin])).toBeNull()
+    expect(pickHoverPolygon([basin, pou])?.layerId).toBe('id-pou--0')
+  })
+
   it('picks the smallest polygon and writes a fill-plus-line collection', () => {
     const picked = pickHoverPolygon([
       hit('mt-hunt--0', LARGE, '309'),

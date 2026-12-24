@@ -571,6 +571,7 @@ import {
   hoverCollection,
   hoverStateAfterMove,
   isHoverableFillLayer,
+  isAdministrativeBasinLayer,
   pickHoverPolygon,
   type HoverState,
 } from './polygonHover'
@@ -4730,10 +4731,16 @@ function featureFromHit(hit: maplibregl.MapGeoJSONFeature): SpotFeature | null {
 
 function clickedSpotFeatures(point: { x: number; y: number }): SpotFeature[] {
   const out: SpotFeature[] = []
+  // Administrative basins are broad background outlines: list them after every real feature
+  // so a Place of Use, Diversion, Parcel, or Public Land under the same click always leads.
+  const basins: SpotFeature[] = []
   for (const hit of queryClickedPaint(point)) {
     const feature = featureFromHit(hit)
-    if (feature) out.push(feature)
+    if (!feature) continue
+    if (isAdministrativeBasinLayer(feature.layerId) || isAdministrativeBasinLayer(hit.layer.id)) basins.push(feature)
+    else out.push(feature)
   }
+  out.push(...basins)
   for (const hit of countyCoverageHits(point)) {
     out.push({
       layerId: 'county-coverage',
