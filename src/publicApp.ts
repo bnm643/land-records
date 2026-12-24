@@ -343,6 +343,23 @@ import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import { fillClickedFeatureCards } from './clickedFeatures'
 import { clickTarget } from './clickRoute'
+import { visiblePolygonStack, type StackHit } from './clickStack'
+import {
+  easementFeaturesAt,
+  easementPointUrl,
+  fireFeaturesAt,
+  firePointUrl,
+  grazingFeaturesAt,
+  grazingPointUrl,
+  hiddenAlsoHits,
+  padusFeaturesAt,
+  padusPointUrl,
+  parcelFeatureAt,
+  parcelPointUrl,
+  pouFeaturesAt,
+  pouPointUrl,
+} from './alsoAtSpot'
+import { fillAlsoAtSpot, fillClickedCardsWithKeys, fillFeatureKey, fillLayersAtSpot, fillOverlapStack } from './whatsHerePanel'
 import {
   HARDINESS_DISCLAIMER,
   HARDINESS_LAYER_ID,
@@ -4637,6 +4654,175 @@ function clickedSpotFeatures(point: { x: number; y: number }): SpotFeature[] {
   return out
 }
 
+function visiblePolygonHits(point: { x: number; y: number }): StackHit[] {
+  if (!map) return []
+  const order = map.getLayersOrder()
+  const hits: StackHit[] = []
+  for (const hit of queryClickedPaint(point)) {
+    const feature = featureFromHit(hit)
+    if (!feature) continue
+    hits.push({
+      ...feature,
+      paintId: hit.layer.id,
+      geometryType: hit.geometry?.type || null,
+      paintIndex: order.indexOf(hit.layer.id),
+    })
+  }
+  return visiblePolygonStack(hits)
+}
+
+function clickPointForDetails(
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
+): { x: number; y: number; lng: number; lat: number } | null {
+  if (!map) return null
+  if (lastPouPickPoint) {
+    const lngLat = map.unproject([lastPouPickPoint.x, lastPouPickPoint.y])
+    return { x: lastPouPickPoint.x, y: lastPouPickPoint.y, lng: lngLat.lng, lat: lngLat.lat }
+  }
+  if (lastMapPoint) {
+    const projected = map.project([lastMapPoint.lng, lastMapPoint.lat])
+    return { x: projected.x, y: projected.y, lng: lastMapPoint.lng, lat: lastMapPoint.lat }
+  }
+  const anchor = focusAnchor(props, focus)
+  if (!anchor) return null
+  const projected = map.project([anchor.lon, anchor.lat])
+  return { x: projected.x, y: projected.y, lng: anchor.lon, lat: anchor.lat }
+}
+
+function layerIsOn(layerId: string): boolean {
+  if (layerId === MANAGER_LAYER_ID) return managersShown()
+  return fieldLayerOn(layerId)
+}
+
+function showLayerFromPanel(layerId: string) {
+  if (layerId === MANAGER_LAYER_ID) {
+    setManagerOverlay(true)
+    writeHash()
+    syncMapLegend()
+    return
+  }
+  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+  if (!input) return
+  if (!input.checked) {
+    input.checked = true
+    input.dispatchEvent(new Event('change'))
+  }
+}
+
+function visibleLayerIds(): Set<string> {
+  return new Set(currentlyOnLayers())
+}
+
+async function fetchJson(url: string): Promise<unknown | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) })
+    if (!res.ok) return null
+    return await res.json()
+  } catch {
+    return null
+  }
+}
+
+async function lookupHiddenAt(lng: number, lat: number): Promise<SpotFeature[]> {
+  if (isAppOffline()) return []
+  const state = stateIdAt(lng, lat)
+  const prefix = state.toLowerCase()
+  const jobs: Array<Promise<SpotFeature[]>> = []
+  const parcelId = registry.layers.some(item => item.id === `${prefix}-parcels`) ? `${prefix}-parcels` : TAX_LOTS_LAYER_ID
+  if (!layerIsOn(parcelId) && !layerIsOn(TAX_LOTS_LAYER_ID)) {
+    const url = parcelPointUrl(state, lng, lat)
+    if (url) {
+      jobs.push(fetchJson(url).then(payload => {
+        const feature = parcelFeatureAt(state, payload)
+        if (!feature) return []
+        return [{ ...feature, layerId: parcelId }]
+      }))
+    }
+  }
+  const publicId = `${prefix}-public-land`
+  if (registry.layers.some(item => item.id === publicId) && !layerIsOn(publicId)) {
+    jobs.push(fetchJson(padusPointUrl(lng, lat)).then(payload => padusFeaturesAt(state, payload)))
+  }
+  if (registry.layers.some(item => item.id === `${prefix}-grazing`) && !layerIsOn(`${prefix}-grazing`)) {
+    jobs.push(fetchJson(grazingPointUrl(lng, lat)).then(payload => grazingFeaturesAt(state, payload)))
+  }
+  if (registry.layers.some(item => item.id === `${prefix}-easements`) && !layerIsOn(`${prefix}-easements`)) {
+    jobs.push(fetchJson(easementPointUrl(lng, lat)).then(payload => easementFeaturesAt(state, payload)))
+  }
+  if (!layerIsOn('nifc-fires')) {
+    jobs.push(fetchJson(firePointUrl(lng, lat)).then(payload => fireFeaturesAt(payload)))
+  }
+  if (!layerIsOn('nfhl-flood')) {
+    jobs.push(fetchJson(femaIdentifyUrl(lng, lat)).then(payload => {
+      if (!payload) return []
+      return parseFloodZones(payload).map(zone => ({
+        layerId: 'nfhl-flood',
+        title: 'Flood zones',
+        sourceLayer: 'flood',
+        properties: { zone: zone.zone, subtype: zone.subtype, id: zone.id },
+      }))
+    }))
+  }
+  if (!layerIsOn('usfws-critical-habitat')) {
+    jobs.push((async () => {
+      const urls = wildlifePointQueryUrls('usfws-critical-habitat', lng, lat)
+      const pages = await Promise.all(urls.map(url => fetchJson(url)))
+      return pages.flatMap((payload, index) => {
+        const serviceId = serviceIdForQueryUrl(urls[index])
+        if (!payload || !serviceId) return []
+        return recordsFromWildlifePayload(serviceId, payload).map(record => ({
+          layerId: 'usfws-critical-habitat',
+          title: 'Critical habitat',
+          sourceLayer: 'habitat',
+          properties: { ...record },
+        }))
+      })
+    })())
+  }
+  const pouLayer = registry.layers.find(item => item.id === `${prefix}-pou`)
+  if (pouLayer && !layerIsOn(pouLayer.id) && pouLayer.sourceUrl) {
+    const url = pouPointUrl(pouLayer.sourceUrl, lng, lat)
+    if (url) jobs.push(fetchJson(url).then(payload => pouFeaturesAt(pouLayer.id, payload)))
+  }
+  const groups = await Promise.all(jobs)
+  return groups.flat()
+}
+
+async function appendAlsoAtSpot(host: HTMLElement, lng: number, lat: number, token: number, seed: SpotFeature[] = []) {
+  const collected = [...seed]
+  const hidden = await lookupHiddenAt(lng, lat)
+  if (token !== panelToken || !host.isConnected) return
+  collected.push(...hidden)
+  const hits = hiddenAlsoHits(collected, visibleLayerIds())
+  fillAlsoAtSpot(host, hits, { isOn: layerIsOn, show: showLayerFromPanel })
+}
+
+function appendClickInspection(
+  host: HTMLElement,
+  layer: RegistryLayer,
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
+  token: number,
+) {
+  fillFeatureKey(host, layer, props)
+  const at = clickPointForDetails(props, focus)
+  const stack = at ? visiblePolygonHits({ x: at.x, y: at.y }) : []
+  if (!stack.some(item => item.layerId === layer.id)) {
+    stack.unshift({
+      layerId: layer.id,
+      title: layer.title,
+      sourceLayer: layer.sourceLayer,
+      properties: props,
+      geometryType: 'Polygon',
+    })
+  }
+  fillLayersAtSpot(host, stack, registry.layers)
+  if (!at) return
+  fillOverlapStack(host, stack, registry.layers, { collapsible: true })
+  void appendAlsoAtSpot(host, at.lng, at.lat, token, stack)
+}
+
 function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
   if (!map) return []
   return clickedSpotFeatures(map.project([lng, lat])).filter(feature => feature.layerId !== 'county-coverage')
@@ -4879,6 +5065,9 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
   const host = $('details-content')
   host.replaceChildren()
   fillClickedFeatureCards(host, clicked)
+  fillClickedCardsWithKeys(host, clicked, registry.layers)
+  const spotPoint = map ? map.project([lng, lat]) : null
+  fillLayersAtSpot(host, spotPoint ? visiblePolygonHits(spotPoint) : clicked, registry.layers)
   const where = document.createElement('p')
   where.textContent = formatSpot(lat, lng)
   host.append(where)
@@ -5157,6 +5346,7 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
     if (stale()) return
     const rows = spotRows(collected)
     fillSpotReport(host, status, rows)
+    void appendAlsoAtSpot(host, lng, lat, detailToken, collected)
     const feedNote = stateFeedNote(stateIdAt(lng, lat), registry.layers)
     if (feedNote) {
       const note = document.createElement('p')
@@ -6956,6 +7146,7 @@ function openDetails(
     else void fillPodLinks(token, list, status, props, focus, note).catch(failed)
   }
   appendAlsoHere(host, layer, props, focus)
+  appendClickInspection(host, layer, props, focus, detailToken)
   void fillDisputes(host, props, detailToken)
   if (layer.id !== CURTAILMENT_LAYER_ID && (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells'))) {
     void fillCurtailments(host, props, detailToken, focus)

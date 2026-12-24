@@ -1,0 +1,59 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { fillFeatureKey, fillLayersAtSpot, fillOverlapStack } from './whatsHerePanel'
+import type { KeyLayer } from './featureKey'
+import type { SpotFeature } from './spotReport'
+
+const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: KeyLayer[] }
+
+const habitat: SpotFeature = {
+  layerId: 'co-sage-grouse',
+  title: 'Sage-grouse habitat',
+  sourceLayer: 'sagegrouse',
+  properties: { cls: 'phma', label: 'Priority habitat' },
+}
+
+const forest: SpotFeature = {
+  layerId: 'co-public-land',
+  title: 'Public land',
+  sourceLayer: 'publicland',
+  properties: { mgr: 'USFS', unit: 'Grand Mesa National Forest', mname: 'Forest Service' },
+}
+
+describe('what\'s here panel keys and stack', () => {
+  it('paints a color swatch and Key label on the opened record', () => {
+    const host = document.createElement('div')
+    fillFeatureKey(host, registry.layers.find(item => item.id === 'co-sage-grouse'), habitat.properties)
+    expect(host.querySelector('.feature-key-label')?.textContent).toBe('Sage-grouse habitat — Priority habitat')
+    expect(host.querySelector('.feature-key-swatch')).toBeTruthy()
+  })
+
+  it('lists every overlapping polygon with its key', () => {
+    const host = document.createElement('div')
+    fillOverlapStack(host, [habitat, forest], registry.layers)
+    expect(host.querySelector('.overlap-stack-heading')?.textContent).toBe('Overlapping polygons')
+    expect(host.querySelectorAll('.clicked-feature')).toHaveLength(2)
+    expect(host.textContent).toContain('Sage-grouse habitat — Priority habitat')
+    expect(host.textContent).toContain('Forest Service')
+  })
+
+  it('paints a compact Layers at this spot mini-Key for every overlapping polygon', () => {
+    const host = document.createElement('div')
+    const blm: SpotFeature = {
+      layerId: 'co-public-land',
+      title: 'Public land',
+      sourceLayer: 'publicland',
+      properties: { mgr: 'BLM', mname: 'Bureau of Land Management' },
+    }
+    fillLayersAtSpot(host, [habitat, blm], registry.layers)
+    expect(host.querySelector('.layers-at-spot-heading')?.textContent).toBe('Layers at this spot')
+    expect([...host.querySelectorAll('.layers-at-spot-row > span:not(.legend-swatch)')].map(node => node.textContent)).toEqual([
+      'Sage-grouse habitat — Priority habitat',
+      'Bureau of Land Management',
+    ])
+    expect(host.querySelectorAll('.layers-at-spot .legend-swatch')).toHaveLength(2)
+  })
+})

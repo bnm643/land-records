@@ -225,6 +225,15 @@ describe('on-map legend', () => {
     expect(byId('water-curtailment').defaultOn).toBe(false)
   })
 
+  it('lists Sage-grouse habitat once when two states publish the same key', () => {
+    const sections = mapLegendSections(registry.layers, new Set(['co-sage-grouse', 'mt-sage-grouse', 'ut-sage-grouse']))
+    expect(sections.filter(item => item.title === 'Sage-grouse habitat')).toHaveLength(1)
+    expect(sections.find(item => item.title === 'Sage-grouse habitat')?.entries.map(entry => entry.label)).toEqual([
+      'Priority habitat',
+      'General habitat',
+    ])
+  })
+
   it('hides a layer with no key and an empty selection', () => {
     expect(mapLegendSections(registry.layers, new Set(['plss-grid']))).toEqual([])
     expect(mapLegendSections(registry.layers, new Set())).toEqual([])

@@ -1983,6 +1983,88 @@ body.public-viewer .clicked-feature-props dd {
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
+body.public-viewer .feature-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.3rem;
+  padding: 0.12rem 0.4rem 0.12rem 0.28rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 92%, var(--text) 8%);
+  max-inline-size: 100%;
+}
+body.public-viewer .feature-key-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+body.public-viewer .feature-key-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+body.public-viewer .layers-at-spot {
+  margin: 0 0 0.55rem;
+  padding: 0.35rem 0.45rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--panel) 94%, var(--text) 6%);
+}
+body.public-viewer .layers-at-spot-heading {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+body.public-viewer .layers-at-spot-row {
+  margin: 0.08rem 0;
+  font-size: 0.78rem;
+}
+body.public-viewer .overlap-stack,
+body.public-viewer .also-at-spot {
+  margin: 0.55rem 0 0.2rem;
+}
+body.public-viewer .overlap-stack-heading,
+body.public-viewer .also-at-spot-heading,
+body.public-viewer .overlap-stack > summary {
+  margin: 0 0 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+body.public-viewer .overlap-stack > summary {
+  cursor: pointer;
+}
+body.public-viewer .also-at-spot-group {
+  margin: 0.35rem 0 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+body.public-viewer .also-at-spot-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0 0 0.3rem;
+}
+body.public-viewer .also-at-spot-copy {
+  margin: 0;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+body.public-viewer .also-at-spot-show {
+  flex: none;
+  font-size: 0.7rem;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.3rem;
+  background: var(--control-bg);
+  color: var(--text);
+}
+body.public-viewer .also-at-spot-show:disabled {
+  opacity: 0.7;
+}
 body.public-viewer .lidar-lookup {
   margin: 0.45rem 0 0.2rem;
 }

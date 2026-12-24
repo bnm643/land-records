@@ -56,4 +56,11 @@ describe('click handler wiring', () => {
     expect(handler).toContain('void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)')
     expect(app).toContain('fillClickedFeatureCards(host, clicked)')
   })
+
+  it('adds a Layers at this spot mini-Key on details and What\'s here without changing POU routing', () => {
+    expect(app).toContain('fillLayersAtSpot(host, stack, registry.layers)')
+    expect(readFileSync('src/whatsHerePanel.ts', 'utf8')).toContain("heading.textContent = 'Layers at this spot'")
+    expect(handler).toContain("if (hit.layer.id === 'link-points') {")
+    expect(handler).toContain('openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })')
+  })
 })

@@ -1,0 +1,174 @@
+/** Color swatch and Key label for a clicked polygon, taken from the same legend the map draws. */
+
+import { fireAgeBand, FIRE_BANDS } from './fieldOverlays'
+import type { LegendSwatch } from './mapLegend'
+
+export interface KeyLayer {
+  id: string
+  title: string
+  sourceLayer?: string | null
+  legend?: LegendSwatch[]
+}
+
+export interface FeatureKey {
+  color: string
+  label: string
+  shape: NonNullable<LegendSwatch['shape']> | 'square'
+  stroke?: string
+  opacity?: number
+  swatch: LegendSwatch
+}
+
+const PUBLIC_LAND_MGR: Record<string, string> = {
+  BLM: 'Bureau of Land Management',
+  USFS: 'Forest Service',
+  FWS: 'Fish and Wildlife',
+  NPS: 'Park Service',
+  BOR: 'Reclamation',
+  DOD: 'Defense',
+  FED: 'Other federal',
+  STATE: 'State',
+  TRIBAL: 'Tribal',
+  LOCAL: 'Local',
+  OTHER: 'Other',
+}
+
+const SAGE_CLASS: Record<string, string> = {
+  phma: 'Priority habitat',
+  ghma: 'General habitat',
+  ihma: 'Important habitat',
+  'priority habitat': 'Priority habitat',
+  'general habitat': 'General habitat',
+  'important habitat': 'Important habitat',
+}
+
+const MANAGER_LABEL: Record<string, string> = {
+  blm: 'Bureau of Land Management',
+  usfs: 'U.S. Forest Service',
+  fs: 'U.S. Forest Service',
+  state: 'State',
+  private: 'Private',
+  pvt: 'Private',
+}
+
+function text(value: unknown): string {
+  if (value == null) return ''
+  return String(value).trim()
+}
+
+function lower(value: unknown): string {
+  return text(value).toLowerCase()
+}
+
+function findSwatch(legend: LegendSwatch[], label: string): LegendSwatch | undefined {
+  const want = label.toLowerCase()
+  return legend.find(item => item.label.toLowerCase() === want)
+    || legend.find(item => item.label.toLowerCase().includes(want) || want.includes(item.label.toLowerCase()))
+}
+
+function asKey(swatch: LegendSwatch, label: string): FeatureKey {
+  return {
+    color: swatch.color,
+    label,
+    shape: swatch.shape || 'square',
+    stroke: swatch.stroke,
+    opacity: swatch.opacity,
+    swatch,
+  }
+}
+
+function publicLandLabel(props: Record<string, unknown>): string {
+  const mgr = text(props.mgr || props.agency).toUpperCase()
+  if (PUBLIC_LAND_MGR[mgr]) return PUBLIC_LAND_MGR[mgr]
+  const name = lower(props.mname || props.unit || props.manager)
+  if (name.includes('forest')) return 'Forest Service'
+  if (name.includes('land management') || name === 'blm') return 'Bureau of Land Management'
+  if (name.includes('park')) return 'Park Service'
+  if (name.includes('fish and wildlife') || name.includes('fish & wildlife')) return 'Fish and Wildlife'
+  if (name.includes('reclamation')) return 'Reclamation'
+  if (name.includes('defense') || name.includes('army') || name.includes('navy')) return 'Defense'
+  if (name.includes('tribal') || name.includes('indian')) return 'Tribal'
+  if (name.includes('state')) return 'State'
+  if (name.includes('county') || name.includes('city') || name.includes('local')) return 'Local'
+  return 'Other'
+}
+
+function sageLabel(props: Record<string, unknown>): string {
+  const cls = lower(props.cls || props.Habitat_Type || props.habitat)
+  if (SAGE_CLASS[cls]) return SAGE_CLASS[cls]
+  const label = lower(props.label)
+  if (SAGE_CLASS[label]) return SAGE_CLASS[label]
+  if (label.includes('priority')) return 'Priority habitat'
+  if (label.includes('important')) return 'Important habitat'
+  if (label.includes('general')) return 'General habitat'
+  return 'General habitat'
+}
+
+function managerLabel(props: Record<string, unknown>): string {
+  const raw = lower(props.manager || props.label || props.adm_manage || props.ADMIN_AGEN)
+  if (MANAGER_LABEL[raw]) return MANAGER_LABEL[raw]
+  if (raw.includes('forest')) return 'U.S. Forest Service'
+  if (raw.includes('land management') || raw.includes('blm')) return 'Bureau of Land Management'
+  if (raw.includes('private')) return 'Private'
+  if (raw.includes('state')) return 'State'
+  return text(props.manager || props.label) || 'Land manager'
+}
+
+function fireLabel(props: Record<string, unknown>, nowYear = new Date().getFullYear()): string {
+  if (props.active === true || lower(props.kind) === 'active' || lower(props.status) === 'active') {
+    return 'Active perimeter or incident'
+  }
+  const year = props.FIRE_YEAR_INT ?? props.FIRE_YEAR ?? props.year ?? props.fireyear
+  const band = fireAgeBand(year, nowYear)
+  return FIRE_BANDS.find(item => item.id === band)?.label || 'Burned more than 7 years ago'
+}
+
+/** Mini-Key line: layer name plus the category that explains the drawn color. */
+export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch): string {
+  if (layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')) {
+    return `Sage-grouse habitat — ${swatch.label}`
+  }
+  if (layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')) {
+    return swatch.label
+  }
+  if (layer.id === 'blm-sma' || layer.sourceLayer === 'manager') {
+    return swatch.label
+  }
+  const title = layer.sourceLayer === 'pou' || layer.id.endsWith('-pou')
+    ? 'Place of use'
+    : layer.title
+  if (!swatch.label || swatch.label === title) return title
+  return `${title} — ${swatch.label}`
+}
+
+/** Legend swatch that matches this feature's drawn color. */
+export function featureKey(layer: KeyLayer | null | undefined, props: Record<string, unknown> = {}): FeatureKey | null {
+  if (!layer) return null
+  const legend = layer.legend || []
+  if (!legend.length) return null
+  let swatch = legend[0]
+  if (layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')) {
+    swatch = findSwatch(legend, publicLandLabel(props)) || legend[legend.length - 1]
+  } else if (layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')) {
+    swatch = findSwatch(legend, sageLabel(props)) || legend[0]
+  } else if (layer.id === 'blm-sma' || layer.sourceLayer === 'manager') {
+    swatch = findSwatch(legend, managerLabel(props)) || legend[0]
+  } else if (layer.id === 'nifc-fires' || layer.sourceLayer === 'fires') {
+    swatch = findSwatch(legend, fireLabel(props)) || legend[0]
+  } else if (layer.id === 'water-curtailment') {
+    const kind = lower(props.kind || props.status || props.label)
+    swatch = legend.find(item => kind && item.label.toLowerCase().includes(kind)) || legend[0]
+  } else if (legend.length > 1) {
+    const hint = text(props.label || props.kind || props.mname || props.name)
+    swatch = (hint && findSwatch(legend, hint)) || legend[0]
+  }
+  return asKey(swatch, spotLegendLabel(layer, swatch))
+}
+
+export function featureKeyFromRegistry(
+  layers: readonly KeyLayer[],
+  layerId: string,
+  props: Record<string, unknown> = {},
+): FeatureKey | null {
+  return featureKey(layers.find(item => item.id === layerId), props)
+}

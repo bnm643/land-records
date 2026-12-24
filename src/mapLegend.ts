@@ -169,6 +169,35 @@ function sectionNotes(layer: LegendLayer): string[] {
   return []
 }
 
+/** Same Key heading from two states is one section. */
+export function mergeLegendSections(sections: readonly LegendSection[]): LegendSection[] {
+  const merged: LegendSection[] = []
+  for (const section of sections) {
+    const existing = merged.find(item => item.title === section.title)
+    if (!existing) {
+      merged.push({
+        ...section,
+        entries: [...section.entries],
+        notes: [...section.notes],
+      })
+      continue
+    }
+    const seen = new Set(existing.entries.map(entry => `${entry.label}|${entry.swatch.color}|${entry.swatch.shape || ''}`))
+    for (const entry of section.entries) {
+      const stamp = `${entry.label}|${entry.swatch.color}|${entry.swatch.shape || ''}`
+      if (seen.has(stamp)) continue
+      seen.add(stamp)
+      existing.entries.push(entry)
+    }
+    for (const note of section.notes) {
+      if (!existing.notes.includes(note)) existing.notes.push(note)
+    }
+    existing.columns = Math.max(existing.columns, section.columns)
+    existing.single = existing.entries.length === 1 && existing.notes.length === 0 && existing.columns === 1
+  }
+  return merged
+}
+
 /** Sections for layers that are on, in registry order. */
 export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySet<string>): LegendSection[] {
   const sections: LegendSection[] = []
@@ -188,5 +217,5 @@ export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySe
       single: entries.length === 1 && notes.length === 0 && columns === 1,
     })
   }
-  return sections
+  return mergeLegendSections(sections)
 }

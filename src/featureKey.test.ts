@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { featureKey, featureKeyFromRegistry, type KeyLayer } from './featureKey'
+
+const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: KeyLayer[] }
+
+function layer(id: string): KeyLayer {
+  const found = registry.layers.find(item => item.id === id)
+  if (!found) throw new Error(`missing ${id}`)
+  return found
+}
+
+describe('clicked polygon color key', () => {
+  it('labels purple priority sage-grouse habitat from the map key', () => {
+    const key = featureKey(layer('mt-sage-grouse'), { cls: 'phma', label: 'Priority habitat' })
+    expect(key?.color).toBe('#6d28d9')
+    expect(key?.label).toBe('Sage-grouse habitat — Priority habitat')
+    expect(featureKey(layer('co-sage-grouse'), { cls: 'ghma' })?.color).toBe('#3f6212')
+  })
+
+  it('labels public land managers with the drawn fill color', () => {
+    const forest = featureKey(layer('mt-public-land'), { mgr: 'USFS', mname: 'Forest Service' })
+    expect(forest?.color).toBe('#2f6f4e')
+    expect(forest?.label).toBe('Forest Service')
+    const blm = featureKey(layer('co-public-land'), { mgr: 'BLM' })
+    expect(blm?.color).toBe('#c4a35a')
+    expect(blm?.label).toBe('Bureau of Land Management')
+  })
+
+  it('labels water rights, grazing, flood, fire, and critical habitat', () => {
+    expect(featureKey(layer('mt-pou'), { wr: '41B 123' })?.label).toBe('Place of use')
+    expect(featureKey(layer('mt-pou'), { wr: '41B 123' })?.color).toBe('#6fcf8a')
+    expect(featureKey(layer('mt-grazing'), { name: 'Home Allotment' })?.color).toBe('#d97706')
+    expect(featureKey(layer('mt-grazing'), { name: 'Home Allotment' })?.label).toBe('Montana grazing allotments — Grazing allotment')
+    expect(featureKey(layer('nfhl-flood'), { zone: 'AE' })?.color).toBe('#38bdf8')
+    expect(featureKey(layer('usfws-critical-habitat'), { name: 'Bull Trout' })?.label).toBe('Critical habitat')
+    const recent = featureKey(layer('nifc-fires'), { FIRE_YEAR_INT: new Date().getFullYear() })
+    expect(recent?.color).toBe('#ea580c')
+    expect(recent?.label).toBe('Wildfire burn scars — Burned this year or last year')
+  })
+
+  it('reads the same swatch from the registry by layer id', () => {
+    const key = featureKeyFromRegistry(registry.layers, 'mt-hunt', { unit: '301' })
+    expect(key?.color).toBe('#9a3412')
+    expect(key?.label).toBe('Hunting districts — Hunting district')
+  })
+})

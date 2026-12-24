@@ -1,6 +1,7 @@
 /** Clicked map features as compact What's here cards. Skip internal GIS junk. */
 
 import { infraDetailRows, isInfraLayer } from './infraLayers'
+import { featureKey, type KeyLayer } from './featureKey'
 import { spotRows, type SpotFeature } from './spotReport'
 
 const JUNK_KEY = /^(objectid|objectid_1|fid|oid|gid|globalid|shape(_?(area|length|len))?|st_area.*|st_length.*|shape|geom|geometry|bbox|layer|sourcelayer|source_layer|tile)$/i
@@ -118,7 +119,7 @@ export function clickedFeatureCards(features: SpotFeature[]): ClickedFeatureCard
   })
 }
 
-export function fillClickedFeatureCards(host: HTMLElement, features: SpotFeature[]): void {
+export function fillClickedFeatureCards(host: HTMLElement, features: SpotFeature[], layers: readonly KeyLayer[] = []): void {
   for (const node of [...host.querySelectorAll('.clicked-features, .clicked-feature')]) node.remove()
   const cards = clickedFeatureCards(features)
   if (!cards.length) return
@@ -127,11 +128,29 @@ export function fillClickedFeatureCards(host: HTMLElement, features: SpotFeature
   wrap.dataset.field = 'clicked-features'
   const heading = document.createElement('h3')
   heading.className = 'clicked-features-heading'
-  heading.textContent = cards.length === 1 ? 'Clicked feature' : 'Clicked features'
+  heading.textContent = cards.length === 1 ? 'Clicked feature' : 'Overlapping polygons'
   wrap.append(heading)
-  for (const card of cards) {
+  const unique = uniqueClickedFeatures(features)
+  for (const [index, card] of cards.entries()) {
     const article = document.createElement('article')
     article.className = 'clicked-feature'
+    const source = unique[index]
+    const key = featureKey(layers.find(item => item.id === card.layerId), source?.properties || {})
+    if (key) {
+      const pill = document.createElement('p')
+      pill.className = 'feature-key'
+      pill.dataset.field = 'feature-key'
+      const mark = document.createElement('span')
+      mark.className = `legend-swatch ${key.shape} feature-key-swatch`
+      mark.style.setProperty('--swatch', key.color)
+      if (key.stroke) mark.style.setProperty('--swatch-stroke', key.stroke)
+      mark.setAttribute('aria-hidden', 'true')
+      const keyLabel = document.createElement('span')
+      keyLabel.className = 'feature-key-label'
+      keyLabel.textContent = key.label
+      pill.append(mark, keyLabel)
+      article.append(pill)
+    }
     const layer = document.createElement('p')
     layer.className = 'clicked-feature-layer'
     layer.textContent = card.layerTitle
