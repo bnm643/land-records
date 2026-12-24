@@ -70,7 +70,7 @@ const layer = (id: string) => registry.layers.find(item => item.id === id)
 const polygon = { type: 'Polygon', coordinates: [[[-111, 40], [-110, 40], [-110, 41], [-111, 40]]] }
 
 describe('weather registry', () => {
-  it('keeps four weather layers that all start off, and leaves the Weather group off the research sidebar', () => {
+  it('keeps weather layers that all start off, and leaves the Weather group off the research sidebar', () => {
     const group = registry.groups.find(item => item.id === 'weather')
     expect(group).toMatchObject({ title: 'Weather', open: false })
     const ids = registry.groups.map(item => item.id)
@@ -88,6 +88,8 @@ describe('weather registry', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     expect(app).toContain("if (group.id === 'terrain' || group.id === 'imagery' || group.id === 'weather') continue")
     expect(app).toContain('mountWeatherLayerState()')
+    expect(app).toContain('weatherPopoverHtml()')
+    expect(app).toContain('bindWeatherPopover(document, WEATHER_BUTTON_ID)')
     expect(app).toContain('appendLidarLookup(host, lat, lng)')
     expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
   })
@@ -151,6 +153,8 @@ describe('weather registry', () => {
   it('recognizes weather layer ids and datasets', () => {
     expect(isWeatherLayer('weather-wind--0')).toBe(true)
     expect(isWeatherLayer('weather-nexrad-radar--raster')).toBe(true)
+    expect(isWeatherLayer('weather-snow-depth')).toBe(true)
+    expect(isWeatherLayer('weather-snow-swe--raster')).toBe(true)
     expect(isWeatherLayer('usgs-slope')).toBe(false)
     expect(isWeatherLayer(undefined)).toBe(false)
     expect(isWeatherViewportDataset('wind')).toBe(true)
@@ -167,6 +171,7 @@ describe('weather registry', () => {
     expect(notes).toContain('Open-Meteo.com')
     expect(notes).toContain('NEXRAD')
     expect(notes).toContain('GOES')
+    expect(notes).toContain('NOHRSC')
     expect(sidebarNote({ id: ALERTS_LAYER_ID, title: 'x' })).toMatch(/zoom 3/)
     const text = JSON.stringify(rows) + readFileSync('src/weather.ts', 'utf8')
     expect(text).not.toMatch(/bnm\./i)

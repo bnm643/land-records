@@ -3123,6 +3123,59 @@ body.public-viewer .map-place-controls .weather-toggle[aria-pressed="false"] {
   background: #fff;
   color: #0f172a;
 }
+body.public-viewer .weather-popover {
+  position: absolute;
+  top: 6.6rem;
+  right: 3.15rem;
+  z-index: 930;
+  inline-size: min(16.5rem, calc(100vw - 4.6rem));
+  max-inline-size: min(16.5rem, calc(100vw - 4.6rem));
+  max-block-size: min(28rem, calc(100dvh - 8.5rem));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem 0.7rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+body.public-viewer .weather-popover[hidden] { display: none; }
+body.public-viewer .weather-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.3rem;
+}
+body.public-viewer .weather-popover-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+body.public-viewer .weather-popover-close {
+  min-block-size: 1.75rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35rem;
+  background: var(--control-bg, var(--panel));
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+body.public-viewer .weather-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.18rem 0;
+  font-size: 0.8rem;
+}
+body.public-viewer .weather-popover .opacity-control {
+  margin: 0.25rem 0 0.15rem;
+}
 body.public-viewer .land-managers-overlay {
   margin: 0.2rem 0 0.15rem;
 }
@@ -3458,8 +3511,15 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
   body.public-viewer.sheet-expanded .locate-status,
   body.public-viewer.sheet-expanded .offline-badge,
   body.public-viewer.sheet-expanded .offline-layer-note,
-  body.public-viewer.sheet-expanded .radar-scrubber {
+  body.public-viewer.sheet-expanded .radar-scrubber,
+  body.public-viewer.sheet-expanded .weather-popover {
     display: none;
+  }
+  body.public-viewer .weather-popover {
+    top: 5.8rem;
+    right: 4.9rem;
+    inline-size: min(16.5rem, calc(100vw - 5.6rem));
+    max-inline-size: min(16.5rem, calc(100vw - 5.6rem));
   }
   body.public-viewer .radar-scrubber {
     left: 8px;

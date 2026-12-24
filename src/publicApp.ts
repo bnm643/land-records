@@ -463,7 +463,10 @@ import {
   GOES_MAXZOOM,
   GOES_OPACITY,
   RADAR_LAYER_ID,
+  SNOW_DEPTH_LAYER_ID,
+  SNOW_SWE_LAYER_ID,
   WEATHER_DEBOUNCE_MS,
+  WEATHER_LAYER_IDS,
   WEATHER_REFRESH_MS,
   WEATHER_TIMEOUT_MS,
   WIND_BANDS,
@@ -478,11 +481,16 @@ import {
   alertTitle,
   fetchAlertDetail,
   fetchCurrentWeather,
+  fetchSnowSample,
   isWeatherLayer,
   isWeatherViewportDataset,
   goesTileUrl,
   radarBucket,
   radarTileUrl,
+  snowDepthLine,
+  snowDepthTiles,
+  snowSweLine,
+  snowSweTiles,
   uniqueAlerts,
   weatherLine,
   windArrowImage,
@@ -492,6 +500,20 @@ import {
   windQueryUrl,
   type AlertProps,
 } from './weather'
+import {
+  PRECIP_LAYER_ID,
+  SNOWFALL_LAYER_ID,
+  fetchPrecipNormal,
+  fetchSnowfallAt,
+  fetchSnowfallView,
+  isClimateViewportDataset,
+  precipLine,
+} from './climateNormals'
+import {
+  WEATHER_POPOVER_TOGGLES,
+  bindWeatherPopover,
+  weatherPopoverHtml,
+} from './weatherPopover'
 import {
   LIDAR_BUTTON,
   LIDAR_DOWNLOADS_HEADING,
@@ -1235,17 +1257,23 @@ function setWeatherLayer(layerId: string, on: boolean) {
   const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
   if (input) input.checked = on
   setLayerVisible(layerId, on)
-  if (isWeatherViewportDataset(registry.layers.find(layer => layer.id === layerId)?.service?.dataset)) {
+  const dataset = registry.layers.find(layer => layer.id === layerId)?.service?.dataset
+  if (isWeatherViewportDataset(dataset) || isClimateViewportDataset(dataset)) {
     void refreshViewportLayers()
   }
+}
+
+function weatherLayerOn(): boolean {
+  return WEATHER_LAYER_IDS.some(id => fieldLayerOn(id))
 }
 
 function syncWeatherChrome() {
   const radarOn = fieldLayerOn(RADAR_LAYER_ID)
   const weather = document.getElementById(WEATHER_BUTTON_ID)
   if (weather) {
-    weather.setAttribute('aria-pressed', radarOn ? 'true' : 'false')
-    weather.classList.toggle('is-active', radarOn)
+    const on = weatherLayerOn()
+    weather.setAttribute('aria-pressed', on ? 'true' : 'false')
+    weather.classList.toggle('is-active', on)
   }
   const clouds = document.getElementById(RADAR_CLOUDS_ID) as HTMLInputElement | null
   if (clouds) clouds.checked = fieldLayerOn(GOES_CLOUDS_LAYER_ID)
@@ -1253,6 +1281,14 @@ function syncWeatherChrome() {
   if (alerts) alerts.checked = fieldLayerOn(ALERTS_LAYER_ID)
   const wind = document.getElementById(RADAR_WIND_ID) as HTMLInputElement | null
   if (wind) wind.checked = fieldLayerOn(WIND_LAYER_ID)
+  for (const row of WEATHER_POPOVER_TOGGLES) {
+    const box = document.getElementById(row.id) as HTMLInputElement | null
+    if (box) box.checked = fieldLayerOn(row.layerId)
+  }
+  const snowOpacity = document.getElementById('weather-snow-opacity')
+  if (snowOpacity) snowOpacity.hidden = !fieldLayerOn(SNOW_DEPTH_LAYER_ID)
+  const sweOpacity = document.getElementById('weather-swe-opacity')
+  if (sweOpacity) sweOpacity.hidden = !fieldLayerOn(SNOW_SWE_LAYER_ID)
   setRadarScrubberVisible(radarOn)
 }
 
@@ -1300,27 +1336,45 @@ function stopRadarPlayback() {
   setRadarScrubberVisible(false)
 }
 
-function wireWeatherToggle() {
-  document.getElementById(WEATHER_BUTTON_ID)?.addEventListener('click', () => {
-    const on = !fieldLayerOn(RADAR_LAYER_ID)
-    setWeatherLayer(RADAR_LAYER_ID, on)
+function applyWeatherToggle(layerId: string, on: boolean) {
+  setWeatherLayer(layerId, on)
+  if (layerId === RADAR_LAYER_ID) {
     if (on) {
       resetRadarBreaker()
       setWeatherLayer(GOES_CLOUDS_LAYER_ID, true)
       retileClouds()
       startRadarPlayback()
     } else {
-      setWeatherLayer(GOES_CLOUDS_LAYER_ID, false)
-      setWeatherLayer(ALERTS_LAYER_ID, false)
-      setWeatherLayer(WIND_LAYER_ID, false)
       stopRadarPlayback()
       abortRadarTiles()
-      abortGoesTiles()
     }
-    writeHash()
-    syncMapLegend()
-    syncWeatherChrome()
-  })
+  }
+  if (layerId === GOES_CLOUDS_LAYER_ID) {
+    if (on) retileClouds()
+    else abortGoesTiles()
+  }
+  if (layerId === SNOW_DEPTH_LAYER_ID || layerId === SNOW_SWE_LAYER_ID) {
+    if (on) retileSnow()
+  }
+  writeHash()
+  syncMapLegend()
+  syncOverlayOpacity(layerId)
+  syncWeatherChrome()
+}
+
+function wireWeatherToggle() {
+  bindWeatherPopover(document, WEATHER_BUTTON_ID)
+  for (const row of WEATHER_POPOVER_TOGGLES) {
+    document.getElementById(row.id)?.addEventListener('change', event => {
+      applyWeatherToggle(row.layerId, (event.target as HTMLInputElement).checked)
+    })
+  }
+  for (const id of [SNOW_DEPTH_LAYER_ID, SNOW_SWE_LAYER_ID]) {
+    document.querySelector<HTMLInputElement>(`input[data-opacity="${CSS.escape(id)}"]`)?.addEventListener('input', () => {
+      syncOverlayOpacity(id)
+      writeHash()
+    })
+  }
 }
 
 function syncImageryLabel() {
@@ -1493,6 +1547,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="offline-fab" class="map-fab" aria-expanded="false" aria-controls="offline-drawer">Offline</button>
         </div>
         ${radarScrubberHtml()}
+        ${weatherPopoverHtml()}
         ${locateStatusHtml()}
         <p id="offline-badge" class="offline-badge" role="status" hidden>Offline</p>
         <p id="offline-layer-note" class="offline-layer-note" role="status" hidden></p>
@@ -1797,7 +1852,7 @@ function applyOverlayOpacity(layerId: string, percent: number) {
     syncManagerRaster()
     return
   }
-  if (!layer || layer.group !== 'terrain') return
+  if (!layer || (layer.group !== 'terrain' && layer.group !== 'climate' && layer.id !== SNOW_DEPTH_LAYER_ID && layer.id !== SNOW_SWE_LAYER_ID)) return
   const fallback = defaultOpacityPercent(layer)
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
@@ -1895,7 +1950,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupCounts()
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
         if (layer.id === RADAR_LAYER_ID && input.checked) retileRadar()
@@ -1908,7 +1963,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
       if (menuTitle !== layer.title) noteControl(input, layer.title)
       row.append(input, name)
       block.append(row)
-      if (groupId === 'terrain') mountOpacityControl(block, layer, input)
+      if (groupId === 'terrain' || (groupId === 'climate' && layer.service?.mode === 'raster')) mountOpacityControl(block, layer, input)
       if (layer.id === 'usgs-contours') mountContourInterval(block, input)
       const hintText = sidebarNote(layer)
       if (hintText) {
@@ -2115,6 +2170,8 @@ function resetLayersToDefaults() {
   setWeatherLayer(GOES_CLOUDS_LAYER_ID, false)
   setWeatherLayer(ALERTS_LAYER_ID, false)
   setWeatherLayer(WIND_LAYER_ID, false)
+  setWeatherLayer(SNOW_DEPTH_LAYER_ID, false)
+  setWeatherLayer(SNOW_SWE_LAYER_ID, false)
   abortGoesTiles()
   syncLayerVisibility()
   syncGroupMasters()
@@ -4247,6 +4304,14 @@ function retileRadar(abort = true) {
   source?.setTiles?.([radarTileUrl(frame ? undefined : radarBucket(), frame)])
 }
 
+function retileSnow() {
+  const bucket = radarBucket()
+  const depth = map?.getSource(`src-${SNOW_DEPTH_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  const swe = map?.getSource(`src-${SNOW_SWE_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  if (fieldLayerOn(SNOW_DEPTH_LAYER_ID)) depth?.setTiles?.([snowDepthTiles(bucket)])
+  if (fieldLayerOn(SNOW_SWE_LAYER_ID)) swe?.setTiles?.([snowSweTiles(bucket)])
+}
+
 /** One timer for the three weather layers. It does nothing while they are off. */
 function startWeatherRefresh() {
   if (weatherTicker) return
@@ -4261,6 +4326,7 @@ function startWeatherRefresh() {
       if (!radarFrame || radarFrame.live) retileRadar()
     }
     if (fieldLayerOn(GOES_CLOUDS_LAYER_ID) && (!radarFrame || radarFrame.live)) retileClouds()
+    if (fieldLayerOn(SNOW_DEPTH_LAYER_ID) || fieldLayerOn(SNOW_SWE_LAYER_ID)) retileSnow()
     for (const id of [ALERTS_LAYER_ID, WIND_LAYER_ID]) {
       const layer = registry.layers.find(item => item.id === id)
       if (layer && fieldLayerOn(id)) scheduleWeatherLayer(layer, 0)
@@ -4341,6 +4407,29 @@ async function refreshViewportLayers() {
     if (!source) continue
     if (isWeatherViewportDataset(layer.service.dataset)) {
       scheduleWeatherLayer(layer)
+      continue
+    }
+    if (isClimateViewportDataset(layer.service.dataset)) {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
+      const minzoom = layer.service.minzoom ?? 0
+      if (!input?.checked || map.getZoom() < minzoom) {
+        source.setData(emptyCollection())
+        continue
+      }
+      try {
+        const collection = await fetchSnowfallView({
+          west: bounds.west,
+          south: bounds.south,
+          east: bounds.east,
+          north: bounds.north,
+        })
+        if (viewportToken.get(layer.id) !== token) continue
+        source.setData(collection as unknown as GeoJSON.FeatureCollection)
+      } catch {
+        /* keep the last view */
+      }
       continue
     }
     if (isFieldViewportDataset(layer.service.dataset)) {
@@ -5106,6 +5195,60 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
       const anchor = host.querySelector('[data-field="aspect"]') || host.querySelector('[data-field="elevation"]') || where
       anchor.after(line)
     })
+    if (fieldLayerOn(SNOW_DEPTH_LAYER_ID) || fieldLayerOn(SNOW_SWE_LAYER_ID)) {
+      void fetchSnowSample(lat, lng).then(sample => {
+        if (!sample || elevationGen !== elevationToken || !where.isConnected) return
+        if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+        const weather = host.querySelector('[data-field="weather"]')
+        const anchor = weather || host.querySelector('[data-field="aspect"]') || host.querySelector('[data-field="elevation"]') || where
+        if (fieldLayerOn(SNOW_DEPTH_LAYER_ID)) {
+          const text = snowDepthLine(sample)
+          if (text) {
+            const line = document.createElement('p')
+            line.dataset.field = 'snow-depth'
+            line.setAttribute('role', 'status')
+            line.textContent = text
+            anchor.after(line)
+          }
+        }
+        if (fieldLayerOn(SNOW_SWE_LAYER_ID)) {
+          const text = snowSweLine(sample)
+          if (text) {
+            const line = document.createElement('p')
+            line.dataset.field = 'snow-swe'
+            line.setAttribute('role', 'status')
+            line.textContent = text
+            const depth = host.querySelector('[data-field="snow-depth"]')
+            ;(depth || anchor).after(line)
+          }
+        }
+      })
+    }
+    if (fieldLayerOn(PRECIP_LAYER_ID)) {
+      void fetchPrecipNormal(lat, lng).then(inches => {
+        const text = precipLine(inches)
+        if (!text || elevationGen !== elevationToken || !where.isConnected) return
+        if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+        const line = document.createElement('p')
+        line.dataset.field = 'precip-normal'
+        line.setAttribute('role', 'status')
+        line.textContent = text
+        const anchor = host.querySelector('[data-field="snow-swe"]') || host.querySelector('[data-field="snow-depth"]') || host.querySelector('[data-field="weather"]') || host.querySelector('[data-field="aspect"]') || host.querySelector('[data-field="elevation"]') || where
+        anchor.after(line)
+      })
+    }
+    if (fieldLayerOn(SNOWFALL_LAYER_ID)) {
+      void fetchSnowfallAt(lat, lng).then(text => {
+        if (!text || elevationGen !== elevationToken || !where.isConnected) return
+        if (!openSpot || openSpot.lat !== lat || openSpot.lng !== lng) return
+        const line = document.createElement('p')
+        line.dataset.field = 'snowfall-normal'
+        line.setAttribute('role', 'status')
+        line.textContent = text
+        const anchor = host.querySelector('[data-field="precip-normal"]') || host.querySelector('[data-field="snow-swe"]') || host.querySelector('[data-field="snow-depth"]') || host.querySelector('[data-field="weather"]') || host.querySelector('[data-field="aspect"]') || host.querySelector('[data-field="elevation"]') || where
+        anchor.after(line)
+      })
+    }
   }
   appendLidarLookup(host, lat, lng)
   if (map && fieldLayerOn(ALERTS_LAYER_ID)) {

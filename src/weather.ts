@@ -8,14 +8,24 @@
  *   almost every zone-based alert, so the map reads the NWS polygons and asks api.weather.gov for the
  *   full record only when an alert is clicked.)
  * - Wind and current conditions: Open-Meteo current-weather API (CC BY 4.0, NOAA/DWD/ECMWF models).
+ * - Live snow depth and snow water equivalent: NOAA NOHRSC Snow Analysis MapServer (1 km, public domain).
  */
 
 export const RADAR_LAYER_ID = 'weather-nexrad-radar'
 export const GOES_CLOUDS_LAYER_ID = 'weather-goes-clouds'
 export const ALERTS_LAYER_ID = 'weather-nws-alerts'
 export const WIND_LAYER_ID = 'weather-wind'
+export const SNOW_DEPTH_LAYER_ID = 'weather-snow-depth'
+export const SNOW_SWE_LAYER_ID = 'weather-snow-swe'
 
-export const WEATHER_LAYER_IDS = [GOES_CLOUDS_LAYER_ID, RADAR_LAYER_ID, ALERTS_LAYER_ID, WIND_LAYER_ID] as const
+export const WEATHER_LAYER_IDS = [
+  GOES_CLOUDS_LAYER_ID,
+  RADAR_LAYER_ID,
+  ALERTS_LAYER_ID,
+  WIND_LAYER_ID,
+  SNOW_DEPTH_LAYER_ID,
+  SNOW_SWE_LAYER_ID,
+] as const
 
 export const WEATHER_VIEWPORT_DATASETS = ['nws-alerts', 'wind'] as const
 
@@ -658,6 +668,143 @@ export async function fetchCurrentWeather(
     const res = await fetcher(currentWeatherUrl(lat, lng), { signal: AbortSignal.timeout(timeoutMs) })
     if (!res.ok) return null
     return parseCurrentWeather(await res.json())
+  } catch {
+    return null
+  }
+}
+
+/* ---------- Live NOHRSC snow depth and SWE ---------- */
+
+export const NOHRSC_MAP =
+  'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer'
+/** Group layer 0 draws Snow Depth; group layer 4 draws Snow Water Equivalent. */
+export const SNOW_DEPTH_MAP_LAYER = 0
+export const SNOW_SWE_MAP_LAYER = 4
+/** Identify reads the Image sublayers, which carry the pixel value. */
+export const SNOW_DEPTH_IMAGE_LAYER = 3
+export const SNOW_SWE_IMAGE_LAYER = 7
+export const SNOW_OPACITY = 0.62
+export const SNOW_MAXZOOM = 12
+export const SNOW_ATTRIBUTION = 'NOAA NOHRSC Snow Analysis'
+export const METERS_TO_INCHES = 39.3700787
+export const MM_TO_INCHES = 1 / 25.4
+
+export const SNOW_DEPTH_LEGEND = [
+  { label: '0.4–2 in', color: '#abc1bf', shape: 'square' as const },
+  { label: '2–4 in', color: '#66c1c4', shape: 'square' as const },
+  { label: '4–10 in', color: '#63a9cb', shape: 'square' as const },
+  { label: '10–20 in', color: '#5079c8', shape: 'square' as const },
+  { label: '20–39 in', color: '#3c3fc2', shape: 'square' as const },
+  { label: '39–59 in', color: '#5720c3', shape: 'square' as const },
+  { label: '59–98 in', color: '#7d01bb', shape: 'square' as const },
+  { label: '98–197 in', color: '#b404b1', shape: 'square' as const },
+  { label: '197–295 in', color: '#a91377', shape: 'square' as const },
+  { label: '295–394 in', color: '#992b50', shape: 'square' as const },
+  { label: '394–787 in', color: '#8b4545', shape: 'square' as const },
+]
+
+export const SNOW_SWE_LEGEND = [
+  { label: '0.04–0.2 in', color: '#80a5c0', shape: 'square' as const },
+  { label: '0.2–0.4 in', color: '#5f7eb5', shape: 'square' as const },
+  { label: '0.4–1 in', color: '#4448ab', shape: 'square' as const },
+  { label: '1–2 in', color: '#462ca7', shape: 'square' as const },
+  { label: '2–4 in', color: '#501490', shape: 'square' as const },
+  { label: '4–6 in', color: '#8722a4', shape: 'square' as const },
+  { label: '6–10 in', color: '#9b3394', shape: 'square' as const },
+  { label: '10–20 in', color: '#bd589a', shape: 'square' as const },
+  { label: '20–30 in', color: '#bd7290', shape: 'square' as const },
+  { label: '30–39 in', color: '#c38e96', shape: 'square' as const },
+  { label: '39–79 in', color: '#b39e99', shape: 'square' as const },
+]
+
+/** Dynamic MapServer export tiles. `{bbox-epsg-3857}` stays literal for MapLibre. */
+export function snowExportTiles(mapLayer: number, bucket?: number): string {
+  const stamp = bucket != null ? `&t=${Math.floor(bucket)}` : ''
+  return `${NOHRSC_MAP}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:${mapLayer}&f=image${stamp}`
+}
+
+export function snowDepthTiles(bucket?: number): string {
+  return snowExportTiles(SNOW_DEPTH_MAP_LAYER, bucket)
+}
+
+export function snowSweTiles(bucket?: number): string {
+  return snowExportTiles(SNOW_SWE_MAP_LAYER, bucket)
+}
+
+export function snowIdentifyUrl(lat: number, lng: number): string {
+  const pad = 0.35
+  const params = new URLSearchParams({
+    geometry: `${lng},${lat}`,
+    geometryType: 'esriGeometryPoint',
+    sr: '4326',
+    layers: `all:${SNOW_DEPTH_IMAGE_LAYER},${SNOW_SWE_IMAGE_LAYER}`,
+    tolerance: '2',
+    mapExtent: `${lng - pad},${lat - pad},${lng + pad},${lat + pad}`,
+    imageDisplay: '400,400,96',
+    returnGeometry: 'false',
+    f: 'json',
+  })
+  return `${NOHRSC_MAP}/identify?${params.toString()}`
+}
+
+export interface SnowSample {
+  depthIn: number | null
+  sweIn: number | null
+}
+
+function pixelValue(row: unknown): number | null {
+  if (!row || typeof row !== 'object') return null
+  const attrs = (row as { attributes?: Record<string, unknown> }).attributes
+  const raw = attrs?.['Service Pixel Value'] ?? attrs?.['Classify.Pixel Value'] ?? (row as { value?: unknown }).value
+  if (raw == null || raw === '' || raw === 'NoData') return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}
+
+/** NOHRSC identify pixels are meters of depth and millimeters of SWE. */
+export function parseSnowIdentify(payload: unknown): SnowSample | null {
+  const results = payload && typeof payload === 'object' ? (payload as { results?: unknown }).results : null
+  if (!Array.isArray(results)) return null
+  let depthM: number | null = null
+  let sweMm: number | null = null
+  for (const row of results) {
+    if (!row || typeof row !== 'object') continue
+    const layerId = Number((row as { layerId?: unknown }).layerId)
+    const value = pixelValue(row)
+    if (value == null) continue
+    if (layerId === SNOW_DEPTH_IMAGE_LAYER) depthM = value
+    if (layerId === SNOW_SWE_IMAGE_LAYER) sweMm = value
+  }
+  if (depthM == null && sweMm == null) return null
+  return {
+    depthIn: depthM == null ? null : Math.round(depthM * METERS_TO_INCHES * 10) / 10,
+    sweIn: sweMm == null ? null : Math.round(sweMm * MM_TO_INCHES * 10) / 10,
+  }
+}
+
+export function snowDepthLine(sample: SnowSample | null): string {
+  if (!sample || sample.depthIn == null) return ''
+  if (sample.depthIn < 0.05) return 'Snow depth: none'
+  return `Snow depth: ${sample.depthIn.toFixed(1)} in`
+}
+
+export function snowSweLine(sample: SnowSample | null): string {
+  if (!sample || sample.sweIn == null) return ''
+  if (sample.sweIn < 0.05) return 'Snow water equivalent: none'
+  return `Snow water equivalent: ${sample.sweIn.toFixed(1)} in`
+}
+
+export async function fetchSnowSample(
+  lat: number,
+  lng: number,
+  fetcher: typeof fetch = fetch,
+  timeoutMs = 7000,
+): Promise<SnowSample | null> {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  try {
+    const res = await fetcher(snowIdentifyUrl(lat, lng), { signal: AbortSignal.timeout(timeoutMs) })
+    if (!res.ok) return null
+    return parseSnowIdentify(await res.json())
   } catch {
     return null
   }

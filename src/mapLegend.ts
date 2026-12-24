@@ -12,9 +12,19 @@ import {
   GOES_CLOUDS_LAYER_ID,
   RADAR_ATTRIBUTION,
   RADAR_LAYER_ID,
+  SNOW_ATTRIBUTION,
+  SNOW_DEPTH_LAYER_ID,
+  SNOW_SWE_LAYER_ID,
   WIND_LAYER_ID,
   WIND_MIN_ZOOM,
 } from './weather'
+import {
+  PRECIP_ATTRIBUTION,
+  PRECIP_LAYER_ID,
+  SNOWFALL_ATTRIBUTION,
+  SNOWFALL_LAYER_ID,
+  SNOWFALL_MIN_ZOOM,
+} from './climateNormals'
 
 export interface LegendSwatch {
   label: string
@@ -87,6 +97,7 @@ export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'water-disputes') return 'Appears from zoom 6.'
   if (layer.id === ALERTS_LAYER_ID) return `In this view, from about zoom ${ALERT_MIN_ZOOM}. Click an area for details.`
   if (layer.id === WIND_LAYER_ID) return `Arrows show where the wind blows, from about zoom ${WIND_MIN_ZOOM}.`
+  if (layer.id === SNOWFALL_LAYER_ID) return `Stations appear from about zoom ${SNOWFALL_MIN_ZOOM}.`
   if (layer.id === 'water-curtailment') return ''
   if (layer.id === 'tax-lots') return 'Appears from zoom 13. Coverage depends on the state source.'
   if (layer.sourceLayer === 'canals') return `Appears from zoom ${CANAL_MIN_ZOOM}. Names appear as you zoom in.`
@@ -114,6 +125,10 @@ function sectionTitle(layer: LegendLayer): string {
   if (layer.id === 'usgs-slope') return 'Slope'
   if (layer.id === 'usgs-aspect') return 'Slope aspect'
   if (layer.id === 'usgs-contours') return 'Elevation contours'
+  if (layer.id === SNOW_DEPTH_LAYER_ID) return 'Snow depth'
+  if (layer.id === SNOW_SWE_LAYER_ID) return 'Snow water equivalent'
+  if (layer.id === PRECIP_LAYER_ID) return 'Average annual precipitation'
+  if (layer.id === SNOWFALL_LAYER_ID) return 'Average annual snowfall'
   if (layer.id === HARDINESS_LAYER_ID) return 'Plant hardiness'
   if (layer.id === 'nifc-fires') return 'Wildfire burn scars'
   if (layer.id === 'snotel-stations') return 'SNOTEL snowpack'
@@ -163,6 +178,9 @@ function sectionNotes(layer: LegendLayer): string[] {
   if (layer.id === RADAR_LAYER_ID) return [RADAR_ATTRIBUTION]
   if (layer.id === ALERTS_LAYER_ID) return ['NOAA National Weather Service']
   if (layer.id === WIND_LAYER_ID) return [OPEN_METEO_ATTRIBUTION]
+  if (layer.id === SNOW_DEPTH_LAYER_ID || layer.id === SNOW_SWE_LAYER_ID) return [SNOW_ATTRIBUTION]
+  if (layer.id === PRECIP_LAYER_ID) return [PRECIP_ATTRIBUTION]
+  if (layer.id === SNOWFALL_LAYER_ID) return [SNOWFALL_ATTRIBUTION]
   if (layer.id === 'water-disputes') {
     return ['Open court cases and filed protests. Protest windows stay on the notice.']
   }
@@ -207,7 +225,7 @@ export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySe
     if (!swatches.length) continue
     const entries = swatches.map(swatch => ({ label: entryLabel(layer, swatch), swatch }))
     const notes = sectionNotes(layer)
-    const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' ? 2 : 1
+    const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' || layer.id === SNOW_DEPTH_LAYER_ID || layer.id === SNOW_SWE_LAYER_ID || layer.id === PRECIP_LAYER_ID ? 2 : 1
     sections.push({
       id: layer.id,
       title: sectionTitle(layer),

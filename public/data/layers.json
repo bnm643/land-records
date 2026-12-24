@@ -6,7 +6,7 @@
     {
       "state": "ID",
       "names": "show",
-      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code §74-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
+      "terms": "No redistribution ban was found in the IDWR feature-service item info retrieved 2026-12-02. Owner and right-holder names are shown as published. Idaho parcel owners come from county assessor open services (Bingham, Blaine, Bonneville, Jefferson) and from the 11 counties that publish OWNER1 on the ITS Parcels Public layer. Names are shown as published. Mailing addresses, phones, and emails are not copied. Idaho Code \u00a774-120 forbids use as a mailing or telephone list. IDL WhiteStar and the IDWR parcel service are not used."
     },
     {
       "state": "CO",
@@ -4966,7 +4966,7 @@
       "title": "Soils",
       "state": "US",
       "kind": "service",
-      "group": "hazards",
+      "group": "climate",
       "sourceUrl": "https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms",
       "officialRecord": "https://websoilsurvey.nrcs.usda.gov/app/",
       "attribution": "U.S. Department of Agriculture soil survey",
@@ -5332,7 +5332,7 @@
       "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer",
       "officialRecord": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "attribution": "U.S. Geological Survey",
-      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600–33603 and pipeline FType 428).",
+      "disclaimer": "Canals, ditches, and pipelines for the current view from about zoom 11. The national geodatabase is not downloaded. A line on this map is not a water right. Source: NHDPlus HR flowlines (canal and ditch FCodes 33600\u201333603 and pipeline FType 428).",
       "namesNote": "Line names are the USGS Geographic Names Information System name when one is published. Colorado Division of Water Resources structure names already on diversion points are labeled when the name is a canal, ditch, lateral, pipeline, siphon, or aqueduct. Owner names are not copied onto this layer.",
       "sourceLayer": "canals",
       "legend": [
@@ -5566,6 +5566,171 @@
       }
     },
     {
+      "license": "PRISM Climate Group, Oregon State University. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "kind": "service",
+      "sourceLayer": null,
+      "styles": [],
+      "id": "annual-precip-normal",
+      "title": "Average annual precipitation",
+      "state": "US",
+      "group": "climate",
+      "sourceUrl": "https://enviroatlas.epa.gov/arcgis/rest/services/PRISM/PRISM_30yr_normals_precipitation_inches_CONUS_1991_2020/ImageServer",
+      "officialRecord": "https://prism.oregonstate.edu/normals/",
+      "attribution": "PRISM Climate Group, Oregon State University; EPA EnviroAtlas",
+      "disclaimer": "Average annual precipitation for 1991\u20132020 from the PRISM climate grid, in inches per year, covering the contiguous United States. Drawn under parcels and water rights. This map does not host the tiles.",
+      "namesNote": "Precipitation normals have no owner field.",
+      "legend": [
+        {
+          "label": "Under 10 in/yr",
+          "color": "#b9e7f8",
+          "shape": "square"
+        },
+        {
+          "label": "10\u201320 in/yr",
+          "color": "#4fd0fc",
+          "shape": "square"
+        },
+        {
+          "label": "20\u201330 in/yr",
+          "color": "#007fd8",
+          "shape": "square"
+        },
+        {
+          "label": "30\u201350 in/yr",
+          "color": "#002aa4",
+          "shape": "square"
+        },
+        {
+          "label": "50\u201370 in/yr",
+          "color": "#00008b",
+          "shape": "square"
+        },
+        {
+          "label": "70\u2013100 in/yr",
+          "color": "#eed8ea",
+          "shape": "square"
+        },
+        {
+          "label": "100\u2013150 in/yr",
+          "color": "#af1589",
+          "shape": "square"
+        },
+        {
+          "label": "150\u2013241 in/yr",
+          "color": "#66198a",
+          "shape": "square"
+        }
+      ],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://enviroatlas.epa.gov/arcgis/rest/services/PRISM/PRISM_30yr_normals_precipitation_inches_CONUS_1991_2020/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image",
+        "opacity": 0.58,
+        "stack": "under"
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work (NOAA NCEI). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "annual-snowfall-normal",
+      "title": "Average annual snowfall",
+      "state": "US",
+      "kind": "service",
+      "group": "climate",
+      "sourceUrl": "https://www.ncei.noaa.gov/access/services/data/v1",
+      "officialRecord": "https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals",
+      "attribution": "NOAA National Centers for Environmental Information, U.S. Climate Normals 1991\u20132020",
+      "disclaimer": "Average annual snowfall for 1991\u20132020 at NOAA climate stations in the current view, from about zoom 5. Colors are inches of new snow per year. A nearby station can differ from the valley or ridge beside it.",
+      "namesNote": "Snowfall stations have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Under 1 in/yr",
+          "color": "#e2e8f0",
+          "shape": "circle"
+        },
+        {
+          "label": "1\u201312 in/yr",
+          "color": "#bae6fd",
+          "shape": "circle"
+        },
+        {
+          "label": "12\u201324 in/yr",
+          "color": "#7dd3fc",
+          "shape": "circle"
+        },
+        {
+          "label": "24\u201348 in/yr",
+          "color": "#38bdf8",
+          "shape": "circle"
+        },
+        {
+          "label": "48\u201396 in/yr",
+          "color": "#0284c7",
+          "shape": "circle"
+        },
+        {
+          "label": "96\u2013200 in/yr",
+          "color": "#1d4ed8",
+          "shape": "circle"
+        },
+        {
+          "label": "200+ in/yr",
+          "color": "#1e3a8a",
+          "shape": "circle"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 5,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              5,
+              3.2,
+              9,
+              5.5,
+              12,
+              7
+            ],
+            "circle-color": [
+              "get",
+              "color"
+            ],
+            "circle-opacity": 0.92,
+            "circle-stroke-width": 1,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "snowfall-normals",
+        "minzoom": 5
+      }
+    },
+    {
       "id": "usgs-hillshade",
       "title": "Shaded terrain",
       "state": "US",
@@ -5768,7 +5933,7 @@
       "officialRecord": "https://planthardiness.ars.usda.gov/",
       "license": "Oregon State University retains ownership of the 2023 USDA Plant Hardiness Zone Map GIS datasets under a Specific Cooperative Agreement with the U.S. Department of Agriculture. The datasets may be freely reproduced and redistributed. An unaltered map must display the USDA-ARS and OSU logos. This layer is clipped, simplified, and recolored, so those logos are omitted and the map states that it is not the official USDA Plant Hardiness Zone Map. Terms retrieved 2026-12-07 from https://prism.oregonstate.edu/phzm/.",
       "attribution": "USDA Agricultural Research Service and PRISM Climate Group, Oregon State University",
-      "disclaimer": "Half-zones from the 2023 USDA Plant Hardiness Zone Map (1991–2020 average annual extreme minimum temperature), clipped to Idaho, Colorado, Utah, and Montana. Simplified view. This is not the official USDA Plant Hardiness Zone Map.",
+      "disclaimer": "Half-zones from the 2023 USDA Plant Hardiness Zone Map (1991\u20132020 average annual extreme minimum temperature), clipped to Idaho, Colorado, Utah, and Montana. Simplified view. This is not the official USDA Plant Hardiness Zone Map.",
       "names": "hide",
       "namesNote": "Plant hardiness zones have no owner field.",
       "fetched": "2026-12-07",
@@ -19096,14 +19261,14 @@
           "opacity": 0.35
         },
         {
-          "label": "Burned 1–3 years ago",
+          "label": "Burned 1\u20133 years ago",
           "color": "#d97706",
           "shape": "square",
           "stroke": "#d97706",
           "opacity": 0.32
         },
         {
-          "label": "Burned 4–7 years ago",
+          "label": "Burned 4\u20137 years ago",
           "color": "#ca8a04",
           "shape": "square",
           "stroke": "#ca8a04",
@@ -32944,27 +33109,27 @@
       "sourceLayer": null,
       "legend": [
         {
-          "label": "5–15 dBZ drizzle",
+          "label": "5\u201315 dBZ drizzle",
           "color": "#019ff4",
           "shape": "square"
         },
         {
-          "label": "20–30 light rain",
+          "label": "20\u201330 light rain",
           "color": "#02fd02",
           "shape": "square"
         },
         {
-          "label": "35–40 moderate",
+          "label": "35\u201340 moderate",
           "color": "#fdf802",
           "shape": "square"
         },
         {
-          "label": "45–50 heavy",
+          "label": "45\u201350 heavy",
           "color": "#fd9500",
           "shape": "square"
         },
         {
-          "label": "55–60 intense",
+          "label": "55\u201360 intense",
           "color": "#fd0000",
           "shape": "square"
         },
@@ -33109,17 +33274,17 @@
           "shape": "square"
         },
         {
-          "label": "Light, 5–12 mph",
+          "label": "Light, 5\u201312 mph",
           "color": "#16a34a",
           "shape": "square"
         },
         {
-          "label": "Breezy, 12–20 mph",
+          "label": "Breezy, 12\u201320 mph",
           "color": "#ca8a04",
           "shape": "square"
         },
         {
-          "label": "Strong, 20–30 mph",
+          "label": "Strong, 20\u201330 mph",
           "color": "#ea580c",
           "shape": "square"
         },
@@ -33176,6 +33341,180 @@
         "dataset": "wind",
         "minzoom": 3
       }
+    },
+    {
+      "license": "Public domain, U.S. government work (NOAA). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "kind": "service",
+      "sourceLayer": null,
+      "styles": [],
+      "id": "weather-snow-depth",
+      "title": "Snow depth (live)",
+      "state": "US",
+      "group": "weather",
+      "sourceUrl": "https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer",
+      "officialRecord": "https://www.nohrsc.noaa.gov/nsa/",
+      "attribution": "NOAA NOHRSC Snow Analysis",
+      "disclaimer": "Live snow depth from the NOAA NOHRSC Snow Analysis, about 1 km, drawn under the other layers and refreshed while the layer is on. Colors are inches. Bare ground stays clear. This map does not host the tiles.",
+      "namesNote": "Snow depth has no owner field.",
+      "legend": [
+        {
+          "label": "0.4\u20132 in",
+          "color": "#abc1bf",
+          "shape": "square"
+        },
+        {
+          "label": "2\u20134 in",
+          "color": "#66c1c4",
+          "shape": "square"
+        },
+        {
+          "label": "4\u201310 in",
+          "color": "#63a9cb",
+          "shape": "square"
+        },
+        {
+          "label": "10\u201320 in",
+          "color": "#5079c8",
+          "shape": "square"
+        },
+        {
+          "label": "20\u201339 in",
+          "color": "#3c3fc2",
+          "shape": "square"
+        },
+        {
+          "label": "39\u201359 in",
+          "color": "#5720c3",
+          "shape": "square"
+        },
+        {
+          "label": "59\u201398 in",
+          "color": "#7d01bb",
+          "shape": "square"
+        },
+        {
+          "label": "98\u2013197 in",
+          "color": "#b404b1",
+          "shape": "square"
+        },
+        {
+          "label": "197\u2013295 in",
+          "color": "#a91377",
+          "shape": "square"
+        },
+        {
+          "label": "295\u2013394 in",
+          "color": "#992b50",
+          "shape": "square"
+        },
+        {
+          "label": "394\u2013787 in",
+          "color": "#8b4545",
+          "shape": "square"
+        }
+      ],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0&f=image",
+        "maxzoom": 12,
+        "opacity": 0.62,
+        "stack": "under"
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work (NOAA). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "kind": "service",
+      "sourceLayer": null,
+      "styles": [],
+      "id": "weather-snow-swe",
+      "title": "Snow water equivalent (SWE)",
+      "state": "US",
+      "group": "weather",
+      "sourceUrl": "https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer",
+      "officialRecord": "https://www.nohrsc.noaa.gov/nsa/",
+      "attribution": "NOAA NOHRSC Snow Analysis",
+      "disclaimer": "Live snow water equivalent from the NOAA NOHRSC Snow Analysis, about 1 km, drawn under the other layers and refreshed while the layer is on. Colors are inches of water. Bare ground stays clear. This map does not host the tiles.",
+      "namesNote": "Snow water equivalent has no owner field.",
+      "legend": [
+        {
+          "label": "0.04\u20130.2 in",
+          "color": "#80a5c0",
+          "shape": "square"
+        },
+        {
+          "label": "0.2\u20130.4 in",
+          "color": "#5f7eb5",
+          "shape": "square"
+        },
+        {
+          "label": "0.4\u20131 in",
+          "color": "#4448ab",
+          "shape": "square"
+        },
+        {
+          "label": "1\u20132 in",
+          "color": "#462ca7",
+          "shape": "square"
+        },
+        {
+          "label": "2\u20134 in",
+          "color": "#501490",
+          "shape": "square"
+        },
+        {
+          "label": "4\u20136 in",
+          "color": "#8722a4",
+          "shape": "square"
+        },
+        {
+          "label": "6\u201310 in",
+          "color": "#9b3394",
+          "shape": "square"
+        },
+        {
+          "label": "10\u201320 in",
+          "color": "#bd589a",
+          "shape": "square"
+        },
+        {
+          "label": "20\u201330 in",
+          "color": "#bd7290",
+          "shape": "square"
+        },
+        {
+          "label": "30\u201339 in",
+          "color": "#c38e96",
+          "shape": "square"
+        },
+        {
+          "label": "39\u201379 in",
+          "color": "#b39e99",
+          "shape": "square"
+        }
+      ],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:4&f=image",
+        "maxzoom": 12,
+        "opacity": 0.62,
+        "stack": "under"
+      }
     }
   ],
   "groups": [
@@ -33201,7 +33540,12 @@
     },
     {
       "id": "hazards",
-      "title": "Hazards & soils",
+      "title": "Hazards",
+      "open": false
+    },
+    {
+      "id": "climate",
+      "title": "Terrain & Climate",
       "open": false
     },
     {
