@@ -993,6 +993,9 @@ main {
   #details.open.receipt {
     max-height: min(62vh, 520px);
   }
+  #details.open:has(.water-path) {
+    max-height: min(88vh, 740px);
+  }
 
   #details.open {
     display: flex;
@@ -1353,6 +1356,84 @@ body.public-viewer .search-hit {
   background: transparent;
   color: var(--text);
   cursor: pointer;
+}
+body.public-viewer .water-path {
+  margin: 0.45rem 0 0.55rem;
+  padding: 0.45rem 0.55rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  max-width: 100%;
+  overflow-x: hidden;
+}
+body.public-viewer .water-path h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+  color: var(--text);
+}
+body.public-viewer .water-path-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.7rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+body.public-viewer .water-path-steps li {
+  position: relative;
+  margin: 0 0 0.4rem;
+  padding: 0 0 0 0.55rem;
+  overflow-wrap: anywhere;
+}
+body.public-viewer .water-path-steps li::before {
+  content: '';
+  position: absolute;
+  left: -0.92rem;
+  top: 0.35rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1px solid var(--panel);
+}
+body.public-viewer .water-path-steps li.is-missing::before {
+  background: var(--border-strong);
+}
+body.public-viewer .water-path-steps strong {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+body.public-viewer .water-path-steps span {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+body.public-viewer .water-path-steps li.is-missing span {
+  color: var(--text-muted);
+}
+body.public-viewer .water-path-steps .text-link {
+  display: inline-block;
+  margin: 0.1rem 0.55rem 0 0;
+  font-size: 0.75rem;
+}
+body.public-viewer .water-path-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.25rem;
+}
+@media (max-width: 768px) {
+  body.public-viewer .water-path {
+    margin: 0.35rem 0 0.45rem;
+    padding: 0.4rem 0.5rem;
+  }
+  body.public-viewer .water-path-steps li {
+    margin-bottom: 0.3rem;
+  }
 }
 body.public-viewer .link-block {
   margin: 0.2rem 0 0.45rem;
@@ -2678,6 +2759,9 @@ body.smart-feed-drawing .smart-feed-toolbar { bottom: 18px; }
     width: auto;
     max-height: 52dvh;
   }
+  body.public-viewer #details.open:has(.water-path) {
+    max-height: min(88dvh, 740px);
+  }
   body.public-viewer .priority-banner {
     position: sticky;
     top: 0;
@@ -3571,6 +3655,9 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
   }
   body.public-viewer #details.open {
     max-height: min(52dvh, 28rem);
+  }
+  body.public-viewer #details.open:has(.water-path) {
+    max-height: min(88dvh, 740px);
   }
 }
 

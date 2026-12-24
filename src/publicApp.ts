@@ -343,6 +343,24 @@ import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import { fillClickedFeatureCards } from './clickedFeatures'
 import { clickTarget } from './clickRoute'
+import {
+  WATER_TRACE_ARROW_IMAGE,
+  WATER_TRACE_ARROW_LAYER,
+  WATER_TRACE_CANAL_LAYER,
+  WATER_TRACE_SOURCE,
+  assembleWaterTrace,
+  canalsFromFeatures,
+  emptyTraceCollection,
+  isWaterTraceLayer,
+  traceBounds,
+  traceMapCollection,
+  type TraceCanal,
+  type TraceDiversion,
+  type TraceLngLat,
+  type TracePlace,
+  type WaterTraceChain,
+  type WaterTraceKind,
+} from './waterTrace'
 import { visiblePolygonStack, type StackHit } from './clickStack'
 import {
   easementFeaturesAt,
@@ -3195,6 +3213,8 @@ function raisePointLayers() {
     'link-lines',
     'link-points',
     'link-focus',
+    WATER_TRACE_CANAL_LAYER,
+    WATER_TRACE_ARROW_LAYER,
     ...pointPaint,
     'transfer-highlight-pod',
     'events-points',
@@ -3733,6 +3753,7 @@ function paintWater(layerId: string, features: GeoJSON.Feature[]) {
   if (!shouldPaint(previous, features)) return
   waterSignatures.set(layerId, featureSignature(features))
   source.setData({ type: 'FeatureCollection', features })
+  if (layerId === 'nhd-canals' && waterTraceKind) rebuildWaterTrace()
 }
 
 function syncCanalNames(on: boolean) {
@@ -5893,6 +5914,7 @@ function addLinkLayers() {
     if (layer.id === 'id-pou') highlight('src-id-pou', 'pou-linked-fill', 'pou-linked')
     else highlight(`src-${layer.id}`, `${layer.id}-linked-fill`, `${layer.id}-linked`)
   }
+  addWaterTraceLayers()
   raisePointLayers()
 }
 
@@ -6529,6 +6551,15 @@ async function fillPouLinks(
     note,
     linkMode,
   )
+  noteWaterTraceLinks({
+    diversions: pods.map(pod => diversionFromPod(pod, props)),
+    places: anchors.map(anchor => ({
+      wr: rights[0],
+      lon: anchor.lon,
+      lat: anchor.lat,
+      acres: positiveAcres(props.ac ?? props.a) ?? undefined,
+    })),
+  })
   if (rights.length) {
     const siblings = document.createElement('button')
     siblings.type = 'button'
@@ -6639,6 +6670,10 @@ async function fillPodLinks(
     ? 'Colorado does not list irrigated land for this diversion.'
     : 'No mapped land for this water right is on this map yet. Fields in view are outlined.'
   showPlaceList(list, status, places, pod, empty, note, linkMode)
+  noteWaterTraceLinks({
+    diversions: pod ? [diversionFromPod(pod, props)] : [],
+    places: places.map(place => ({ wr: place.wr, lon: place.lon, lat: place.lat })),
+  })
 }
 
 function refreshLinkedPlaces() {
@@ -6658,6 +6693,10 @@ function refreshLinkedPlaces() {
     job.note,
     job.mode,
   )
+  noteWaterTraceLinks({
+    diversions: job.pod.lon === 0 && job.pod.lat === 0 ? [] : [diversionFromPod(job.pod, waterTraceProps)],
+    places: places.map(place => ({ wr: place.wr, lon: place.lon, lat: place.lat })),
+  })
 }
 
 function sourceName(layer: RegistryLayer): string {
@@ -7095,6 +7134,273 @@ function appendAlsoHere(
   host.append(block)
 }
 
+let waterTraceOn = true
+let waterTraceKind: WaterTraceKind | null = null
+let waterTraceProps: Record<string, unknown> = {}
+let waterTraceClick: TraceLngLat | null = null
+let waterTraceDiversions: TraceDiversion[] = []
+let waterTracePlaces: TracePlace[] = []
+let waterTraceCanals: TraceCanal[] = []
+let waterTraceChain: WaterTraceChain | null = null
+
+function waterTraceKindOf(layer: RegistryLayer): WaterTraceKind | null {
+  if (isPouLayer(layer.id)) return 'pou'
+  if (layer.id.endsWith('-pods')) return 'pod'
+  if (layer.sourceLayer === 'canals' || layer.id === 'nhd-canals') return 'canal'
+  return null
+}
+
+function diversionFromPod(pod: { wr: string; lon: number; lat: number; o?: string; src?: string }, props: Record<string, unknown>): TraceDiversion {
+  const diversion: TraceDiversion = { wr: pod.wr, lon: pod.lon, lat: pod.lat }
+  if (pod.o) diversion.o = pod.o
+  if (pod.src) diversion.src = pod.src
+  const sameRight = !props.wr || String(props.wr) === pod.wr || String(props.wrs || '').includes(pod.wr)
+  if (sameRight) {
+    const cfs = Number(props.cfs)
+    const af = Number(props.af)
+    if (Number.isFinite(cfs)) diversion.cfs = cfs
+    if (Number.isFinite(af)) diversion.af = af
+    const pd = props.pd != null && props.pd !== '' ? String(props.pd) : (props.y != null && props.y !== '' ? String(props.y) : '')
+    if (pd) diversion.pd = pd
+    if (!diversion.o && props.o) diversion.o = String(props.o)
+    if (!diversion.src && props.src) diversion.src = String(props.src)
+  }
+  return diversion
+}
+
+function loadedTraceCanals(): TraceCanal[] {
+  const view = currentViewBounds()
+  const loaded = view
+    ? canalsFromFeatures(waterMemory('nhd-canals').featuresInView(view, WATER_TILE_DEGREES, WATER_TILE_BUFFER) as Array<{ properties?: Record<string, unknown> | null; geometry?: { type?: string; coordinates?: unknown } | null }>)
+    : []
+  return [...waterTraceCanals, ...loaded]
+}
+
+function waterTraceArrowImage(): ImageData {
+  const size = 32
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return new ImageData(size, size)
+  ctx.clearRect(0, 0, size, size)
+  ctx.fillStyle = '#0e7490'
+  ctx.strokeStyle = '#ecfeff'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(16, 3)
+  ctx.lineTo(27, 27)
+  ctx.lineTo(16, 21)
+  ctx.lineTo(5, 27)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  return ctx.getImageData(0, 0, size, size)
+}
+
+function addWaterTraceLayers() {
+  if (!map || map.getSource(WATER_TRACE_SOURCE)) return
+  if (!map.hasImage(WATER_TRACE_ARROW_IMAGE)) {
+    const image = waterTraceArrowImage()
+    map.addImage(WATER_TRACE_ARROW_IMAGE, { width: image.width, height: image.height, data: image.data })
+  }
+  map.addSource(WATER_TRACE_SOURCE, { type: 'geojson', data: emptyTraceCollection() })
+  map.addLayer({
+    id: WATER_TRACE_CANAL_LAYER,
+    type: 'line',
+    source: WATER_TRACE_SOURCE,
+    filter: ['==', ['get', 'kind'], 'canal'],
+    paint: {
+      'line-color': '#06b6d4',
+      'line-width': 4.5,
+      'line-opacity': 0.95,
+    },
+  })
+  map.addLayer({
+    id: WATER_TRACE_ARROW_LAYER,
+    type: 'symbol',
+    source: WATER_TRACE_SOURCE,
+    filter: ['==', ['get', 'kind'], 'arrow'],
+    layout: {
+      'icon-image': WATER_TRACE_ARROW_IMAGE,
+      'icon-rotate': ['get', 'bearing'],
+      'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-size': 0.62,
+    },
+  })
+}
+
+function clearWaterTrace() {
+  waterTraceKind = null
+  waterTraceProps = {}
+  waterTraceClick = null
+  waterTraceDiversions = []
+  waterTracePlaces = []
+  waterTraceCanals = []
+  waterTraceChain = null
+  waterTraceOn = true
+  const source = map?.getSource(WATER_TRACE_SOURCE) as maplibregl.GeoJSONSource | undefined
+  source?.setData(emptyTraceCollection())
+}
+
+function paintWaterTrace() {
+  const source = map?.getSource(WATER_TRACE_SOURCE) as maplibregl.GeoJSONSource | undefined
+  if (!source) return
+  if (!waterTraceChain || !waterTraceOn) {
+    source.setData(emptyTraceCollection())
+    return
+  }
+  source.setData(traceMapCollection(waterTraceChain, { show: true, click: waterTraceClick }))
+}
+
+function zoomToWaterPath() {
+  if (!map || !waterTraceChain) return
+  const bounds = traceBounds(waterTraceChain, waterTraceClick)
+  if (!bounds) return
+  const narrow = window.matchMedia('(max-width: 768px)').matches
+  map.fitBounds([[bounds.west, bounds.south], [bounds.east, bounds.north]], {
+    padding: narrow ? { top: 48, bottom: Math.round(window.innerHeight * 0.5), left: 24, right: 24 } : 56,
+    maxZoom: 15,
+    duration: 600,
+  })
+}
+
+function renderWaterPathCard() {
+  const host = document.querySelector<HTMLElement>('[data-water-path]')
+  if (!host || !waterTraceChain) return
+  host.replaceChildren()
+  const title = document.createElement('h3')
+  title.textContent = 'Water path (public records)'
+  host.append(title)
+  const list = document.createElement('ol')
+  list.className = 'water-path-steps'
+  for (const stage of waterTraceChain.stages) {
+    const item = document.createElement('li')
+    item.dataset.stage = stage.id
+    item.className = stage.present ? 'is-present' : 'is-missing'
+    const label = document.createElement('strong')
+    label.textContent = stage.label
+    const value = document.createElement('span')
+    value.textContent = stage.lines.join(' · ')
+    item.append(label, value)
+    if (stage.id === 'diversion' && stage.present) {
+      for (const diversion of waterTraceChain.diversions) {
+        if (diversion.lon == null || diversion.lat == null) continue
+        const zoom = document.createElement('button')
+        zoom.type = 'button'
+        zoom.className = 'text-link'
+        zoom.textContent = waterTraceChain.diversions.length > 1 ? `Zoom to diversion ${diversion.wr}` : 'Zoom to diversion'
+        zoom.addEventListener('click', () => {
+          map.flyTo({ center: [diversion.lon!, diversion.lat!], zoom: Math.max(map.getZoom(), 14) })
+        })
+        item.append(zoom)
+      }
+    }
+    if (stage.id === 'pou' && stage.present) {
+      for (const place of waterTraceChain.places) {
+        if (place.lon == null || place.lat == null) continue
+        const zoom = document.createElement('button')
+        zoom.type = 'button'
+        zoom.className = 'text-link'
+        zoom.textContent = 'Zoom to place of use'
+        zoom.addEventListener('click', () => {
+          map.flyTo({ center: [place.lon!, place.lat!], zoom: Math.max(map.getZoom(), 14) })
+        })
+        item.append(zoom)
+        break
+      }
+    }
+    list.append(item)
+  }
+  host.append(list)
+  const actions = document.createElement('div')
+  actions.className = 'water-path-actions'
+  const trace = document.createElement('button')
+  trace.type = 'button'
+  trace.className = 'text-link'
+  trace.dataset.action = 'trace-water-path'
+  trace.setAttribute('aria-pressed', waterTraceOn ? 'true' : 'false')
+  trace.textContent = waterTraceOn ? 'Hide water path trace' : 'Trace water path'
+  trace.addEventListener('click', () => {
+    waterTraceOn = !waterTraceOn
+    paintWaterTrace()
+    renderWaterPathCard()
+  })
+  const zoom = document.createElement('button')
+  zoom.type = 'button'
+  zoom.className = 'text-link'
+  zoom.dataset.action = 'zoom-water-path'
+  zoom.textContent = 'Zoom to full water path'
+  zoom.addEventListener('click', () => zoomToWaterPath())
+  actions.append(trace, zoom)
+  host.append(actions)
+}
+
+function rebuildWaterTrace() {
+  if (!waterTraceKind) return
+  waterTraceChain = assembleWaterTrace({
+    kind: waterTraceKind,
+    props: waterTraceProps,
+    diversions: waterTraceDiversions,
+    places: waterTracePlaces,
+    canals: loadedTraceCanals(),
+    click: waterTraceClick,
+  })
+  renderWaterPathCard()
+  paintWaterTrace()
+}
+
+function noteWaterTraceLinks(next: { diversions?: TraceDiversion[]; places?: TracePlace[] }) {
+  if (!waterTraceKind) return
+  if (next.diversions) waterTraceDiversions = next.diversions
+  if (next.places) waterTracePlaces = next.places
+  rebuildWaterTrace()
+}
+
+function appendWaterPath(
+  host: HTMLElement,
+  layer: RegistryLayer,
+  props: Record<string, unknown>,
+  focus: { geometry?: maplibregl.GeoJSONFeature['geometry'] | null; place?: LngLat | null; id?: unknown },
+) {
+  const kind = waterTraceKindOf(layer)
+  if (!kind || !isWaterTraceLayer(layer.id) && kind !== 'canal') return
+  waterTraceKind = kind
+  waterTraceProps = props
+  waterTraceOn = true
+  waterTraceClick = focusAnchor(props, focus)
+  waterTraceDiversions = []
+  waterTracePlaces = []
+  waterTraceCanals = kind === 'canal'
+    ? canalsFromFeatures([{ properties: props, geometry: focus.geometry || null }])
+    : []
+  if (kind === 'pod' && waterTraceClick) {
+    waterTraceDiversions = [diversionFromPod({
+      wr: String(props.wr || props.sid || ''),
+      lon: waterTraceClick.lon,
+      lat: waterTraceClick.lat,
+      ...(props.o ? { o: String(props.o) } : {}),
+      ...(props.src ? { src: String(props.src) } : {}),
+    }, props)]
+  }
+  if (kind === 'pou' && waterTraceClick) {
+    waterTracePlaces = [{
+      wr: String(props.wr || props.wrs || ''),
+      lon: waterTraceClick.lon,
+      lat: waterTraceClick.lat,
+      ...(positiveAcres(props.ac ?? props.a) != null ? { acres: positiveAcres(props.ac ?? props.a)! } : {}),
+      ...(props.gid != null && props.gid !== '' ? { gid: String(props.gid) } : {}),
+    }]
+  }
+  const section = document.createElement('section')
+  section.className = 'water-path'
+  section.dataset.waterPath = '1'
+  host.append(section)
+  rebuildWaterTrace()
+}
+
 function openDetails(
   layer: RegistryLayer,
   props: Record<string, unknown>,
@@ -7108,6 +7414,7 @@ function openDetails(
   heading.textContent = layer.title
   const host = $('details-content')
   host.replaceChildren()
+  clearWaterTrace()
   landPopup?.remove()
   zonePopupZone = null
   if (layer.id === HARDINESS_LAYER_ID) {
@@ -7249,6 +7556,7 @@ function openDetails(
   if ((layer.id.endsWith('-pou') && !multiRightPlace) || layer.id.endsWith('-pods')) {
     appendPriorityBanner(host, priorityFromProps(props))
   }
+  appendWaterPath(host, layer, props, focus)
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
@@ -7542,6 +7850,7 @@ function closeDetails() {
   selectedLand = null
   selection = null
   clearLinks()
+  clearWaterTrace()
   writeHash()
 }
 
