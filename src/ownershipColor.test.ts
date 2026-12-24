@@ -98,6 +98,7 @@ describe('parcel hover color follows ownership', () => {
     expect(pickHoverPolygon([hit('id-parcels--0', 'US BLM')], () => '#d6c49a')?.fillColor).toBe('#c4a35a')
     expect(pickHoverPolygon([hit('id-parcels--0', 'STATE OF MONTANA')], () => '#d6c49a')?.fillColor).toBe(STATE)
     expect(pickHoverPolygon([hit('co-parcels--0', 'SMITH FAMILY RANCH LLC')], () => '#d6c49a')?.fillColor).toBe(PRIVATE_PARCEL_COLOR)
+    expect(pickHoverPolygon([hit('tx-parcels--0', 'NORTH STREET DESIGN BUILD LLC')], () => '#d6c49a')?.fillColor).toBe(PRIVATE_PARCEL_COLOR)
   })
 
   it('highlights tax lots by ownership too', () => {
