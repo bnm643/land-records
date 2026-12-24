@@ -82,6 +82,21 @@ export function formattedFeatureProperties(
       .filter(row => row.value)
       .slice(0, limit)
   }
+  if (layerId === 'ssurgo-soils') {
+    const nccpiText = (value: unknown): string => {
+      if (value == null || value === '') return ''
+      const numeric = Number(value)
+      return Number.isFinite(numeric) ? numeric.toFixed(3) : ''
+    }
+    return [
+      { label: 'Map unit', value: formatPropertyValue(props.muname || props.name) },
+      { label: 'Map unit key', value: formatPropertyValue(props.mukey) },
+      { label: 'Capability class', value: formatPropertyValue(props.capability) },
+      { label: 'NCCPI', value: nccpiText(props.nccpi) },
+      { label: 'NCCPI corn', value: nccpiText(props.nccpiCorn) },
+      { label: 'NCCPI small grains', value: nccpiText(props.nccpiSmallGrains) },
+    ].filter(row => row.value).slice(0, limit)
+  }
   const rows: FeaturePropertyRow[] = []
   const seen = new Set<string>()
   for (const [key, value] of Object.entries(props)) {

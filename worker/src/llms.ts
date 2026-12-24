@@ -75,7 +75,7 @@ Required: lat, lon
 Example:
 ${origin}/v1/parcel-dossier?lat=38.4783&lon=-107.8762
 
-Returns one structured property dossier: parcel/owner/acreage, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils, nearest substations/transmission/pipelines, NWI wetlands, NID dams, and federal incentive tracts. Every section includes source attribution. If an upstream lookup times out, that section is marked timeout and the rest of the dossier still returns.
+Returns one structured property dossier: parcel/owner/acreage, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils (map unit, farmland class, capability class, NCCPI, drainage, hydric rating) from USDA Soil Data Access, nearest substations/transmission/pipelines, NWI wetlands, NID dams, and federal incentive tracts. Every section includes source attribution. If an upstream lookup times out, that section is marked timeout and the rest of the dossier still returns. A soils timeout is marked unavailable.
 
 ## Map
 

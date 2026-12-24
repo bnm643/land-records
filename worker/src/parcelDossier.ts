@@ -225,7 +225,7 @@ export async function runParcelDossier(
   }
 
   const sections = { parcel, publicLand, water, flood, soils, wetlands, dams, incentives, infrastructure }
-  const partial = Object.values(sections).some(section => section.status === 'timeout' || section.status === 'error')
+  const partial = Object.values(sections).some(section => section.status === 'timeout' || section.status === 'unavailable' || section.status === 'error')
   const catalog = layerCatalog()
 
   return {

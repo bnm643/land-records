@@ -34,6 +34,26 @@ describe('spot report', () => {
     expect(rows[3].label).toBe('Alder Creek')
   })
 
+  it('names the soil map unit with capability class and NCCPI', () => {
+    const rows = spotRows([{
+      layerId: 'ssurgo-soils',
+      title: 'Soils',
+      sourceLayer: 'soils',
+      properties: {
+        muname: 'Beaverell loam, 0 to 2 percent slopes',
+        mukey: '155467',
+        capability: '6s',
+        nccpi: 0.139,
+      },
+    }])
+    expect(rows).toEqual([{
+      group: 'soil',
+      heading: 'Soils',
+      label: 'Beaverell loam, 0 to 2 percent slopes',
+      detail: 'Capability 6s · NCCPI 0.139',
+    }])
+  })
+
   it('round-trips a shareable spot', () => {
     expect(parseSpot(formatSpot(43.615, -116.202))).toEqual({ lat: 43.615, lng: -116.202 })
     expect(parseSpot('nope')).toBeNull()

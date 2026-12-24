@@ -451,8 +451,8 @@ import {
   hucQueryUrl,
   nearestHydro,
   parseFloodZones,
-  parseSoilText,
-  ssurgoInfoUrl,
+  fetchSoilUnit,
+  soilFeatureProperties,
 } from './serviceLayers'
 import {
   WATER_TILE_BUDGET,
@@ -5420,7 +5420,7 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
     const canalPad = 0.01
     const [flood, soil, stream, survey, canal] = await Promise.allSettled([
       fetch(femaIdentifyUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
-      fetch(ssurgoInfoUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.text() : ''),
+      fetchSoilUnit(lng, lat),
       fetch(hydroQueryUrl(3, lng - pad, lat - pad, lng + pad, lat + pad), { signal: AbortSignal.timeout(10000) }).then(res => res.ok ? res.json() : null),
       fetch(plssPointUrl(lng, lat), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
       fetch(canalQueryUrl(lng - canalPad, lat - canalPad, lng + canalPad, lat + canalPad, 0.0002), { signal: AbortSignal.timeout(8000) }).then(res => res.ok ? res.json() : null),
@@ -5437,15 +5437,13 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
       }
     }
     if (soil.status === 'fulfilled' && soil.value) {
-      const unit = parseSoilText(soil.value)
-      if (unit) {
-        collected.push({
-          layerId: 'ssurgo-soils',
-          title: 'Soils',
-          sourceLayer: 'soils',
-          properties: { muname: unit.name, mukey: unit.key },
-        })
-      }
+      const unit = soil.value
+      collected.push({
+        layerId: 'ssurgo-soils',
+        title: 'Soils',
+        sourceLayer: 'soils',
+        properties: soilFeatureProperties(unit),
+      })
     }
     if (stream.status === 'fulfilled' && stream.value) {
       const nearest = nearestHydro(stream.value, lng, lat, 'stream')

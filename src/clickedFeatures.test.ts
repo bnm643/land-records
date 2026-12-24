@@ -105,6 +105,21 @@ describe('clicked feature property formatting', () => {
     expect(formattedFeatureProperties('infra-hospitals', hospital.properties).every(row => row.value)).toBe(true)
   })
 
+  it('names the SSURGO map unit, capability class, and NCCPI on the soil card', () => {
+    const rows = formattedFeatureProperties('ssurgo-soils', {
+      muname: 'Beaverell loam, 0 to 2 percent slopes',
+      mukey: '155467',
+      capability: '6s',
+      nccpi: 0.139,
+    })
+    expect(rows).toEqual([
+      { label: 'Map unit', value: 'Beaverell loam, 0 to 2 percent slopes' },
+      { label: 'Map unit key', value: '155467' },
+      { label: 'Capability class', value: '6s' },
+      { label: 'NCCPI', value: '0.139' },
+    ])
+  })
+
   it('paints compact cards into What\'s here', () => {
     const host = document.createElement('div')
     fillClickedFeatureCards(host, [hospital, airport])

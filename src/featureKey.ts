@@ -147,6 +147,21 @@ function huntIdentity(props: Record<string, unknown>): string {
   return name
 }
 
+function soilIdentity(props: Record<string, unknown>): string {
+  const name = text(props.muname || props.name)
+  const capability = text(props.capability)
+  const nccpiRaw = props.nccpi
+  const nccpi = nccpiRaw == null || nccpiRaw === '' ? '' : Number(nccpiRaw)
+  const key = text(props.mukey)
+  const bits = [
+    name,
+    capability,
+    Number.isFinite(nccpi) ? `NCCPI ${Number(nccpi).toFixed(3)}` : '',
+    !name && key ? `Map unit ${key}` : '',
+  ].filter(Boolean)
+  return bits.join(' · ')
+}
+
 /** Real unit, zone, name, or identifier for the clicked feature. Empty when only a program name is known. */
 export function featureIdentity(layer: KeyLayer, props: Record<string, unknown> = {}): string {
   const source = layer.sourceLayer || ''
@@ -177,6 +192,9 @@ export function featureIdentity(layer: KeyLayer, props: Record<string, unknown> 
   if (source === 'flood' || layer.id === 'nfhl-flood') {
     const zone = text(props.FLD_ZONE || props.zone)
     return zone ? `Zone ${zone}` : ''
+  }
+  if (source === 'soils' || layer.id === 'ssurgo-soils' || layer.id.endsWith('-soils')) {
+    return soilIdentity(props)
   }
   if (source === 'timber-harvest' || layer.id === 'usfs-timber-harvest') {
     return text(props.name || props.forest || props.unit)

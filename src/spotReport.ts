@@ -94,6 +94,13 @@ function text(value: unknown): string {
   return String(value).trim()
 }
 
+function formatNccpi(value: unknown): string {
+  if (value == null || value === '') return ''
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return ''
+  return numeric.toFixed(3)
+}
+
 export function spotGroup(feature: SpotFeature): SpotGroup {
   const id = feature.layerId
   const source = feature.sourceLayer || ''
@@ -141,7 +148,16 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'soil') {
     const name = text(props.muname || props.name)
     const key = text(props.mukey)
-    return { label: name || 'Soil map unit', detail: key ? `Map unit ${key}` : '' }
+    const capability = text(props.capability)
+    const nccpi = formatNccpi(props.nccpi)
+    const bits = [
+      capability ? `Capability ${capability}` : '',
+      nccpi ? `NCCPI ${nccpi}` : '',
+    ].filter(Boolean)
+    return {
+      label: name || 'Soil map unit',
+      detail: bits.length ? bits.join(' · ') : (key ? `Map unit ${key}` : ''),
+    }
   }
   if (group === 'stream') {
     const name = text(props.gnis_name || props.name)

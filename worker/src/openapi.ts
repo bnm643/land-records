@@ -203,7 +203,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       '/v1/parcel-dossier': {
         get: {
           summary: 'Composite parcel dossier',
-          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Partial sections are returned when an upstream source times out.',
+          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Partial sections are returned when an upstream source times out. The soils section queries USDA NRCS Soil Data Access for SSURGO map unit, farmland class, capability class, NCCPI, drainage, and hydric rating. A soils timeout is marked unavailable.',
           security: [{ x402: [] }],
           'x-auth': { mode: 'x402' },
           'x-payment-info': {
@@ -324,7 +324,34 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
             publicLand: { type: 'object' },
             water: { type: 'object' },
             flood: { type: 'object' },
-            soils: { type: 'object' },
+            soils: {
+              type: 'object',
+              properties: {
+                status: { type: 'string', enum: ['ok', 'empty', 'unavailable', 'error'] },
+                source: { type: 'string' },
+                officialRecord: { type: 'string' },
+                records: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      mapUnitKey: { type: 'string' },
+                      mapUnitSymbol: { type: 'string' },
+                      mapUnitName: { type: 'string' },
+                      farmlandClass: { type: 'string' },
+                      capabilityClass: { type: 'string' },
+                      nccpiOverall: { type: ['number', 'null'] },
+                      nccpiCorn: { type: ['number', 'null'] },
+                      nccpiSmallGrains: { type: ['number', 'null'] },
+                      drainageClass: { type: 'string' },
+                      hydricRating: { type: 'string' },
+                      name: { type: 'string' },
+                      key: { type: 'string' },
+                    },
+                  },
+                },
+              },
+            },
             wetlands: { type: 'object' },
             dams: { type: 'object' },
             incentives: { type: 'object' },

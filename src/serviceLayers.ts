@@ -6,6 +6,7 @@ export const FEMA_TILES =
 export const SSURGO_WMS = 'https://SDMDataAccess.sc.egov.usda.gov/Spatial/SDM.wms'
 export const SSURGO_TILES =
   `${SSURGO_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=mapunitpoly&styles=&format=image/png&transparent=true&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256`
+export const SSURGO_TABULAR = 'https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest'
 export const NHD_MAP = 'https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer'
 export const WBD_HUC12 = 'https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/6'
 
@@ -18,6 +19,10 @@ export interface FloodZone {
 export interface SoilUnit {
   name: string
   key: string
+  capability?: string
+  nccpi?: number
+  nccpiCorn?: number
+  nccpiSmallGrains?: number
 }
 
 export interface HydroFeature {
@@ -87,7 +92,186 @@ export function parseSoilText(text: string): SoilUnit | null {
   const name = /muname\s*=\s*'([^']*)'/.exec(text)?.[1]?.trim() || ''
   const key = /mukey\s*=\s*'([^']*)'/.exec(text)?.[1]?.trim() || ''
   if (!name && !key) return null
-  return { name, key }
+  const capability = /niccdcd\s*=\s*'([^']*)'/.exec(text)?.[1]?.trim()
+    || /iccdcd\s*=\s*'([^']*)'/.exec(text)?.[1]?.trim()
+    || ''
+  return capability ? { name, key, capability } : { name, key }
+}
+
+function finiteCoord(value: number): string | null {
+  if (!Number.isFinite(value)) return null
+  return String(value)
+}
+
+/** Tabular SQL for the map unit, capability class, and NCCPI at a WGS84 point. */
+export function ssurgoPointQuery(lng: number, lat: number): string {
+  const lon = finiteCoord(lng)
+  const la = finiteCoord(lat)
+  if (lon == null || la == null) return ''
+  return [
+    'SELECT mu.mukey, mu.musym, mu.muname, mu.farmlndcl,',
+    'ma.drclassdcd, ma.hydgrpdcd, ma.hydclprs, ma.niccdcd, ma.iccdcd,',
+    'c.cokey, c.comppct_r, c.nirrcapcl, c.irrcapcl, c.nirrcapscl, c.irrcapscl,',
+    'ci.interphr, ci.interphrc, ci.ruledepth',
+    'FROM mapunit mu',
+    'LEFT JOIN muaggatt ma ON ma.mukey = mu.mukey',
+    'LEFT JOIN component c ON c.mukey = mu.mukey',
+    "LEFT JOIN cointerp ci ON ci.cokey = c.cokey AND ci.mrulename LIKE '%NCCPI%'",
+    `WHERE mu.mukey IN (SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('point(${lon} ${la})'))`,
+  ].join(' ')
+}
+
+export function ssurgoTabularBody(query: string): string {
+  return JSON.stringify({ query, format: 'JSON+COLUMNNAME' })
+}
+
+export function parseSsurgoTable(payload: unknown): Array<Record<string, string>> {
+  if (!payload || typeof payload !== 'object') return []
+  const table = (payload as { Table?: unknown }).Table
+  if (!Array.isArray(table) || table.length < 2 || !Array.isArray(table[0])) return []
+  const cols = table[0].map(col => String(col))
+  const rows: Array<Record<string, string>> = []
+  for (const raw of table.slice(1)) {
+    if (!Array.isArray(raw)) continue
+    const row: Record<string, string> = {}
+    cols.forEach((col, index) => {
+      row[col] = raw[index] == null ? '' : String(raw[index]).trim()
+    })
+    rows.push(row)
+  }
+  return rows
+}
+
+function capabilityCode(soilClass: string, subclass: string): string {
+  const cls = soilClass.trim()
+  const sub = subclass.trim()
+  if (!cls) return ''
+  return sub ? `${cls}${sub}` : cls
+}
+
+function dominantCapability(rows: Array<Record<string, string>>): string {
+  const components = new Map<string, { pct: number; capability: string }>()
+  for (const row of rows) {
+    const cokey = row.cokey || ''
+    if (!cokey || components.has(cokey)) continue
+    const pct = Number(row.comppct_r)
+    const capability = capabilityCode(row.nirrcapcl || '', row.nirrcapscl || '')
+      || capabilityCode(row.irrcapcl || '', row.irrcapscl || '')
+    components.set(cokey, { pct: Number.isFinite(pct) ? pct : 0, capability })
+  }
+  let best = ''
+  let bestPct = -1
+  for (const item of components.values()) {
+    if (!item.capability) continue
+    if (item.pct > bestPct) {
+      best = item.capability
+      bestPct = item.pct
+    }
+  }
+  if (best) return best
+  const first = rows[0] || {}
+  return (first.niccdcd || first.iccdcd || '').trim()
+}
+
+function roundNccpi(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
+
+function weightedNccpi(
+  rows: Array<Record<string, string>>,
+  match: (row: Record<string, string>) => boolean,
+): number | undefined {
+  const byComp = new Map<string, { pct: number; value: number }>()
+  for (const row of rows) {
+    if (!match(row)) continue
+    const cokey = row.cokey || ''
+    const pct = Number(row.comppct_r)
+    if (row.interphr == null || String(row.interphr).trim() === '') continue
+    const value = Number(row.interphr)
+    if (!cokey || !Number.isFinite(pct) || !Number.isFinite(value) || byComp.has(cokey)) continue
+    byComp.set(cokey, { pct, value })
+  }
+  let weight = 0
+  let sum = 0
+  for (const item of byComp.values()) {
+    weight += item.pct
+    sum += item.pct * item.value
+  }
+  if (weight <= 0) return undefined
+  return roundNccpi(sum / weight)
+}
+
+function isOverallNccpi(row: Record<string, string>): boolean {
+  if (row.ruledepth === '0') return true
+  return /inherent productivity/i.test(row.interphrc || '')
+}
+
+/** Aggregate a JSON+COLUMNNAME Tabular payload into one map-unit record. */
+export function parseSoilTable(payload: unknown): SoilUnit | null {
+  const rows = parseSsurgoTable(payload)
+  if (!rows.length) return null
+  const first = rows[0]
+  const name = (first.muname || '').trim()
+  const key = (first.mukey || '').trim()
+  if (!name && !key) return null
+  const capability = dominantCapability(rows)
+  const nccpi = weightedNccpi(rows, isOverallNccpi)
+  const nccpiCorn = weightedNccpi(rows, row => row.interphrc === 'Corn')
+  const nccpiSmallGrains = weightedNccpi(rows, row => row.interphrc === 'Small grains')
+  return {
+    name,
+    key,
+    ...(capability ? { capability } : {}),
+    ...(nccpi != null ? { nccpi } : {}),
+    ...(nccpiCorn != null ? { nccpiCorn } : {}),
+    ...(nccpiSmallGrains != null ? { nccpiSmallGrains } : {}),
+  }
+}
+
+export function soilFeatureProperties(unit: SoilUnit): Record<string, unknown> {
+  return {
+    muname: unit.name,
+    mukey: unit.key,
+    ...(unit.capability ? { capability: unit.capability } : {}),
+    ...(unit.nccpi != null ? { nccpi: unit.nccpi } : {}),
+    ...(unit.nccpiCorn != null ? { nccpiCorn: unit.nccpiCorn } : {}),
+    ...(unit.nccpiSmallGrains != null ? { nccpiSmallGrains: unit.nccpiSmallGrains } : {}),
+  }
+}
+
+type SoilFetch = (input: string, init?: RequestInit) => Promise<Response>
+
+/** Tabular lookup first, then WMS GetFeatureInfo. Failures stay silent. */
+export async function fetchSoilUnit(
+  lng: number,
+  lat: number,
+  fetchImpl: SoilFetch = fetch,
+  timeoutMs = 8000,
+): Promise<SoilUnit | null> {
+  const query = ssurgoPointQuery(lng, lat)
+  if (query) {
+    try {
+      const res = await fetchImpl(SSURGO_TABULAR, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: ssurgoTabularBody(query),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (res.ok) {
+        const unit = parseSoilTable(await res.json())
+        if (unit) return unit
+      }
+    } catch {
+      // Timeout and network errors stay silent, matching the other spot lookups.
+    }
+  }
+  try {
+    const res = await fetchImpl(ssurgoInfoUrl(lng, lat), { signal: AbortSignal.timeout(timeoutMs) })
+    if (!res.ok) return null
+    return parseSoilText(await res.text())
+  } catch {
+    return null
+  }
 }
 
 export function hydroQueryUrl(layer: 3 | 9, west: number, south: number, east: number, north: number): string {

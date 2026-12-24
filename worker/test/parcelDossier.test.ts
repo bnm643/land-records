@@ -7,7 +7,9 @@ import {
   parseIraCoal,
   parseOpportunityZones,
   parseSoilText,
+  parseSsurgoRecords,
   parseWetlands,
+  ssurgoMapUnitQuery,
 } from '../src/national'
 import { parseParcelDossierParams, runParcelDossier } from '../src/parcelDossier'
 import { encodePayment, mockFacilitator, TEST_ENV } from './helpers'
@@ -34,8 +36,33 @@ function dossierFetch(options?: { timeoutHost?: string; failHost?: string }): ty
     if (url.includes('NFHL/MapServer/identify')) {
       return jsonResponse({ results: [{ attributes: { FLD_ZONE: 'AE', ZONE_SUBTY: 'FLOODWAY', FLD_AR_ID: '08001C_1' } }] })
     }
-    if (url.includes('SDM.wms')) {
-      return new Response("muname = 'Example loam'\nmukey = '123456'\n", { status: 200 })
+    if (url.includes('Tabular/post.rest')) {
+      const payload = JSON.parse(String(init?.body || '{}')) as { query?: string }
+      const query = payload.query || ''
+      if (/cointerp/i.test(query)) {
+        return jsonResponse({
+          Table: [
+            ['cokey', 'mukey', 'comppct_r', 'mrulename', 'interphr', 'interphrc'],
+            ['9001', '123456', '100', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.42', 'High inherent productivity'],
+            ['9001', '123456', '100', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.38', 'Corn'],
+            ['9001', '123456', '100', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.45', 'Small grains'],
+          ],
+        })
+      }
+      if (/FROM component/i.test(query)) {
+        return jsonResponse({
+          Table: [
+            ['cokey', 'mukey', 'comppct_r', 'nirrcapcl', 'irrcapcl', 'nirrcapscl', 'irrcapscl', 'drainagecl', 'hydgrp'],
+            ['9001', '123456', '100', '3', '3', 'e', 'e', 'Well drained', 'B'],
+          ],
+        })
+      }
+      return jsonResponse({
+        Table: [
+          ['mukey', 'musym', 'muname', 'farmlndcl', 'drclassdcd', 'hydgrpdcd', 'hydclprs', 'niccdcd', 'iccdcd'],
+          ['123456', 'ExA', 'Example loam', 'Farmland of statewide importance', 'Well drained', 'B', '0', '3', '3'],
+        ],
+      })
     }
     if (url.includes('Wetlands/MapServer/identify')) {
       return jsonResponse({ results: [{ attributes: { WETLAND_TYPE: 'Freshwater Emergent Wetland', ATTRIBUTE: 'PEM1A', ACRES: 2.4 } }] })
@@ -73,7 +100,35 @@ function dossierFetch(options?: { timeoutHost?: string; failHost?: string }): ty
 describe('parcel dossier parsers', () => {
   it('reads flood, soil, wetland, dam, and incentive fixtures', () => {
     expect(parseFloodZones({ results: [{ attributes: { FLD_ZONE: 'X', ZONE_SUBTY: 'AREA OF MINIMAL FLOOD HAZARD', FLD_AR_ID: '1' } }] })[0].zone).toBe('X')
-    expect(parseSoilText("muname = 'Urban land'\nmukey = '155784'")).toEqual([{ name: 'Urban land', key: '155784' }])
+    expect(parseSoilText("muname = 'Urban land'\nmukey = '155784'")[0]).toMatchObject({ name: 'Urban land', key: '155784', mapUnitName: 'Urban land', mapUnitKey: '155784' })
+    expect(ssurgoMapUnitQuery(-111.2, 45.72)).toContain("point(-111.2 45.72)")
+    expect(parseSsurgoRecords(
+      { Table: [['mukey', 'musym', 'muname', 'farmlndcl', 'drclassdcd', 'hydgrpdcd', 'hydclprs', 'niccdcd', 'iccdcd'], ['155467', '41A', 'Beaverell loam, 0 to 2 percent slopes', 'Farmland of local importance', 'Well drained', 'B', '0', '6', '4']] },
+      { Table: [['cokey', 'mukey', 'comppct_r', 'nirrcapcl', 'irrcapcl', 'nirrcapscl', 'irrcapscl', 'drainagecl', 'hydgrp'], ['28824474', '155467', '90', '6', '4', 's', 's', 'Well drained', 'B'], ['28824472', '155467', '10', '3', '3', 'e', 'e', 'Well drained', 'B']] },
+      { Table: [
+        ['cokey', 'mukey', 'comppct_r', 'mrulename', 'interphr', 'interphrc'],
+        ['28824474', '155467', '90', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.139', 'Low inherent productivity'],
+        ['28824474', '155467', '90', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.006', 'Corn'],
+        ['28824474', '155467', '90', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.139', 'Small grains'],
+        ['28824472', '155467', '10', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.165', 'Low inherent productivity'],
+        ['28824472', '155467', '10', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.007', 'Corn'],
+        ['28824472', '155467', '10', 'NCCPI - National Commodity Crop Productivity Index (Ver 3.0)', '0.165', 'Small grains'],
+      ] },
+    )[0]).toMatchObject({
+      mapUnitKey: '155467',
+      mapUnitSymbol: '41A',
+      mapUnitName: 'Beaverell loam, 0 to 2 percent slopes',
+      farmlandClass: 'Farmland of local importance',
+      capabilityClass: '6s',
+      nccpiOverall: 0.142,
+      nccpiCorn: 0.006,
+      nccpiSmallGrains: 0.142,
+      drainageClass: 'Well drained',
+      hydricRating: '0% hydric · group B',
+      name: 'Beaverell loam, 0 to 2 percent slopes',
+      key: '155467',
+    })
+    expect(parseSsurgoRecords({})).toEqual([])
     expect(parseWetlands({ results: [{ attributes: { WETLAND_TYPE: 'Riverine', ATTRIBUTE: 'R2UBH', ACRES: 1 } }] })[0].wetlandType).toBe('Riverine')
     expect(parseDams({ features: [{ attributes: { NIDID: 'MT03946', NAME: 'Example Dam', HAZARD_POTENTIAL: 'Low' } }] })[0].id).toBe('MT03946')
     expect(parseOpportunityZones({ features: [{ attributes: { GEOID10: '30031000100', STATE_NAME: 'Montana', TRACT: '000100' } }] })[0].program).toBe('opportunity-zone')
@@ -159,7 +214,20 @@ describe('GET /v1/parcel-dossier', () => {
     expect((body.publicLand as { records: Array<{ name: string }> }).records[0].name).toBe('Example National Forest')
     expect((body.water as { records: Array<{ id: string; kind: string }> }).records[0]).toMatchObject({ id: '4100545', kind: 'well' })
     expect((body.flood as { source: string; records: Array<{ zone: string }> }).records[0].zone).toBe('AE')
-    expect((body.soils as { records: Array<{ name: string }> }).records[0].name).toBe('Example loam')
+    expect((body.soils as { records: Array<{ name: string; mapUnitName: string; capabilityClass: string; nccpiOverall: number | null; hydricRating: string }> }).records[0]).toMatchObject({
+      name: 'Example loam',
+      key: '123456',
+      mapUnitName: 'Example loam',
+      mapUnitKey: '123456',
+      mapUnitSymbol: 'ExA',
+      farmlandClass: 'Farmland of statewide importance',
+      capabilityClass: '3e',
+      nccpiOverall: 0.42,
+      nccpiCorn: 0.38,
+      nccpiSmallGrains: 0.45,
+      drainageClass: 'Well drained',
+      hydricRating: '0% hydric · group B',
+    })
     expect((body.wetlands as { records: Array<{ wetlandType: string }> }).records[0].wetlandType).toContain('Emergent')
     expect((body.dams as { records: Array<{ name: string }> }).records[0].name).toBe('Example Dam')
     expect((body.incentives as { records: Array<{ program: string }> }).records.some(row => row.program === 'opportunity-zone')).toBe(true)
@@ -182,6 +250,22 @@ describe('GET /v1/parcel-dossier', () => {
     )
     expect((body.flood as { status: string }).status).toBe('timeout')
     expect((body.soils as { status: string }).status).toBe('ok')
+    expect(body.partial).toBe(true)
+  })
+
+  it('marks soils unavailable on Tabular timeout and still returns the rest of the dossier', async () => {
+    const body = await runParcelDossier(
+      TEST_ENV,
+      MONTROSE,
+      {
+        fetchImpl: dossierFetch({ timeoutHost: 'Tabular/post.rest' }),
+        queryLayer: async layer => ({ layerId: layer.id, tiles: [], features: [] }),
+      },
+    )
+    expect((body.soils as { status: string; records: unknown[] }).status).toBe('unavailable')
+    expect((body.soils as { records: unknown[] }).records).toEqual([])
+    expect((body.flood as { status: string }).status).toBe('ok')
+    expect((body.wetlands as { status: string }).status).toBe('ok')
     expect(body.partial).toBe(true)
   })
 

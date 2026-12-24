@@ -54,4 +54,14 @@ describe('clicked polygon color key', () => {
     expect(featureKey(layer('id-gmu'), { program: 'Game management unit' })?.label)
       .toBe('Game management units')
   })
+
+  it('names the SSURGO map unit instead of the generic soil legend label', () => {
+    expect(featureKey(layer('ssurgo-soils'), {
+      muname: 'Beaverell loam, 0 to 2 percent slopes',
+      mukey: '155467',
+      capability: '6s',
+      nccpi: 0.139,
+    })?.label).toBe('Soils — Beaverell loam, 0 to 2 percent slopes · 6s · NCCPI 0.139')
+    expect(featureKey(layer('ssurgo-soils'), { mukey: '155467' })?.label).toBe('Soils — Map unit 155467')
+  })
 })
