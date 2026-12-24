@@ -323,6 +323,9 @@ export function setupFieldImports(map: MlMap): FieldImportController {
     const kindLabel = feature.kind === 'waypoint' ? icon.label : feature.kind === 'track' ? 'Track' : 'Area shape'
     heading.textContent = feature.kind === 'waypoint' ? 'Imported waypoint' : feature.kind === 'track' ? 'Imported track' : 'Imported area shape'
     host.replaceChildren()
+    document.getElementById('details-lidar-footer')?.replaceChildren()
+    const lidarFooter = document.getElementById('details-lidar-footer')
+    if (lidarFooter) lidarFooter.hidden = true
     const card = document.createElement('section')
     card.className = 'field-import-card'
     card.dataset.fieldFeature = feature.id

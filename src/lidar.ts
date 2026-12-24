@@ -1,6 +1,6 @@
 /** On-demand USGS 3DEP LiDAR product search and live elevation overlay. Files stay on USGS servers. */
 
-import { imageServerTiles } from './elevation'
+import { HILLSHADE_TILES } from './elevation'
 import { safeHttpsUrl } from './huntAccess'
 
 export const LIDAR_TIMEOUT_MS = 20_000
@@ -11,7 +11,7 @@ export const LIDAR_EMPTY = 'No 1m LiDAR published here yet'
 export const LIDAR_LOOKUP_STATUS = 'Asking USGS for published LiDAR products…'
 export const LIDAR_LOOKUP_FAILED = 'USGS product search did not answer.'
 export const LIDAR_BUTTON = 'Fetch LiDAR files'
-export const LIDAR_DOWNLOADS_HEADING = '1m LiDAR downloads here'
+export const LIDAR_DOWNLOADS_HEADING = 'Raw 1m LiDAR files (USGS)'
 export const LIDAR_OVERLAY_LABEL = '1m LiDAR (USGS 3DEP)'
 export const LIDAR_MAX_PRODUCTS = 6
 /** About 150 m around the click, enough to catch the covering 1 m tile. */
@@ -167,9 +167,43 @@ export function lidarOverlayRasterFunction(style: LidarOverlayStyle): string {
   return style === 'slope' ? LIDAR_SLOPE_FUNCTION : LIDAR_HILLSHADE_FUNCTION
 }
 
-/** MapLibre raster tiles from the USGS 3DEP ImageServer in Web Mercator. */
+/** Pre-cached USGS shaded relief tops out at LOD 16 (maxScale 9028); z17+ is a 404. */
+export const LIDAR_HILLSHADE_MAXZOOM = 16
+
+/** Slope has no pre-cached tile service, so it asks the dynamic 3DEP ImageServer for 512 px tiles. */
+export const LIDAR_SLOPE_TILE_SIZE = 512
+
+/** Stop requesting dynamic slope renders past z14 and let MapLibre overzoom instead. */
+export const LIDAR_SLOPE_MAXZOOM = 14
+
+export const LIDAR_OVERLAY_FADE_MS = 150
+
+export interface LidarOverlaySourceSpec {
+  tiles: string
+  tileSize: number
+  maxzoom: number
+}
+
+/**
+ * Hillshade reads the pre-cached USGSShadedReliefOnly tiles (fast CDN JPEGs, z0-z16).
+ * Slope renders on demand from the 3DEP ImageServer as 512 px jpgpng tiles
+ * (4x fewer requests than 256 px; jpgpng keeps transparency where there is no coverage).
+ */
+export function lidarOverlaySourceSpec(style: LidarOverlayStyle = 'hillshade'): LidarOverlaySourceSpec {
+  if (style === 'slope') {
+    const rule = encodeURIComponent(JSON.stringify({ rasterFunction: LIDAR_SLOPE_FUNCTION }))
+    const tiles =
+      'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage'
+      + `?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=${LIDAR_SLOPE_TILE_SIZE},${LIDAR_SLOPE_TILE_SIZE}`
+      + `&format=jpgpng&compressionQuality=82&transparent=true&f=image&renderingRule=${rule}`
+    return { tiles, tileSize: LIDAR_SLOPE_TILE_SIZE, maxzoom: LIDAR_SLOPE_MAXZOOM }
+  }
+  return { tiles: HILLSHADE_TILES, tileSize: 256, maxzoom: LIDAR_HILLSHADE_MAXZOOM }
+}
+
+/** MapLibre raster tile URL for the live LiDAR overlay. */
 export function lidarOverlayTiles(style: LidarOverlayStyle = 'hillshade'): string {
-  return imageServerTiles(lidarOverlayRasterFunction(style), 'png32')
+  return lidarOverlaySourceSpec(style).tiles
 }
 
 export function clampLidarOverlayOpacity(value: unknown): number {

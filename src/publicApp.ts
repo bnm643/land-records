@@ -540,14 +540,15 @@ import {
   LIDAR_OVERLAY_ATTRIBUTION,
   LIDAR_OVERLAY_LAYER,
   LIDAR_OVERLAY_NOTE,
+  LIDAR_OVERLAY_FADE_MS,
   LIDAR_OVERLAY_SOURCE,
+  lidarOverlaySourceSpec,
   defaultLidarOverlayState,
   fetchLidarProducts,
   lidarOverlayPaintOpacity,
   lidarOverlaySetActive,
   lidarOverlaySetOpacity,
   lidarOverlaySetStyle,
-  lidarOverlayTiles,
   lidarProductStatus,
   lidarSummaryLine,
   type LidarOverlayState,
@@ -891,6 +892,22 @@ function $(id: string): HTMLElement {
   const node = document.getElementById(id)
   if (!node) throw new Error(`missing #${id}`)
   return node
+}
+
+/**
+ * The raw LiDAR footer belongs to the click card that opened it. Any later panel that swaps
+ * #details-content (starred, linked rights, notices, imported waypoints, ...) hides it.
+ */
+function watchLidarFooterOwner() {
+  const content = document.getElementById('details-content')
+  const footer = document.getElementById('details-lidar-footer')
+  if (!content || !footer || typeof MutationObserver === 'undefined') return
+  new MutationObserver(() => {
+    if (footer.hidden || lidarFooterToken === panelToken) return
+    footer.replaceChildren()
+    footer.hidden = true
+    lidarFooterToken = -1
+  }).observe(content, { childList: true })
 }
 
 function tileUrl(path: string): string {
@@ -1594,6 +1611,7 @@ function renderShell(reg: Registry) {
           </div>
         </div>
         <div id="details-content"></div>
+        <div id="details-lidar-footer" class="details-lidar-footer" hidden></div>
       </aside>
     </main>
     <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
@@ -2566,8 +2584,16 @@ function lidarOverlayBeforeId(): string | undefined {
   return undefined
 }
 
+let lidarFooterToken = -1
+
 function resetLidarSession() {
   lidarToken += 1
+  lidarFooterToken = -1
+  const footer = document.getElementById('details-lidar-footer')
+  if (footer) {
+    footer.replaceChildren()
+    footer.hidden = true
+  }
 }
 
 function syncLidarMenu() {
@@ -2637,33 +2663,38 @@ function syncLidarOverlay() {
     lidarOverlayTilesKey = ''
     return
   }
-  const tiles = lidarOverlayTiles(lidarOverlay.style)
-  const source = map.getSource(LIDAR_OVERLAY_SOURCE) as maplibregl.RasterTileSource | undefined
+  const spec = lidarOverlaySourceSpec(lidarOverlay.style)
+  const tilesKey = `${lidarOverlay.style}|${spec.tiles}`
+  let source = map.getSource(LIDAR_OVERLAY_SOURCE) as maplibregl.RasterTileSource | undefined
+  // Hillshade and slope use different tile sizes and max zooms, so rebuild the source on a style switch.
+  if (source && lidarOverlayTilesKey !== tilesKey) {
+    if (map.getLayer(LIDAR_OVERLAY_LAYER)) map.removeLayer(LIDAR_OVERLAY_LAYER)
+    map.removeSource(LIDAR_OVERLAY_SOURCE)
+    source = undefined
+  }
   if (!source) {
     map.addSource(LIDAR_OVERLAY_SOURCE, {
       type: 'raster',
-      tiles: [tiles],
-      tileSize: 256,
+      tiles: [spec.tiles],
+      tileSize: spec.tileSize,
+      maxzoom: spec.maxzoom,
       attribution: LIDAR_OVERLAY_ATTRIBUTION,
     })
-    lidarOverlayTilesKey = tiles
-  } else if (lidarOverlayTilesKey !== tiles) {
-    source.setTiles([tiles])
-    lidarOverlayTilesKey = tiles
+    lidarOverlayTilesKey = tilesKey
   }
   const opacity = lidarOverlayPaintOpacity(lidarOverlay.opacity)
   const visibility = lidarOverlay.visible ? 'visible' as const : 'none' as const
   if (!map.getLayer(LIDAR_OVERLAY_LAYER)) {
-    const spec = {
+    const layerSpec = {
       id: LIDAR_OVERLAY_LAYER,
       type: 'raster' as const,
       source: LIDAR_OVERLAY_SOURCE,
       layout: { visibility },
-      paint: { 'raster-opacity': opacity, 'raster-fade-duration': 150 },
+      paint: { 'raster-opacity': opacity, 'raster-fade-duration': LIDAR_OVERLAY_FADE_MS },
     }
     const before = lidarOverlayBeforeId()
-    if (before) map.addLayer(spec, before)
-    else map.addLayer(spec)
+    if (before) map.addLayer(layerSpec, before)
+    else map.addLayer(layerSpec)
   } else {
     map.setLayoutProperty(LIDAR_OVERLAY_LAYER, 'visibility', visibility)
     map.setPaintProperty(LIDAR_OVERLAY_LAYER, 'raster-opacity', opacity)
@@ -5674,6 +5705,7 @@ async function focusLinkedRight(wr: string) {
   openSpot = null
   selection = null
   $('details-heading').textContent = `Water right ${wr}`
+  resetLidarSession()
   const host = $('details-content')
   host.replaceChildren()
   const lead = document.createElement('p')
@@ -5741,6 +5773,7 @@ function openStarred() {
   openSpot = null
   selection = null
   $('details-heading').textContent = 'Starred'
+  resetLidarSession()
   const host = $('details-content')
   host.replaceChildren()
   const intro = document.createElement('p')
@@ -7832,12 +7865,21 @@ function panelSummaryText(): string {
   return body ? `${heading}\n${body}` : heading
 }
 
+/**
+ * Raw USGS 1m LiDAR downloads sit in a quiet collapsed footer at the bottom of the right panel,
+ * outside the scrolling click card, so they never crowd the clicked feature or Layers at this spot.
+ * `host` is the click card that asked for the lookup; the footer is only shown while that card is mounted.
+ */
 function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
-  const block = document.createElement('section')
+  const footer = document.getElementById('details-lidar-footer')
+  if (!footer || !host.isConnected) return
+  const block = document.createElement('details')
   block.className = 'lidar-lookup'
-  const heading = document.createElement('h3')
+  const heading = document.createElement('summary')
   heading.className = 'lidar-heading'
   heading.textContent = LIDAR_DOWNLOADS_HEADING
+  const body = document.createElement('div')
+  body.className = 'lidar-lookup-body'
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'text-link'
@@ -7863,8 +7905,11 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
       renderLidarResults(status, list, null)
     })
   })
-  block.append(heading, button, status, list)
-  host.append(block)
+  body.append(button, status, list)
+  block.append(heading, body)
+  footer.replaceChildren(block)
+  footer.hidden = false
+  lidarFooterToken = panelToken
 }
 
 function renderLidarResults(status: HTMLElement, list: HTMLElement, result: { dem: LidarProduct[]; lpc: LidarProduct[] } | null) {
@@ -7971,6 +8016,7 @@ function wireTerrain3d() {
   const slider = document.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
   const rail = bindMapStylePopover(document)
   wireLidarMenu()
+  watchLidarFooterOwner()
   wireLandManagersOverlay()
   button?.addEventListener('click', () => {
     void mapReady.then(() => {
@@ -10321,6 +10367,7 @@ function showNotice(notice: AreaNotice) {
   selection = null
   clearLinks()
   $('details-heading').textContent = 'Area activity'
+  resetLidarSession()
   const host = $('details-content')
   host.replaceChildren()
   const fields: Array<[string, string]> = [

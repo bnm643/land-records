@@ -1,16 +1,21 @@
 import { readFileSync } from 'node:fs'
+import { HILLSHADE_TILES } from './elevation'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEM_1M_DATASET,
   LIDAR_BUTTON,
   LIDAR_DOWNLOADS_HEADING,
   LIDAR_EMPTY,
+  LIDAR_HILLSHADE_MAXZOOM,
   LIDAR_HIDE_OVERLAY,
   LIDAR_LOOKUP_FAILED,
   LIDAR_OVERLAY_DEFAULT_OPACITY,
+  LIDAR_OVERLAY_FADE_MS,
   LIDAR_OVERLAY_LABEL,
   LIDAR_OVERLAY_SLOPE_OPACITY,
   LIDAR_SHOW_OVERLAY,
+  LIDAR_SLOPE_MAXZOOM,
+  LIDAR_SLOPE_TILE_SIZE,
   LIDAR_TIMEOUT_MS,
   LPC_DATASET,
   TNM_PRODUCTS,
@@ -21,6 +26,7 @@ import {
   lidarBbox,
   lidarOverlayAfterFetch,
   lidarOverlayPaintOpacity,
+  lidarOverlaySourceSpec,
   lidarOverlaySetActive,
   lidarOverlaySetOpacity,
   lidarOverlaySetStyle,
@@ -141,28 +147,68 @@ describe('USGS TNM LiDAR lookup', () => {
     expect(css).toContain('.lidar-overlay')
     expect(css).not.toContain('.lidar-toggle')
     expect(LIDAR_BUTTON).toBe('Fetch LiDAR files')
-    expect(LIDAR_DOWNLOADS_HEADING).toBe('1m LiDAR downloads here')
+    expect(LIDAR_DOWNLOADS_HEADING).toBe('Raw 1m LiDAR files (USGS)')
     expect(LIDAR_OVERLAY_LABEL).toBe('1m LiDAR (USGS 3DEP)')
   })
 })
 
 describe('USGS 3DEP LiDAR overlay', () => {
-  it('builds Web Mercator ImageServer tiles for hillshade and slope', () => {
+  it('reads hillshade from pre-cached USGS shaded relief tiles and slope from 512 px dynamic tiles', () => {
     const hillshade = lidarOverlayTiles('hillshade')
     const slope = lidarOverlayTiles('slope')
-    for (const tiles of [hillshade, slope]) {
-      expect(tiles).toContain('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?')
-      expect(tiles).toContain('bbox={bbox-epsg-3857}')
-      expect(tiles).toContain('bboxSR=3857')
-      expect(tiles).toContain('imageSR=3857')
-      expect(tiles).toContain('format=png32')
-      expect(tiles).toContain('transparent=true')
-      expect(tiles).toContain('f=image')
-    }
-    expect(decodeURIComponent(hillshade)).toContain('"rasterFunction":"Hillshade Multidirectional"')
+    expect(hillshade).toBe('https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}')
+    expect(hillshade).toBe(HILLSHADE_TILES)
+    expect(slope).toContain('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?')
+    expect(slope).toContain('bbox={bbox-epsg-3857}')
+    expect(slope).toContain('bboxSR=3857')
+    expect(slope).toContain('imageSR=3857')
+    expect(slope).toContain('size=512,512')
+    expect(slope).toContain('format=jpgpng')
+    expect(slope).toContain('compressionQuality=82')
+    expect(slope).toContain('transparent=true')
+    expect(slope).toContain('f=image')
+    expect(slope).not.toContain('size=256,256')
+    expect(slope).not.toContain('format=png32')
     expect(decodeURIComponent(slope)).toContain('"rasterFunction":"Slope Degrees"')
-    expect(hillshade).not.toContain('{rasterFunction}')
+    expect(slope).not.toContain('{rasterFunction}')
     expect(lidarOverlayTiles()).toBe(hillshade)
+  })
+
+  it('caps overlay source zooms so MapLibre overzooms instead of requesting missing or slow tiles', () => {
+    expect(lidarOverlaySourceSpec('hillshade')).toEqual({ tiles: HILLSHADE_TILES, tileSize: 256, maxzoom: 16 })
+    expect(LIDAR_HILLSHADE_MAXZOOM).toBe(16)
+    const slope = lidarOverlaySourceSpec('slope')
+    expect(slope.tileSize).toBe(512)
+    expect(slope.maxzoom).toBe(14)
+    expect(LIDAR_SLOPE_TILE_SIZE).toBe(512)
+    expect(LIDAR_SLOPE_MAXZOOM).toBe(14)
+    expect(LIDAR_OVERLAY_FADE_MS).toBe(150)
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    expect(app).toContain('lidarOverlaySourceSpec(lidarOverlay.style)')
+    expect(app).toContain('tileSize: spec.tileSize')
+    expect(app).toContain('maxzoom: spec.maxzoom')
+    expect(app).toContain("'raster-fade-duration': LIDAR_OVERLAY_FADE_MS")
+    // A style switch rebuilds the source because tile size and max zoom differ.
+    expect(app).toContain('lidarOverlayTilesKey !== tilesKey')
+  })
+
+  it('tucks raw LiDAR downloads into a collapsed footer at the bottom of the right panel', () => {
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    const css = readFileSync('src/style.css', 'utf8')
+    const content = app.indexOf('<div id="details-content"></div>')
+    const footer = app.indexOf('<div id="details-lidar-footer" class="details-lidar-footer" hidden></div>')
+    const asideEnd = app.indexOf('</aside>', content)
+    expect(content).toBeGreaterThan(-1)
+    expect(footer).toBeGreaterThan(content)
+    expect(footer).toBeLessThan(asideEnd)
+    const lookup = app.slice(app.indexOf('function appendLidarLookup('), app.indexOf('function renderLidarResults('))
+    expect(lookup).toContain("document.createElement('details')")
+    expect(lookup).toContain("document.createElement('summary')")
+    expect(lookup).not.toContain('block.open = true')
+    expect(lookup).toContain('footer.replaceChildren(block)')
+    expect(lookup).not.toContain('host.append(block)')
+    expect(app).toContain('watchLidarFooterOwner()')
+    expect(css).toContain('.details-lidar-footer')
   })
 
   it('drives the live overlay from Map & imagery with hillshade, slope, and opacity defaults', () => {
@@ -210,5 +256,23 @@ describe('USGS 3DEP LiDAR overlay', () => {
       }],
       lpc: [],
     })).toBe('')
+  })
+})
+
+describe('Field tools sidebar header', () => {
+  it('styles Field tools like the collapsible layer-group headers', () => {
+    const css = readFileSync('src/style.css', 'utf8')
+    const start = css.indexOf('/* Field tools: same bordered collapsible header')
+    expect(start).toBeGreaterThan(-1)
+    const block = css.slice(start)
+    expect(block).toContain('body.public-viewer .field-tools > summary {')
+    expect(block).toContain('border: 1px solid var(--border-strong);')
+    expect(block).toContain('font-weight: 700;')
+    expect(block).toContain('body.public-viewer .field-tools > summary::before {')
+    expect(block).toContain('rotate: -90deg;')
+    expect(block).toContain('body.public-viewer .field-tools[open] > summary::before {')
+    expect(block).toContain('body.public-viewer .field-tools > summary:hover')
+    const app = readFileSync('src/publicApp.ts', 'utf8')
+    expect(app).toContain('<details id="field-tools" class="field-tools">')
   })
 })

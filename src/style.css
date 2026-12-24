@@ -4234,3 +4234,107 @@ body.public-viewer .map-compass-n {
 .field-import-detail-row { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; }
 .field-import-detail-label { opacity: 0.7; }
 .field-import-detail-row span:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Raw 1m LiDAR downloads: one quiet collapsed line pinned under the scrolling right panel. */
+body.public-viewer .details-lidar-footer {
+  flex: none;
+  padding: 0.2rem 0.75rem 0.3rem;
+  border-block-start: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.75rem;
+}
+body.public-viewer .details-lidar-footer[hidden] {
+  display: none;
+}
+body.public-viewer .details-lidar-footer .lidar-lookup {
+  margin: 0;
+}
+body.public-viewer .details-lidar-footer .lidar-heading {
+  margin: 0;
+  padding: 0.1rem 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+body.public-viewer .details-lidar-footer .lidar-lookup-body {
+  max-block-size: 40vh;
+  overflow-y: auto;
+  padding-block: 0.15rem 0.2rem;
+}
+body.public-viewer .details-lidar-footer .lidar-lookup-body .text-link {
+  font-size: 0.75rem;
+}
+
+/* Field tools: same bordered collapsible header, bold label, and chevron as the layer groups. */
+body.public-viewer .field-tools {
+  margin-top: 0.55rem;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+body.public-viewer .field-tools > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  inline-size: 100%;
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  padding: 0.28rem 0.45rem;
+  min-block-size: 2.05rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, #0f172a 9%, var(--panel));
+  box-shadow: 0 1px 0 color-mix(in srgb, #0f172a 10%, transparent);
+}
+body.public-viewer .field-tools > summary::-webkit-details-marker {
+  display: none;
+}
+body.public-viewer .field-tools > summary::before {
+  content: "";
+  inline-size: 0.7em;
+  block-size: 0.7em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='black' d='M2.2 4.1 6 8.2 9.8 4.1'/%3E%3C/svg%3E") center / contain no-repeat;
+  rotate: -90deg;
+}
+body.public-viewer .field-tools[open] > summary::before {
+  rotate: 0deg;
+}
+body.public-viewer .field-tools[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+body.public-viewer .field-tools[open] {
+  padding-block-end: 0.1rem;
+}
+body.public-viewer .field-tools[open] > :not(summary) {
+  margin-inline-start: 0.55rem;
+}
+body.public-viewer .field-tools > summary:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.public-viewer .field-tools > summary::before {
+    transition: rotate 0.2s;
+  }
+}
+@media (hover: hover) {
+  body.public-viewer .field-tools > summary:hover,
+  body.public-viewer .layer-group-header:hover {
+    border-color: var(--accent);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body.public-viewer .field-tools > summary {
+    background: #0f172a;
+    border-color: #64748b;
+    color: #f8fafc;
+  }
+}
