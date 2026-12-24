@@ -1082,6 +1082,11 @@ _COMMA_ROAD = re.compile(
     re.I,
 )
 _PO_TAIL = re.compile(r"\bP\.?\s?O\.?\s*Box\b.*$", re.I)
+_WY_MAILBOX = re.compile(
+    r"\b(?:P\.?\s?O\.?\s*Box|POB|STAR\s+ROUTE\s+BOX)\s*#?\s*\d+\b",
+    re.I,
+)
+_WY_UNIT = re.compile(r"\b(?:STE|SUITE|UNIT|APT|APARTMENT)\b\.?\s*#?\s*[A-Z0-9][A-Z0-9-]*", re.I)
 # Trust and business endings that are not in _ENTITY_WORD. TRUST is already there.
 # "904 SAMPLE TR" and "333 FINANCIAL GROUP" are names. "480 SAMPLE" is not.
 _WY_NAME_END = re.compile(
@@ -1141,9 +1146,13 @@ def _wy_care_of_address(text: str) -> bool:
 def _address_only(text: str) -> bool:
     if _PHONE_ONLY.match(text) or _EMAIL.fullmatch(text) or _CITY_STATE_ZIP.search(text):
         return True
-    if _POBOX.search(text) and not _wy_trust_or_business(text):
-        head = clean(_PO_TAIL.sub("", text))
+    if (_POBOX.search(text) or _WY_MAILBOX.search(text) or _BARE_BOX.search(text)) and not _wy_trust_or_business(text):
+        head = clean(_WY_MAILBOX.sub(" ", _PO_TAIL.sub(" ", text)))
+        head = clean(_BARE_BOX.sub(" ", head))
         if not head or _wy_street(head):
+            return True
+        # "STAR ROUTE BOX 29" is a mailbox line, not a name.
+        if re.fullmatch(r"(?:STAR\s+ROUTE\s+)?BOX\s*#?\s*\d+", text, flags=re.I):
             return True
     if _wy_trust_or_business(text):
         return False
@@ -1157,6 +1166,8 @@ def _strip_wy_contact_tokens(text: str) -> str:
     text = _WY_TEN_DIGIT.sub(" ", text)
     text = _LOCAL_PHONE.sub(" ", text)
     text = _PO_TAIL.sub(" ", text)
+    text = _WY_MAILBOX.sub(" ", text)
+    text = _WY_UNIT.sub(" ", text)
     return clean(text).strip(" ,;/-")
 
 
@@ -1179,6 +1190,9 @@ def wy_parcel_owner(*parts) -> str:
                 continue
             if _ATTN.match(segment):
                 segment = _strip_wy_contact_tokens(segment)
+                attn_tail = clean(re.sub(r"^ATTN\b[:\s]*", "", segment, flags=re.I))
+                if not attn_tail or _address_only(attn_tail) or _wy_street(attn_tail):
+                    continue
             elif _address_only(segment):
                 continue
             else:
@@ -1425,9 +1439,11 @@ def mt_parcel(props: dict) -> dict:
         county = MT_COUNTIES.get(int(code), "")
     except (TypeError, ValueError):
         county = ""
+    if not county:
+        county = clean(props.get("CountyName") or props.get("COUNTYNAME") or props.get("County") or props.get("COUNTY"))
     if county:
         out["cty"] = county
-    size = acres(props.get("TotalAcres"))
+    size = acres(props.get("TotalAcres") or props.get("GISAcres") or props.get("Acres"))
     if size is not None:
         out["ac"] = size
     doc = http_url(props.get("PropertyCardLink"))

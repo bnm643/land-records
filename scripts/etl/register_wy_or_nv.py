@@ -23,7 +23,7 @@ POLICIES = [
         "names": "show",
         "terms": (
             "State Engineer's Office owner names on groundwater and spring permits, and "
-            "Office of State Lands and Investments parcel owner names, are shown as published. "
+            "Department of Revenue parcel owner names, are shown as published. "
             "Mailing addresses are not copied. No statewide surface point-of-diversion or place-of-use service was found."
         ),
     },
@@ -208,9 +208,9 @@ def apply(registry: dict) -> list[str]:
     add(tile(
         parcels, "wy-parcels",
         title="Parcels", state="WY",
-        sourceUrl="https://gis2.statelands.wyo.gov/arcgis/rest/services/basesde/Parcels2024/FeatureServer/0",
-        officialRecord="https://gis2.statelands.wyo.gov/arcgis/rest/services/basesde/Parcels2024/FeatureServer/0",
-        attribution="Wyoming Office of State Lands and Investments",
+        sourceUrl="https://services3.arcgis.com/r0iJ85SKZ4zAzz3P/arcgis/rest/services/Wyoming_Parcels_for_2026/FeatureServer/0",
+        officialRecord="https://services3.arcgis.com/r0iJ85SKZ4zAzz3P/arcgis/rest/services/Wyoming_Parcels_for_2026/FeatureServer/0",
+        attribution="Wyoming Department of Revenue, Property Tax Division",
         disclaimer="Statewide parcels. Owner names are ownername1 and ownername2. Mailing addresses and the situs line are not copied. This is not a survey.",
         namesNote="Owner names are the published ownername1 and ownername2 fields.",
         tilePath="/data/tiles/wy-parcels.pmtiles",

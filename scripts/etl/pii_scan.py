@@ -13,20 +13,31 @@ Decisions use the same rules as state_fields.scrub_owner_text.
 """
 import json, os, sys, collections
 
-from state_fields import contact_hits, has_bare_box, has_suite_marker, street_address_status
+from state_fields import contact_hits, has_bare_box, has_suite_marker, street_address_status, wy_parcel_owner
 
 ALLOW = {"o","wr","wrs","b","st","src","dv","u","pd","y","cfs","af","id","doc","cty","dep","swl","ac","a","gid","n","pid","name","unit","mname","mtype","oname","holder","purpose","num","mgr"}
 # Fields where a URL may legitimately contain digits; skip pattern checks on doc.
 SKIP_PATTERN = {"doc"}
 _STREET_KEYS = {"o", "value"}
 
-def check_string(k, s, stats, samples, label):
+def check_string(k, s, stats, samples, label, wyoming=False):
     for name in contact_hits(s):
         stats["hits"][(k, name)] += 1
         samples.setdefault((k, name), (label, s[:100]))
     if k not in _STREET_KEYS:
         return
     status = street_address_status(s)
+    # Wyoming keeps numbered trust and business names, and ATTN contacts, that
+    # the generic address scrub would otherwise treat as a street.
+    if (
+        wyoming
+        and k in _STREET_KEYS
+        and status == "address"
+        and wy_parcel_owner(s) == s
+        and not (set(contact_hits(s)) & {"phone", "email", "pobox"})
+    ):
+        stats["entity_names"] = stats.get("entity_names", 0) + 1
+        return
     if status == "address":
         stats["hits"][(k, "street")] += 1
         samples.setdefault((k, "street"), (label, s[:100]))
@@ -40,7 +51,7 @@ def check_string(k, s, stats, samples, label):
         stats["entity_names"] = stats.get("entity_names", 0) + 1
 
 
-def scan_props(props, stats, samples, label):
+def scan_props(props, stats, samples, label, wyoming=False):
     for k, v in props.items():
         stats["keys"][k] += 1
         if k not in ALLOW:
@@ -48,7 +59,7 @@ def scan_props(props, stats, samples, label):
             samples.setdefault(("key", k), (label, str(v)[:80]))
         if k in SKIP_PATTERN or v is None:
             continue
-        check_string(k, str(v), stats, samples, label)
+        check_string(k, str(v), stats, samples, label, wyoming=wyoming)
 
 def _stats():
     return {
@@ -69,7 +80,13 @@ def scan_geojsonl(path):
                 continue
             f = json.loads(line)
             stats["rows"] += 1
-            scan_props(f.get("properties") or {}, stats, samples, os.path.basename(path))
+            scan_props(
+                f.get("properties") or {},
+                stats,
+                samples,
+                os.path.basename(path),
+                wyoming=os.path.basename(path).startswith("wy-parcels"),
+            )
     return stats, samples
 
 def scan_json_tree(path):
