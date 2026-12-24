@@ -560,6 +560,7 @@ import { MANAGER_OVERLAY_DEFAULT_PERCENT, basemapAfterPreset, overlayFromShare }
 import { filterLayersForViewport, layerFitsViewportRegion } from './mapRegion'
 import {
   POLYGON_HOVER_FILL,
+  POLYGON_HOVER_FILL_FALLBACK,
   POLYGON_HOVER_FILL_OPACITY,
   POLYGON_HOVER_LINE,
   POLYGON_HOVER_LINE_COLOR,
@@ -6252,7 +6253,7 @@ function mountPolygonHoverLayers() {
       type: 'fill',
       source: POLYGON_HOVER_SOURCE,
       paint: {
-        'fill-color': ['coalesce', ['get', 'fill'], '#f59e0b'],
+        'fill-color': ['coalesce', ['get', 'fill'], POLYGON_HOVER_FILL_FALLBACK],
         'fill-opacity': POLYGON_HOVER_FILL_OPACITY,
       },
     })

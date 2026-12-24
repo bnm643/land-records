@@ -6,10 +6,11 @@ export const POLYGON_HOVER_SOURCE = 'polygon-hover'
 export const POLYGON_HOVER_FILL = 'polygon-hover-fill'
 export const POLYGON_HOVER_LINE = 'polygon-hover-line'
 
-export const POLYGON_HOVER_FILL_OPACITY = 0.42
+export const POLYGON_HOVER_FILL_OPACITY = 0.2
 export const POLYGON_HOVER_LINE_WIDTH = 2.75
 export const POLYGON_HOVER_LINE_COLOR = '#f8fafc'
-export const POLYGON_HOVER_FILL_FALLBACK = '#f59e0b'
+/** Neutral white sheen for layers whose real color cannot be resolved. Never a hue like amber. */
+export const POLYGON_HOVER_FILL_FALLBACK = '#ffffff'
 
 export interface HoverPolygon {
   key: string
@@ -74,8 +75,107 @@ export function geometryArea(geometry: GeoJSON.Geometry | null | undefined): num
   return Number.POSITIVE_INFINITY
 }
 
-export function hoverFillColor(paintColor: unknown): string {
-  return typeof paintColor === 'string' && paintColor ? paintColor : POLYGON_HOVER_FILL_FALLBACK
+type Props = Record<string, unknown> | null | undefined
+
+const UNRESOLVED = Symbol('unresolved')
+
+function evalInput(expr: unknown, props: Props): unknown {
+  if (!Array.isArray(expr)) return expr
+  const [op, ...args] = expr as unknown[]
+  if (op === 'get' && typeof args[0] === 'string') return props ? props[args[0]] : UNRESOLVED
+  if (op === 'literal') return args[0]
+  if (op === 'to-number') {
+    const value = evalInput(args[0], props)
+    if (value === UNRESOLVED || value == null || value === '') return UNRESOLVED
+    const n = Number(value)
+    return Number.isFinite(n) ? n : UNRESOLVED
+  }
+  if (op === 'to-string') {
+    const value = evalInput(args[0], props)
+    return value === UNRESOLVED || value == null ? UNRESOLVED : String(value)
+  }
+  return UNRESOLVED
+}
+
+function sameLabel(value: unknown, label: unknown): boolean {
+  if (value === label) return true
+  if (value == null || label == null) return false
+  return String(value) === String(label)
+}
+
+function evalCondition(expr: unknown, props: Props): boolean | null {
+  if (!Array.isArray(expr)) return typeof expr === 'boolean' ? expr : null
+  const [op, ...args] = expr as unknown[]
+  if (op === '==' || op === '!=') {
+    const a = evalInput(args[0], props)
+    const b = evalInput(args[1], props)
+    if (a === UNRESOLVED || b === UNRESOLVED) return null
+    const eq = sameLabel(a, b)
+    return op === '==' ? eq : !eq
+  }
+  if (op === 'any' || op === 'all') {
+    const results = args.map(arg => evalCondition(arg, props))
+    if (op === 'any') {
+      if (results.some(r => r === true)) return true
+      return results.every(r => r === false) ? false : null
+    }
+    if (results.some(r => r === false)) return false
+    return results.every(r => r === true) ? true : null
+  }
+  if (op === '!') {
+    const r = evalCondition(args[0], props)
+    return r == null ? null : !r
+  }
+  if (op === 'boolean') {
+    const value = evalInput(args[0], props)
+    if (typeof value === 'boolean') return value
+    if (typeof args[1] === 'boolean') return args[1]
+    return null
+  }
+  return null
+}
+
+/** Evaluate the small subset of MapLibre color expressions used by the layer registry
+ * (match / case / get / literal). Returns null when it cannot be resolved. */
+export function evaluateColorExpression(expr: unknown, props: Props): string | null {
+  if (typeof expr === 'string') return expr || null
+  if (!Array.isArray(expr) || expr.length === 0) return null
+  const [op, ...args] = expr as unknown[]
+  if (op === 'match') {
+    if (args.length < 3) return null
+    const input = evalInput(args[0], props)
+    if (input === UNRESOLVED) return null
+    for (let i = 1; i + 1 < args.length; i += 2) {
+      const label = args[i]
+      const labels = Array.isArray(label) ? label : [label]
+      if (labels.some(l => sameLabel(input, l))) return evaluateColorExpression(args[i + 1], props)
+    }
+    return evaluateColorExpression(args[args.length - 1], props)
+  }
+  if (op === 'case') {
+    if (args.length < 1) return null
+    for (let i = 0; i + 1 < args.length; i += 2) {
+      const ok = evalCondition(args[i], props)
+      if (ok == null) return null
+      if (ok) return evaluateColorExpression(args[i + 1], props)
+    }
+    return args.length % 2 === 1 ? evaluateColorExpression(args[args.length - 1], props) : null
+  }
+  if (op === 'coalesce') {
+    for (const arg of args) {
+      const value = evaluateColorExpression(arg, props)
+      if (value) return value
+    }
+    return null
+  }
+  const value = evalInput(expr, props)
+  return typeof value === 'string' && value ? value : null
+}
+
+/** The hovered polygon's own color, so hover never shifts its hue. */
+export function hoverFillColor(paintColor: unknown, properties?: Props): string {
+  if (typeof paintColor === 'string' && paintColor) return paintColor
+  return evaluateColorExpression(paintColor, properties) ?? POLYGON_HOVER_FILL_FALLBACK
 }
 
 export function hoverKey(hit: HoverHit): string {
@@ -94,7 +194,7 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
     key: hoverKey(hit),
     layerId,
     geometry: hit.geometry as GeoJSON.Geometry,
-    fillColor: hoverFillColor(paintColor),
+    fillColor: hoverFillColor(paintColor, hit.properties),
   }
 }
 
