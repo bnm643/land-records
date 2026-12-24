@@ -15,9 +15,15 @@ describe('map click routing', () => {
     expect(clickTarget({ hitLayerId: 'link-points', layerId: null })).toBe('details')
   })
 
-  it('routes parcels, curtailment, outlines, and hardiness to details', () => {
-    for (const id of ['id-parcels', 'water-curtailment', 'id-basins', 'usda-phzm', 'id-wells']) {
+  it('routes parcels, curtailment, and hardiness to details', () => {
+    for (const id of ['id-parcels', 'water-curtailment', 'usda-phzm', 'id-wells']) {
       expect(clickTarget({ hitLayerId: id, layerId: id })).toBe('details')
+    }
+  })
+
+  it("routes basin outline clicks to What's here without treating them as records", () => {
+    for (const id of ['id-basins', 'mt-basins', 'mt-basins--0', 'co-districts', 'ok-aquifers', 'tx-edwards', 'ne-ogallala']) {
+      expect(clickTarget({ hitLayerId: id, layerId: id.replace(/--\d+$/, '') })).toBe('spot')
     }
   })
 
@@ -55,6 +61,16 @@ describe('click handler wiring', () => {
     expect(handler).toContain('clickedSpotFeatures(event.point)')
     expect(handler).toContain('void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)')
     expect(app).toContain('fillClickedFeatureCards(host, clicked)')
+  })
+
+  it("does not zoom out or call fitBasin when a click only hits a basin outline", () => {
+    const outline = handler.slice(handler.indexOf('if (isOutlineLayer(layer.id))'), handler.indexOf('if (layer.id === HARDINESS_LAYER_ID)'))
+    expect(outline).toContain("void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)")
+    expect(outline).not.toContain('fitBasin(')
+    expect(outline).not.toContain('applyFilters()')
+    expect(outline).not.toContain("$('area')")
+    const areaChange = app.slice(app.indexOf("$('area').addEventListener('change'"), app.indexOf("$('area').addEventListener('change'") + 280)
+    expect(areaChange).toContain('fitBasin(basinNumber())')
   })
 
   it('lets a parcel or place of use win the click over a regional hunt or habitat outline', () => {

@@ -30,10 +30,22 @@ export function isWaterRightLayer(id: string | null | undefined): boolean {
   return id.endsWith('-pou') || id.endsWith('-pods') || id === 'wy-springs'
 }
 
+/** Giant administrative outlines. A click that only hits one of these is bare ground. */
+export function isOutlineClickLayer(id: string | null | undefined): boolean {
+  if (!id) return false
+  const base = id.replace(/--\d+$/, '')
+  return base.endsWith('-basins')
+    || base.endsWith('-districts')
+    || base.endsWith('-aquifers')
+    || base === 'tx-edwards'
+    || base === 'ne-ogallala'
+}
+
 export function clickTarget(input: ClickRouteInput): ClickTarget {
   if (isLinkPointLayer(input.hitLayerId)) return 'details'
   if (!input.hitLayerId && !input.layerId) return 'spot'
   if (isInfraLayer(input.layerId)) return 'spot'
+  if (isOutlineClickLayer(input.layerId) || isOutlineClickLayer(input.hitLayerId)) return 'spot'
   if (input.layerId) return 'details'
   return 'spot'
 }

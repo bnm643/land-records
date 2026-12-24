@@ -259,20 +259,14 @@ describe('USGS 3DEP LiDAR overlay', () => {
   })
 })
 
-describe('Field tools sidebar header', () => {
-  it('styles Field tools like the collapsible layer-group headers', () => {
+describe('Field tools map dock', () => {
+  it('places Field tools on the bottom-left map dock instead of the Layers sidebar', () => {
     const css = readFileSync('src/style.css', 'utf8')
-    const start = css.indexOf('/* Field tools: same bordered collapsible header')
-    expect(start).toBeGreaterThan(-1)
-    const block = css.slice(start)
-    expect(block).toContain('body.public-viewer .field-tools > summary {')
-    expect(block).toContain('border: 1px solid var(--border-strong);')
-    expect(block).toContain('font-weight: 700;')
-    expect(block).toContain('body.public-viewer .field-tools > summary::before {')
-    expect(block).toContain('rotate: -90deg;')
-    expect(block).toContain('body.public-viewer .field-tools[open] > summary::before {')
-    expect(block).toContain('body.public-viewer .field-tools > summary:hover')
     const app = readFileSync('src/publicApp.ts', 'utf8')
-    expect(app).toContain('<details id="field-tools" class="field-tools">')
+    expect(app).toContain('id="field-tools-dock"')
+    expect(app).toContain('id="field-tools-toggle"')
+    expect(app).not.toContain('<details id="field-tools" class="field-tools">')
+    expect(css).toContain('.field-tools-dock')
+    expect(css).toContain('.field-tools-toggle')
   })
 })
