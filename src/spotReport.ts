@@ -278,17 +278,19 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
 }
 
 export const SPOT_QUERY_PX = 4
-export const SPOT_POINT_PX = 8
+export const SPOT_POINT_PX = 12
+export const SPOT_LINE_PX = 10
 export const SPOT_ROW_CAP = 25
 export const SPOT_LOOKUP_STATUS = 'Looking up features at this point…'
 
-/** Pixel box around the projected click. Points use a wider box than polygons. */
+/** Pixel box around the projected click. Points and lines use a wider box than polygons. */
 export function spotHitBox(
   x: number,
   y: number,
   point: boolean,
+  line = false,
 ): [[number, number], [number, number]] {
-  const pad = point ? SPOT_POINT_PX : SPOT_QUERY_PX
+  const pad = point ? SPOT_POINT_PX : line ? SPOT_LINE_PX : SPOT_QUERY_PX
   return [
     [x - pad, y - pad],
     [x + pad, y + pad],

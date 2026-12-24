@@ -55,6 +55,12 @@ describe('Map & imagery floating control markup', () => {
     expect(popover.querySelector('legend')?.textContent).toBe('Map style')
     expect(popover.querySelector('#imagery-year')).not.toBeNull()
     expect(popover.querySelector('#imagery-overlays #group-terrain')).not.toBeNull()
+    expect(popover.querySelector('#lidar-overlay-check')).not.toBeNull()
+    expect(popover.textContent).toContain('1m LiDAR (USGS 3DEP)')
+    expect(popover.querySelector('#lidar-overlay-controls')?.hasAttribute('hidden')).toBe(true)
+    expect(popover.querySelector('[data-lidar-style="hillshade"]')?.textContent).toBe('Hillshade')
+    expect(popover.querySelector('[data-lidar-style="slope"]')?.textContent).toBe('Slope')
+    expect(popover.querySelector('#lidar-overlay-opacity')).not.toBeNull()
     const slider = popover.querySelector<HTMLInputElement>('#terrain-3d-exaggeration-popover')!
     expect([slider.min, slider.max, slider.step]).toEqual(['1', '2.5', '0.1'])
     expect(popover.querySelector('#terrain-3d-check')).not.toBeNull()

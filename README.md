@@ -46,7 +46,7 @@ Terrain layers start off. The map requests USGS 3D Elevation Program tiles for t
 | Slope aspect | AWS Open Data Terrain Tiles, computed in the browser | Compass legend on the map. Nearly flat ground (under 2°) stays clear. What's here also reports aspect degrees and direction at the clicked point. |
 | Elevation contours | USGS 3DEP ImageServer | Auto (25 ft), 10 ft, 5 ft, and 2 ft presets. |
 | Point elevation | USGS Elevation Point Query Service | Feet at a What's here point. The line is omitted if the service does not answer. |
-| Fetch LiDAR | USGS 3DEP ImageServer and The National Map Access API | What's here draws a live hillshade or slope overlay on the map, with opacity and hide controls, and lists published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds. The overlay still draws when no download is published. Nothing is stored here. |
+| 1m LiDAR (USGS 3DEP) | USGS 3DEP ImageServer and The National Map Access API | Map & imagery draws a live hillshade or slope overlay, with opacity. What's here lists published 1-meter GeoTIFF DEMs and LAZ/LPC point clouds for the clicked spot. Nothing is stored here. |
 
 ### Weather
 

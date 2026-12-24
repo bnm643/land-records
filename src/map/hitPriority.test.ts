@@ -7,9 +7,9 @@ describe('point hit priority', () => {
   const well = { id: 'well' }
   const basin = { id: 'basin' }
 
-  it('uses a six pixel box around the cursor', () => {
-    expect(POINT_HIT_PX).toBe(6)
-    expect(pointHitBox(20, 35)).toEqual([[14, 29], [26, 41]])
+  it('uses a twelve pixel box around the cursor so pins stay easy to click', () => {
+    expect(POINT_HIT_PX).toBe(12)
+    expect(pointHitBox(20, 35)).toEqual([[8, 23], [32, 47]])
   })
 
   it('picks the point closest to the click, not the polygon underneath', () => {
@@ -54,7 +54,7 @@ describe('point hit priority', () => {
   })
 
   it('keeps a grid, land, or water hit ahead of a canal', () => {
-    expect(CANAL_HIT_PX).toBe(8)
+    expect(CANAL_HIT_PX).toBe(10)
     expect(isCanalLayer('nhd-canals--1')).toBe(true)
     expect(isCanalLayer('nhd-streams--0')).toBe(false)
     expect(isCanalLayer('plss-grid--0', 'plss')).toBe(false)

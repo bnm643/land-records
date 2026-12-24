@@ -2,9 +2,11 @@
  * Point layers (diversions, wells, gauges, and dispute marks) win over polygons under the same pixel.
  */
 
-export const POINT_HIT_PX = 6
+export const POINT_HIT_PX = 12
 /** Canal lines are thin. This buffer is used only after grid, land, and water miss. */
-export const CANAL_HIT_PX = 8
+export const CANAL_HIT_PX = 10
+/** Thin infrastructure lines (rail, transmission, pipelines) need a wider click box. */
+export const LINE_HIT_PX = 10
 
 export function isPointLayer(layerId: string | null | undefined): boolean {
   if (!layerId) return false

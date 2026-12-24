@@ -1940,6 +1940,49 @@ body.public-viewer .contour-interval select {
   border-radius: 4px;
   padding: 0.1rem 0.3rem;
 }
+body.public-viewer .clicked-features {
+  margin: 0 0 0.45rem;
+}
+body.public-viewer .clicked-features-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+}
+body.public-viewer .clicked-feature {
+  margin: 0 0 0.4rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--panel) 88%, var(--accent) 12%);
+}
+body.public-viewer .clicked-feature-layer {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--muted, #475569);
+}
+body.public-viewer .clicked-feature-title {
+  margin: 0.05rem 0 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+body.public-viewer .clicked-feature-props {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 38%) 1fr;
+  gap: 0.08rem 0.4rem;
+  margin: 0;
+}
+body.public-viewer .clicked-feature-props dt {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted, #475569);
+}
+body.public-viewer .clicked-feature-props dd {
+  margin: 0;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
 body.public-viewer .lidar-lookup {
   margin: 0.45rem 0 0.2rem;
 }
@@ -1992,6 +2035,15 @@ body.public-viewer .lidar-overlay .opacity-control {
 body.public-viewer .lidar-overlay-toggle {
   align-self: start;
   margin-top: 0;
+}
+body.public-viewer .lidar-overlay-menu {
+  margin: 0.35rem 0 0.1rem;
+}
+body.public-viewer .map-style-popover .lidar-overlay {
+  margin: 0.2rem 0 0.1rem 1.35rem;
+}
+body.public-viewer .map-style-popover .lidar-menu-toggle {
+  margin-top: 0.15rem;
 }
 body.public-viewer #group-terrain .fine {
   margin: 0.1rem 0 0.15rem;
@@ -3726,7 +3778,7 @@ body.public-viewer .map-style-popover {
   right: calc(100% + 0.45rem);
   z-index: 2;
   inline-size: 17rem;
-  max-block-size: min(32rem, calc(100dvh - 19.5rem));
+  max-block-size: min(38rem, calc(100dvh - 7.5rem));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.5rem 0.7rem 0.6rem;
@@ -3807,7 +3859,7 @@ body.public-viewer .map-style-popover .terrain-popover-slider input[type="range"
     right: calc(100% + 0.45rem);
     left: auto;
     inline-size: min(17rem, calc(100vw - 6.75rem));
-    max-block-size: max(12rem, calc(100dvh - var(--sheet-peek) - 6rem));
+    max-block-size: max(12rem, calc(100dvh - var(--sheet-peek) - 11.5rem));
   }
   body.public-viewer .terrain-3d-panel { inline-size: min(9.5rem, calc(100vw - 6.75rem)); }
   body.public-viewer .map-style-close {

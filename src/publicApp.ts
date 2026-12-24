@@ -261,7 +261,7 @@ import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
 import { addressKindLabel, geocodeDetailed, looksLikeAddress, type AddressHit } from './addressSearch'
-import { CANAL_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
+import { CANAL_HIT_PX, LINE_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows } from './landRecords'
 import {
   COVERAGE_HATCH_ID,
@@ -269,11 +269,9 @@ import {
   COVERAGE_LINE_ID,
   COVERAGE_SOURCE_ID,
   COVERAGE_TINT_ID,
-  coverageDetailRows,
   coverageFiltersForStates,
   coverageVisibleForStates,
   indexCoverage,
-  isCountyCoverageLayer,
   parcelGapNote,
   parcelOverCounty,
   withCountyCoverageBeforeParcels,
@@ -341,6 +339,7 @@ import { parseShare, serializeShare, type BasemapId, type ShareState } from './s
 import { parseWaterRight } from './wrLinks'
 import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
+import { fillClickedFeatureCards } from './clickedFeatures'
 import {
   HARDINESS_DISCLAIMER,
   HARDINESS_LAYER_ID,
@@ -451,13 +450,9 @@ import {
   WIND_LAYER_ID,
   WIND_MIN_ZOOM,
   alertCollection,
-  alertDetailUrl,
   alertQueryUrl,
-  alertRows,
   alertSummaryLine,
-  alertTitle,
   alertsInView,
-  fetchAlertDetail,
   fetchCurrentWeather,
   isWeatherLayer,
   isWeatherViewportDataset,
@@ -475,28 +470,22 @@ import {
 } from './weather'
 import {
   LIDAR_BUTTON,
-  LIDAR_HILLSHADE_LABEL,
+  LIDAR_DOWNLOADS_HEADING,
   LIDAR_LOOKUP_STATUS,
   LIDAR_OVERLAY_ATTRIBUTION,
-  LIDAR_OVERLAY_DEFAULT_OPACITY,
   LIDAR_OVERLAY_LAYER,
-  LIDAR_OVERLAY_FALLBACK,
   LIDAR_OVERLAY_NOTE,
   LIDAR_OVERLAY_SOURCE,
-  LIDAR_SLOPE_LABEL,
   defaultLidarOverlayState,
   fetchLidarProducts,
-  lidarOverlayAfterFetch,
   lidarOverlayPaintOpacity,
+  lidarOverlaySetActive,
   lidarOverlaySetOpacity,
   lidarOverlaySetStyle,
   lidarOverlayTiles,
-  lidarOverlayToggleLabel,
-  lidarOverlayToggleVisible,
   lidarProductStatus,
   lidarSummaryLine,
   type LidarOverlayState,
-  type LidarOverlayStyle,
   type LidarProduct,
 } from './lidar'
 import { layerMenuTitle, mapLegendSections, sidebarNote, type LegendSwatch } from './mapLegend'
@@ -1871,9 +1860,9 @@ function mountImageryOverlays() {
   if (!host) return
   host.replaceChildren()
   appendGroupLayers(host, 'terrain')
-  const any = host.childNodes.length > 0
-  if (any) mountGroupMaster('terrain', host)
-  if (fieldset) fieldset.hidden = !any
+  if (host.childNodes.length > 0) mountGroupMaster('terrain', host)
+  if (fieldset) fieldset.hidden = false
+  syncLidarMenu()
 }
 
 const sidebarGroupOpen = new Map<string, boolean>()
@@ -2207,10 +2196,12 @@ function syncGroupCount(groupId: string) {
   const { on, total } = groupActiveCount(sectionLayerInputs(groupId).map(box => box.checked))
   if (groupId === 'imagery') {
     // Badge on the Map button: how many imagery overlays are on.
-    node.hidden = on === 0
-    node.textContent = imageryBadgeText(on)
-    node.setAttribute('aria-label', imageryBadgeLabel(on))
-    node.closest('button')?.setAttribute('title', on ? `Map style, imagery (${imageryBadgeLabel(on)}), and 3D terrain` : 'Map style, imagery, and 3D terrain')
+    const lidarOn = lidarOverlay.active ? 1 : 0
+    const count = on + lidarOn
+    node.hidden = count === 0
+    node.textContent = imageryBadgeText(count)
+    node.setAttribute('aria-label', imageryBadgeLabel(count))
+    node.closest('button')?.setAttribute('title', count ? `Map style, imagery (${imageryBadgeLabel(count)}), and 3D terrain` : 'Map style, imagery, and 3D terrain')
     return
   }
   node.hidden = total === 0
@@ -2410,17 +2401,52 @@ function lidarOverlayBeforeId(): string | undefined {
   return undefined
 }
 
-function clearLidarOverlay() {
-  lidarOverlay = defaultLidarOverlayState()
-  lidarOverlayTilesKey = ''
-  if (!map) return
-  if (map.getLayer(LIDAR_OVERLAY_LAYER)) map.removeLayer(LIDAR_OVERLAY_LAYER)
-  if (map.getSource(LIDAR_OVERLAY_SOURCE)) map.removeSource(LIDAR_OVERLAY_SOURCE)
-}
-
 function resetLidarSession() {
   lidarToken += 1
-  clearLidarOverlay()
+}
+
+function syncLidarMenu() {
+  const check = document.getElementById('lidar-overlay-check') as HTMLInputElement | null
+  const controls = document.getElementById('lidar-overlay-controls')
+  const slider = document.getElementById('lidar-overlay-opacity') as HTMLInputElement | null
+  const readout = document.getElementById('lidar-overlay-opacity-readout')
+  if (check) check.checked = lidarOverlay.active
+  if (controls) controls.hidden = !lidarOverlay.active
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('#lidar-overlay-controls [data-lidar-style]')) {
+    chip.setAttribute('aria-pressed', chip.dataset.lidarStyle === lidarOverlay.style ? 'true' : 'false')
+  }
+  if (slider) {
+    slider.value = String(lidarOverlay.opacity)
+    slider.setAttribute('aria-valuetext', `${lidarOverlay.opacity}%`)
+  }
+  if (readout) readout.textContent = `${lidarOverlay.opacity}%`
+}
+
+function setLidarOverlayActive(on: boolean) {
+  lidarOverlay = lidarOverlaySetActive(lidarOverlay, on)
+  syncLidarOverlay()
+  syncLidarMenu()
+  syncGroupCount('imagery')
+}
+
+function wireLidarMenu() {
+  const check = document.getElementById('lidar-overlay-check') as HTMLInputElement | null
+  const slider = document.getElementById('lidar-overlay-opacity') as HTMLInputElement | null
+  check?.addEventListener('change', () => setLidarOverlayActive(Boolean(check.checked)))
+  for (const chip of document.querySelectorAll<HTMLButtonElement>('#lidar-overlay-controls [data-lidar-style]')) {
+    chip.addEventListener('click', () => {
+      const style = chip.dataset.lidarStyle === 'slope' ? 'slope' : 'hillshade'
+      lidarOverlay = lidarOverlaySetStyle(lidarOverlay, style)
+      syncLidarOverlay()
+      syncLidarMenu()
+    })
+  }
+  slider?.addEventListener('input', () => {
+    lidarOverlay = lidarOverlaySetOpacity(lidarOverlay, slider.value)
+    syncLidarOverlay()
+    syncLidarMenu()
+  })
+  syncLidarMenu()
 }
 
 function syncLidarOverlay() {
@@ -4157,55 +4183,6 @@ function alertsAtPoint(point: { x: number; y: number }): Array<Partial<AlertProp
   return uniqueAlerts(hits.map(hit => hit.properties as Partial<AlertProps>))
 }
 
-function openWeatherAlerts(alerts: Array<Partial<AlertProps>>, at: { lat: number; lng: number }) {
-  const detailToken = ++panelToken
-  etToken += 1
-  elevationToken += 1
-  resetLidarSession()
-  landPopup?.remove()
-  zonePopupZone = null
-  openSpot = null
-  selection = null
-  $('details-heading').textContent = alerts.length === 1 ? alertTitle(alerts[0]) : `${alerts.length} weather alerts here`
-  const host = $('details-content')
-  host.replaceChildren()
-  for (const alert of alerts) {
-    const card = document.createElement('section')
-    card.dataset.field = 'weather-alert'
-    const paint = (detail: Awaited<ReturnType<typeof fetchAlertDetail>>) => {
-      card.replaceChildren()
-      if (alerts.length > 1) {
-        const title = document.createElement('h3')
-        title.textContent = alertTitle(alert)
-        card.append(title)
-      }
-      appendRecordRows(card, alertRows(alert, detail))
-      const href = alertDetailUrl(alert)
-      if (href) {
-        const link = document.createElement('a')
-        link.href = href
-        link.target = '_blank'
-        link.rel = 'noopener noreferrer'
-        link.textContent = 'NWS alert details'
-        card.append(link)
-      }
-    }
-    paint(null)
-    host.append(card)
-    void fetchAlertDetail(alert).then(detail => {
-      if (!detail || detailToken !== panelToken || !card.isConnected) return
-      paint(detail)
-    })
-  }
-  const cite = document.createElement('p')
-  cite.className = 'fine'
-  cite.textContent = 'NOAA National Weather Service. Check weather.gov for the official text.'
-  host.append(cite)
-  appendInspectorActions(host, { spot: { lat: at.lat, lon: at.lng }, star: null })
-  $('details').classList.add('open')
-  writeHash()
-}
-
 async function refreshViewportLayers() {
   if (stage2Fixture() || !map) return
   if (isAppOffline()) {
@@ -4442,34 +4419,106 @@ async function refreshViewportLayers() {
   raiseSmartFeedLayers()
 }
 
-function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
-  if (!map) return []
-  const pixel = map.project([lng, lat])
-  const pointIds: string[] = []
-  const areaIds: string[] = []
+function paintKind(paintId: string, layerId: string, sourceLayer?: string | null): 'point' | 'line' | 'area' {
+  if (isPointLayer(layerId)) return 'point'
+  const type = map?.getLayer(paintId)?.type
+  if (type === 'circle' || type === 'symbol') return 'point'
+  if (type === 'line' || isCanalLayer(layerId, sourceLayer)) return 'line'
+  return 'area'
+}
+
+function visibleClickPaintIds(): { points: string[]; lines: string[]; areas: string[] } {
+  const points: string[] = []
+  const lines: string[] = []
+  const areas: string[] = []
+  if (!map) return { points, lines, areas }
   for (const [paintId, layer] of paintOf) {
     if (!map.getLayer(paintId)) continue
     if (map.getLayoutProperty(paintId, 'visibility') === 'none') continue
     if (paintId.endsWith('--raster')) continue
-    if (isPointLayer(layer.id)) pointIds.push(paintId)
-    else areaIds.push(paintId)
+    const kind = paintKind(paintId, layer.id, layer.sourceLayer)
+    if (kind === 'point') points.push(paintId)
+    else if (kind === 'line') lines.push(paintId)
+    else areas.push(paintId)
   }
-  const hits = [
-    ...(areaIds.length ? map.queryRenderedFeatures(spotHitBox(pixel.x, pixel.y, false), { layers: areaIds }) : []),
-    ...(pointIds.length ? map.queryRenderedFeatures(spotHitBox(pixel.x, pixel.y, true), { layers: pointIds }) : []),
+  for (const extra of ['link-points', 'events-points', 'canal-names']) {
+    if (map.getLayer(extra) && map.getLayoutProperty(extra, 'visibility') !== 'none') {
+      if (extra === 'canal-names') lines.push(extra)
+      else points.push(extra)
+    }
+  }
+  return { points, lines, areas }
+}
+
+function queryClickedPaint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature[] {
+  if (!map) return []
+  const { points, lines, areas } = visibleClickPaintIds()
+  return [
+    ...(areas.length ? map.queryRenderedFeatures(spotHitBox(point.x, point.y, false), { layers: areas }) : []),
+    ...(lines.length ? map.queryRenderedFeatures(pointHitBox(point.x, point.y, LINE_HIT_PX), { layers: lines }) : []),
+    ...(points.length ? map.queryRenderedFeatures(pointHitBox(point.x, point.y), { layers: points }) : []),
   ]
-  const out: SpotFeature[] = []
-  for (const hit of hits) {
-    const layer = paintOf.get(hit.layer.id)
-    if (!layer || isCanalLayer(layer.id, layer.sourceLayer)) continue
-    out.push({
+}
+
+function featureFromHit(hit: maplibregl.MapGeoJSONFeature): SpotFeature | null {
+  const layer = paintOf.get(hit.layer.id)
+  if (layer) {
+    return {
       layerId: layer.id,
       title: layer.title,
       sourceLayer: layer.sourceLayer,
       properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+    }
+  }
+  if (hit.layer.id === 'link-points') {
+    return {
+      layerId: 'link-points',
+      title: 'Water right',
+      sourceLayer: 'pods',
+      properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+    }
+  }
+  if (hit.layer.id === 'events-points') {
+    return {
+      layerId: 'events-points',
+      title: 'Activity notice',
+      properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+    }
+  }
+  if (hit.layer.id === 'canal-names') {
+    return {
+      layerId: 'nhd-canals',
+      title: 'Canals and ditches',
+      sourceLayer: 'canals',
+      properties: { ...(hit.properties || {}) } as Record<string, unknown>,
+    }
+  }
+  return null
+}
+
+function clickedSpotFeatures(point: { x: number; y: number }): SpotFeature[] {
+  const out: SpotFeature[] = []
+  for (const hit of queryClickedPaint(point)) {
+    const feature = featureFromHit(hit)
+    if (feature) out.push(feature)
+  }
+  for (const hit of countyCoverageHits(point)) {
+    out.push({
+      layerId: 'county-coverage',
+      title: 'County coverage',
+      properties: { ...(hit.properties || {}) } as Record<string, unknown>,
     })
   }
   return out
+}
+
+function renderedSpotFeatures(lng: number, lat: number): SpotFeature[] {
+  if (!map) return []
+  return clickedSpotFeatures(map.project([lng, lat])).filter(feature => feature.layerId !== 'county-coverage')
+}
+
+function mapHasClickableFeature(point: { x: number; y: number }): boolean {
+  return queryClickedPaint(point).length > 0 || countyCoverageHits(point).length > 0
 }
 
 let stage2Cache: { features?: Array<{ properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } }> } | null = null
@@ -4689,7 +4738,7 @@ async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number
   host.append(section)
 }
 
-async function openSpotReport(lat: number, lng: number) {
+async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] = []) {
   const detailToken = ++panelToken
   etToken += 1
   resetLidarSession()
@@ -4704,6 +4753,7 @@ async function openSpotReport(lat: number, lng: number) {
   heading.textContent = "What's here"
   const host = $('details-content')
   host.replaceChildren()
+  fillClickedFeatureCards(host, clicked)
   const where = document.createElement('p')
   where.textContent = formatSpot(lat, lng)
   host.append(where)
@@ -4778,7 +4828,8 @@ async function openSpotReport(lat: number, lng: number) {
       })
     }
   } else {
-    collected.push(...renderedSpotFeatures(lng, lat))
+    collected.push(...(clicked.length ? clicked : renderedSpotFeatures(lng, lat)))
+    if (clicked.length) collected.push(...renderedSpotFeatures(lng, lat))
     if (isAppOffline()) {
       status.textContent = OFFLINE_SPOT_NOTE
     } else {
@@ -5552,31 +5603,6 @@ function countyCoverageHits(point: { x: number; y: number }): maplibregl.MapGeoJ
   return map.queryRenderedFeatures([point.x, point.y], { layers })
 }
 
-function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: number; lat: number }) {
-  const rows = coverageDetailRows(props)
-  if (!rows) return
-  panelToken += 1
-  etToken += 1
-  elevationToken += 1
-  resetLidarSession()
-  $('details-heading').textContent = rows[0]?.value || 'County'
-  const host = $('details-content')
-  host.replaceChildren()
-  landPopup?.remove()
-  zonePopupZone = null
-  appendRecordRows(host, rows)
-  clearLinks()
-  appendInspectorActions(host, { spot: { lat: lngLat.lat, lon: lngLat.lng } })
-  openSpot = null
-  if (selectedPou) setPouFlag(selectedPou, 'selected', false)
-  selectedPou = null
-  if (selectedLand) setLandFlag(selectedLand, 'selected', false)
-  selectedLand = null
-  selection = null
-  $('details').classList.add('open')
-  writeHash()
-}
-
 function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
   const pointHit = topPoint(point)
   if (pointHit) return pointHit
@@ -5620,22 +5646,6 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
     chooseHit(null, polygons, []) || curtailmentHit || leaseHit || mapped,
     canalAt(point),
   ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
-}
-
-async function identifyManager(lng: number, lat: number): Promise<boolean> {
-  const layer = registry.layers.find(item => item.id === 'blm-sma')
-  const url = pointQueryUrl('blm-sma', lng, lat)
-  if (!layer || !url) return false
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
-    if (!res.ok) return false
-    const record = recordFromPayload('blm-sma', await res.json())
-    if (!record) return false
-    openDetails(layer, { ...record }, { place: { lon: lng, lat } })
-    return true
-  } catch {
-    return false
-  }
 }
 
 function outlinedAt(point: { x: number; y: number }, sourceLayer: 'hunt' | 'access'): maplibregl.MapGeoJSONFeature | null {
@@ -5767,7 +5777,7 @@ function applyHover(point: { x: number; y: number }) {
       map.getCanvas().style.cursor = 'pointer'
     } else if (showZoneHover(point)) {
       map.getCanvas().style.cursor = 'pointer'
-    } else if (countyCoverageHits(point).length) {
+    } else if (countyCoverageHits(point).length || mapHasClickableFeature(point)) {
       hideZonePopup()
       hideLandPopupSoon()
       map.getCanvas().style.cursor = 'pointer'
@@ -6867,13 +6877,13 @@ function panelSummaryText(): string {
 function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
   const block = document.createElement('section')
   block.className = 'lidar-lookup'
+  const heading = document.createElement('h3')
+  heading.className = 'lidar-heading'
+  heading.textContent = LIDAR_DOWNLOADS_HEADING
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'text-link'
   button.textContent = LIDAR_BUTTON
-  const controls = document.createElement('div')
-  controls.className = 'lidar-overlay'
-  controls.hidden = true
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
@@ -6881,79 +6891,9 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
   const list = document.createElement('div')
   list.className = 'lidar-results'
   const gen = ++lidarToken
-  const paintControls = () => {
-    controls.replaceChildren()
-    if (!lidarOverlay.active) {
-      controls.hidden = true
-      return
-    }
-    controls.hidden = false
-    const styles = document.createElement('div')
-    styles.className = 'lidar-style'
-    styles.setAttribute('role', 'group')
-    styles.setAttribute('aria-label', 'LiDAR overlay style')
-    for (const style of ['hillshade', 'slope'] as LidarOverlayStyle[]) {
-      const chip = document.createElement('button')
-      chip.type = 'button'
-      chip.className = 'header-btn'
-      chip.dataset.lidarStyle = style
-      chip.textContent = style === 'slope' ? LIDAR_SLOPE_LABEL : LIDAR_HILLSHADE_LABEL
-      chip.setAttribute('aria-pressed', lidarOverlay.style === style ? 'true' : 'false')
-      chip.addEventListener('click', () => {
-        lidarOverlay = lidarOverlaySetStyle(lidarOverlay, style)
-        syncLidarOverlay()
-        paintControls()
-      })
-      styles.append(chip)
-    }
-    const opacityRow = document.createElement('div')
-    opacityRow.className = 'opacity-control'
-    const sliderId = `lidar-overlay-opacity-${gen}`
-    const label = document.createElement('label')
-    label.htmlFor = sliderId
-    label.append('Opacity ')
-    const readout = document.createElement('span')
-    readout.className = 'opacity-readout'
-    readout.textContent = `${lidarOverlay.opacity}%`
-    label.append(readout)
-    const slider = document.createElement('input')
-    slider.type = 'range'
-    slider.id = sliderId
-    slider.min = '0'
-    slider.max = '100'
-    slider.step = '1'
-    slider.value = String(lidarOverlay.opacity)
-    slider.setAttribute('aria-valuemin', '0')
-    slider.setAttribute('aria-valuemax', '100')
-    slider.setAttribute('aria-valuetext', `${lidarOverlay.opacity}%`)
-    slider.addEventListener('input', () => {
-      lidarOverlay = lidarOverlaySetOpacity(lidarOverlay, slider.value)
-      readout.textContent = `${lidarOverlay.opacity}%`
-      slider.setAttribute('aria-valuetext', `${lidarOverlay.opacity}%`)
-      syncLidarOverlay()
-    })
-    opacityRow.append(label, slider)
-    const toggle = document.createElement('button')
-    toggle.type = 'button'
-    toggle.className = 'text-link lidar-overlay-toggle'
-    toggle.textContent = lidarOverlayToggleLabel(lidarOverlay.visible)
-    toggle.setAttribute('aria-pressed', lidarOverlay.visible ? 'true' : 'false')
-    toggle.addEventListener('click', () => {
-      lidarOverlay = lidarOverlayToggleVisible(lidarOverlay)
-      syncLidarOverlay()
-      paintControls()
-    })
-    controls.append(styles, opacityRow, toggle)
-  }
   button.addEventListener('click', () => {
     button.disabled = true
     button.hidden = true
-    lidarOverlay = lidarOverlayAfterFetch({
-      ...defaultLidarOverlayState(),
-      opacity: LIDAR_OVERLAY_DEFAULT_OPACITY,
-    })
-    syncLidarOverlay()
-    paintControls()
     status.hidden = false
     status.textContent = LIDAR_LOOKUP_STATUS
     list.replaceChildren()
@@ -6965,7 +6905,7 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
       renderLidarResults(status, list, null)
     })
   })
-  block.append(button, controls, status, list)
+  block.append(heading, button, status, list)
   host.append(block)
 }
 
@@ -6985,9 +6925,7 @@ function renderLidarResults(status: HTMLElement, list: HTMLElement, result: { de
   appendLidarGroup(list, 'LiDAR point cloud', lpc)
   const note = document.createElement('p')
   note.className = 'fine'
-  note.textContent = dem.length || lpc.length
-    ? LIDAR_OVERLAY_NOTE
-    : LIDAR_OVERLAY_FALLBACK
+  note.textContent = LIDAR_OVERLAY_NOTE
   list.append(note)
 }
 
@@ -7073,6 +7011,7 @@ function wireTerrain3d() {
   const button = document.getElementById('terrain-3d-toggle')
   const slider = document.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
   const rail = bindMapStylePopover(document)
+  wireLidarMenu()
   button?.addEventListener('click', () => {
     void mapReady.then(() => {
       const want = Boolean(rail?.isTerrainOpen())
@@ -7386,91 +7325,38 @@ function buildMap() {
       return
     }
     if (handleSmartFeedMapClick(event.lngLat.lng, event.lngLat.lat, event.point)) return
-    if (map.getLayer('events-points')) {
-      const notices = map.queryRenderedFeatures(event.point, { layers: ['events-points'] })
-      const noticeId = notices[0]?.properties?.id
-      const notice = noticeId ? activityNotices.find(item => item.id === String(noticeId)) : undefined
-      if (notice) {
-        openNotice(notice)
-        return
-      }
-    }
+    const clicked = clickedSpotFeatures(event.point)
     const hit = pickFeature(event.point)
-    if (hit && isCountyCoverageLayer(hit.layer.id)) {
-      openCountyCoverage((hit.properties || {}) as Record<string, unknown>, event.lngLat)
-      return
+    const pickedLayer = hit ? paintOf.get(hit.layer.id) : undefined
+    lastPouPickPoint = pickedLayer && isPouLayer(pickedLayer.id) ? event.point : null
+    if (pickedLayer) {
+      const clickEvent = classifyClickedLayer(pickedLayer)
+      if (clickEvent) trackMapEvent(clickEvent, { layer: pickedLayer.id })
+      if (pickedLayer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
+      if (isOutlineLayer(pickedLayer.id) && hit?.properties.b != null) {
+        const select = $('area') as HTMLSelectElement
+        const value = String(hit.properties.b)
+        if ([...select.options].some(option => option.value === value)) select.value = value
+        applyFilters()
+        fitBasin(basinNumber())
+        writeHash()
+      }
     }
-    if (!hit) {
-      lastPouPickPoint = null
-      const alertsHere = alertsAtPoint(event.point)
-      if (alertsHere.length) {
-        openWeatherAlerts(alertsHere, { lat: event.lngLat.lat, lng: event.lngLat.lng })
-        return
-      }
-      if (managersShown()) {
-        const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
-        if (opened) return
-      }
+    if (!clicked.length) {
       const fieldHit = await identifyFieldRaster(event.lngLat.lng, event.lngLat.lat)
       if (fieldHit) {
         const layer = registry.layers.find(item => item.id === fieldHit.layerId)
         if (layer) {
-          openDetails(layer, fieldHit.properties, { place: { lon: event.lngLat.lng, lat: event.lngLat.lat } })
-          return
+          clicked.push({
+            layerId: layer.id,
+            title: layer.title,
+            sourceLayer: layer.sourceLayer,
+            properties: { ...fieldHit.properties },
+          })
         }
       }
-      void openSpotReport(event.lngLat.lat, event.lngLat.lng)
-      return
     }
-    const pickedLayer = paintOf.get(hit.layer.id)
-    lastPouPickPoint = pickedLayer && isPouLayer(pickedLayer.id) ? event.point : null
-    if (hit.layer.id === 'link-points') {
-      const layer = waterLayer('pods')
-      const anchor = geometryAnchor(hit.geometry)
-      if (!layer || !anchor) return
-      trackMapEvent('water_right_click', { layer: layer.id, meta: 'link-point' })
-      openDetails(layer, {
-        wr: hit.properties?.wr,
-        o: hit.properties?.o || undefined,
-        lon: anchor.lon,
-        lat: anchor.lat,
-      }, { geometry: hit.geometry })
-      return
-    }
-    const layer = paintOf.get(hit.layer.id)
-    if (!layer) return
-    const clickEvent = classifyClickedLayer(layer)
-    if (clickEvent) trackMapEvent(clickEvent, { layer: layer.id })
-    if (layer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
-    if (isOutlineLayer(layer.id) && hit.properties.b != null) {
-      const select = $('area') as HTMLSelectElement
-      const value = String(hit.properties.b)
-      if ([...select.options].some(option => option.value === value)) select.value = value
-      applyFilters()
-      fitBasin(basinNumber())
-      writeHash()
-      const props = hit.properties as Record<string, unknown>
-      if (showsWd34Accounting({ insideWd34: false, basin: props.b, wr: props.wr })) {
-        const detailToken = ++panelToken
-        $('details-heading').textContent = layer.title
-        const host = $('details-content')
-        host.replaceChildren()
-        void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
-        $('details').classList.add('open')
-      } else {
-        openDetails(layer, props, { geometry: hit.geometry, id: hit.id })
-      }
-      return
-    }
-    if (layer.id === HARDINESS_LAYER_ID) {
-      openDetails(layer, hit.properties as Record<string, unknown>, {
-        geometry: hit.geometry,
-        id: hit.id,
-        place: { lon: event.lngLat.lng, lat: event.lngLat.lat },
-      })
-      return
-    }
-    openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
+    void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
   })
   wireMapWaypointGestures()
 }

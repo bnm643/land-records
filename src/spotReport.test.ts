@@ -239,7 +239,7 @@ describe('spot report', () => {
       [100 - SPOT_POINT_PX, 80 - SPOT_POINT_PX],
       [100 + SPOT_POINT_PX, 80 + SPOT_POINT_PX],
     ])
-    expect(SPOT_POINT_PX).toBe(8)
+    expect(SPOT_POINT_PX).toBe(12)
   })
 
   it('keeps one heading per section when two parcels share the same overlays', () => {

@@ -10,13 +10,17 @@ export const LPC_DATASET = 'Lidar Point Cloud (LPC)'
 export const LIDAR_EMPTY = 'No 1m LiDAR published here yet'
 export const LIDAR_LOOKUP_STATUS = 'Asking USGS for published LiDAR products…'
 export const LIDAR_LOOKUP_FAILED = 'USGS product search did not answer.'
-export const LIDAR_BUTTON = 'Fetch LiDAR'
+export const LIDAR_BUTTON = 'Fetch LiDAR files'
+export const LIDAR_DOWNLOADS_HEADING = '1m LiDAR downloads here'
+export const LIDAR_OVERLAY_LABEL = '1m LiDAR (USGS 3DEP)'
 export const LIDAR_MAX_PRODUCTS = 6
 /** About 150 m around the click, enough to catch the covering 1 m tile. */
 export const LIDAR_BBOX_PAD = 0.0015
 export const LIDAR_OVERLAY_SOURCE = 'src-lidar-3dep'
 export const LIDAR_OVERLAY_LAYER = 'lidar-3dep--raster'
 export const LIDAR_OVERLAY_DEFAULT_OPACITY = 70
+/** Slope stays lighter so creek and road labels keep contrast. */
+export const LIDAR_OVERLAY_SLOPE_OPACITY = 48
 export const LIDAR_HILLSHADE_FUNCTION = 'Hillshade Multidirectional'
 export const LIDAR_SLOPE_FUNCTION = 'Slope Degrees'
 export const LIDAR_HILLSHADE_LABEL = 'Hillshade'
@@ -174,6 +178,10 @@ export function clampLidarOverlayOpacity(value: unknown): number {
   return Math.min(100, Math.max(0, Math.round(n)))
 }
 
+export function lidarOverlayDefaultOpacity(style: LidarOverlayStyle): number {
+  return style === 'slope' ? LIDAR_OVERLAY_SLOPE_OPACITY : LIDAR_OVERLAY_DEFAULT_OPACITY
+}
+
 export function defaultLidarOverlayState(): LidarOverlayState {
   return {
     active: false,
@@ -183,19 +191,36 @@ export function defaultLidarOverlayState(): LidarOverlayState {
   }
 }
 
-/** Fetch LiDAR turns the overlay on immediately, hillshade at the default opacity. */
+/** Map & imagery turns the overlay on immediately, hillshade at the default opacity. */
 export function lidarOverlayAfterFetch(state: LidarOverlayState = defaultLidarOverlayState()): LidarOverlayState {
+  return lidarOverlaySetActive(state, true)
+}
+
+export function lidarOverlaySetActive(state: LidarOverlayState, active: boolean): LidarOverlayState {
+  if (!active) {
+    return {
+      active: false,
+      visible: true,
+      style: state.style === 'slope' ? 'slope' : 'hillshade',
+      opacity: clampLidarOverlayOpacity(state.opacity),
+    }
+  }
+  const style = state.style === 'slope' ? 'slope' : 'hillshade'
   return {
     active: true,
     visible: true,
-    style: state.style === 'slope' ? 'slope' : 'hillshade',
-    opacity: clampLidarOverlayOpacity(state.opacity),
+    style,
+    opacity: state.active ? clampLidarOverlayOpacity(state.opacity) : lidarOverlayDefaultOpacity(style),
   }
 }
 
 export function lidarOverlaySetStyle(state: LidarOverlayState, style: LidarOverlayStyle): LidarOverlayState {
   if (!state.active) return state
-  return { ...state, style: style === 'slope' ? 'slope' : 'hillshade', visible: true }
+  const next = style === 'slope' ? 'slope' : 'hillshade'
+  const opacity = state.opacity === lidarOverlayDefaultOpacity(state.style)
+    ? lidarOverlayDefaultOpacity(next)
+    : clampLidarOverlayOpacity(state.opacity)
+  return { ...state, style: next, visible: true, opacity }
 }
 
 export function lidarOverlaySetOpacity(state: LidarOverlayState, opacity: unknown): LidarOverlayState {

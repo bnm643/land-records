@@ -17,6 +17,12 @@ import {
   terrainControlsHtml,
   terrainPanelHtml,
 } from './terrain3d'
+import {
+  LIDAR_HILLSHADE_LABEL,
+  LIDAR_OVERLAY_DEFAULT_OPACITY,
+  LIDAR_OVERLAY_LABEL,
+  LIDAR_SLOPE_LABEL,
+} from './lidar'
 
 export const MAP_STYLE_TOGGLE_ID = 'map-style-toggle'
 export const MAP_STYLE_POPOVER_ID = 'map-style-popover'
@@ -48,9 +54,24 @@ export function mapControlHtml(): string {
         <input id="imagery-year" type="range" min="2014" max="2026" value="2026" aria-valuetext="Current imagery" />
         <span id="imagery-year-ends" class="fine">2014–now</span>
       </div>
-      <fieldset id="imagery-overlays" class="overlay-control" hidden>
+      <fieldset id="imagery-overlays" class="overlay-control">
         <legend>Imagery overlays</legend>
         <div id="group-terrain"></div>
+        <div id="lidar-overlay-menu" class="lidar-overlay-menu">
+          <label class="basemap-choice lidar-menu-toggle">
+            <input type="checkbox" id="lidar-overlay-check" /> ${LIDAR_OVERLAY_LABEL}
+          </label>
+          <div id="lidar-overlay-controls" class="lidar-overlay" hidden>
+            <div class="lidar-style" role="group" aria-label="LiDAR overlay style">
+              <button type="button" class="header-btn" data-lidar-style="hillshade" aria-pressed="true">${LIDAR_HILLSHADE_LABEL}</button>
+              <button type="button" class="header-btn" data-lidar-style="slope" aria-pressed="false">${LIDAR_SLOPE_LABEL}</button>
+            </div>
+            <div class="opacity-control">
+              <label for="lidar-overlay-opacity">Opacity <span id="lidar-overlay-opacity-readout" class="opacity-readout">${LIDAR_OVERLAY_DEFAULT_OPACITY}%</span></label>
+              <input id="lidar-overlay-opacity" type="range" min="0" max="100" step="1" value="${LIDAR_OVERLAY_DEFAULT_OPACITY}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${LIDAR_OVERLAY_DEFAULT_OPACITY}%" />
+            </div>
+          </div>
+        </div>
       </fieldset>
       <fieldset class="terrain-popover-control">
         <legend>3D terrain</legend>

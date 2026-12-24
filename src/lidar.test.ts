@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEM_1M_DATASET,
+  LIDAR_BUTTON,
+  LIDAR_DOWNLOADS_HEADING,
   LIDAR_EMPTY,
   LIDAR_HIDE_OVERLAY,
   LIDAR_LOOKUP_FAILED,
   LIDAR_OVERLAY_DEFAULT_OPACITY,
+  LIDAR_OVERLAY_LABEL,
+  LIDAR_OVERLAY_SLOPE_OPACITY,
   LIDAR_SHOW_OVERLAY,
   LIDAR_TIMEOUT_MS,
   LPC_DATASET,
@@ -17,6 +21,7 @@ import {
   lidarBbox,
   lidarOverlayAfterFetch,
   lidarOverlayPaintOpacity,
+  lidarOverlaySetActive,
   lidarOverlaySetOpacity,
   lidarOverlaySetStyle,
   lidarOverlayTiles,
@@ -115,9 +120,10 @@ describe('USGS TNM LiDAR lookup', () => {
     await expect(fetchLidarProducts(-110.695, 43.755)).resolves.toBeNull()
   })
 
-  it('keeps Fetch LiDAR in the What\'s here panel and off the map control stack', () => {
+  it('keeps point LiDAR downloads in What\'s here and the live overlay in Map & imagery', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     const controls = readFileSync('src/mapPlaceControls.ts', 'utf8')
+    const mapControl = readFileSync('src/mapControl.ts', 'utf8')
     const css = readFileSync('src/style.css', 'utf8')
     expect(controls).not.toContain('lidar-toggle')
     expect(controls).not.toContain('LIDAR_BUTTON')
@@ -125,11 +131,18 @@ describe('USGS TNM LiDAR lookup', () => {
     expect(app).toContain('fetchLidarProducts(lng, lat)')
     expect(app).toContain('appendLidarLookup(host, lat, lng)')
     expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
-    expect(app).toContain('lidarOverlayTiles(lidarOverlay.style)')
-    expect(app).toContain('lidarOverlayToggleLabel(lidarOverlay.visible)')
-    expect(app).toContain('lidar-overlay')
+    expect(app).toContain('LIDAR_DOWNLOADS_HEADING')
+    expect(app).toContain('wireLidarMenu()')
+    expect(app).toContain('lidarOverlaySetActive')
+    expect(app).not.toContain('lidarOverlayToggleLabel(lidarOverlay.visible)')
+    expect(mapControl).toContain('LIDAR_OVERLAY_LABEL')
+    expect(mapControl).toContain('lidar-overlay-check')
+    expect(mapControl).toContain('lidar-overlay-opacity')
     expect(css).toContain('.lidar-overlay')
     expect(css).not.toContain('.lidar-toggle')
+    expect(LIDAR_BUTTON).toBe('Fetch LiDAR files')
+    expect(LIDAR_DOWNLOADS_HEADING).toBe('1m LiDAR downloads here')
+    expect(LIDAR_OVERLAY_LABEL).toBe('1m LiDAR (USGS 3DEP)')
   })
 })
 
@@ -152,21 +165,26 @@ describe('USGS 3DEP LiDAR overlay', () => {
     expect(lidarOverlayTiles()).toBe(hillshade)
   })
 
-  it('starts Fetch LiDAR on hillshade at 70% and toggles style, opacity, and visibility', () => {
+  it('drives the live overlay from Map & imagery with hillshade, slope, and opacity defaults', () => {
     const idle = defaultLidarOverlayState()
     expect(idle).toEqual({ active: false, visible: true, style: 'hillshade', opacity: 70 })
     expect(LIDAR_OVERLAY_DEFAULT_OPACITY).toBe(70)
-    const fetched = lidarOverlayAfterFetch(idle)
-    expect(fetched).toEqual({ active: true, visible: true, style: 'hillshade', opacity: 70 })
+    expect(LIDAR_OVERLAY_SLOPE_OPACITY).toBe(48)
+    const on = lidarOverlaySetActive(idle, true)
+    expect(on).toEqual({ active: true, visible: true, style: 'hillshade', opacity: 70 })
+    expect(lidarOverlayAfterFetch(idle)).toEqual(on)
     expect(lidarOverlaySetStyle(idle, 'slope')).toEqual(idle)
-    const slope = lidarOverlaySetStyle(fetched, 'slope')
+    const slope = lidarOverlaySetStyle(on, 'slope')
     expect(slope.style).toBe('slope')
+    expect(slope.opacity).toBe(48)
     expect(slope.visible).toBe(true)
     const faded = lidarOverlaySetOpacity(slope, '42.4')
     expect(faded.opacity).toBe(42)
     expect(lidarOverlayPaintOpacity(faded.opacity)).toBeCloseTo(0.42)
     expect(lidarOverlaySetOpacity(faded, 140).opacity).toBe(100)
     expect(lidarOverlaySetOpacity(faded, -8).opacity).toBe(0)
+    const hillshade = lidarOverlaySetStyle(faded, 'hillshade')
+    expect(hillshade.opacity).toBe(42)
     const hidden = lidarOverlayToggleVisible(faded)
     expect(hidden.visible).toBe(false)
     expect(lidarOverlayToggleLabel(hidden.visible)).toBe(LIDAR_SHOW_OVERLAY)
@@ -174,6 +192,7 @@ describe('USGS 3DEP LiDAR overlay', () => {
     expect(shown.visible).toBe(true)
     expect(lidarOverlayToggleLabel(shown.visible)).toBe(LIDAR_HIDE_OVERLAY)
     expect(lidarOverlayToggleVisible(idle)).toEqual(idle)
+    expect(lidarOverlaySetActive(slope, false).active).toBe(false)
   })
 
   it('keeps overlay messaging when TNM has no products or does not answer', () => {
