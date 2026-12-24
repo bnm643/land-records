@@ -61,4 +61,17 @@ describe('what\'s here panel keys and stack', () => {
     ])
     expect(host.querySelectorAll('.layers-at-spot .legend-swatch')).toHaveLength(2)
   })
+
+  it('renders the actual hunt unit in Layers at this spot, not the program name', () => {
+    const host = document.createElement('div')
+    fillLayersAtSpot(host, [{
+      layerId: 'id-gmu',
+      title: 'Game management units',
+      sourceLayer: 'hunt',
+      properties: { unit: '50', label: '50', program: 'Game management unit' },
+    }], registry.layers)
+    const labels = [...host.querySelectorAll('.layers-at-spot-row > span:not(.legend-swatch)')].map(node => node.textContent)
+    expect(labels).toEqual(['Game management units — Unit 50'])
+    expect(labels[0]).not.toContain('Game management units — Game management unit')
+  })
 })

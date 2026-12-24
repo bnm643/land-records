@@ -14,6 +14,8 @@ import {
   hoverKey,
   hoverStateAfterMove,
   isHoverableFillLayer,
+  isRegionalBoundaryLayer,
+  isTiledSourceHit,
   pickHoverPolygon,
   vectorHoverAction,
   vectorHoverLayerFilter,
@@ -35,8 +37,7 @@ function hit(layerId: string, geometry: GeoJSON.Geometry, id?: string): HoverHit
 
 describe('universal polygon hover highlight', () => {
   it('treats every visible fill except the hover overlay as hoverable', () => {
-    expect(isHoverableFillLayer('usfws-critical-habitat--0', 'fill')).toBe(true)
-    expect(isHoverableFillLayer('mt-hunt--0', 'fill')).toBe(true)
+    expect(isHoverableFillLayer('id-access--0', 'fill')).toBe(true)
     expect(isHoverableFillLayer('co-grazing--0', 'fill')).toBe(true)
     expect(isHoverableFillLayer('mt-public-land--0', 'fill')).toBe(true)
     expect(isHoverableFillLayer(POLYGON_HOVER_FILL, 'fill')).toBe(false)
@@ -59,10 +60,10 @@ describe('universal polygon hover highlight', () => {
 
   it('picks the smallest polygon and writes a fill-plus-line collection', () => {
     const picked = pickHoverPolygon([
-      hit('mt-hunt--0', LARGE, '309'),
-      hit('usfws-critical-habitat--0', SMALL, 'trout'),
-    ], layerId => layerId.startsWith('usfws') ? '#b45309' : '#9a3412')
-    expect(picked?.layerId).toBe('usfws-critical-habitat--0')
+      hit('mt-grazing--0', LARGE, '309'),
+      hit('id-access--0', SMALL, 'trout'),
+    ], layerId => layerId.startsWith('id-access') ? '#b45309' : '#9a3412')
+    expect(picked?.layerId).toBe('id-access--0')
     expect(picked?.fillColor).toBe('#b45309')
     expect(geometryArea(SMALL)).toBeLessThan(geometryArea(LARGE))
     const collection = hoverCollection(picked)
@@ -73,12 +74,12 @@ describe('universal polygon hover highlight', () => {
 
   it('updates hover state on a new polygon and clears on empty ground', () => {
     const first = pickHoverPolygon([hit('mt-public-land--0', LARGE, 'blm')])
-    const second = pickHoverPolygon([hit('co-gmu--0', SMALL, '42')])
+    const second = pickHoverPolygon([hit('id-access--0', SMALL, '42')])
     let state = hoverStateAfterMove(clearHoverState(), first)
     expect(state.key).toBe(first?.key)
     state = hoverStateAfterMove(state, second)
     expect(state.key).toBe(second?.key)
-    expect(state.polygon?.layerId).toBe('co-gmu--0')
+    expect(state.polygon?.layerId).toBe('id-access--0')
     state = hoverStateAfterMove(state, second)
     expect(state.key).toBe(second?.key)
     state = hoverStateAfterMove(state, null)
@@ -98,7 +99,7 @@ describe('hover keeps the polygon true color', () => {
     expect(pickHoverPolygon([withProps('mt-public-land--0', SMALL, { mgr: 'BLM' })], () => MGR_MATCH)?.fillColor).toBe('#c4a35a')
     expect(pickHoverPolygon([withProps('mt-public-land--0', SMALL, { mgr: 'ZZZ' })], () => MGR_MATCH)?.fillColor).toBe('#9a8b78')
     const drought = ['match', ['to-number', ['get', 'DM']], 0, '#ffff00', 3, '#e60000', '#ffff00']
-    expect(pickHoverPolygon([withProps('usdm-drought--0', SMALL, { DM: '3' })], () => drought)?.fillColor).toBe('#e60000')
+    expect(pickHoverPolygon([withProps('nifc-fires--0', SMALL, { DM: '3' })], () => drought)?.fillColor).toBe('#e60000')
     const alerts = ['get', 'color']
     expect(pickHoverPolygon([withProps('weather-nws-alerts--0', SMALL, { color: '#ff0000' })], () => alerts)?.fillColor).toBe('#ff0000')
     const feed = ['case', ['==', ['get', 'role'], 'saved'], '#111111', '#222222']
@@ -160,10 +161,24 @@ describe('multi-tile vector polygon hover', () => {
     expect(hoverFeatureFilter(vt('id-parcels--0', { pid: 'R1' }, undefined, 'parcels'))).toEqual(['==', ['get', 'pid'], 'R1'])
   })
 
-  it('returns null for GeoJSON layers and for vector features with no identity', () => {
-    expect(hoverFeatureFilter({ layer: { id: 'mt-hunt--0', type: 'fill', source: 'src-mt-hunt' }, geometry: SMALL, properties: { name: 'x' }, id: 4 })).toBeNull()
+  it('returns null for hits with no source and for tiled features with no identity', () => {
+    expect(hoverFeatureFilter({ layer: { id: 'id-access--0', type: 'fill' }, geometry: SMALL, properties: { name: 'x' }, id: 4 })).toBeNull()
     expect(hoverFeatureFilter(vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements'))).toBeNull()
     expect(hoverFeatureFilter(vt('id-easements--0', {}, undefined, 'easements'))).toBeNull()
+  })
+
+  it('matches a tiled GeoJSON hunt or access polygon by feature id even without a source-layer', () => {
+    expect(hoverFeatureFilter({
+      layer: { id: 'id-gmu--0', type: 'fill', source: 'src-id-gmu' },
+      geometry: LARGE,
+      properties: { fid: '1:50:50:', unit: '50', label: '50' },
+      id: '1:50:50:',
+    })).toEqual(['==', ['id'], '1:50:50:'])
+    expect(hoverFeatureFilter({
+      layer: { id: 'id-access--0', type: 'fill', source: 'src-id-access' },
+      geometry: SMALL,
+      properties: { fid: '2:yes:yes:' },
+    })).toEqual(['==', ['get', 'fid'], '2:yes:yes:'])
   })
 
   it('gives every tile chunk of one allotment the same key, and different allotments different keys', () => {
@@ -183,7 +198,7 @@ describe('multi-tile vector polygon hover', () => {
     const noIdChunkA = { ...vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements'), geometry: SMALL }
     const noIdChunkB = vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements')
     expect(hoverKey(noIdChunkA)).not.toBe(hoverKey(noIdChunkB))
-    expect(pickHoverPolygon([noIdChunkA])?.vector).toBeNull()
+    expect(pickHoverPolygon([noIdChunkA])).toBeNull()
   })
 
   it('never treats the dynamic vector hover layers as hoverable fills', () => {
@@ -196,7 +211,7 @@ describe('multi-tile vector polygon hover', () => {
     const a = pickHoverPolygon([vt('id-grazing--0', { num: 'ID11000' }, 1100)])
     const b = pickHoverPolygon([vt('id-grazing--0', { num: 'ID11001' }, 1101)])
     const land = pickHoverPolygon([vt('id-public-land--0', { unit: 'X' }, 5, 'publicland')])
-    const geo: HoverHit = { layer: { id: 'mt-hunt--0', type: 'fill' }, geometry: SMALL, id: 'h' }
+    const geo: HoverHit = { layer: { id: 'feed--0', type: 'fill' }, geometry: SMALL, id: 'h' }
     const g = pickHoverPolygon([geo])
     expect(vectorHoverAction(null, a)).toBe('recreate')
     expect(vectorHoverAction({ source: 'src-id-grazing', sourceLayer: 'grazing' }, b)).toBe('update')
@@ -215,5 +230,55 @@ describe('multi-tile vector polygon hover', () => {
     expect(vectorHoverLayerFilter(undefined, ['==', ['id'], 1])).toEqual(['==', ['id'], 1])
     expect(vectorHoverLayerFilter(['==', ['get', 'st'], 'ID'], ['==', ['id'], 1]))
       .toEqual(['all', ['==', ['get', 'st'], 'ID'], ['==', ['id'], 1]])
+  })
+})
+
+describe('regional and tiled polygon hover', () => {
+  it('skips hover on hunt units, habitat, winter range, and other regional outlines', () => {
+    for (const id of [
+      'id-gmu--0', 'co-gmu--0', 'mt-hunt--0', 'ut-gmu--0', 'or-wmu--0', 'nv-hunt--0',
+      'wy-elk--0', 'az-gmu--0', 'wa-gmu--0', 'nm-gmu--0', 'ca-deer--0',
+      'id-sage-grouse--0', 'co-winter-elk--0', 'usfws-critical-habitat--0', 'id-migration--0',
+      'id-basins--0', 'co-districts--0', 'ok-aquifers--0', 'ut-areas--0', 'az-ama--0',
+      'nj-pinelands--0', 'tx-edwards--0', 'usda-phzm--0', 'usdm-drought--0', 'nv-wma--0',
+    ]) {
+      expect(isRegionalBoundaryLayer(id), id).toBe(true)
+      expect(isHoverableFillLayer(id, 'fill'), id).toBe(false)
+    }
+    expect(isRegionalBoundaryLayer('id-pou--0')).toBe(false)
+    expect(isHoverableFillLayer('id-access--0', 'fill')).toBe(true)
+    expect(isHoverableFillLayer('id-parcels--0', 'fill')).toBe(true)
+    expect(isHoverableFillLayer('opportunity-zones--0', 'fill')).toBe(true)
+    const gmu = hit('id-gmu--0', LARGE, '1:50:50:')
+    const pou = hit('id-pou--0', SMALL, 'pou')
+    expect(pickHoverPolygon([gmu])).toBeNull()
+    expect(pickHoverPolygon([gmu, pou])?.layerId).toBe('id-pou--0')
+  })
+
+  it('highlights a tiled GeoJSON access polygon from its source filter, never the clipped chunk', () => {
+    const tiled: HoverHit = {
+      layer: { id: 'id-access--0', type: 'fill', source: 'src-id-access' },
+      geometry: LARGE,
+      properties: { fid: '2:yes:yes:', name: 'Access tract' },
+      id: '2:yes:yes:',
+    }
+    expect(isTiledSourceHit(tiled)).toBe(true)
+    const picked = pickHoverPolygon([tiled])
+    expect(picked?.vector).toEqual({
+      source: 'src-id-access',
+      sourceLayer: '',
+      filter: ['==', ['id'], '2:yes:yes:'],
+    })
+    expect(vectorHoverAction(null, picked)).toBe('recreate')
+  })
+
+  it('does not hover a tiled polygon that has no identity, so a tile rectangle is never drawn', () => {
+    const clipped: HoverHit = {
+      layer: { id: 'zoning--0', type: 'fill', source: 'src-zoning' },
+      geometry: LARGE,
+      properties: {},
+    }
+    expect(pickHoverPolygon([clipped])).toBeNull()
+    expect(hoverCollection(pickHoverPolygon([clipped])).features).toEqual([])
   })
 })

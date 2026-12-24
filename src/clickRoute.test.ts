@@ -57,6 +57,12 @@ describe('click handler wiring', () => {
     expect(app).toContain('fillClickedFeatureCards(host, clicked)')
   })
 
+  it('lets a parcel or place of use win the click over a regional hunt or habitat outline', () => {
+    expect(app).toContain('isRegionalBoundaryLayer(layer.id)')
+    expect(app).toContain("outlinedAt(point, 'hunt') || regionalPolygonAt(point)")
+    expect(app).toContain('Never paint queryRenderedFeatures geometry for a tiled source')
+  })
+
   it('adds a Layers at this spot mini-Key on details and What\'s here without changing POU routing', () => {
     expect(app).toContain('fillLayersAtSpot(host, stack, registry.layers)')
     expect(readFileSync('src/whatsHerePanel.ts', 'utf8')).toContain("heading.textContent = 'Layers at this spot'")

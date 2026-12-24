@@ -128,8 +128,74 @@ function fireLabel(props: Record<string, unknown>, nowYear = new Date().getFullY
   return FIRE_BANDS.find(item => item.id === band)?.label || 'Burned more than 7 years ago'
 }
 
+function foldLabel(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/s\b/g, '').trim()
+}
+
+/** True when the legend line only restates the layer or program name. */
+export function repeatsLayerName(title: string, label: string): boolean {
+  if (!title || !label) return false
+  const a = foldLabel(title)
+  const b = foldLabel(label)
+  return !!a && !!b && (a === b || a.includes(b) || b.includes(a))
+}
+
+function huntIdentity(props: Record<string, unknown>): string {
+  const unit = text(props.unit || props.label)
+  const name = text(props.name)
+  if (unit) return name && name !== unit ? `Unit ${unit} · ${name}` : `Unit ${unit}`
+  return name
+}
+
+/** Real unit, zone, name, or identifier for the clicked feature. Empty when only a program name is known. */
+export function featureIdentity(layer: KeyLayer, props: Record<string, unknown> = {}): string {
+  const source = layer.sourceLayer || ''
+  if (source === 'hunt' || /(?:-gmu|-hunt|-wmu)$/.test(layer.id) || layer.id === 'wy-elk' || layer.id === 'ca-deer') {
+    return huntIdentity(props)
+  }
+  if (source === 'access') {
+    return text(props.name || props.label || props.unit)
+  }
+  if (source === 'grazing' || layer.id.endsWith('-grazing') || layer.id === 'trust-leases') {
+    return text(props.name || props.num || props.lease_id)
+  }
+  if (source === 'easements' || layer.id.endsWith('-easements')) {
+    return text(props.name || props.holder)
+  }
+  if (source === 'winter' || layer.id.includes('-winter-')) {
+    return text(props.species || props.label || props.value)
+  }
+  if (source === 'habitat' || layer.id === 'usfws-critical-habitat') {
+    return text(props.name || props.unit || props.label)
+  }
+  if (source === 'migration' || layer.id.endsWith('-migration')) {
+    return text(props.herd || props.name || props.label)
+  }
+  if (source === 'zoning' || layer.id === 'zoning') {
+    return text(props.code || props.name || props.description)
+  }
+  if (source === 'flood' || layer.id === 'nfhl-flood') {
+    const zone = text(props.FLD_ZONE || props.zone)
+    return zone ? `Zone ${zone}` : ''
+  }
+  if (source === 'timber-harvest' || layer.id === 'usfs-timber-harvest') {
+    return text(props.name || props.forest || props.unit)
+  }
+  if (source === 'opportunity-zones' || source === 'energy-communities' || source === 'hubzones') {
+    return text(props.name || props.id)
+  }
+  if (/(?:-basins|-districts|-aquifers|-areas|-pinelands|-highlands)$/.test(layer.id) || layer.id === 'tx-edwards' || layer.id === 'ne-ogallala' || layer.id === 'az-ama') {
+    const name = text(props.name)
+    const code = text(props.b)
+    if (name) return name
+    return code ? `Area ${code}` : ''
+  }
+  if (layer.id === 'usda-phzm') return text(props.zone) ? `Zone ${text(props.zone)}` : ''
+  return text(props.name || props.unit || props.label || props.num || props.pid)
+}
+
 /** Mini-Key line: layer name plus the category that explains the drawn color. */
-export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch): string {
+export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch, props: Record<string, unknown> = {}): string {
   if (layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')) {
     return `Sage-grouse habitat — ${swatch.label}`
   }
@@ -143,7 +209,11 @@ export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch): string {
   const title = layer.sourceLayer === 'pou' || layer.id.endsWith('-pou')
     ? 'Place of use'
     : layer.title
-  if (!swatch.label || swatch.label === title) return title
+  const identity = featureIdentity(layer, props)
+  if (identity && !repeatsLayerName(title, identity) && !repeatsLayerName(swatch.label, identity)) {
+    return `${title} — ${identity}`
+  }
+  if (!swatch.label || swatch.label === title || repeatsLayerName(title, swatch.label)) return title
   return `${title} — ${swatch.label}`
 }
 
@@ -190,7 +260,7 @@ export function featureKey(layer: KeyLayer | null | undefined, props: Record<str
     const hint = text(props.label || props.kind || props.mname || props.name)
     swatch = (hint && findSwatch(legend, hint)) || legend[0]
   }
-  return asKey(swatch, spotLegendLabel(layer, swatch))
+  return asKey(swatch, spotLegendLabel(layer, swatch, props))
 }
 
 export function featureKeyFromRegistry(

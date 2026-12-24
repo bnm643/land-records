@@ -604,6 +604,7 @@ import {
   hoverStateAfterMove,
   isHoverableFillLayer,
   isAdministrativeBasinLayer,
+  isRegionalBoundaryLayer,
   pickHoverPolygon,
   type HoverState,
 } from './polygonHover'
@@ -4837,16 +4838,21 @@ function featureFromHit(hit: maplibregl.MapGeoJSONFeature): SpotFeature | null {
 
 function clickedSpotFeatures(point: { x: number; y: number }): SpotFeature[] {
   const out: SpotFeature[] = []
-  // Administrative basins are broad background outlines: list them after every real feature
-  // so a Place of Use, Diversion, Parcel, or Public Land under the same click always leads.
-  const basins: SpotFeature[] = []
+  // Regional outlines (basins, hunt units, habitat, aquifers) are broad background:
+  // list them after every real feature so a Place of Use, Parcel, or Public Land leads.
+  const regional: SpotFeature[] = []
   for (const hit of queryClickedPaint(point)) {
     const feature = featureFromHit(hit)
     if (!feature) continue
-    if (isAdministrativeBasinLayer(feature.layerId) || isAdministrativeBasinLayer(hit.layer.id)) basins.push(feature)
+    if (
+      isRegionalBoundaryLayer(feature.layerId)
+      || isRegionalBoundaryLayer(hit.layer.id)
+      || isAdministrativeBasinLayer(feature.layerId)
+      || isAdministrativeBasinLayer(hit.layer.id)
+    ) regional.push(feature)
     else out.push(feature)
   }
-  out.push(...basins)
+  out.push(...regional)
   for (const hit of countyCoverageHits(point)) {
     out.push({
       layerId: 'county-coverage',
@@ -6213,7 +6219,7 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   const layers = [...paintOf.keys()].filter(id => {
     if (id.endsWith('--raster')) return false
     const layer = paintOf.get(id)
-    if (!layer || isWeatherLayer(layer.id) || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || isAccessSource(layer.sourceLayer) || !map.getLayer(id)) return false
+    if (!layer || isWeatherLayer(layer.id) || isPointLayer(layer.id) || isOutlineLayer(layer.id) || isRegionalBoundaryLayer(layer.id) || isCanalLayer(layer.id, layer.sourceLayer) || isAccessSource(layer.sourceLayer) || !map.getLayer(id)) return false
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
   const hits = layers.length ? map.queryRenderedFeatures([point.x, point.y], { layers }) : []
@@ -6249,7 +6255,17 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
   return hitBeforeCanal(
     chooseHit(null, polygons, []) || curtailmentHit || leaseHit || mapped,
     canalAt(point),
-  ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
+  ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt') || regionalPolygonAt(point)
+}
+
+function regionalPolygonAt(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
+  const layers = [...paintOf.keys()].filter(id => {
+    const layer = paintOf.get(id)
+    return !!layer && isRegionalBoundaryLayer(layer.id) && !!map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
+  })
+  if (!layers.length) return null
+  const hits = map.queryRenderedFeatures([point.x, point.y], { layers })
+  return hits.find(feature => feature.layer.type === 'fill') || hits[0] || null
 }
 
 async function identifyManager(lng: number, lat: number): Promise<boolean> {
@@ -6373,11 +6389,12 @@ function showVectorPolygonHover(polygon: NonNullable<HoverState['polygon']>) {
   removeVectorPolygonHover()
   // Sit just above the hovered layer's own paint so labels and later overlays stay readable,
   // matching where the GeoJSON hover overlay normally draws.
+  const sourceLayer = target.sourceLayer ? { 'source-layer': target.sourceLayer } : {}
   map.addLayer({
     id: POLYGON_HOVER_VT_FILL,
     type: 'fill',
     source: target.source,
-    'source-layer': target.sourceLayer,
+    ...sourceLayer,
     filter,
     paint: {
       'fill-color': polygon.fillColor,
@@ -6388,7 +6405,7 @@ function showVectorPolygonHover(polygon: NonNullable<HoverState['polygon']>) {
     id: POLYGON_HOVER_VT_LINE,
     type: 'line',
     source: target.source,
-    'source-layer': target.sourceLayer,
+    ...sourceLayer,
     filter,
     paint: {
       'line-color': POLYGON_HOVER_LINE_COLOR,
@@ -6404,6 +6421,12 @@ function writePolygonHover(next: HoverState) {
   polygonHover = next
   if (next.polygon && showVectorPolygonHover(next.polygon)) return
   removeVectorPolygonHover()
+  // Never paint queryRenderedFeatures geometry for a tiled source: that chunk is a
+  // tile-clipped rectangle, not the real polygon boundary.
+  if (next.polygon?.vector) {
+    clearGeoJsonPolygonHover()
+    return
+  }
   const source = map.getSource(POLYGON_HOVER_SOURCE) as maplibregl.GeoJSONSource | undefined
   if (!source) return
   source.setData(hoverCollection(next.polygon))
@@ -8241,6 +8264,7 @@ function buildMap() {
       } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
         const promoteId = huntGeoJsonPromoteId(layer.sourceLayer)
           || (layer.sourceLayer === 'parcels' || layer.sourceLayer === 'publicland' ? 'gid' : undefined)
+          || (layer.sourceLayer === 'taxlots' ? 'pid' : undefined)
         map.addSource(`src-${layer.id}`, {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: [] },

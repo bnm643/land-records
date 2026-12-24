@@ -19,7 +19,8 @@ export const POLYGON_HOVER_FILL_FALLBACK = '#ffffff'
 
 export type HoverFilter = unknown[]
 
-/** A hover drawn from the layer's own vector-tile source, so it spans every tile seam. */
+/** A hover drawn from the layer's own tiled source, so it spans every tile seam.
+ * GeoJSON sources omit `sourceLayer`; vector-tile sources require it. */
 export interface VectorHoverTarget {
   source: string
   sourceLayer: string
@@ -61,18 +62,58 @@ export function isPolygonGeometry(geometry: GeoJSON.Geometry | null | undefined)
   return geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon'
 }
 
+/** Strip the MapLibre paint suffix (`id-gmu--0` → `id-gmu`). */
+export function paintLayerBaseId(layerId: string | null | undefined): string {
+  return (layerId || '').replace(/--\d+$/, '')
+}
+
 /** Administrative basin paint layers, e.g. `id-basins--0` or `mt-basins--0`. */
 export function isAdministrativeBasinLayer(layerId: string | null | undefined): boolean {
   return !!layerId && /(^|-)basins(--|$)/.test(layerId)
 }
 
+const REGIONAL_EXACT_IDS = new Set([
+  'tx-edwards',
+  'ne-ogallala',
+  'az-ama',
+  'usda-phzm',
+  'usdm-drought',
+  'plss-grid',
+  'usfws-critical-habitat',
+  'wy-elk',
+  'ca-deer',
+  'or-wildlife',
+  'ca-wildlife',
+  'nc-gamelands',
+  'sc-lands',
+  'wv-wma',
+])
+
+/** Huge regional / background polygons. Hovering one paints a map-sized highlight
+ * and steals the pointer from parcels, places of use, and other real features. */
+export function isRegionalBoundaryLayer(layerId: string | null | undefined): boolean {
+  if (!layerId) return false
+  if (isAdministrativeBasinLayer(layerId)) return true
+  const id = paintLayerBaseId(layerId)
+  if (REGIONAL_EXACT_IDS.has(id)) return true
+  if (/(?:^|-)(districts|aquifers|areas|ama|pinelands|highlands)$/.test(id)) return true
+  if (/(?:-gmu|-hunt|-wmu|-wma|-sage-grouse)$/.test(id)) return true
+  if (/-winter-/.test(id) || /(?:^|-)migration$/.test(id)) return true
+  return false
+}
+
 export function isHoverableFillLayer(layerId: string | null | undefined, type?: string | null): boolean {
   if (!layerId || type !== 'fill') return false
   if (SKIP_FILL_IDS.has(layerId) || layerId.startsWith('basemap-')) return false
-  // Administrative basins span many vector tiles; their clipped geometry is a straight-edged
-  // tile rectangle, so hovering one would paint a giant box across the map.
-  if (isAdministrativeBasinLayer(layerId)) return false
+  // Regional outlines span many tiles; their clipped geometry is a straight-edged
+  // tile rectangle, and a hover fill would cover the whole view.
+  if (isRegionalBoundaryLayer(layerId)) return false
   return true
+}
+
+/** MapLibre tiles every GeoJSON and vector source, so a rendered hit is one clipped chunk. */
+export function isTiledSourceHit(hit: HoverHit): boolean {
+  return Boolean(hit.source || hit.layer?.source)
 }
 
 function ringArea(ring: number[][] | undefined): number {
@@ -216,14 +257,17 @@ function usableId(id: unknown): id is string | number {
 }
 
 /** Property keys that identify one source feature (gid, parcel ids, allotment numbers, water rights). */
-const UNIQUE_ID_KEYS = ['gid', 'fid', 'id', 'pid', 'parcel_id', 'parcelid', 'num', 'number', 'allot', 'allotment', 'wr']
+const UNIQUE_ID_KEYS = [
+  'gid', 'fid', 'id', 'pid', 'parcel_id', 'parcelid', 'num', 'number', 'allot', 'allotment', 'wr',
+  'lease_id', 'objectid', 'OBJECTID', 'tract_fips', 'GEOID10', 'geoid_tract_2020', 'cap_id', 'b',
+]
 /** Descriptive keys that can repeat across features, so they are combined with each other. */
-const DESCRIPTIVE_KEYS = ['name', 'unit', 'label', 'code', 'dist', 'district', 'mgr', 'ac', 'acres']
+const DESCRIPTIVE_KEYS = ['name', 'unit', 'label', 'code', 'dist', 'district', 'mgr', 'ac', 'acres', 'zone']
 
-function vectorSourceOf(hit: HoverHit): { source: string; sourceLayer: string } | null {
-  const sourceLayer = hit.sourceLayer ?? hit.layer?.['source-layer']
+function tiledSourceOf(hit: HoverHit): { source: string; sourceLayer: string } | null {
   const source = hit.source ?? hit.layer?.source
-  if (!sourceLayer || !source) return null
+  if (!source) return null
+  const sourceLayer = hit.sourceLayer ?? hit.layer?.['source-layer'] ?? ''
   return { source, sourceLayer }
 }
 
@@ -234,7 +278,7 @@ function vectorSourceOf(hit: HoverHit): { source: string; sourceLayer: string } 
  * properties. Returns null for GeoJSON sources or features with no usable identity.
  */
 export function hoverFeatureFilter(hit: HoverHit): HoverFilter | null {
-  if (!vectorSourceOf(hit)) return null
+  if (!tiledSourceOf(hit)) return null
   if (usableId(hit.id)) return ['==', ['id'], hit.id]
   const props = hit.properties || {}
   if (usableId(props.gid)) return ['==', ['get', 'gid'], props.gid]
@@ -250,7 +294,7 @@ export function hoverFeatureFilter(hit: HoverHit): HoverFilter | null {
 }
 
 export function vectorHoverTarget(hit: HoverHit): VectorHoverTarget | null {
-  const src = vectorSourceOf(hit)
+  const src = tiledSourceOf(hit)
   if (!src) return null
   const filter = hoverFeatureFilter(hit)
   if (!filter) return null
@@ -298,6 +342,10 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
   const layerId = hit.layer?.id || ''
   if (!isHoverableFillLayer(layerId, hit.layer?.type || 'fill')) return null
   if (!isPolygonGeometry(hit.geometry)) return null
+  const vector = vectorHoverTarget(hit)
+  // A tiled hit with no identity is only the clipped chunk MapLibre drew for this tile.
+  // Painting that geometry would stroke the tile-seam rectangle instead of the real boundary.
+  if (isTiledSourceHit(hit) && !vector) return null
   return {
     key: hoverKey(hit),
     layerId,
@@ -307,7 +355,7 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
     fillColor: isParcelPaintLayer(layerId)
       ? parcelOwnership(hit.properties).color
       : hoverFillColor(paintColor, hit.properties),
-    vector: vectorHoverTarget(hit),
+    vector,
   }
 }
 
