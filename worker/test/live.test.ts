@@ -11,6 +11,13 @@ describe('live state services', () => {
     const reno = selectLayersForPoint({ lon: -119.81, lat: 39.53, layers: ['nv-parcels'] })
     expect(reno.queried.map(layer => layer.id)).toEqual(['nv-parcels'])
 
+    const helena = selectLayersForPoint({ lon: -112.02, lat: 46.59, layers: ['mt-parcels'] })
+    expect(helena.queried.map(layer => layer.id)).toEqual(['mt-parcels'])
+    const provo = selectLayersForPoint({ lon: -111.66, lat: 40.23, layers: ['ut-parcels'] })
+    expect(provo.queried.map(layer => layer.id)).toEqual(['ut-parcels'])
+    const casper = selectLayersForPoint({ lon: -106.32, lat: 42.85, layers: ['wy-parcels'] })
+    expect(casper.queried.map(layer => layer.id)).toEqual(['wy-parcels'])
+
     const pierre = selectLayersForPoint({ lon: -100.35, lat: 44.37, layers: ['sd-pods', 'sd-wells'] })
     expect(pierre.queried.map(layer => layer.id).sort()).toEqual(['sd-pods', 'sd-wells'])
 

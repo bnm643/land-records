@@ -14,8 +14,8 @@ Tiles are gitignored. After a tile build, upload the new `public/data/tiles/*.pm
 | Idaho accounting | `python3 scripts/etl/fetch_accounting.py` | WaterServices history for districts 01, 11, 34, 63, 65 | Daily during irrigation season, 05:30 |
 | Idaho events | `scripts/etl/run_nightly_events.sh` | `public/data/events/` and `public/feeds/` | Daily 06:15. The first permit run seeds seen ids and emits no history |
 | Colorado water | `node scripts/etl/fetch_cdss.mjs` then `python3 scripts/etl/fetch_cdss_pou.py` then `node scripts/etl/fetch_cdss.mjs --pou` then `bash scripts/etl/build_co_tiles.sh` | `data/etl-work/cdss/`, `co-pods` / `co-wells` / `co-pou` tiles, `public/data/search/co-*.json`, `public/data/links/co-*.json` | Weekly, Sunday 03:30 |
-| Utah water and parcels | `python3 scripts/etl/fetch_ut_water.py --refresh-ids` and `python3 scripts/etl/fetch_ut_parcels.py --refresh-ids`, then `bash scripts/etl/build_ut_tiles.sh` | `data/etl-work/ut/`, `ut-*.pmtiles`, `public/data/search/ut-*.json`, `public/data/links/ut-*.json`, `public/data/ut-areas.json` | Weekly, Monday 02:00. The Division rebuilds nightly; `--refresh-ids` picks up new object ids |
-| Montana water, wells, parcels | `python3 scripts/etl/fetch_mt_water.py --refresh-ids`, `python3 scripts/etl/fetch_mt_wells.py --refresh-ids`, `python3 scripts/etl/fetch_mt_parcels.py --refresh-ids`, then `bash scripts/etl/build_mt_tiles.sh` | `data/etl-work/mt/`, `mt-*.pmtiles`, search and link files, `public/data/mt-areas.json` | Weekly, Monday 04:00 |
+| Utah water and parcels | `python3 scripts/etl/fetch_ut_water.py --refresh-ids` and `python3 scripts/etl/fetch_ut_parcels.py`, then `bash scripts/etl/build_ut_tiles.sh` and `bash scripts/etl/build_ut_parcel_tiles.sh` | `data/etl-work/ut/`, `ut-*.pmtiles`, `public/data/search/ut-*.json`, `public/data/links/ut-*.json`, `public/data/ut-areas.json` | Weekly, Monday 02:00. Parcels come from UGRC Open SGID, with the statewide FeatureServer as fallback |
+| Montana water, wells, parcels | `python3 scripts/etl/fetch_mt_water.py --refresh-ids`, `python3 scripts/etl/fetch_mt_wells.py --refresh-ids`, `python3 scripts/etl/fetch_mt_parcels.py`, then `bash scripts/etl/build_mt_tiles.sh` and `bash scripts/etl/build_mt_parcel_tiles.sh` | `data/etl-work/mt/`, `mt-*.pmtiles`, search and link files, `public/data/mt-areas.json` | Weekly, Monday 04:00. Parcels come from the MSDI statewide File Geodatabase, with the Cadastral FeatureServer as fallback |
 | Public land, grazing, easements | `python3 scripts/etl/fetch_padus.py --state XX`, `fetch_blm_grazing.py --state XX`, `fetch_nced.py --state XX`, then `STATE=XX bash scripts/etl/build_land_tiles.sh` | `data/etl-work/land/`, `public/data/tiles/{state}-public-land.pmtiles`, `-grazing.pmtiles`, `-easements.pmtiles` | Monthly, first Sunday 02:00. PAD-US is slower; quarterly is enough for that one source |
 | Sage-grouse and winter range | `python3 scripts/etl/fetch_wildlife_habitat.py` | Tiles for Idaho, Colorado, Montana, and Utah only | When BLM publishes a new habitat file |
 | Plant hardiness | `python3 scripts/etl/build_hardiness.py` | `public/data/phzm-2023.geojson` | When USDA publishes a new zone map |
@@ -74,12 +74,13 @@ The State Geological Survey hosts State Engineer permits compiled from e-Permit.
 
 - Groundwater permits, about 222,500. These are the well layer: `https://portal.wsgs.wyo.gov/ags/rest/services/Hosted/Groundwater_Right_Permits/FeatureServer/1`
 - Spring permits, about 9,900. Not every surface diversion: `https://portal.wsgs.wyo.gov/ags/rest/services/Hosted/Spring_Permits__WY_State_Engineer_s_Office_/FeatureServer/0`
-- Parcels, about 370,100: `https://gis2.statelands.wyo.gov/arcgis/rest/services/basesde/Parcels2024/FeatureServer/0`
+- Parcels, about 373,700: `https://services3.arcgis.com/r0iJ85SKZ4zAzz3P/arcgis/rest/services/Wyoming_Parcels_for_2026/FeatureServer/0`
 
 ```bash
 python3 scripts/etl/fetch_wy_water.py --refresh-ids
-python3 scripts/etl/fetch_wy_parcels.py --refresh-ids
+python3 scripts/etl/fetch_wy_parcels.py
 bash scripts/etl/build_wy_tiles.sh
+bash scripts/etl/build_wy_parcel_tiles.sh
 ```
 
 Outputs: `data/etl-work/wy/wy-wells.geojsonl`, `wy-springs.geojsonl`, `wy-parcels.geojsonl`, search and link files for wells and springs, `public/data/tiles/wy-wells.pmtiles`, `wy-springs.pmtiles`, `wy-parcels.pmtiles`.

@@ -218,4 +218,32 @@ describe('Idaho and Colorado parcel registration', () => {
     expect(blob).not.toMatch(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i)
     expect(blob).not.toMatch(/\b\d{3}-\d{3}-\d{4}\b/)
   })
+
+  it('registers Montana, Utah, and Wyoming statewide parcel archives', () => {
+    const montana = registry.layers.find(layer => layer.id === 'mt-parcels')
+    const utah = registry.layers.find(layer => layer.id === 'ut-parcels')
+    const wyoming = registry.layers.find(layer => layer.id === 'wy-parcels')
+    expect(montana).toMatchObject({
+      tilePath: '/data/tiles/mt-parcels.pmtiles',
+      sourceLayer: 'parcels',
+      count: 921439,
+      bytes: 248883369,
+    })
+    expect(utah).toMatchObject({
+      tilePath: '/data/tiles/ut-parcels.pmtiles',
+      sourceLayer: 'parcels',
+      count: 1605612,
+      bytes: 165696567,
+    })
+    expect(wyoming).toMatchObject({
+      tilePath: '/data/tiles/wy-parcels.pmtiles',
+      sourceLayer: 'parcels',
+      sourceUrl: 'https://services3.arcgis.com/r0iJ85SKZ4zAzz3P/arcgis/rest/services/Wyoming_Parcels_for_2026/FeatureServer/0',
+      count: 372434,
+      bytes: 89057157,
+    })
+    expect(montana?.ready).not.toBe(false)
+    expect(utah?.ready).not.toBe(false)
+    expect(wyoming?.ready).not.toBe(false)
+  })
 })
