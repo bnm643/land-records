@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { clickTarget, isLinkPointLayer, isWaterRightLayer } from './clickRoute'
+
+describe('map click routing', () => {
+  it('routes places of use and diversions to the water-right detail panel', () => {
+    for (const id of ['id-pou', 'id-pods', 'co-pou', 'co-pods', 'mt-pou', 'wy-springs']) {
+      expect(isWaterRightLayer(id)).toBe(true)
+      expect(clickTarget({ hitLayerId: `${id}--fill`, layerId: id })).toBe('details')
+    }
+  })
+
+  it('routes linked diversion markers to the diversion detail panel', () => {
+    expect(isLinkPointLayer('link-points')).toBe(true)
+    expect(clickTarget({ hitLayerId: 'link-points', layerId: null })).toBe('details')
+  })
+
+  it('routes parcels, curtailment, outlines, and hardiness to details', () => {
+    for (const id of ['id-parcels', 'water-curtailment', 'id-basins', 'usda-phzm', 'id-wells']) {
+      expect(clickTarget({ hitLayerId: id, layerId: id })).toBe('details')
+    }
+  })
+
+  it("routes infrastructure pins and lines to What's here", () => {
+    for (const id of ['infra-airports', 'infra-hospitals', 'infra-cell-towers', 'infra-rail', 'infra-transmission', 'infra-pipelines', 'infra-substations', 'infra-fire-stations']) {
+      expect(clickTarget({ hitLayerId: id, layerId: id })).toBe('spot')
+    }
+  })
+
+  it("routes bare ground to What's here", () => {
+    expect(clickTarget({})).toBe('spot')
+    expect(clickTarget({ hitLayerId: null, layerId: null })).toBe('spot')
+  })
+})
+
+describe('click handler wiring', () => {
+  const app = readFileSync('src/publicApp.ts', 'utf8')
+  const start = app.indexOf("map.on('click', async (event) => {")
+  const handler = app.slice(start, app.indexOf('wireMapWaypointGestures()', start))
+
+  it('opens water-right details (and draws diversion links) for POU, POD, and link-point clicks', () => {
+    expect(handler).toContain("if (hit.layer.id === 'link-points') {")
+    expect(handler).toContain("const layer = waterLayer('pods')")
+    expect(handler).toContain("openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })")
+    expect(handler).toContain("clickTarget({ hitLayerId: hit.layer.id, layerId: layer.id }) === 'spot'")
+  })
+
+  it('keeps notice, county coverage, and alert clicks on their own panels', () => {
+    expect(handler).toContain('openNotice(notice)')
+    expect(handler).toContain('openCountyCoverage(')
+    expect(handler).toContain('openWeatherAlerts(')
+  })
+
+  it("still opens What's here with clicked feature cards for bare ground and infrastructure", () => {
+    expect(handler).toContain('clickedSpotFeatures(event.point)')
+    expect(handler).toContain('void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)')
+    expect(app).toContain('fillClickedFeatureCards(host, clicked)')
+  })
+})

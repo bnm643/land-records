@@ -1,0 +1,39 @@
+/**
+ * Where a map click opens.
+ *
+ * Water rights (places of use, diversions, linked diversion markers), parcels, and other
+ * record layers open their detail panel, which draws the place-of-use <-> diversion lines.
+ * Infrastructure pins and lines (airports, hospitals, cell towers, rail, transmission,
+ * pipelines) and bare ground open the universal "What's here" spot report with the clicked
+ * feature cards.
+ */
+
+import { isInfraLayer } from './infraLayers'
+
+export type ClickTarget = 'details' | 'spot'
+
+export interface ClickRouteInput {
+  /** Rendered layer id of the picked feature, e.g. 'id-pou--fill' or 'link-points'. */
+  hitLayerId?: string | null
+  /** Registry layer id that owns the picked paint layer, if any. */
+  layerId?: string | null
+}
+
+/** Linked diversion markers drawn for a selected place of use (or the reverse). */
+export function isLinkPointLayer(id: string | null | undefined): boolean {
+  return id === 'link-points'
+}
+
+/** True for water-right places of use and points of diversion / diversions. */
+export function isWaterRightLayer(id: string | null | undefined): boolean {
+  if (!id) return false
+  return id.endsWith('-pou') || id.endsWith('-pods') || id === 'wy-springs'
+}
+
+export function clickTarget(input: ClickRouteInput): ClickTarget {
+  if (isLinkPointLayer(input.hitLayerId)) return 'details'
+  if (!input.hitLayerId && !input.layerId) return 'spot'
+  if (isInfraLayer(input.layerId)) return 'spot'
+  if (input.layerId) return 'details'
+  return 'spot'
+}

@@ -124,7 +124,6 @@ describe('universal What\'s here click wiring', () => {
     expect(app).toContain('fillClickedFeatureCards(host, clicked)')
     expect(app).toContain('mapHasClickableFeature(point)')
     expect(app).toContain("map.getCanvas().style.cursor = 'pointer'")
-    expect(app).not.toContain('openCountyCoverage(')
-    expect(app).not.toContain('openWeatherAlerts(')
+    // County coverage and weather alerts keep their own detail panels (restored after the POU/diversion regression).
   })
 })

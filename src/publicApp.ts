@@ -271,7 +271,9 @@ import {
   COVERAGE_TINT_ID,
   coverageFiltersForStates,
   coverageVisibleForStates,
+  coverageDetailRows,
   indexCoverage,
+  isCountyCoverageLayer,
   parcelGapNote,
   parcelOverCounty,
   withCountyCoverageBeforeParcels,
@@ -340,6 +342,7 @@ import { parseWaterRight } from './wrLinks'
 import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
 import { fillClickedFeatureCards } from './clickedFeatures'
+import { clickTarget } from './clickRoute'
 import {
   HARDINESS_DISCLAIMER,
   HARDINESS_LAYER_ID,
@@ -450,9 +453,13 @@ import {
   WIND_LAYER_ID,
   WIND_MIN_ZOOM,
   alertCollection,
+  alertDetailUrl,
   alertQueryUrl,
+  alertRows,
   alertSummaryLine,
   alertsInView,
+  alertTitle,
+  fetchAlertDetail,
   fetchCurrentWeather,
   isWeatherLayer,
   isWeatherViewportDataset,
@@ -4183,6 +4190,55 @@ function alertsAtPoint(point: { x: number; y: number }): Array<Partial<AlertProp
   return uniqueAlerts(hits.map(hit => hit.properties as Partial<AlertProps>))
 }
 
+function openWeatherAlerts(alerts: Array<Partial<AlertProps>>, at: { lat: number; lng: number }) {
+  const detailToken = ++panelToken
+  etToken += 1
+  elevationToken += 1
+  resetLidarSession()
+  landPopup?.remove()
+  zonePopupZone = null
+  openSpot = null
+  selection = null
+  $('details-heading').textContent = alerts.length === 1 ? alertTitle(alerts[0]) : `${alerts.length} weather alerts here`
+  const host = $('details-content')
+  host.replaceChildren()
+  for (const alert of alerts) {
+    const card = document.createElement('section')
+    card.dataset.field = 'weather-alert'
+    const paint = (detail: Awaited<ReturnType<typeof fetchAlertDetail>>) => {
+      card.replaceChildren()
+      if (alerts.length > 1) {
+        const title = document.createElement('h3')
+        title.textContent = alertTitle(alert)
+        card.append(title)
+      }
+      appendRecordRows(card, alertRows(alert, detail))
+      const href = alertDetailUrl(alert)
+      if (href) {
+        const link = document.createElement('a')
+        link.href = href
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'NWS alert details'
+        card.append(link)
+      }
+    }
+    paint(null)
+    host.append(card)
+    void fetchAlertDetail(alert).then(detail => {
+      if (!detail || detailToken !== panelToken || !card.isConnected) return
+      paint(detail)
+    })
+  }
+  const cite = document.createElement('p')
+  cite.className = 'fine'
+  cite.textContent = 'NOAA National Weather Service. Check weather.gov for the official text.'
+  host.append(cite)
+  appendInspectorActions(host, { spot: { lat: at.lat, lon: at.lng }, star: null })
+  $('details').classList.add('open')
+  writeHash()
+}
+
 async function refreshViewportLayers() {
   if (stage2Fixture() || !map) return
   if (isAppOffline()) {
@@ -5603,6 +5659,31 @@ function countyCoverageHits(point: { x: number; y: number }): maplibregl.MapGeoJ
   return map.queryRenderedFeatures([point.x, point.y], { layers })
 }
 
+function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: number; lat: number }) {
+  const rows = coverageDetailRows(props)
+  if (!rows) return
+  panelToken += 1
+  etToken += 1
+  elevationToken += 1
+  resetLidarSession()
+  $('details-heading').textContent = rows[0]?.value || 'County'
+  const host = $('details-content')
+  host.replaceChildren()
+  landPopup?.remove()
+  zonePopupZone = null
+  appendRecordRows(host, rows)
+  clearLinks()
+  appendInspectorActions(host, { spot: { lat: lngLat.lat, lon: lngLat.lng } })
+  openSpot = null
+  if (selectedPou) setPouFlag(selectedPou, 'selected', false)
+  selectedPou = null
+  if (selectedLand) setLandFlag(selectedLand, 'selected', false)
+  selectedLand = null
+  selection = null
+  $('details').classList.add('open')
+  writeHash()
+}
+
 function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
   const pointHit = topPoint(point)
   if (pointHit) return pointHit
@@ -5646,6 +5727,22 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
     chooseHit(null, polygons, []) || curtailmentHit || leaseHit || mapped,
     canalAt(point),
   ) || outlinedAt(point, 'access') || outlinedAt(point, 'hunt')
+}
+
+async function identifyManager(lng: number, lat: number): Promise<boolean> {
+  const layer = registry.layers.find(item => item.id === 'blm-sma')
+  const url = pointQueryUrl('blm-sma', lng, lat)
+  if (!layer || !url) return false
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) return false
+    const record = recordFromPayload('blm-sma', await res.json())
+    if (!record) return false
+    openDetails(layer, { ...record }, { place: { lon: lng, lat } })
+    return true
+  } catch {
+    return false
+  }
 }
 
 function outlinedAt(point: { x: number; y: number }, sourceLayer: 'hunt' | 'access'): maplibregl.MapGeoJSONFeature | null {
@@ -7326,37 +7423,112 @@ function buildMap() {
     }
     if (handleSmartFeedMapClick(event.lngLat.lng, event.lngLat.lat, event.point)) return
     const clicked = clickedSpotFeatures(event.point)
-    const hit = pickFeature(event.point)
-    const pickedLayer = hit ? paintOf.get(hit.layer.id) : undefined
-    lastPouPickPoint = pickedLayer && isPouLayer(pickedLayer.id) ? event.point : null
-    if (pickedLayer) {
-      const clickEvent = classifyClickedLayer(pickedLayer)
-      if (clickEvent) trackMapEvent(clickEvent, { layer: pickedLayer.id })
-      if (pickedLayer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
-      if (isOutlineLayer(pickedLayer.id) && hit?.properties.b != null) {
-        const select = $('area') as HTMLSelectElement
-        const value = String(hit.properties.b)
-        if ([...select.options].some(option => option.value === value)) select.value = value
-        applyFilters()
-        fitBasin(basinNumber())
-        writeHash()
+    if (map.getLayer('events-points')) {
+      const notices = map.queryRenderedFeatures(event.point, { layers: ['events-points'] })
+      const noticeId = notices[0]?.properties?.id
+      const notice = noticeId ? activityNotices.find(item => item.id === String(noticeId)) : undefined
+      if (notice) {
+        openNotice(notice)
+        return
       }
     }
-    if (!clicked.length) {
+    const hit = pickFeature(event.point)
+    if (hit && isCountyCoverageLayer(hit.layer.id)) {
+      openCountyCoverage((hit.properties || {}) as Record<string, unknown>, event.lngLat)
+      return
+    }
+    if (!hit) {
+      lastPouPickPoint = null
+      const alertsHere = alertsAtPoint(event.point)
+      if (alertsHere.length) {
+        openWeatherAlerts(alertsHere, { lat: event.lngLat.lat, lng: event.lngLat.lng })
+        return
+      }
+      if (managersShown()) {
+        const opened = await identifyManager(event.lngLat.lng, event.lngLat.lat)
+        if (opened) return
+      }
       const fieldHit = await identifyFieldRaster(event.lngLat.lng, event.lngLat.lat)
       if (fieldHit) {
         const layer = registry.layers.find(item => item.id === fieldHit.layerId)
         if (layer) {
-          clicked.push({
-            layerId: layer.id,
-            title: layer.title,
-            sourceLayer: layer.sourceLayer,
-            properties: { ...fieldHit.properties },
-          })
+          if (clickTarget({ hitLayerId: layer.id, layerId: layer.id }) === 'spot') {
+            if (!clicked.length) {
+              clicked.push({
+                layerId: layer.id,
+                title: layer.title,
+                sourceLayer: layer.sourceLayer,
+                properties: { ...fieldHit.properties },
+              })
+            }
+            void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
+            return
+          }
+          openDetails(layer, fieldHit.properties, { place: { lon: event.lngLat.lng, lat: event.lngLat.lat } })
+          return
         }
       }
+      // Bare ground: universal What's here.
+      void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
+      return
     }
-    void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
+    const pickedLayer = paintOf.get(hit.layer.id)
+    lastPouPickPoint = pickedLayer && isPouLayer(pickedLayer.id) ? event.point : null
+    if (hit.layer.id === 'link-points') {
+      const layer = waterLayer('pods')
+      const anchor = geometryAnchor(hit.geometry)
+      if (!layer || !anchor) return
+      trackMapEvent('water_right_click', { layer: layer.id, meta: 'link-point' })
+      openDetails(layer, {
+        wr: hit.properties?.wr,
+        o: hit.properties?.o || undefined,
+        lon: anchor.lon,
+        lat: anchor.lat,
+      }, { geometry: hit.geometry })
+      return
+    }
+    const layer = paintOf.get(hit.layer.id)
+    if (!layer) {
+      void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
+      return
+    }
+    if (clickTarget({ hitLayerId: hit.layer.id, layerId: layer.id }) === 'spot') {
+      // Infrastructure pins and lines open What's here with the clicked feature card.
+      void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
+      return
+    }
+    const clickEvent = classifyClickedLayer(layer)
+    if (clickEvent) trackMapEvent(clickEvent, { layer: layer.id })
+    if (layer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
+    if (isOutlineLayer(layer.id) && hit.properties.b != null) {
+      const select = $('area') as HTMLSelectElement
+      const value = String(hit.properties.b)
+      if ([...select.options].some(option => option.value === value)) select.value = value
+      applyFilters()
+      fitBasin(basinNumber())
+      writeHash()
+      const props = hit.properties as Record<string, unknown>
+      if (showsWd34Accounting({ insideWd34: false, basin: props.b, wr: props.wr })) {
+        const detailToken = ++panelToken
+        $('details-heading').textContent = layer.title
+        const host = $('details-content')
+        host.replaceChildren()
+        void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
+        $('details').classList.add('open')
+      } else {
+        openDetails(layer, props, { geometry: hit.geometry, id: hit.id })
+      }
+      return
+    }
+    if (layer.id === HARDINESS_LAYER_ID) {
+      openDetails(layer, hit.properties as Record<string, unknown>, {
+        geometry: hit.geometry,
+        id: hit.id,
+        place: { lon: event.lngLat.lng, lat: event.lngLat.lat },
+      })
+      return
+    }
+    openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })
   })
   wireMapWaypointGestures()
 }
