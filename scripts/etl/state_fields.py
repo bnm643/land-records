@@ -2549,3 +2549,76 @@ def wa_parcel(props: dict) -> dict:
     return out
 
 
+def _tx_acres(raw: dict):
+    """Legal acres when the unit is acres; otherwise GIS acres. Square feet convert."""
+    for area_key, unit_key in (
+        ("LEGAL_AREA", "LGL_AREA_UNIT"),
+        ("legal_area", "lgl_area_unit"),
+        ("GIS_AREA", "GIS_AREA_UNIT"),
+        ("gis_area", "gis_area_unit"),
+    ):
+        size = number(raw.get(area_key))
+        if size is None or size <= 0:
+            continue
+        unit = clean(raw.get(unit_key)).lower()
+        if unit in ("", "acre", "acres", "ac"):
+            return acres(size)
+        if unit in ("sq ft", "sqft", "square feet", "ft2", "sq. ft."):
+            return acres(size / 43560.0)
+        if unit in ("sq m", "sqm", "square meters", "m2"):
+            return acres(size / 4046.8564224)
+    return None
+
+
+def tx_parcel_gid(fips, objectid, county: str, pid: str) -> str:
+    """Numeric feature id unique across Texas counties."""
+    try:
+        fi = int(str(fips).strip())
+        oid = int(float(str(objectid).strip()))
+        if 48000 <= fi <= 48999 and oid >= 0:
+            return str(fi * 100_000_000 + oid)
+    except (TypeError, ValueError):
+        pass
+    import hashlib
+    raw = f"{county}|{pid}|{objectid}|{fips}".encode("utf-8")
+    return str(int(hashlib.sha1(raw).hexdigest()[:13], 16))
+
+
+def tx_parcel(props: dict) -> dict:
+    """TxGIO StratMap Land Parcels. Owner name, parcel id, county, acres, source, gid.
+
+    Mailing addresses, situs lines, phones, emails, care-of names, and assessed
+    values are not copied.
+    """
+    raw = flatten_props(props)
+    out = {}
+    who = scrub_owner_text(clean(raw.get("OWNER_NAME") or raw.get("owner_name")))
+    if not who:
+        who = scrub_owner_text(owner_names(raw))
+    # A leftover PMB token is a mailbox locator, not a publishable owner line.
+    if who and contact_hits(who):
+        who = ""
+    if who:
+        out["o"] = who
+    pid = _lookup(raw, "PROP_ID", "Prop_ID", "prop_id", "GEO_ID", "geo_id")
+    if pid:
+        out["pid"] = pid
+    county = _lookup(raw, "COUNTY", "County", "county")
+    if county:
+        if county.lower().endswith(" county"):
+            county = county[: -len(" county")].strip()
+        out["cty"] = county
+    size = _tx_acres(raw)
+    if size is not None:
+        out["ac"] = size
+    out["src"] = "TxGIO StratMap"
+    fips = _lookup(raw, "FIPS", "fips")
+    oid = raw.get("OBJECTID")
+    if oid in (None, ""):
+        oid = raw.get("objectid")
+    gid = tx_parcel_gid(fips, oid, out.get("cty") or "", out.get("pid") or "")
+    if gid:
+        out["gid"] = gid
+    return out
+
+

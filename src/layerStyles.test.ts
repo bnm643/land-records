@@ -91,7 +91,7 @@ describe('shared kind paint', () => {
       'sd-pods', 'sd-wells',
       'ssurgo-soils',
       'tn-parcels',
-      'tx-basins', 'tx-districts', 'tx-wells',
+      'tx-basins', 'tx-districts', 'tx-parcels', 'tx-wells',
       'us-public-land',
       'ut-areas', 'ut-easements', 'ut-grazing', 'ut-parcels', 'ut-pods', 'ut-pou', 'ut-public-land', 'ut-wells',
       'va-parcels',

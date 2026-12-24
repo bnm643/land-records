@@ -201,6 +201,19 @@ describe('Idaho and Colorado parcel registration', () => {
     expect(colorado?.ready).toBe(true)
     const wyoming = registry.layers.find(layer => layer.id === 'wy-parcels')
     expect(wyoming?.ready).not.toBe(false)
+    const texas = registry.layers.find(layer => layer.id === 'tx-parcels')
+    expect(texas).toMatchObject({
+      title: 'Parcels',
+      state: 'TX',
+      group: 'ownership',
+      sourceLayer: 'parcels',
+      tilePath: '/data/tiles/tx-parcels.pmtiles',
+      defaultOn: false,
+      names: 'show',
+      attribution: 'Texas Geographic Information Office StratMap Land Parcels',
+    })
+    expect(texas?.styles).toEqual(utah?.styles)
+    expect(JSON.stringify(texas)).not.toMatch(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i)
     const blob = JSON.stringify({ idaho, colorado })
     expect(blob).not.toMatch(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i)
     expect(blob).not.toMatch(/\b\d{3}-\d{3}-\d{4}\b/)

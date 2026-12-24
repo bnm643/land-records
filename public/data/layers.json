@@ -33179,6 +33179,219 @@
       "ready": true
     },
     {
+      "id": "tx-parcels",
+      "title": "Parcels",
+      "state": "TX",
+      "kind": "vector",
+      "group": "ownership",
+      "sourceUrl": "https://tnris.org/stratmap/land-parcels",
+      "officialRecord": "https://tnris.org/stratmap/land-parcels",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Texas Geographic Information Office StratMap Land Parcels",
+      "disclaimer": "Statewide StratMap parcels for 253 of 254 Texas counties. Donley County is not in the 2026 release. Owner names are the published OWNER_NAME field. Mailing addresses, situs lines, and assessed values are not copied. This is not a survey.",
+      "names": "show",
+      "namesNote": "Owner is the published OWNER_NAME field. Coverage is 253 counties.",
+      "fetched": "2026-12-23",
+      "tilePath": "/data/tiles/tx-parcels.pmtiles",
+      "dataPath": null,
+      "sourceLayer": "parcels",
+      "count": 14396934,
+      "bytes": 1904796534,
+      "defaultOn": false,
+      "placeLink": "none",
+      "legend": [
+        {
+          "label": "Bureau of Land Management",
+          "color": "#c4a35a",
+          "shape": "square",
+          "stroke": "#c4a35a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Forest Service",
+          "color": "#2f6f4e",
+          "shape": "square",
+          "stroke": "#2f6f4e",
+          "opacity": 0.14
+        },
+        {
+          "label": "Fish and Wildlife",
+          "color": "#3d8b9a",
+          "shape": "square",
+          "stroke": "#3d8b9a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Park Service",
+          "color": "#6b5b95",
+          "shape": "square",
+          "stroke": "#6b5b95",
+          "opacity": 0.14
+        },
+        {
+          "label": "Reclamation",
+          "color": "#3d6f8d",
+          "shape": "square",
+          "stroke": "#3d6f8d",
+          "opacity": 0.14
+        },
+        {
+          "label": "Defense",
+          "color": "#8d5a4a",
+          "shape": "square",
+          "stroke": "#8d5a4a",
+          "opacity": 0.14
+        },
+        {
+          "label": "Other federal",
+          "color": "#5c6b7a",
+          "shape": "square",
+          "stroke": "#5c6b7a",
+          "opacity": 0.14
+        },
+        {
+          "label": "State",
+          "color": "#3d6cb5",
+          "shape": "square",
+          "stroke": "#3d6cb5",
+          "opacity": 0.14
+        },
+        {
+          "label": "Tribal",
+          "color": "#a15c38",
+          "shape": "square",
+          "stroke": "#a15c38",
+          "opacity": 0.14
+        },
+        {
+          "label": "Local",
+          "color": "#7a7468",
+          "shape": "square",
+          "stroke": "#7a7468",
+          "opacity": 0.14
+        },
+        {
+          "label": "Private parcel",
+          "color": "#e2e8f0",
+          "shape": "square",
+          "stroke": "#94a3b8",
+          "opacity": 0.3
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 13,
+          "paint": {
+            "fill-color": "#d6c49a",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.55,
+              0.18
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 12,
+          "paint": {
+            "line-color": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              "#5c4a28",
+              "#8a7348"
+            ],
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.2
+            ],
+            "line-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              1,
+              0.9
+            ]
+          }
+        }
+      ],
+      "downloaded": null
+    },
+    {
       "id": "nd-aquifers",
       "title": "Surficial aquifers",
       "state": "ND",
