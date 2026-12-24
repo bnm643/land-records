@@ -4490,3 +4490,30 @@ body.public-viewer .field-tools > summary:focus-visible {
     font-weight: 600;
   }
 }
+
+/* Brand mark beside the site title */
+body.public-viewer .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-inline-size: 0;
+}
+body.public-viewer .brand-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: block;
+}
+body.public-viewer .brand-text {
+  min-inline-size: 0;
+}
+@media (max-width: 768px) {
+  body.public-viewer .brand {
+    gap: 0.4rem;
+  }
+  body.public-viewer .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+}

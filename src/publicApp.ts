@@ -1521,8 +1521,11 @@ function renderShell(reg: Registry) {
   app.innerHTML = `
     <header>
       <div class="brand">
+        <img class="brand-mark" src="/favicon.svg" alt="" aria-hidden="true" width="28" height="28" decoding="async" />
+        <div class="brand-text">
         <h1>${reg.name}</h1>
         <p class="subtitle">${reg.tagline}</p>
+        </div>
       </div>
       <search class="header-search">
         <label for="q">Search</label>
