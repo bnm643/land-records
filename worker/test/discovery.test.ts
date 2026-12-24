@@ -16,13 +16,14 @@ describe('x402 discovery surfaces', () => {
         ORIGIN + '/v1/whats-here',
         ORIGIN + '/v1/curtailment',
         ORIGIN + '/v1/water-right',
+        ORIGIN + '/v1/parcel-dossier',
       ])
       expect(body.ownershipProofs).toEqual([TEST_ENV.X402_PAY_TO])
     }
   })
 
   it('returns 402 with bazaar metadata for unpaid probes without query parameters', async () => {
-    for (const [path, atomic] of [['/v1/whats-here', '10000'], ['/v1/curtailment', '5000'], ['/v1/water-right', '10000']]) {
+    for (const [path, atomic] of [['/v1/whats-here', '10000'], ['/v1/curtailment', '5000'], ['/v1/water-right', '10000'], ['/v1/parcel-dossier', '50000']]) {
       const response = await handleRequest(new Request(ORIGIN + path), TEST_ENV)
       expect(response.status).toBe(402)
       const body = await response.json() as {
@@ -55,7 +56,7 @@ describe('x402 discovery surfaces', () => {
       paths: Record<string, { get: Record<string, unknown> }>
     }
     expect(spec['x-discovery'].ownershipProofs).toEqual([TEST_ENV.X402_PAY_TO])
-    for (const path of ['/v1/whats-here', '/v1/curtailment', '/v1/water-right']) {
+    for (const path of ['/v1/whats-here', '/v1/curtailment', '/v1/water-right', '/v1/parcel-dossier']) {
       const op = spec.paths[path].get as { 'x-payment-info': { price: { amount: string } }; security: unknown; responses: Record<string, unknown> }
       expect(op['x-payment-info'].price.amount).toMatch(/^0.0/)
       expect(op.security).toEqual([{ x402: [] }])
@@ -76,7 +77,7 @@ describe('x402 discovery surfaces', () => {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
     }), TEST_ENV)
     const listed = await list.json() as { result: { tools: Array<{ name: string }> } }
-    expect(listed.result.tools.map(t => t.name)).toEqual(['layers', 'health', 'sample', 'whats_here', 'curtailment', 'water_right'])
+    expect(listed.result.tools.map(t => t.name)).toEqual(['layers', 'health', 'sample', 'whats_here', 'curtailment', 'water_right', 'parcel_dossier'])
 
     const unpaidCall = await handleRequest(new Request(ORIGIN + '/mcp', {
       method: 'POST',

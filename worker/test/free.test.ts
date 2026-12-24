@@ -49,6 +49,7 @@ describe('free discovery endpoints', () => {
     const text = await response.text()
     expect(response.headers.get('Content-Type')).toContain('text/plain')
     expect(text).toContain('/v1/whats-here')
+    expect(text).toContain('/v1/parcel-dossier')
     expect(text).toContain('38.4783')
     expect(text).toContain('-107.8762')
     expect(text).toContain('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')
@@ -59,7 +60,7 @@ describe('free discovery endpoints', () => {
     const response = await handleRequest(new Request('https://api.example/openapi.json'), TEST_ENV)
     const spec = await response.json() as { openapi: string; paths: Record<string, unknown> }
     expect(spec.openapi).toBe('3.1.0')
-    for (const path of ['/', '/v1/health', '/v1/layers', '/llms.txt', '/openapi.json', '/v1/whats-here', '/v1/curtailment', '/v1/water-right']) {
+    for (const path of ['/', '/v1/health', '/v1/layers', '/llms.txt', '/openapi.json', '/v1/whats-here', '/v1/curtailment', '/v1/water-right', '/v1/parcel-dossier']) {
       expect(spec.paths[path]).toBeTruthy()
     }
     const paid = spec.paths['/v1/whats-here'] as { get: { responses: Record<string, unknown> } }

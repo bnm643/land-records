@@ -695,6 +695,12 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     section('Flood zones', [
       'Flood zones are the Federal Emergency Management Agency National Flood Hazard Layer. The map requests tiles for the current view when the layer is on, and the zone at a clicked point. The layer starts off.',
     ]),
+    section('Dams', [
+      'Dams are the U.S. Army Corps of Engineers National Inventory of Dams, requested for the current view from about zoom 7. The layer starts off. A click names the dam, NID identifier, hazard potential, height, and type. The official inventory is linked from the record.',
+    ]),
+    section('Federal incentive tracts', [
+      'Opportunity Zones, IRA energy communities, and HUBZones sit in Ownership. Each layer starts off. The map requests the current view from HUD, the Department of Energy, and the Small Business Administration. A click names the tract or county and the program. These polygons are published designations. Confirm tax treatment or firm eligibility with the publishing agency.',
+    ]),
     section('Soils', [
       'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access service for the current view. A click can request the map-unit name. The layer starts off.',
     ]),

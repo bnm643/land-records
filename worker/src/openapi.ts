@@ -25,7 +25,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       contact: { name: 'Open Land Records', url: 'https://openlandrecords.org/' },
       'x-guidance':
         'Free discovery: GET /v1/layers for the layer catalog, GET /sample for example responses, GET /.well-known/x402 for paid resource URLs, and MCP at /mcp. ' +
-        'Paid lookups: GET /v1/whats-here?lat=&lon= ($0.01), GET /v1/curtailment ($0.005), GET /v1/water-right?state=&id= ($0.01). ' +
+        'Paid lookups: GET /v1/whats-here?lat=&lon= ($0.01), GET /v1/curtailment ($0.005), GET /v1/water-right?state=&id= ($0.01), GET /v1/parcel-dossier?lat=&lon= ($0.05). ' +
         'An unpaid GET on a paid path returns HTTP 402 with extensions.bazaar; retry with X-PAYMENT or PAYMENT-SIGNATURE.',
     },
     'x-discovery': { ownershipProofs: [payTo] },
@@ -105,7 +105,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       '/mcp': {
         post: {
           summary: 'MCP Streamable HTTP endpoint (JSON-RPC)',
-          description: 'Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right (same x402 prices).',
+          description: 'Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right, parcel_dossier (same x402 prices).',
           responses: { '200': { description: 'JSON-RPC response' } },
         },
       },
@@ -200,6 +200,34 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
           },
         },
       },
+      '/v1/parcel-dossier': {
+        get: {
+          summary: 'Composite parcel dossier',
+          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Partial sections are returned when an upstream source times out.',
+          security: [{ x402: [] }],
+          'x-auth': { mode: 'x402' },
+          'x-payment-info': {
+            protocols: [{ x402: { scheme: 'exact', network: CAIP_BASE, asset: USDC_BASE, payTo, amount: '50000' } }],
+            price: { mode: 'fixed', currency: 'USD', amount: '0.05' },
+            network: CAIP_BASE,
+            asset: USDC_BASE,
+            payTo,
+          },
+          'x-bazaar': bazaarExtension('/v1/parcel-dossier').bazaar,
+          parameters: [
+            { name: 'lat', in: 'query', required: true, schema: { type: 'number' }, example: 38.4783 },
+            { name: 'lon', in: 'query', required: true, schema: { type: 'number' }, example: -107.8762 },
+          ],
+          responses: {
+            '200': {
+              description: 'Structured property dossier with source attribution on every section',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ParcelDossier' } } },
+            },
+            '400': { description: 'Invalid coordinates' },
+            '402': paid402,
+          },
+        },
+      },
     },
     components: {
       schemas: {
@@ -286,6 +314,22 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
             officialRecord: { type: ['string', 'null'] },
             curtailments: { type: 'array' },
             matches: { type: 'object' },
+          },
+        },
+        ParcelDossier: {
+          type: 'object',
+          properties: {
+            coordinates: { type: 'object' },
+            parcel: { type: 'object' },
+            publicLand: { type: 'object' },
+            water: { type: 'object' },
+            flood: { type: 'object' },
+            soils: { type: 'object' },
+            wetlands: { type: 'object' },
+            dams: { type: 'object' },
+            incentives: { type: 'object' },
+            infrastructure: { type: 'object' },
+            partial: { type: 'boolean' },
           },
         },
       },

@@ -35756,6 +35756,392 @@
         "opacity": 0.62,
         "stack": "under"
       }
+    },
+    {
+      "id": "nid-dams",
+      "title": "Dams",
+      "state": "US",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://geospatial.sec.usace.army.mil/dls/rest/services/NID/National_Inventory_of_Dams_Public_Service/FeatureServer/0",
+      "officialRecord": "https://nid.sec.usace.army.mil/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Army Corps of Engineers",
+      "disclaimer": "Dams are the U.S. Army Corps of Engineers National Inventory of Dams. A point is not a safety determination.",
+      "names": "hide",
+      "namesNote": "Dam records publish the facility name and owner type. Personal contact fields are not copied.",
+      "fetched": "2026-12-23",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "dams",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "High hazard dam",
+          "color": "#b91c1c",
+          "shape": "circle",
+          "stroke": "#7f1d1d"
+        },
+        {
+          "label": "Significant hazard dam",
+          "color": "#ea580c",
+          "shape": "circle",
+          "stroke": "#9a3412"
+        },
+        {
+          "label": "Low hazard or unrated dam",
+          "color": "#0369a1",
+          "shape": "circle",
+          "stroke": "#0c4a6e"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              3.6,
+              12,
+              6.5
+            ],
+            "circle-color": [
+              "match",
+              [
+                "get",
+                "hazard"
+              ],
+              "High",
+              "#b91c1c",
+              "Significant",
+              "#ea580c",
+              "#0369a1"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "dams",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "opportunity-zones",
+      "title": "Opportunity Zones",
+      "state": "US",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://services.arcgis.com/VTyQ9soqVukalItT/ArcGIS/rest/services/Opportunity_Zones/FeatureServer/13",
+      "officialRecord": "https://www.cdfifund.gov/opportunity-zones",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Department of Housing and Urban Development",
+      "disclaimer": "Opportunity Zones are HUD Qualified Opportunity Zone census tracts. Designation is not a tax opinion.",
+      "names": "hide",
+      "namesNote": "Census tract polygons have no owner field.",
+      "fetched": "2026-12-23",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "opportunity-zones",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Opportunity Zone",
+          "color": "#7c3aed",
+          "shape": "square",
+          "stroke": "#5b21b6",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#7c3aed",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.45,
+              0.22
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#6d28d9",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.1
+            ],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "opportunity-zones",
+        "minzoom": 6
+      }
+    },
+    {
+      "id": "ira-energy-communities",
+      "title": "IRA energy communities",
+      "state": "US",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://arcgis.netl.doe.gov/server/rest/services/Hosted/2024_Coal_Closure_Energy_Communities/FeatureServer/0",
+      "officialRecord": "https://energycommunities.gov/energy-community-tax-credit-bonus/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Department of Energy National Energy Technology Laboratory",
+      "disclaimer": "Energy communities are the DOE IRA coal-closure census tracts and qualifying statistical areas. The map is not a tax determination.",
+      "names": "hide",
+      "namesNote": "Energy community polygons have no owner field.",
+      "fetched": "2026-12-23",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "energy-communities",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "IRA energy community",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#115e59",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.45,
+              0.22
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#0f766e",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.1
+            ],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "energy-communities",
+        "minzoom": 6
+      }
+    },
+    {
+      "id": "hubzones",
+      "title": "HUBZones",
+      "state": "US",
+      "kind": "service",
+      "group": "ownership",
+      "sourceUrl": "https://maps.certify.sba.gov/geoserver/hubzone/ows",
+      "officialRecord": "https://maps.certify.sba.gov/hubzone/map",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Small Business Administration",
+      "disclaimer": "HUBZones are SBA qualified census tracts, qualified non-metropolitan counties, and Indian lands. A polygon is not a firm certification.",
+      "names": "hide",
+      "namesNote": "HUBZone polygons have no owner field.",
+      "fetched": "2026-12-23",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "hubzones",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "HUBZone",
+          "color": "#b45309",
+          "shape": "square",
+          "stroke": "#92400e",
+          "opacity": 0.2
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#b45309",
+            "fill-opacity": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              0.45,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": [
+              "case",
+              [
+                "any",
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "hover"
+                  ],
+                  false
+                ],
+                [
+                  "boolean",
+                  [
+                    "feature-state",
+                    "selected"
+                  ],
+                  false
+                ]
+              ],
+              2.25,
+              1.1
+            ],
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hubzones",
+        "minzoom": 7
+      }
     }
   ],
   "groups": [

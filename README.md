@@ -31,6 +31,7 @@ A water-right popup shows priority date and priority year first. Diversion rate 
 | Layer | Coverage |
 | --- | --- |
 | Parcels | Ready tile archives: Idaho (participating counties), Colorado, Montana, Utah, Wyoming. Live statewide services include Wisconsin, Minnesota, Indiana, Ohio, North Carolina, Virginia, New York, Pennsylvania, Nebraska, North Dakota, New Jersey, Maryland, Delaware, West Virginia, Vermont, New Hampshire, Maine, Massachusetts, Connecticut, Florida, Arkansas, Tennessee, Nevada, Arizona, and California. Washington parcel tiles are registered and not yet published. |
+| Opportunity Zones, IRA energy communities, HUBZones | Official HUD, DOE, and SBA tract polygons for the current view. |
 | Tax lots / assessor | Open assessor attributes from zoom 13. Mailing addresses, phones, and emails are stripped. |
 | Public land | PAD-US tile archives ready for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. Other states request PAD-US for the current view. |
 | Land managers | BLM Surface Management Agency as a translucent overlay on the current map style, including private land. Surface manager only. |
@@ -63,7 +64,8 @@ The 1m LiDAR Hillshade overlay uses USGS pre-cached tiles, and Slope uses 512 px
 ### Soils, hazards, hunting, wildlife, and infrastructure
 
 - **Soils.** USDA SSURGO for the current view.
-- **Hazards.** FEMA flood zones, NIFC / WFIGS wildfire perimeters, and the U.S. Drought Monitor.
+- **Hazards.** FEMA flood zones, U.S. Army Corps of Engineers dams, NIFC / WFIGS wildfire perimeters, and the U.S. Drought Monitor.
+- **Federal incentive tracts.** HUD Opportunity Zones, DOE IRA energy communities, and SBA HUBZones, in Ownership.
 - **Hunting & wildlife.** State hunt units and access layers where published, plus sage-grouse habitat, winter range, migration corridors, critical habitat, wetlands, forest roads, and BLM routes. A unit line is not a legal description, and a polygon is not permission to enter.
 - **Grazing & conservation.** Allotments and conservation easements. Ready archives cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.
 - **Infrastructure.** Electric transmission lines and yellow clickable substations, with Key swatches drawn in the same shapes as the map, natural gas pipelines, rail, cell towers, airports, fire stations, and hospitals.
@@ -125,7 +127,7 @@ Extract and tile-build commands are in [scripts/etl/README.md](scripts/etl/READM
 - **Tiles.** Statewide water, parcel, and land records are PMTiles archives. The public site reads them from object storage because the larger archives exceed the Pages file-size limit.
 - **Live services.** Tax lots, PLSS, terrain, LiDAR, weather, climate normals, field overlays, infrastructure, zoning, hunting units, soils, flood zones, streams, and gauges are requested from the publishing agency for the current view.
 - **Static snapshots.** Curtailment orders, disputes, and activity notices are JSON collected by the scripts in `scripts/etl/` and `scripts/`.
-- **Pages Functions.** `/api/openet` looks up evapotranspiration when a key is configured. `/api/feed` serves the area-activity Atom/RSS subscription. Contact posts go through `/api/contact`.
+- **Pages Functions.** `/api/openet` looks up evapotranspiration when a key is configured. `/api/nid` proxies the U.S. Army Corps of Engineers National Inventory of Dams for the current map view. `/api/feed` serves the area-activity Atom/RSS subscription. Contact posts go through `/api/contact`.
 - **Hosting.** Cloudflare Pages serves the static `dist/` build.
 
 ## License

@@ -75,6 +75,11 @@ export function layerMatchesPreset(layer: ViewPresetLayer, preset: ViewPresetId)
     || layer.sourceLayer === 'parcels'
     || layer.id === 'nfhl-flood'
     || layer.id === 'ssurgo-soils'
+    || layer.id === 'nwi-wetlands'
+    || layer.id === 'nid-dams'
+    || layer.id === 'opportunity-zones'
+    || layer.id === 'ira-energy-communities'
+    || layer.id === 'hubzones'
 }
 
 /** Layer ids that belong to the preset, in the order they were given. */

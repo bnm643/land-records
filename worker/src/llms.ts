@@ -23,7 +23,7 @@ Base URL: ${origin}
 - GET ${origin}/sample
   Free example responses for the paid lookups. Not a paid SKU.
 - GET/POST ${origin}/mcp
-  MCP Streamable HTTP endpoint. Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right.
+  MCP Streamable HTTP endpoint. Free tools: layers, health, sample. Paid tools: whats_here, curtailment, water_right, parcel_dossier.
 - GET ${origin}/robots.txt
   Crawler rules and discovery links.
 
@@ -67,6 +67,15 @@ Optional: lat, lon (needed to search place-of-use and point-of-diversion tiles)
 
 Example:
 ${origin}/v1/water-right?state=CO&id=4100545&lat=38.4783&lon=-107.8762
+
+### GET /v1/parcel-dossier  — $0.05 (50000)
+
+Required: lat, lon
+
+Example:
+${origin}/v1/parcel-dossier?lat=38.4783&lon=-107.8762
+
+Returns one structured property dossier: parcel/owner/acreage, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils, nearest substations/transmission/pipelines, NWI wetlands, NID dams, and federal incentive tracts. Every section includes source attribution. If an upstream lookup times out, that section is marked timeout and the rest of the dossier still returns.
 
 ## Map
 

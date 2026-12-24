@@ -99,6 +99,53 @@ export const PAID_ROUTES = {
       disclaimer: 'Discovery service. Verify every record with the publishing agency.',
     },
   },
+  '/v1/parcel-dossier': {
+    name: 'parcel_dossier',
+    usd: '0.05',
+    atomic: '50000',
+    description:
+      'Composite property dossier at a latitude/longitude: parcel, owner, and acreage from published tiles or live parcel services, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils, nearest infrastructure, NWI wetlands, NID dams, and federal incentive tracts. Each section carries source attribution. $0.05 USDC on Base.',
+    queryParams: { lat: '38.4783', lon: '-107.8762' },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        coordinates: { type: 'object', properties: { lat: { type: 'number' }, lon: { type: 'number' } } },
+        states: { type: 'array', items: { type: 'string' } },
+        parcel: { type: 'object' },
+        publicLand: { type: 'object' },
+        water: { type: 'object' },
+        flood: { type: 'object' },
+        soils: { type: 'object' },
+        wetlands: { type: 'object' },
+        dams: { type: 'object' },
+        incentives: { type: 'object' },
+        infrastructure: { type: 'object' },
+        partial: { type: 'boolean' },
+        disclaimer: { type: 'string' },
+      },
+      required: ['coordinates', 'parcel', 'publicLand', 'water', 'flood', 'soils', 'partial'],
+    },
+    outputExample: {
+      coordinates: { lat: 38.4783, lon: -107.8762 },
+      states: ['CO'],
+      parcel: {
+        status: 'ok',
+        source: 'Colorado parcel records',
+        officialRecord: 'https://openlandrecords.org/',
+        records: [{ parcelId: 'R001', owner: 'Example Owner', acres: '12.4', county: 'Montrose' }],
+      },
+      publicLand: { status: 'empty', source: 'PAD-US', officialRecord: 'https://www.usgs.gov/', records: [] },
+      water: { status: 'ok', source: 'Colorado Division of Water Resources', officialRecord: 'https://dwr.state.co.us/', records: [] },
+      flood: { status: 'ok', source: 'Federal Emergency Management Agency National Flood Hazard Layer', officialRecord: 'https://msc.fema.gov/portal/home', records: [{ zone: 'X', subtype: '', id: '' }] },
+      soils: { status: 'ok', source: 'U.S. Department of Agriculture SSURGO', officialRecord: 'https://websoilsurvey.nrcs.usda.gov/app/', records: [{ name: 'Example loam', key: '123456' }] },
+      wetlands: { status: 'empty', source: 'U.S. Fish and Wildlife Service National Wetlands Inventory', officialRecord: 'https://www.fws.gov/program/national-wetlands-inventory', records: [] },
+      dams: { status: 'empty', source: 'U.S. Army Corps of Engineers National Inventory of Dams', officialRecord: 'https://nid.sec.usace.army.mil/', records: [] },
+      incentives: { status: 'empty', source: 'HUD Opportunity Zones, DOE IRA Energy Communities, and SBA HUBZones', officialRecord: 'https://www.cdfifund.gov/opportunity-zones', records: [] },
+      infrastructure: { status: 'ok', source: 'HIFLD / EIA', officialRecord: 'https://atlas.eia.gov/', records: [] },
+      partial: false,
+      disclaimer: 'Discovery service. Verify every record with the publishing agency.',
+    },
+  },
 } as const
 
 export type PaidPath = keyof typeof PAID_ROUTES
@@ -195,6 +242,7 @@ export function sampleResponse(origin: string) {
       `GET ${origin}/v1/whats-here?lat=38.4783&lon=-107.8762 ($0.01).`,
       `GET ${origin}/v1/curtailment?state=UT&status=active ($0.005).`,
       `GET ${origin}/v1/water-right?state=CO&id=4100545&lat=38.4783&lon=-107.8762 ($0.01).`,
+      `GET ${origin}/v1/parcel-dossier?lat=38.4783&lon=-107.8762 ($0.05).`,
     ],
     samples: Object.fromEntries(
       (Object.keys(PAID_ROUTES) as PaidPath[]).map(path => [

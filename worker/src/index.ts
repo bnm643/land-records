@@ -16,6 +16,7 @@ import { errorResponse, jsonResponse, optionsResponse, textResponse } from './ht
 import { llmsTxt } from './llms'
 import { handleMcp, mcpDescriptor } from './mcp'
 import { openApiSpec } from './openapi'
+import { parseParcelDossierParams, runParcelDossier } from './parcelDossier'
 import { parseWaterRightParams, runWaterRightLookup } from './waterRight'
 import { parseWhatsHereParams, runWhatsHere, type LayerQuerier } from './whatsHere'
 import {
@@ -43,12 +44,14 @@ const PRICES = {
   whatsHere: { usd: '0.01', atomic: '10000', description: 'Point lookup of land, parcel, water, and curtailment records' },
   curtailment: { usd: '0.005', atomic: '5000', description: 'Curtailment and administrative order search' },
   waterRight: { usd: '0.01', atomic: '10000', description: 'Water right lookup with official record link' },
+  parcelDossier: { usd: '0.05', atomic: '50000', description: 'Composite parcel dossier from official land, water, hazard, soil, infrastructure, wetland, dam, and incentive sources' },
 } as const
 
 const PRICE_FOR_PATH: Record<PaidPath, { atomic: string; description: string }> = {
   '/v1/whats-here': PRICES.whatsHere,
   '/v1/curtailment': PRICES.curtailment,
   '/v1/water-right': PRICES.waterRight,
+  '/v1/parcel-dossier': PRICES.parcelDossier,
 }
 
 function originOf(request: Request): string {
@@ -80,6 +83,7 @@ function overview(origin: string) {
       { path: '/v1/whats-here', priceUsd: PRICES.whatsHere.usd, atomic: PRICES.whatsHere.atomic },
       { path: '/v1/curtailment', priceUsd: PRICES.curtailment.usd, atomic: PRICES.curtailment.atomic },
       { path: '/v1/water-right', priceUsd: PRICES.waterRight.usd, atomic: PRICES.waterRight.atomic },
+      { path: '/v1/parcel-dossier', priceUsd: PRICES.parcelDossier.usd, atomic: PRICES.parcelDossier.atomic },
       { path: '/v1/layers', priceUsd: '0', atomic: '0' },
       { path: '/v1/health', priceUsd: '0', atomic: '0' },
       { path: '/sample', priceUsd: '0', atomic: '0' },
@@ -237,6 +241,15 @@ async function routeGet(
       const paid = await requirePayment(request, env, deps, path)
       if (!paid.ok) return paid.response
       return attachPaymentResponse(jsonResponse(queryCurtailment(parsed.query)), paid.header)
+    }
+
+    if (path === '/v1/parcel-dossier') {
+      const parsed = parseParcelDossierParams(url)
+      if (!parsed.ok) return errorResponse(400, parsed.error)
+      const paid = await requirePayment(request, env, deps, path)
+      if (!paid.ok) return paid.response
+      const body = await runParcelDossier(env, parsed.query, { queryLayer: deps.queryLayer, fetchImpl: deps.fetchImpl })
+      return attachPaymentResponse(jsonResponse(body), paid.header)
     }
 
     const parsed = parseWaterRightParams(url)

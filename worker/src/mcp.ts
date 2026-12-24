@@ -71,6 +71,7 @@ const TOOL_PATHS: Record<string, string> = {
   whats_here: '/v1/whats-here',
   curtailment: '/v1/curtailment',
   water_right: '/v1/water-right',
+  parcel_dossier: '/v1/parcel-dossier',
 }
 
 async function callTool(
@@ -129,7 +130,7 @@ export async function handleMcp(
         protocolVersion: '2025-03-26',
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'open-land-records-api', version: '1.0.0' },
-        instructions: `Open Land Records API. Free tools: layers, health, sample. Paid tools (x402, USDC on Base): whats_here $0.01, curtailment $0.005, water_right $0.01. Discovery: ${origin}/.well-known/x402`,
+        instructions: `Open Land Records API. Free tools: layers, health, sample. Paid tools (x402, USDC on Base): whats_here $0.01, curtailment $0.005, water_right $0.01, parcel_dossier $0.05. Discovery: ${origin}/.well-known/x402`,
       }))
     } else if (method === 'ping') {
       out.push(rpcResult(item.id, {}))

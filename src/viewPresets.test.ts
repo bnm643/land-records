@@ -53,7 +53,7 @@ describe('view presets', () => {
       'nifc-fires', 'usfs-mvum', 'nwi-wetlands', 'usfws-critical-habitat', 'id-migration',
     ])
     expect(presetLayerIds(idaho, 'diligence')).toEqual([
-      'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'id-parcels', 'tax-lots', 'nfhl-flood', 'ssurgo-soils',
+      'id-pou', 'id-pods', 'id-wells', 'water-curtailment', 'water-disputes', 'id-parcels', 'tax-lots', 'nwi-wetlands', 'nfhl-flood', 'ssurgo-soils',
     ])
     expect(VIEW_PRESETS.find(preset => preset.id === 'infrastructure')?.label).toBe('Infrastructure')
     expect(presetLayerIds(idaho, 'infrastructure')).toEqual(['infra-transmission', 'zoning'])

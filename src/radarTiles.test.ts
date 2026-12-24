@@ -29,7 +29,12 @@ type Fetch = RadarLoaderDeps['fetch']
 
 /** A fetch that never answers, and rejects only when its signal aborts. */
 const hanging: Fetch = (_url, init) => new Promise((_, reject) => {
-  init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+  const fail = () => reject(new DOMException('aborted', 'AbortError'))
+  if (init.signal.aborted) {
+    fail()
+    return
+  }
+  init.signal.addEventListener('abort', fail)
 })
 /** A fetch that ignores its signal entirely. */
 const deaf: Fetch = () => new Promise(() => {})
@@ -157,7 +162,14 @@ describe('radar loader', () => {
     expect(loader.abortAll()).toBe(6)
     const results = await Promise.all(pending)
     expect(loader.inFlight).toBe(0)
-    for (const data of results) expect(new Uint8Array(data)).toEqual(new Uint8Array(transparentRadarTile()))
+    const blank = new Uint8Array(transparentRadarTile())
+    for (const data of results) {
+      const tile = new Uint8Array(data)
+      expect(tile.byteLength).toBe(blank.byteLength)
+      expect(tile[0]).toBe(blank[0])
+      expect(tile[tile.length - 1]).toBe(blank[tile.length - 1])
+      expect(Buffer.from(tile).equals(Buffer.from(blank))).toBe(true)
+    }
     // An abort from the layer toggle is not a host failure.
     expect(loader.breakerOpen).toBe(false)
   })

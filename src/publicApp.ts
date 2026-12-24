@@ -225,6 +225,14 @@ import {
   isInfraViewportDataset,
 } from './infraLayers'
 import {
+  isNationalOverlayDataset,
+  isNationalOverlayLayer,
+  nationalDetailRows,
+  nationalFeatures,
+  nationalOfficialHref,
+  nationalQueryUrls,
+} from './nationalOverlays'
+import {
   isNaturalResourceLayer,
   isNaturalResourceViewportDataset,
   naturalResourceDetailRows,
@@ -1998,7 +2006,7 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
         syncGroupCounts()
         syncOverlayOpacity(layer.id)
         syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
+        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNationalOverlayDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
           void refreshViewportLayers()
         }
         if (layer.id === RADAR_LAYER_ID && input.checked) retileRadar()
@@ -4012,6 +4020,34 @@ async function refreshInfraOrZoning(layer: RegistryLayer, signal: AbortSignal) {
   }
 }
 
+async function refreshNationalOverlay(layer: RegistryLayer, signal: AbortSignal) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map) return
+  if (!fieldLayerOn(layer.id) || map.getZoom() < persistedMinZoom(layer)) {
+    source.setData(emptyCollection())
+    return
+  }
+  const box = { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north }
+  const dataset = layer.service?.dataset || ''
+  const urls = nationalQueryUrls(dataset, box)
+  if (!urls.length) {
+    source.setData(emptyCollection())
+    return
+  }
+  try {
+    const pages = await Promise.all(urls.map(async url => {
+      const res = await fetch(url, { signal })
+      if (!res.ok) return []
+      return nationalFeatures(dataset, await res.json())
+    }))
+    if (signal.aborted) return
+    source.setData({ type: 'FeatureCollection', features: pages.flat() } as unknown as GeoJSON.FeatureCollection)
+  } catch {
+    /* keep the last view */
+  }
+}
+
 async function refreshNaturalResources(layer: RegistryLayer, signal: AbortSignal) {
   const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
   const bounds = currentViewBounds()
@@ -4509,6 +4545,14 @@ async function refreshViewportLayers() {
       viewportToken.set(layer.id, token)
       const signal = nextViewportSignal(layer.id, 12000)
       await refreshInfraOrZoning(layer, signal)
+      if (viewportToken.get(layer.id) !== token) continue
+      continue
+    }
+    if (isNationalOverlayDataset(layer.service.dataset)) {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const signal = nextViewportSignal(layer.id, 15000)
+      await refreshNationalOverlay(layer, signal)
       if (viewportToken.get(layer.id) !== token) continue
       continue
     }
@@ -7665,6 +7709,7 @@ function openDetails(
   if (layer.id === GAUGE_LAYER_ID) appendGaugeDetails(host, props, detailToken)
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
+  else if (isNationalOverlayLayer(layer.id)) appendRecordRows(host, nationalDetailRows(layer.id, props))
   else if (isNaturalResourceLayer(layer.id)) appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
   else if (isNortheastLayer(layer.id) && (layer.id === 'pa-oil-gas' || layer.id === 'ny-oil-gas')) appendRecordRows(host, northeastDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
@@ -7727,7 +7772,7 @@ function openDetails(
   }
   const infraHref = isInfraLayer(layer.id)
     ? infraOfficialHref(layer.id, props)
-    : (isNaturalResourceLayer(layer.id) ? naturalResourceOfficialHref(layer.id, props) : '')
+    : (isNationalOverlayLayer(layer.id) ? nationalOfficialHref(props) : (isNaturalResourceLayer(layer.id) ? naturalResourceOfficialHref(layer.id, props) : ''))
   const trustHref = isTrustLeaseLayer(layer.id) ? trustLeaseOfficialHref(props) : ''
   const zoningHref = isZoningLayer(layer.id) && typeof props.href === 'string' ? props.href : ''
   const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID

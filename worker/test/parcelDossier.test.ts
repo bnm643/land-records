@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest'
+import { handleRequest } from '../src/index'
+import {
+  parseDams,
+  parseFloodZones,
+  parseHubzones,
+  parseIraCoal,
+  parseOpportunityZones,
+  parseSoilText,
+  parseWetlands,
+} from '../src/national'
+import { parseParcelDossierParams, runParcelDossier } from '../src/parcelDossier'
+import { encodePayment, mockFacilitator, TEST_ENV } from './helpers'
+
+const MONTROSE = { lat: 38.4783, lon: -107.8762 }
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+function dossierFetch(options?: { timeoutHost?: string; failHost?: string }): typeof fetch {
+  const facilitator = mockFacilitator()
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('facilitator.test')) return facilitator(input, init)
+    if (options?.timeoutHost && url.includes(options.timeoutHost)) {
+      const error = new Error('The operation was aborted due to timeout')
+      error.name = 'TimeoutError'
+      throw error
+    }
+    if (options?.failHost && url.includes(options.failHost)) {
+      return new Response('nope', { status: 503 })
+    }
+    if (url.includes('NFHL/MapServer/identify')) {
+      return jsonResponse({ results: [{ attributes: { FLD_ZONE: 'AE', ZONE_SUBTY: 'FLOODWAY', FLD_AR_ID: '08001C_1' } }] })
+    }
+    if (url.includes('SDM.wms')) {
+      return new Response("muname = 'Example loam'\nmukey = '123456'\n", { status: 200 })
+    }
+    if (url.includes('Wetlands/MapServer/identify')) {
+      return jsonResponse({ results: [{ attributes: { WETLAND_TYPE: 'Freshwater Emergent Wetland', ATTRIBUTE: 'PEM1A', ACRES: 2.4 } }] })
+    }
+    if (url.includes('National_Inventory_of_Dams')) {
+      return jsonResponse({
+        features: [{ attributes: { NIDID: 'CO01234', NAME: 'Example Dam', STATE: 'Colorado', HAZARD_POTENTIAL: 'High', DAM_HEIGHT: '40', PRIMARY_DAM_TYPE: 'Earth', PRIMARY_OWNER_TYPE: 'Local Government', RIVER_OR_STREAM: 'Example Creek' } }],
+      })
+    }
+    if (url.includes('Opportunity_Zones')) {
+      return jsonResponse({ features: [{ attributes: { GEOID10: '08085964800', STATE_NAME: 'Colorado', COUNTY: 'Montrose County', TRACT: '964800', Rural: 'Yes' } }] })
+    }
+    if (url.includes('Coal_Closure_Energy_Communities')) {
+      return jsonResponse({ features: [] })
+    }
+    if (url.includes('MSAs_NonMSAs_that_are_Energy_Communities')) {
+      return jsonResponse({ features: [{ attributes: { geoid_cty_2020: '08085', county_name_2020: 'Montrose County', state_name: 'Colorado', ec_qual_status: 'Yes', msa_nmsa_label: 'Montrose County', label_ec: 'is an energy community' } }] })
+    }
+    if (url.includes('hubzone')) {
+      return jsonResponse({ features: [{ properties: { tract_fips: '08085964800', county: 'Montrose', state: 'CO', current_status: 'Qualified' } }] })
+    }
+    if (url.includes('Electric_Substations')) {
+      return jsonResponse({ features: [{ attributes: { NAME: 'Example Substation', MAX_VOLT: 115, STATUS: 'IN SERVICE', COUNTY: 'Montrose', STATE: 'CO', TYPE: 'SUBSTATION' }, geometry: { x: -107.87, y: 38.48 } }] })
+    }
+    if (url.includes('Transmission_Lines')) {
+      return jsonResponse({ features: [{ attributes: { SUB_1: 'A', SUB_2: 'B', VOLTAGE: 115, OWNER: 'Example Utility', STATUS: 'IN SERVICE' } }] })
+    }
+    if (url.includes('Natural_Gas_Pipelines')) {
+      return jsonResponse({ features: [{ attributes: { operator: 'Example Pipeline', status: 'Operating', typepipe: 'Interstate' } }] })
+    }
+    return new Response('not found', { status: 404 })
+  }) as typeof fetch
+}
+
+describe('parcel dossier parsers', () => {
+  it('reads flood, soil, wetland, dam, and incentive fixtures', () => {
+    expect(parseFloodZones({ results: [{ attributes: { FLD_ZONE: 'X', ZONE_SUBTY: 'AREA OF MINIMAL FLOOD HAZARD', FLD_AR_ID: '1' } }] })[0].zone).toBe('X')
+    expect(parseSoilText("muname = 'Urban land'\nmukey = '155784'")).toEqual([{ name: 'Urban land', key: '155784' }])
+    expect(parseWetlands({ results: [{ attributes: { WETLAND_TYPE: 'Riverine', ATTRIBUTE: 'R2UBH', ACRES: 1 } }] })[0].wetlandType).toBe('Riverine')
+    expect(parseDams({ features: [{ attributes: { NIDID: 'MT03946', NAME: 'Example Dam', HAZARD_POTENTIAL: 'Low' } }] })[0].id).toBe('MT03946')
+    expect(parseOpportunityZones({ features: [{ attributes: { GEOID10: '30031000100', STATE_NAME: 'Montana', TRACT: '000100' } }] })[0].program).toBe('opportunity-zone')
+    expect(parseIraCoal({ features: [{ attributes: { geoid_tract_2020: '01003010100', county_name: 'Baldwin County', state_name: 'Alabama', label: 'adjoins a closure' } }] })[0].program).toBe('energy-community')
+    expect(parseHubzones({ features: [{ properties: { tract_fips: '30031000100', county: 'Gallatin', state: 'MT' } }] }, 'Qualified census tract')[0].program).toBe('hubzone')
+  })
+})
+
+describe('GET /v1/parcel-dossier', () => {
+  it('validates coordinates and challenges unpaid probes', async () => {
+    expect(parseParcelDossierParams(new URL('https://api.example/v1/parcel-dossier')).ok).toBe(false)
+    expect(parseParcelDossierParams(new URL('https://api.example/v1/parcel-dossier?lat=99&lon=-107.8762')).ok).toBe(false)
+    expect(parseParcelDossierParams(new URL('https://api.example/v1/parcel-dossier?lat=38.4783&lon=-107.8762')).ok).toBe(true)
+
+    const unpaid = await handleRequest(new Request('https://api.example/v1/parcel-dossier'), TEST_ENV)
+    expect(unpaid.status).toBe(402)
+    const challenge = await unpaid.json() as { accepts: Array<{ maxAmountRequired: string }> }
+    expect(challenge.accepts[0].maxAmountRequired).toBe('50000')
+
+    let facilitatorCalled = false
+    const paidInvalid = await handleRequest(
+      new Request('https://api.example/v1/parcel-dossier?lat=38.4783', { headers: { 'X-PAYMENT': encodePayment() } }),
+      TEST_ENV,
+      { fetchImpl: (async () => { facilitatorCalled = true; return new Response('{}') }) as typeof fetch },
+    )
+    expect(paidInvalid.status).toBe(400)
+    expect(facilitatorCalled).toBe(false)
+  })
+
+  it('returns a structured dossier from mocked tiles and official fixtures', async () => {
+    const body = await runParcelDossier(
+      TEST_ENV,
+      MONTROSE,
+      {
+        fetchImpl: dossierFetch(),
+        queryLayer: async layer => ({
+          layerId: layer.id,
+          tiles: [],
+          features: layer.id === 'co-parcels'
+            ? [{
+                layerId: layer.id,
+                title: layer.title,
+                group: layer.group,
+                geometryType: 'Polygon',
+                distanceM: 0,
+                properties: { pid: 'R001', o: 'Example Owner', ac: '12.4', cty: 'Montrose' },
+                attribution: layer.attribution,
+                officialRecord: layer.officialRecord,
+              }]
+            : layer.id === 'co-public-land'
+              ? [{
+                  layerId: layer.id,
+                  title: layer.title,
+                  group: layer.group,
+                  geometryType: 'Polygon',
+                  distanceM: 0,
+                  properties: { unit: 'Example National Forest', mtype: 'USFS' },
+                  attribution: layer.attribution,
+                  officialRecord: layer.officialRecord,
+                }]
+              : layer.id === 'co-wells'
+                ? [{
+                    layerId: layer.id,
+                    title: layer.title,
+                    group: layer.group,
+                    geometryType: 'Point',
+                    distanceM: 12,
+                    properties: { wr: '4100545', o: 'Example Well Owner' },
+                    attribution: layer.attribution,
+                    officialRecord: layer.officialRecord,
+                  }]
+                : [],
+        }),
+      },
+    )
+
+    expect(body.coordinates).toEqual(MONTROSE)
+    expect(body.states).toContain('CO')
+    const parcel = body.parcel as { status: string; source: string; records: Array<{ parcelId: string; owner: string; acres: string }> }
+    expect(parcel.status).toBe('ok')
+    expect(parcel.source).toBeTruthy()
+    expect(parcel.records[0]).toMatchObject({ parcelId: 'R001', owner: 'Example Owner', acres: '12.4' })
+    expect((body.publicLand as { records: Array<{ name: string }> }).records[0].name).toBe('Example National Forest')
+    expect((body.water as { records: Array<{ id: string; kind: string }> }).records[0]).toMatchObject({ id: '4100545', kind: 'well' })
+    expect((body.flood as { source: string; records: Array<{ zone: string }> }).records[0].zone).toBe('AE')
+    expect((body.soils as { records: Array<{ name: string }> }).records[0].name).toBe('Example loam')
+    expect((body.wetlands as { records: Array<{ wetlandType: string }> }).records[0].wetlandType).toContain('Emergent')
+    expect((body.dams as { records: Array<{ name: string }> }).records[0].name).toBe('Example Dam')
+    expect((body.incentives as { records: Array<{ program: string }> }).records.some(row => row.program === 'opportunity-zone')).toBe(true)
+    expect((body.infrastructure as { records: Array<{ kind: string }> }).records.some(row => row.kind === 'substation')).toBe(true)
+    expect(body.partial).toBe(false)
+    expect(body.disclaimer).toBeTruthy()
+    for (const key of ['parcel', 'publicLand', 'water', 'flood', 'soils', 'wetlands', 'dams', 'incentives', 'infrastructure']) {
+      expect((body[key] as { source: string }).source).toBeTruthy()
+    }
+  })
+
+  it('keeps the rest of the dossier when one upstream lookup times out', async () => {
+    const body = await runParcelDossier(
+      TEST_ENV,
+      MONTROSE,
+      {
+        fetchImpl: dossierFetch({ timeoutHost: 'NFHL' }),
+        queryLayer: async layer => ({ layerId: layer.id, tiles: [], features: [] }),
+      },
+    )
+    expect((body.flood as { status: string }).status).toBe('timeout')
+    expect((body.soils as { status: string }).status).toBe('ok')
+    expect(body.partial).toBe(true)
+  })
+
+  it('serves a paid dossier after settlement', async () => {
+    const response = await handleRequest(
+      new Request('https://api.example/v1/parcel-dossier?lat=38.4783&lon=-107.8762', {
+        headers: { 'X-PAYMENT': encodePayment() },
+      }),
+      TEST_ENV,
+      {
+        fetchImpl: dossierFetch(),
+        queryLayer: async layer => ({
+          layerId: layer.id,
+          tiles: [],
+          features: layer.id.endsWith('-parcels')
+            ? [{
+                layerId: layer.id,
+                title: layer.title,
+                group: layer.group,
+                geometryType: 'Polygon',
+                distanceM: 0,
+                properties: { pid: 'R001' },
+                attribution: layer.attribution,
+                officialRecord: layer.officialRecord,
+              }]
+            : [],
+        }),
+      },
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get('X-PAYMENT-RESPONSE')).toBeTruthy()
+    const body = await response.json() as { parcel: { records: Array<{ parcelId: string }> }; flood: { records: unknown[] } }
+    expect(body.parcel.records[0].parcelId).toBe('R001')
+    expect(body.flood.records.length).toBe(1)
+  })
+})

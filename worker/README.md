@@ -14,6 +14,7 @@ Prototype Cloudflare Worker that lets AI agents query structured land, parcel, w
 | `GET /v1/whats-here` | $0.01 | Point lookup against PMTiles + curtailment polygons |
 | `GET /v1/curtailment` | $0.005 | Curtailment search (`state`, `status`, optional `lat`/`lon`) |
 | `GET /v1/water-right` | $0.01 | Water-right lookup (`state`, `id`, optional `lat`/`lon`) |
+| `GET /v1/parcel-dossier` | $0.05 | Composite parcel, public-land, water, flood, soils, infrastructure, wetlands, dams, and incentive dossier (`lat`, `lon`) |
 | `POST /events` | free | First-party anonymous map interaction beacon from `https://openlandrecords.org` |
 | `GET /events/summary` | admin | Human vs bot traffic digest. Requires `Authorization: Bearer $EVENTS_ADMIN_TOKEN`. |
 
@@ -22,6 +23,7 @@ Example paid query (Montrose, Colorado):
 ```
 /v1/whats-here?lat=38.4783&lon=-107.8762
 /v1/water-right?state=CO&id=4100545&lat=38.4783&lon=-107.8762
+/v1/parcel-dossier?lat=38.4783&lon=-107.8762
 ```
 
 ## Payment
