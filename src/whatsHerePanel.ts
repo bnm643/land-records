@@ -4,6 +4,8 @@ import { clickedFeatureCards } from './clickedFeatures'
 import { featureKey, type FeatureKey, type KeyLayer } from './featureKey'
 import type { AlsoHit } from './alsoAtSpot'
 import type { SpotFeature } from './spotReport'
+import type { LayerGroupDef } from './layerGroups'
+import { groupSpotSwatchesBySection, spotSectionTitle } from './spotSwatches'
 
 export interface ShowLayerHost {
   isOn: (layerId: string) => boolean
@@ -40,9 +42,10 @@ export function fillLayersAtSpot(
   host: HTMLElement,
   features: SpotFeature[],
   layers: readonly KeyLayer[],
+  groups?: readonly LayerGroupDef[] | null,
 ): void {
   for (const node of [...host.querySelectorAll('.layers-at-spot')]) node.remove()
-  const rows: Array<{ key: FeatureKey; label: string }> = []
+  const rows: Array<{ layerId: string; section: string; item: { key: FeatureKey; label: string } }> = []
   const seen = new Set<string>()
   for (const feature of features) {
     const layer = layers.find(item => item.id === feature.layerId)
@@ -51,7 +54,11 @@ export function fillLayersAtSpot(
     const stamp = `${feature.layerId}|${key.label}|${key.color}`
     if (seen.has(stamp)) continue
     seen.add(stamp)
-    rows.push({ key, label: key.label })
+    rows.push({
+      layerId: feature.layerId,
+      section: spotSectionTitle(feature.layerId, layers as ReadonlyArray<KeyLayer & { group?: string | null }>, groups),
+      item: { key, label: key.label },
+    })
   }
   if (!rows.length) return
   const section = document.createElement('section')
@@ -61,13 +68,23 @@ export function fillLayersAtSpot(
   heading.className = 'layers-at-spot-heading'
   heading.textContent = 'Layers at this spot'
   section.append(heading)
-  for (const row of rows) {
-    const line = document.createElement('div')
-    line.className = 'legend-row layers-at-spot-row'
-    const name = document.createElement('span')
-    name.textContent = row.label
-    line.append(swatchNode(row.key), name)
-    section.append(line)
+  for (const group of groupSpotSwatchesBySection(rows, groups)) {
+    const block = document.createElement('div')
+    block.className = 'layers-at-spot-section'
+    block.dataset.section = group.section
+    const sub = document.createElement('p')
+    sub.className = 'layers-at-spot-section-heading'
+    sub.textContent = group.section
+    block.append(sub)
+    for (const row of group.items) {
+      const line = document.createElement('div')
+      line.className = 'legend-row layers-at-spot-row'
+      const name = document.createElement('span')
+      name.textContent = row.label
+      line.append(swatchNode(row.key), name)
+      block.append(line)
+    }
+    section.append(block)
   }
   host.prepend(section)
 }

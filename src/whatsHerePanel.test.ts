@@ -50,9 +50,14 @@ describe('what\'s here panel keys and stack', () => {
     }
     fillLayersAtSpot(host, [habitat, blm], registry.layers)
     expect(host.querySelector('.layers-at-spot-heading')?.textContent).toBe('Layers at this spot')
+    // Grouped by sidebar section: Ownership (public land) before Hunting & Wildlife (sage-grouse).
     expect([...host.querySelectorAll('.layers-at-spot-row > span:not(.legend-swatch)')].map(node => node.textContent)).toEqual([
-      'Sage-grouse habitat — Priority habitat',
       'Bureau of Land Management',
+      'Sage-grouse habitat — Priority habitat',
+    ])
+    expect([...host.querySelectorAll('.layers-at-spot-section-heading')].map(node => node.textContent)).toEqual([
+      'Ownership',
+      'Hunting & Wildlife',
     ])
     expect(host.querySelectorAll('.layers-at-spot .legend-swatch')).toHaveLength(2)
   })

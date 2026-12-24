@@ -2020,6 +2020,18 @@ body.public-viewer .layers-at-spot-row {
   margin: 0.08rem 0;
   font-size: 0.78rem;
 }
+body.public-viewer .layers-at-spot-section {
+  margin: 0.3rem 0 0.1rem;
+}
+body.public-viewer .layers-at-spot-section-heading {
+  margin: 0 0 0.08rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+body.public-viewer .layers-at-spot-section .layers-at-spot-row {
+  padding-left: 0.35rem;
+}
 body.public-viewer .overlap-stack,
 body.public-viewer .also-at-spot {
   margin: 0.55rem 0 0.2rem;
