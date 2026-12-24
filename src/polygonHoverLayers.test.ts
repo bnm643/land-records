@@ -33,7 +33,7 @@ describe('every polygon layer hover classification', () => {
 
   it('keeps hover on parcel, public land, grazing, access, incentive, and natural-resource fills', () => {
     const keep = fillLayers().filter(layer =>
-      ['parcels', 'taxlots', 'publicland', 'grazing', 'easements', 'pou', 'access', 'opportunity-zones', 'energy-communities', 'hubzones', 'mining-claims', 'timber-harvest', 'zoning']
+      ['parcels', 'taxlots', 'publicland', 'grazing', 'easements', 'pou', 'access', 'opportunity-zones', 'energy-communities', 'hubzones', 'mining-claims', 'oil-gas-leases', 'timber-harvest', 'broadband', 'zoning']
         .includes(layer.sourceLayer || ''),
     )
     expect(keep.length).toBeGreaterThan(20)

@@ -4,6 +4,8 @@ import {
   MINING_CLAIMS_LAYER_ID,
   MINING_CLAIMS_URL,
   NATURAL_RESOURCE_FEATURE_CAP,
+  OIL_GAS_LEASES_LAYER_ID,
+  OIL_GAS_LEASES_URL,
   TIMBER_HARVEST_LAYER_ID,
   TIMBER_HARVEST_URL,
   isNaturalResourceLayer,
@@ -75,10 +77,22 @@ describe('natural resources group', () => {
     expect(mining?.defaultOn).toBe(false)
     expect(timber?.defaultOn).toBe(false)
   })
+
+  it('registers BLM oil and gas leases as a viewport layer', () => {
+    const leases = registry.layers.find(layer => layer.id === OIL_GAS_LEASES_LAYER_ID)
+    expect(leases?.group).toBe('natural_resources')
+    expect(leases?.service).toMatchObject({ mode: 'viewport', dataset: 'oil-gas-leases', minzoom: 9 })
+    expect(leases?.sourceUrl).toBe(OIL_GAS_LEASES_URL)
+    expect(leases?.state).toBe('US')
+    expect(leases?.defaultOn).toBe(false)
+  })
 })
 
 describe('natural resource queries', () => {
   it('asks the agency for the view only, capped and simplified', () => {
+    const leases = new URL(naturalResourceQueryUrl('oil-gas-leases', box, 9.4) || '')
+    expect(leases.origin + leases.pathname).toBe(`${OIL_GAS_LEASES_URL}/query`)
+    expect(leases.searchParams.get('where')).toBe("CSE_DISP<>'Closed'")
     const url = new URL(naturalResourceQueryUrl('mining-claims', box, 9.4) || '')
     expect(url.origin + url.pathname).toBe(MINING_CLAIMS_URL + '/query')
     expect(url.searchParams.get('geometry')).toBe('-114.4,46.7,-113.7,47.1')
@@ -99,6 +113,7 @@ describe('natural resource queries', () => {
   it('knows its datasets and layers', () => {
     expect(naturalResourceQueryUrl('nope', box, 10)).toBeNull()
     expect(isNaturalResourceViewportDataset('mining-claims')).toBe(true)
+    expect(isNaturalResourceViewportDataset('oil-gas-leases')).toBe(true)
     expect(isNaturalResourceViewportDataset('pipelines')).toBe(false)
     expect(isNaturalResourceLayer(TIMBER_HARVEST_LAYER_ID)).toBe(true)
     expect(isNaturalResourceLayer('tx-oilgas')).toBe(false)
@@ -147,6 +162,32 @@ describe('mining claim records', () => {
   })
 })
 
+describe('oil and gas lease records', () => {
+  const payload = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: ring },
+      properties: {
+        OBJECTID: 257284, CSE_NAME: '', BLM_PROD: 'O&G NONCOMPETITIVE PUBLIC DOMAIN LEASE PRE 1987',
+        CSE_NR: 'MTMT105454426', LEG_CSE_NR: '', CSE_DISP: 'Authorized', RCRD_ACRS: 640, ADMIN_STATE: 'MT',
+        CUST_NM: 'Hidden Lessee LLC', MAIL_ADDRESS: '9 Private Lane',
+      },
+    }],
+  }
+
+  it('keeps the lease serial and drops lessee names', () => {
+    const [feature] = naturalResourceFeatures('oil-gas-leases', payload)
+    expect(feature.properties).toMatchObject({
+      serial: 'MTMT105454426', status: 'Authorized', acres: '640', state: 'MT',
+    })
+    expect(JSON.stringify(feature)).not.toMatch(/Hidden Lessee|Private Lane/)
+    const rows = naturalResourceDetailRows(OIL_GAS_LEASES_LAYER_ID, feature.properties)
+    expect(rows.map(row => row.label)).toEqual(['Serial number', 'Lease type', 'Status', 'Acres', 'State'])
+    expect(naturalResourceSpotLabel(OIL_GAS_LEASES_LAYER_ID, feature.properties, 'Oil and gas leases').label).toBe('MTMT105454426')
+  })
+})
+
 describe('timber harvest records', () => {
   const payload = {
     features: [{
@@ -180,6 +221,7 @@ describe('timber harvest records', () => {
 describe('spot report', () => {
   it('lists mining claims and timber under Natural resources', () => {
     expect(spotGroup({ layerId: MINING_CLAIMS_LAYER_ID, sourceLayer: 'mining-claims', properties: {} } as never)).toBe('natural')
+    expect(spotGroup({ layerId: OIL_GAS_LEASES_LAYER_ID, sourceLayer: 'oil-gas-leases', properties: {} } as never)).toBe('natural')
     expect(spotGroup({ layerId: TIMBER_HARVEST_LAYER_ID, sourceLayer: 'timber-harvest', properties: {} } as never)).toBe('natural')
   })
 })

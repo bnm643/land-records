@@ -81,6 +81,7 @@ describe('point hit priority', () => {
     expect(isPointLayer('blm-access--0')).toBe(false)
     expect(isPointLayer('water-disputes--0')).toBe(true)
     expect(isPointLayer('infra-substations--0')).toBe(true)
+    expect(isPointLayer('infra-asr-towers--0')).toBe(true)
     expect(isPointLayer('infra-transmission--0')).toBe(false)
     expect(isPointLayer('pa-oil-gas--0')).toBe(true)
     expect(isPointLayer('ny-oil-gas--0')).toBe(true)

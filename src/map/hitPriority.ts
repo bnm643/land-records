@@ -13,7 +13,7 @@ export function isPointLayer(layerId: string | null | undefined): boolean {
   const base = layerId.split('--')[0]
   return base.endsWith('-pods') || base.endsWith('-wells') || base.endsWith('-afo') || base.endsWith('-feedlots') || base.endsWith('-oilgas') || base.endsWith('-ogwells') || base.endsWith('-springs')
     || base === 'usgs-gauges' || base === 'snotel-stations' || base === 'id-fish' || base === 'water-disputes'
-    || base === 'infra-substations' || base === 'infra-cell-towers' || base === 'infra-airports' || base === 'infra-fire-stations' || base === 'infra-hospitals'
+    || base === 'infra-substations' || base === 'infra-cell-towers' || base === 'infra-asr-towers' || base === 'infra-airports' || base === 'infra-fire-stations' || base === 'infra-hospitals'
     || base === 'nid-dams'
     || base === 'pa-oil-gas' || base === 'ny-oil-gas'
 }

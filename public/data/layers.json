@@ -20872,6 +20872,121 @@
       }
     },
     {
+      "id": "infra-asr-towers",
+      "title": "FCC antenna structures",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services.arcgis.com/B7X7NCOKKXditlwZ/arcgis/rest/services/Communication_Tower_Sites_and_Radio_Licenses_(United_States)/FeatureServer/0",
+      "officialRecord": "https://www.fcc.gov/wireless/antenna-structure-registration",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Federal Communications Commission Antenna Structure Registration, compiled weekly from FCC public data",
+      "disclaimer": "Registered antenna structures from the FCC Antenna Structure Registration system. Registration number, height, and status come from the published attributes. Street addresses, phones, and emails are omitted.",
+      "names": "hide",
+      "namesNote": "Registration number, height, and status only. Owner contact details are not copied.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "asr-towers",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "FCC antenna structure",
+          "color": "#0369a1",
+          "shape": "circle",
+          "stroke": "#ffffff"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 9,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              3.4,
+              12,
+              6.4
+            ],
+            "circle-color": "#0369a1",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.2,
+            "circle-stroke-color": "#ffffff"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "asr-towers",
+        "minzoom": 9
+      }
+    },
+    {
+      "id": "infra-broadband",
+      "title": "Broadband availability",
+      "state": "US",
+      "kind": "service",
+      "group": "infrastructure",
+      "sourceUrl": "https://services8.arcgis.com/peDZJliSvYims39Q/arcgis/rest/services/FCC_Broadband_Data_Collection_December_2024_View/FeatureServer/4",
+      "officialRecord": "https://broadbandmap.fcc.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "Federal Communications Commission Broadband Data Collection",
+      "disclaimer": "Census-block counts of broadband serviceable locations from the FCC Broadband Data Collection. Served, underserved, and unserved counts come from the published block summary. This is not a promise of service at a specific address.",
+      "names": "hide",
+      "namesNote": "Block identifier and location counts only.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "broadband",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Broadband census block",
+          "color": "#0f766e",
+          "shape": "square",
+          "stroke": "#0f766e",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 11,
+          "paint": {
+            "fill-color": "#0f766e",
+            "fill-opacity": 0.16
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 11,
+          "paint": {
+            "line-color": "#115e59",
+            "line-width": 1.1,
+            "line-opacity": 0.8
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "broadband",
+        "minzoom": 11
+      }
+    },
+    {
       "id": "infra-airports",
       "title": "Airports",
       "state": "US",
@@ -31212,6 +31327,73 @@
       "service": {
         "mode": "viewport",
         "dataset": "mining-claims",
+        "minzoom": 9
+      }
+    },
+    {
+      "id": "blm-oil-gas-leases",
+      "title": "Oil and gas leases",
+      "state": "US",
+      "kind": "service",
+      "group": "natural_resources",
+      "sourceUrl": "https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0",
+      "officialRecord": "https://www.blm.gov/programs/energy-and-minerals/oil-and-gas/leasing",
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "attribution": "Bureau of Land Management, Mineral and Land Records System",
+      "disclaimer": "Federal oil and gas leases that are not closed, from the Bureau of Land Management Mineral and Land Records System. Each shape is mapped from the lease legal land description, not a surveyed lease boundary. Lessee names and addresses are not copied. Source: Bureau of Land Management.",
+      "names": "hide",
+      "namesNote": "Lease serial number, type, status, and acres only. Lessee names and addresses are not copied.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "oil-gas-leases",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Open oil and gas lease",
+          "color": "#b45309",
+          "shape": "square",
+          "stroke": "#b45309",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#d97706",
+            "fill-opacity": 0.12
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              9,
+              1.2,
+              14,
+              1.6
+            ],
+            "line-opacity": 0.85
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "oil-gas-leases",
         "minzoom": 9
       }
     },

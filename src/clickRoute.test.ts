@@ -22,7 +22,7 @@ describe('map click routing', () => {
   })
 
   it("routes infrastructure pins and lines to What's here", () => {
-    for (const id of ['infra-airports', 'infra-hospitals', 'infra-cell-towers', 'infra-rail', 'infra-transmission', 'infra-pipelines', 'infra-substations', 'infra-fire-stations']) {
+    for (const id of ['infra-airports', 'infra-hospitals', 'infra-cell-towers', 'infra-asr-towers', 'infra-broadband', 'infra-rail', 'infra-transmission', 'infra-pipelines', 'infra-substations', 'infra-fire-stations']) {
       expect(clickTarget({ hitLayerId: id, layerId: id })).toBe('spot')
     }
   })

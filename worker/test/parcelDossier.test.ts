@@ -66,6 +66,21 @@ function dossierFetch(options?: { timeoutHost?: string; failHost?: string }): ty
     if (url.includes('Natural_Gas_Pipelines')) {
       return jsonResponse({ features: [{ attributes: { operator: 'Example Pipeline', status: 'Operating', typepipe: 'Interstate' } }] })
     }
+    if (url.includes('Oil_and_Gas_Leases')) {
+      return jsonResponse({ features: [{ attributes: { CSE_NR: 'COC012345', CSE_DISP: 'Authorized', BLM_PROD: 'O&G LEASE', RCRD_ACRS: 160 }, geometry: { rings: [[[-107.88, 38.47], [-107.87, 38.47], [-107.87, 38.48], [-107.88, 38.47]]] } }] })
+    }
+    if (url.includes('Mining_Claims_Not_Closed')) {
+      return jsonResponse({ features: [] })
+    }
+    if (url.includes('Communication_Tower_Sites')) {
+      return jsonResponse({ features: [{ attributes: { ASR_NUM: 1032458, ASR_STRUCT_HEIGHT_M: 18.3, SITE_TYPE: 'Registered structure (ASR)' }, geometry: { x: -107.87, y: 38.48 } }] })
+    }
+    if (url.includes('Cellular_Towers')) {
+      return jsonResponse({ features: [{ attributes: { TowReg: 1032458, Callsign: 'KTEST', AllStruc: 18.3 }, geometry: { x: -107.871, y: 38.481 } }] })
+    }
+    if (url.includes('FCC_Broadband_Data_Collection')) {
+      return jsonResponse({ features: [{ attributes: { GEOID: '080859648001000', CountyName: 'Montrose County', StateAbbr: 'CO', TotalBSLs: 12, ServedBSLs: 10, UnderservedBSLs: 1, UnservedBSLs: 1 } }] })
+    }
     return new Response('not found', { status: 404 })
   }) as typeof fetch
 }
@@ -164,11 +179,26 @@ describe('GET /v1/parcel-dossier', () => {
     expect((body.dams as { records: Array<{ name: string }> }).records[0].name).toBe('Example Dam')
     expect((body.incentives as { records: Array<{ program: string }> }).records.some(row => row.program === 'opportunity-zone')).toBe(true)
     expect((body.infrastructure as { records: Array<{ kind: string }> }).records.some(row => row.kind === 'substation')).toBe(true)
+    const energy = body.energyAndConnectivity as {
+      nearestSubstation: { records: Array<{ name: string; voltageKv: number | null }> }
+      nearestTransmissionLine: { records: Array<{ owner: string; voltageKv: number | null }> }
+      blmMineralLeases: { count: number; records: Array<{ serial: string; status: string }> }
+      cellTowers: { count: number; nearest: { registrationNumber: string; heightMeters: number | null } | null }
+      broadband: { records: Array<{ geoid: string; served: number | null }> }
+    }
+    expect(energy.nearestSubstation.records[0]).toMatchObject({ name: 'Example Substation', voltageKv: 115 })
+    expect(energy.nearestTransmissionLine.records[0]).toMatchObject({ owner: 'Example Utility', voltageKv: 115 })
+    expect(energy.blmMineralLeases.count).toBeGreaterThan(0)
+    expect(energy.blmMineralLeases.records[0]).toMatchObject({ serial: 'COC012345', status: 'Authorized' })
+    expect(energy.cellTowers.nearest).toMatchObject({ registrationNumber: '1032458', heightMeters: 18.3 })
+    expect(energy.broadband.records[0]).toMatchObject({ geoid: '080859648001000', served: 10 })
     expect(body.partial).toBe(false)
     expect(body.disclaimer).toBeTruthy()
     for (const key of ['parcel', 'publicLand', 'water', 'flood', 'soils', 'wetlands', 'dams', 'incentives', 'infrastructure']) {
       expect((body[key] as { source: string }).source).toBeTruthy()
     }
+    expect(energy.nearestSubstation.source).toBeTruthy()
+    expect(energy.broadband.source).toBeTruthy()
   })
 
   it('keeps the rest of the dossier when one upstream lookup times out', async () => {

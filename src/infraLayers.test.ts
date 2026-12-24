@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
   AIRPORT_LAYER_ID,
   AIRPORT_URL,
+  ASR_LAYER_ID,
+  ASR_URL,
+  BROADBAND_LAYER_ID,
+  BROADBAND_URL,
   CELL_LAYER_ID,
   CELL_URL,
   FIRE_STATION_LAYER_ID,
@@ -62,6 +66,8 @@ describe('infrastructure and utilities layers', () => {
     expect(registry.layers.find(layer => layer.id === PIPELINE_LAYER_ID)?.sourceUrl).toBe(PIPELINE_URL)
     expect(registry.layers.find(layer => layer.id === RAIL_LAYER_ID)?.sourceUrl).toBe(RAIL_URL)
     expect(registry.layers.find(layer => layer.id === CELL_LAYER_ID)?.sourceUrl).toBe(CELL_URL)
+    expect(registry.layers.find(layer => layer.id === ASR_LAYER_ID)?.sourceUrl).toBe(ASR_URL)
+    expect(registry.layers.find(layer => layer.id === BROADBAND_LAYER_ID)?.sourceUrl).toBe(BROADBAND_URL)
     expect(registry.layers.find(layer => layer.id === AIRPORT_LAYER_ID)?.sourceUrl).toBe(AIRPORT_URL)
     expect(registry.layers.find(layer => layer.id === FIRE_STATION_LAYER_ID)?.sourceUrl).toBe(FIRE_STATION_URL)
     expect(registry.layers.find(layer => layer.id === HOSPITAL_LAYER_ID)?.sourceUrl).toBe(HOSPITAL_URL)
@@ -75,6 +81,8 @@ describe('infrastructure and utilities layers', () => {
     expect(url).not.toMatch(/STATE/i)
     expect(infraQueryUrl('substations', box, 10)).toContain('TYPE%3D%27SUBSTATION%27')
     expect(infraQueryUrl('fire-stations', box, 12)).toContain('/MapServer/51/query?')
+    expect(infraQueryUrl('asr-towers', box, 10)).toContain('Registered+structure')
+    expect(infraQueryUrl('broadband', box, 12)).toContain('FCC_Broadband_Data_Collection')
   })
 
   it('formats voltage, owner, and status in plain English and drops street addresses', () => {
@@ -132,11 +140,49 @@ describe('infrastructure and utilities layers', () => {
       type: 'FeatureCollection',
       features: [{
         type: 'Feature',
-        properties: { OBJECTID: 1, Callsign: 'KNKN401', Licensee: 'CommNet Cellular Inc.', LocAdd: 'secret road', LocCity: 'TWIN FALLS', LocState: 'ID' },
+        properties: { OBJECTID: 1, Callsign: 'KNKN401', Licensee: 'CommNet Cellular Inc.', LocAdd: 'secret road', LocCity: 'TWIN FALLS', LocState: 'ID', TowReg: 1212834, AllStruc: 32.3 },
         geometry: { type: 'Point', coordinates: [-114.47, 42.56] },
       }],
     })
     expect(JSON.stringify(features)).not.toContain('secret road')
     expect(infraDetailRows(CELL_LAYER_ID, features[0].properties)[0]).toEqual({ label: 'Call sign', value: 'KNKN401' })
+    expect(infraDetailRows(CELL_LAYER_ID, features[0].properties).map(row => row.label)).toEqual([
+      'Call sign', 'Licensee', 'Registration', 'Height', 'City', 'State',
+    ])
+    expect(infraSpotLabel(CELL_LAYER_ID, features[0].properties, 'Cell tower').detail).toContain('1212834')
+  })
+
+  it('surfaces ASR registration, height, and broadband block counts', () => {
+    const towers = infraFeatures('asr-towers', {
+      features: [{
+        attributes: {
+          OBJECTID: 8, SITE_ID: 'ASR-1032458', ASR_NUM: 1032458, ASR_STATUS: 'Constructed',
+          ASR_STRUCT_HEIGHT_M: 18.3, STRUCTURE_TYPE: 'BPOLE', CITY: 'BOZEMAN', STATE: 'MT',
+          ASR_OWNER_PHONE: '555-0100', ASR_ADDRESS: '1 Hidden Road',
+        },
+        geometry: { x: -111.0356, y: 45.6792 },
+      }],
+    })
+    expect(towers[0]?.properties).toMatchObject({ registration: '1032458', height: '18.3 m', status: 'Constructed' })
+    expect(JSON.stringify(towers)).not.toMatch(/555-0100|Hidden Road/)
+    expect(infraDetailRows(ASR_LAYER_ID, towers[0].properties).map(row => row.label)).toEqual([
+      'Registration', 'Height', 'Status', 'Structure', 'City', 'State',
+    ])
+
+    const blocks = infraFeatures('broadband', {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        properties: {
+          OBJECTID: 41229, GEOID: '300310011022026', CountyName: 'Gallatin County', StateAbbr: 'MT',
+          TotalBSLs: 12, ServedBSLs: 12, UnderservedBSLs: 0, UnservedBSLs: 0,
+        },
+        geometry: { type: 'Polygon', coordinates: [[[-111.04, 45.67], [-111.04, 45.668], [-111.041, 45.668], [-111.04, 45.67]]] },
+      }],
+    })
+    expect(blocks[0]?.properties).toMatchObject({ geoid: '300310011022026', served: '12', total: '12' })
+    expect(infraDetailRows(BROADBAND_LAYER_ID, blocks[0].properties).map(row => row.label)).toContain('Served locations')
+    expect(isInfraPointLayer('infra-asr-towers--0')).toBe(true)
+    expect(isInfraPointLayer('infra-broadband--0')).toBe(false)
   })
 })

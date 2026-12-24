@@ -119,7 +119,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (id === 'usfs-range' || source === 'range') return 'range'
   if (id === 'usfws-critical-habitat' || source === 'habitat') return 'habitat'
   if (source === 'migration' || id.endsWith('-migration')) return 'migration'
-  if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
+  if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'asr-towers' || source === 'broadband' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
   if (id === 'nid-dams' || source === 'dams') return 'dam'
   if (isNationalOverlayLayer(id) || source === 'opportunity-zones' || source === 'energy-communities' || source === 'hubzones') return 'incentive'
   if (isNaturalResourceLayer(id)) return 'natural'

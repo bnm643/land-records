@@ -1,6 +1,7 @@
 /** Clicked map features as compact What's here cards. Skip internal GIS junk. */
 
 import { SUBSTATION_LAYER_ID, infraDetailRows, isInfraLayer } from './infraLayers'
+import { isNaturalResourceLayer, naturalResourceDetailRows } from './naturalResourceLayers'
 import { isNationalOverlayLayer, nationalDetailRows } from './nationalOverlays'
 import { featureKey, type KeyLayer } from './featureKey'
 import { spotRows, type SpotFeature } from './spotReport'
@@ -78,6 +79,12 @@ export function formattedFeatureProperties(
   }
   if (isNationalOverlayLayer(layerId)) {
     return nationalDetailRows(layerId, props)
+      .map(row => ({ label: row.label, value: formatPropertyValue(row.value) }))
+      .filter(row => row.value)
+      .slice(0, limit)
+  }
+  if (isNaturalResourceLayer(layerId)) {
+    return naturalResourceDetailRows(layerId, props)
       .map(row => ({ label: row.label, value: formatPropertyValue(row.value) }))
       .filter(row => row.value)
       .slice(0, limit)

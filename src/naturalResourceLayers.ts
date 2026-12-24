@@ -1,27 +1,34 @@
-/** Natural resources: federal mining claims and Forest Service timber harvest.
- * Both are public agency ArcGIS layers queried for the current view only.
- * Claimant names, mailing addresses, phones, and emails stay out.
+/** Natural resources: federal mining claims, BLM oil and gas leases, and Forest Service timber harvest.
+ * Public agency ArcGIS layers queried for the current view only.
+ * Claimant and lessee names, mailing addresses, phones, and emails stay out.
  */
 
 export const MINING_CLAIMS_LAYER_ID = 'blm-mining-claims'
+export const OIL_GAS_LEASES_LAYER_ID = 'blm-oil-gas-leases'
 export const TIMBER_HARVEST_LAYER_ID = 'usfs-timber-harvest'
 
-export const NATURAL_RESOURCE_LAYER_IDS = [MINING_CLAIMS_LAYER_ID, TIMBER_HARVEST_LAYER_ID] as const
-export const NATURAL_RESOURCE_VIEWPORT_DATASETS = ['mining-claims', 'timber-harvest'] as const
+export const NATURAL_RESOURCE_LAYER_IDS = [MINING_CLAIMS_LAYER_ID, OIL_GAS_LEASES_LAYER_ID, TIMBER_HARVEST_LAYER_ID] as const
+export const NATURAL_RESOURCE_VIEWPORT_DATASETS = ['mining-claims', 'oil-gas-leases', 'timber-harvest'] as const
 
 /** BLM MLRS mining claims that are not closed. Official BLM hub FeatureServer, public, no key. */
 export const MINING_CLAIMS_URL =
   'https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer/0'
+/** BLM MLRS oil and gas leases. Official BLM hub FeatureServer, public, no key. */
+export const OIL_GAS_LEASES_URL =
+  'https://nlsdbpubgis.blm.gov/arcgishub/rest/services/HUB/BLM_Natl_MLRS_Oil_and_Gas_Leases/FeatureServer/0'
 /** Forest Service EDW timber harvest, all years. Public, no key. */
 export const TIMBER_HARVEST_URL =
   'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TimberHarvest_01/MapServer/8'
 
 export const MINING_CLAIMS_MIN_ZOOM = 9
+export const OIL_GAS_LEASES_MIN_ZOOM = 9
 export const TIMBER_HARVEST_MIN_ZOOM = 9
 export const NATURAL_RESOURCE_FEATURE_CAP = 1000
 
 export const BLM_MINING_CLAIMS_PAGE =
   'https://www.blm.gov/programs/energy-and-minerals/mining-and-minerals/locatable-minerals/mining-claims'
+export const BLM_OIL_GAS_LEASES_PAGE =
+  'https://www.blm.gov/programs/energy-and-minerals/oil-and-gas/leasing'
 export const USFS_TIMBER_PAGE = 'https://data.fs.usda.gov/geodata/edw/datasets.php?xmlKeyword=Timber+Harvest'
 
 /** Administrative records on the harvest layer are not harvests. */
@@ -69,6 +76,15 @@ const DATASETS: Record<string, DatasetSpec> = {
     where: '1=1',
     official: BLM_MINING_CLAIMS_PAGE,
     minzoom: MINING_CLAIMS_MIN_ZOOM,
+  },
+  'oil-gas-leases': {
+    id: OIL_GAS_LEASES_LAYER_ID,
+    dataset: 'oil-gas-leases',
+    url: OIL_GAS_LEASES_URL,
+    outFields: 'OBJECTID,CSE_NAME,BLM_PROD,CSE_NR,LEG_CSE_NR,CSE_DISP,RCRD_ACRS,ADMIN_STATE',
+    where: "CSE_DISP<>'Closed'",
+    official: BLM_OIL_GAS_LEASES_PAGE,
+    minzoom: OIL_GAS_LEASES_MIN_ZOOM,
   },
   'timber-harvest': {
     id: TIMBER_HARVEST_LAYER_ID,
@@ -202,6 +218,23 @@ function normalize(dataset: string, props: Record<string, unknown>): Record<stri
       href: official,
     }
   }
+  if (dataset === 'oil-gas-leases') {
+    const serial = clean(attr(props, 'cse_nr'))
+    const legacy = clean(attr(props, 'leg_cse_nr'))
+    const state = clean(attr(props, 'admin_state'))
+    const leaseName = clean(attr(props, 'cse_name'))
+    return {
+      name: leaseName || serial || 'Oil and gas lease',
+      leaseName,
+      serial,
+      legacy: legacy && legacy !== serial ? legacy : '',
+      kind: clean(attr(props, 'blm_prod')),
+      status: clean(attr(props, 'cse_disp')),
+      acres: acresLabel(attr(props, 'rcrd_acrs')),
+      state: state || (serial.slice(2, 4).toUpperCase().match(/^[A-Z]{2}$/) ? serial.slice(2, 4).toUpperCase() : ''),
+      href: official,
+    }
+  }
   if (dataset === 'timber-harvest') {
     const sale = clean(attr(props, 'sale_name'))
     const activity = timberActivityLabel(attr(props, 'activity_name'))
@@ -261,6 +294,16 @@ export function naturalResourceDetailRows(layerId: string, props: Record<string,
     push(rows, 'Serial number', attr(safe, 'serial'))
     push(rows, 'Legacy serial', attr(safe, 'legacy'))
     push(rows, 'Claim type', attr(safe, 'kind'))
+    push(rows, 'Status', attr(safe, 'status'))
+    push(rows, 'Acres', attr(safe, 'acres'))
+    push(rows, 'State', attr(safe, 'state'))
+    return rows
+  }
+  if (base === OIL_GAS_LEASES_LAYER_ID) {
+    push(rows, 'Lease name', attr(safe, 'leaseName'))
+    push(rows, 'Serial number', attr(safe, 'serial'))
+    push(rows, 'Legacy serial', attr(safe, 'legacy'))
+    push(rows, 'Lease type', attr(safe, 'kind'))
     push(rows, 'Status', attr(safe, 'status'))
     push(rows, 'Acres', attr(safe, 'acres'))
     push(rows, 'State', attr(safe, 'state'))

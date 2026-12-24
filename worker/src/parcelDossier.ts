@@ -16,6 +16,7 @@ import {
   type WetlandRecord,
 } from './national'
 import { queryGeojsonLayer, queryPmtilesLayer, type LayerQueryResult, type MatchedFeature, type TileEnv } from './pmtiles'
+import { energyConnectivityPartial, lookupEnergyAndConnectivity, type EnergyAndConnectivity } from './energyConnectivity'
 import type { LayerQuerier } from './whatsHere'
 
 export interface ParcelDossierEnv extends TileEnv {
@@ -179,7 +180,7 @@ export async function runParcelDossier(
   const publicSelection = selectLayersForPoint({ lon: query.lon, lat: query.lat, layers: publicIds, cap: 8 })
   const waterSelection = selectLayersForPoint({ lon: query.lon, lat: query.lat, layers: waterIds, cap: 12 })
 
-  const [parcelResults, publicResults, waterResults, flood, soils, wetlands, dams, incentives, infrastructure] = await Promise.all([
+  const [parcelResults, publicResults, waterResults, flood, soils, wetlands, dams, incentives, infrastructure, energyAndConnectivity] = await Promise.all([
     querySelected(parcelSelection.queried, query.lon, query.lat, 40, querier),
     querySelected(publicSelection.queried, query.lon, query.lat, 40, querier),
     querySelected(waterSelection.queried, query.lon, query.lat, 250, querier),
@@ -189,6 +190,7 @@ export async function runParcelDossier(
     lookupDams(fetchImpl, query.lon, query.lat),
     lookupIncentives(fetchImpl, query.lon, query.lat),
     lookupInfrastructure(fetchImpl, query.lon, query.lat),
+    lookupEnergyAndConnectivity(fetchImpl, query.lon, query.lat),
   ])
 
   const parcelFeatures = parcelResults.flatMap(result => result.features)
@@ -226,6 +228,7 @@ export async function runParcelDossier(
 
   const sections = { parcel, publicLand, water, flood, soils, wetlands, dams, incentives, infrastructure }
   const partial = Object.values(sections).some(section => section.status === 'timeout' || section.status === 'error')
+    || energyConnectivityPartial(energyAndConnectivity)
   const catalog = layerCatalog()
 
   return {
@@ -245,6 +248,7 @@ export async function runParcelDossier(
     dams,
     incentives,
     infrastructure,
+    energyAndConnectivity,
     partial,
     disclaimer: catalog.disclaimer,
   }
@@ -257,4 +261,5 @@ export type {
   InfraRecord,
   SoilRecord,
   WetlandRecord,
+  EnergyAndConnectivity,
 }

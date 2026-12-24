@@ -104,7 +104,7 @@ export const PAID_ROUTES = {
     usd: '0.05',
     atomic: '50000',
     description:
-      'Composite property dossier at a latitude/longitude: parcel, owner, and acreage from published tiles or live parcel services, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils, nearest infrastructure, NWI wetlands, NID dams, and federal incentive tracts. Each section carries source attribution. $0.05 USDC on Base.',
+      'Composite property dossier at a latitude/longitude: parcel, owner, and acreage from published tiles or live parcel services, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils, nearest infrastructure, NWI wetlands, NID dams, federal incentive tracts, and energyAndConnectivity. Each section carries source attribution. $0.05 USDC on Base.',
     queryParams: { lat: '38.4783', lon: '-107.8762' },
     outputSchema: {
       type: 'object',
@@ -120,6 +120,7 @@ export const PAID_ROUTES = {
         dams: { type: 'object' },
         incentives: { type: 'object' },
         infrastructure: { type: 'object' },
+        energyAndConnectivity: { type: 'object' },
         partial: { type: 'boolean' },
         disclaimer: { type: 'string' },
       },

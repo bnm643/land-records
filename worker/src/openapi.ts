@@ -203,7 +203,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       '/v1/parcel-dossier': {
         get: {
           summary: 'Composite parcel dossier',
-          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Partial sections are returned when an upstream source times out.',
+          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Includes energyAndConnectivity: nearest substation and transmission line, BLM mineral leases, FCC ASR towers, and broadband availability when the public source responds. Partial sections are returned when an upstream source times out.',
           security: [{ x402: [] }],
           'x-auth': { mode: 'x402' },
           'x-payment-info': {
@@ -329,6 +329,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
             dams: { type: 'object' },
             incentives: { type: 'object' },
             infrastructure: { type: 'object' },
+            energyAndConnectivity: { type: 'object' },
             partial: { type: 'boolean' },
           },
         },

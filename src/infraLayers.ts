@@ -7,6 +7,8 @@ export const SUBSTATION_LAYER_ID = 'infra-substations'
 export const PIPELINE_LAYER_ID = 'infra-pipelines'
 export const RAIL_LAYER_ID = 'infra-rail'
 export const CELL_LAYER_ID = 'infra-cell-towers'
+export const ASR_LAYER_ID = 'infra-asr-towers'
+export const BROADBAND_LAYER_ID = 'infra-broadband'
 export const AIRPORT_LAYER_ID = 'infra-airports'
 export const FIRE_STATION_LAYER_ID = 'infra-fire-stations'
 export const HOSPITAL_LAYER_ID = 'infra-hospitals'
@@ -17,6 +19,8 @@ export const INFRA_LAYER_IDS = [
   PIPELINE_LAYER_ID,
   RAIL_LAYER_ID,
   CELL_LAYER_ID,
+  ASR_LAYER_ID,
+  BROADBAND_LAYER_ID,
   AIRPORT_LAYER_ID,
   FIRE_STATION_LAYER_ID,
   HOSPITAL_LAYER_ID,
@@ -28,6 +32,8 @@ export const INFRA_VIEWPORT_DATASETS = [
   'pipelines',
   'rail',
   'cell-towers',
+  'asr-towers',
+  'broadband',
   'airports',
   'fire-stations',
   'hospitals',
@@ -36,6 +42,7 @@ export const INFRA_VIEWPORT_DATASETS = [
 export const INFRA_POINT_LAYER_IDS = [
   SUBSTATION_LAYER_ID,
   CELL_LAYER_ID,
+  ASR_LAYER_ID,
   AIRPORT_LAYER_ID,
   FIRE_STATION_LAYER_ID,
   HOSPITAL_LAYER_ID,
@@ -52,6 +59,12 @@ export const RAIL_URL =
   'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0'
 export const CELL_URL =
   'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/Cellular_Towers_in_the_United_States/FeatureServer/0'
+/** FCC Antenna Structure Registration sites, rebuilt weekly from FCC ASR and ULS. Public, no key. */
+export const ASR_URL =
+  'https://services.arcgis.com/B7X7NCOKKXditlwZ/arcgis/rest/services/Communication_Tower_Sites_and_Radio_Licenses_(United_States)/FeatureServer/0'
+/** FCC Broadband Data Collection census-block availability. Public Esri Living Atlas view, no key. */
+export const BROADBAND_URL =
+  'https://services8.arcgis.com/peDZJliSvYims39Q/arcgis/rest/services/FCC_Broadband_Data_Collection_December_2024_View/FeatureServer/4'
 export const AIRPORT_URL =
   'https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/NTAD_Aviation_Facilities/FeatureServer/0'
 export const FIRE_STATION_URL =
@@ -64,6 +77,8 @@ export const SUBSTATION_MIN_ZOOM = 8
 export const PIPELINE_MIN_ZOOM = 7
 export const RAIL_MIN_ZOOM = 7
 export const CELL_MIN_ZOOM = 10
+export const ASR_MIN_ZOOM = 9
+export const BROADBAND_MIN_ZOOM = 11
 export const AIRPORT_MIN_ZOOM = 7
 export const FIRE_STATION_MIN_ZOOM = 10
 export const HOSPITAL_MIN_ZOOM = 9
@@ -71,6 +86,8 @@ export const HOSPITAL_MIN_ZOOM = 9
 export const EIA_ATLAS = 'https://atlas.eia.gov/'
 export const BTS_NTAD = 'https://www.bts.gov/ntad'
 export const FCC_ULS = 'https://www.fcc.gov/wireless/systems-utilities/universal-licensing-system'
+export const FCC_ASR = 'https://www.fcc.gov/wireless/antenna-structure-registration'
+export const FCC_BROADBAND = 'https://broadbandmap.fcc.gov/'
 export const USGS_STRUCTURES = 'https://www.usgs.gov/programs/national-geospatial-program/national-map'
 
 const BLOCKED = /address|phone|email|locadd|loc_add|mail/i
@@ -144,9 +161,26 @@ const DATASETS: Record<string, DatasetSpec> = {
     id: CELL_LAYER_ID,
     dataset: 'cell-towers',
     url: CELL_URL,
-    outFields: 'OBJECTID,UniqSysID,Licensee,Callsign,LocCity,LocCounty,LocState,StrucType,LicStatus,url',
+    outFields: 'OBJECTID,UniqSysID,Licensee,Callsign,LocCity,LocCounty,LocState,StrucType,LicStatus,TowReg,AllStruc,SupStruc,url',
     official: FCC_ULS,
     minzoom: CELL_MIN_ZOOM,
+  },
+  'asr-towers': {
+    id: ASR_LAYER_ID,
+    dataset: 'asr-towers',
+    url: ASR_URL,
+    outFields: 'OBJECTID,SITE_ID,SITE_TYPE,ASR_NUM,ASR_STATUS,STRUCTURE_HEIGHT_M,ASR_STRUCT_HEIGHT_M,STRUCTURE_TYPE,CITY,STATE',
+    where: "SITE_TYPE='Registered structure (ASR)'",
+    official: FCC_ASR,
+    minzoom: ASR_MIN_ZOOM,
+  },
+  broadband: {
+    id: BROADBAND_LAYER_ID,
+    dataset: 'broadband',
+    url: BROADBAND_URL,
+    outFields: 'OBJECTID,GEOID,CountyName,StateAbbr,TotalBSLs,ServedBSLs,UnderservedBSLs,UnservedBSLs',
+    official: FCC_BROADBAND,
+    minzoom: BROADBAND_MIN_ZOOM,
   },
   airports: {
     id: AIRPORT_LAYER_ID,
@@ -258,7 +292,7 @@ function envelopeQuery(spec: DatasetSpec, box: ViewBox, zoom: number): string {
     f: 'geojson',
     resultRecordCount: '2000',
   })
-  if (spec.dataset === 'transmission' || spec.dataset === 'pipelines' || spec.dataset === 'rail') {
+  if (spec.dataset === 'transmission' || spec.dataset === 'pipelines' || spec.dataset === 'rail' || spec.dataset === 'broadband') {
     params.set('maxAllowableOffset', String(infraOffsetDegrees(zoom)))
   }
   return `${spec.url}/query?${params.toString()}`
@@ -292,7 +326,20 @@ function geojsonGeometry(geometry: Record<string, unknown> | undefined): InfraFe
 }
 
 function featureId(props: Record<string, unknown>, fallback: unknown): string {
-  return text(attr(props, 'id', 'permanent_identifier', 'fraarcid', 'objectid', 'uniqsysid', 'arpt_id')) || text(fallback)
+  return text(attr(props, 'id', 'permanent_identifier', 'fraarcid', 'objectid', 'uniqsysid', 'arpt_id', 'site_id', 'asr_num', 'geoid')) || text(fallback)
+}
+
+function metersLabel(value: unknown): string {
+  const n = finite(value)
+  if (n == null || n <= 0) return ''
+  const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1)
+  return `${rounded} m`
+}
+
+function registrationLabel(value: unknown): string {
+  const raw = text(value)
+  if (!raw || PLACEHOLDER.test(raw) || raw === '0') return ''
+  return raw.replace(/\.0+$/, '')
 }
 
 function normalize(dataset: string, props: Record<string, unknown>): Record<string, unknown> {
@@ -352,10 +399,44 @@ function normalize(dataset: string, props: Record<string, unknown>): Record<stri
       callsign: cleanName(attr(props, 'callsign')),
       status: cleanName(attr(props, 'licstatus')),
       kind: cleanName(attr(props, 'structype')),
+      registration: registrationLabel(attr(props, 'towreg')),
+      height: metersLabel(attr(props, 'allstruc', 'supstruc')),
       city: cleanName(attr(props, 'loccity')),
       county: cleanName(attr(props, 'loccounty')),
       state: cleanName(attr(props, 'locstate')),
       href: page.startsWith('https://') ? page : official,
+    }
+  }
+  if (dataset === 'asr-towers') {
+    const registration = registrationLabel(attr(props, 'asr_num'))
+    const site = cleanName(attr(props, 'site_id'))
+    return {
+      name: registration ? `ASR ${registration}` : site || 'Antenna structure',
+      registration,
+      status: cleanName(attr(props, 'asr_status')),
+      height: metersLabel(attr(props, 'asr_struct_height_m', 'structure_height_m')),
+      kind: cleanName(attr(props, 'structure_type')),
+      city: cleanName(attr(props, 'city')),
+      state: cleanName(attr(props, 'state')),
+      href: registration ? `https://wireless2.fcc.gov/UlsApp/AsrSearch/asrRegistration.jsp?regKey=${encodeURIComponent(registration)}` : official,
+    }
+  }
+  if (dataset === 'broadband') {
+    const geoid = cleanName(attr(props, 'geoid'))
+    const served = countLabel(attr(props, 'servedbsls'))
+    const underserved = countLabel(attr(props, 'underservedbsls'))
+    const unserved = countLabel(attr(props, 'unservedbsls'))
+    const total = countLabel(attr(props, 'totalbsls'))
+    return {
+      name: geoid ? `Census block ${geoid}` : 'Broadband availability',
+      geoid,
+      county: cleanName(attr(props, 'countyname')),
+      state: cleanName(attr(props, 'stateabbr')),
+      served,
+      underserved,
+      unserved,
+      total,
+      href: official,
     }
   }
   if (dataset === 'airports') {
@@ -455,9 +536,30 @@ export function infraDetailRows(layerId: string, props: Record<string, unknown>)
   if (layerId === CELL_LAYER_ID) {
     push(rows, 'Call sign', attr(clean, 'callsign', 'name'))
     push(rows, 'Licensee', attr(clean, 'owner'))
+    push(rows, 'Registration', attr(clean, 'registration'))
+    push(rows, 'Height', attr(clean, 'height'))
     push(rows, 'Status', attr(clean, 'status'))
     push(rows, 'Structure', attr(clean, 'kind'))
     push(rows, 'City', attr(clean, 'city'))
+    push(rows, 'County', attr(clean, 'county'))
+    push(rows, 'State', attr(clean, 'state'))
+    return rows
+  }
+  if (layerId === ASR_LAYER_ID) {
+    push(rows, 'Registration', attr(clean, 'registration', 'name'))
+    push(rows, 'Height', attr(clean, 'height'))
+    push(rows, 'Status', attr(clean, 'status'))
+    push(rows, 'Structure', attr(clean, 'kind'))
+    push(rows, 'City', attr(clean, 'city'))
+    push(rows, 'State', attr(clean, 'state'))
+    return rows
+  }
+  if (layerId === BROADBAND_LAYER_ID) {
+    push(rows, 'Census block', attr(clean, 'geoid', 'name'))
+    push(rows, 'Served locations', attr(clean, 'served'))
+    push(rows, 'Underserved locations', attr(clean, 'underserved'))
+    push(rows, 'Unserved locations', attr(clean, 'unserved'))
+    push(rows, 'Serviceable locations', attr(clean, 'total'))
     push(rows, 'County', attr(clean, 'county'))
     push(rows, 'State', attr(clean, 'state'))
     return rows
