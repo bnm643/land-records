@@ -3,6 +3,8 @@
  * overlay traces GeoJSON polygons and vector features with no usable identity.
  */
 
+import { isParcelPaintLayer, parcelOwnership } from './ownershipColor'
+
 export const POLYGON_HOVER_SOURCE = 'polygon-hover'
 export const POLYGON_HOVER_FILL = 'polygon-hover-fill'
 export const POLYGON_HOVER_LINE = 'polygon-hover-line'
@@ -300,7 +302,11 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
     key: hoverKey(hit),
     layerId,
     geometry: hit.geometry as GeoJSON.Geometry,
-    fillColor: hoverFillColor(paintColor, hit.properties),
+    // Parcels and tax lots take the color of their owner (Public land palette), so a
+    // Forest Service parcel highlights green at close zoom instead of the light-brown parcel fill.
+    fillColor: isParcelPaintLayer(layerId)
+      ? parcelOwnership(hit.properties).color
+      : hoverFillColor(paintColor, hit.properties),
     vector: vectorHoverTarget(hit),
   }
 }

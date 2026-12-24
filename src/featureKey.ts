@@ -2,6 +2,7 @@
 
 import { fireAgeBand, FIRE_BANDS } from './fieldOverlays'
 import type { LegendSwatch } from './mapLegend'
+import { isParcelPaintLayer, parcelOwnership, PRIVATE_PARCEL_COLOR, PRIVATE_PARCEL_STROKE } from './ownershipColor'
 
 export interface KeyLayer {
   id: string
@@ -156,7 +157,19 @@ export function featureKey(layer: KeyLayer | null | undefined, props: Record<str
   const legend = layer.legend || []
   if (!legend.length) return null
   let swatch = legend[0]
-  if (layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')) {
+  const parcelLayer = layer.sourceLayer === 'parcels' || layer.sourceLayer === 'taxlots' || isParcelPaintLayer(layer.id)
+  if (parcelLayer) {
+    // Show the parcel's true ownership color (Public land palette), or the Private swatch.
+    const { category, color } = parcelOwnership(props)
+    const taxLot = layer.sourceLayer === 'taxlots' || layer.id === 'tax-lots'
+    if (category === 'Private') {
+      const label = taxLot ? 'Private tax lot' : 'Private parcel'
+      swatch = findSwatch(legend, label) || { label, color: PRIVATE_PARCEL_COLOR, shape: 'square', stroke: PRIVATE_PARCEL_STROKE }
+      return asKey(swatch, swatch.label)
+    }
+    swatch = findSwatch(legend, category) || { label: category, color, shape: 'square', stroke: color }
+    return asKey(swatch, (taxLot ? 'Tax lot' : 'Parcel') + ' — ' + category)
+  } else if (layer.sourceLayer === 'publicland' || layer.id.endsWith('-public-land')) {
     swatch = findSwatch(legend, publicLandLabel(props)) || legend[legend.length - 1]
   } else if (layer.sourceLayer === 'sagegrouse' || layer.id.endsWith('-sage-grouse')) {
     swatch = findSwatch(legend, sageLabel(props)) || legend[0]

@@ -598,6 +598,7 @@ import {
   pickHoverPolygon,
   type HoverState,
 } from './polygonHover'
+import { parcelOwnershipPaint } from './ownershipColor'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
   parseCatalog as parseChangeCatalog,
@@ -8179,7 +8180,7 @@ function buildMap() {
           id: paintId,
           type: style.type,
           source: `src-${layer.id}`,
-          paint: style.paint,
+          paint: parcelOwnershipPaint(layer, style.type, style.paint),
           layout: { ...(style.layout || {}), visibility: (stage2Layer && STAGE2_ON.has(layer.id)) || layer.defaultOn ? 'visible' : 'none' },
           ...(style.minzoom != null ? { minzoom: style.minzoom } : {}),
           ...(style.maxzoom != null ? { maxzoom: style.maxzoom } : {}),
