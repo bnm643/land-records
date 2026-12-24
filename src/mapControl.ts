@@ -1,10 +1,11 @@
 /** Floating Map & 3D control on the map canvas.
  *
- * One cluster holds a Map button, the quick 3D button, and a
- * popover with the map style, the imagery year, the imagery overlays, and 3D
- * terrain. The left sidebar keeps data layers only. The popover elements keep
- * the ids the rest of the app already reads (basemap radios, imagery slider,
- * the terrain overlay host), so share links and persistence are unchanged.
+ * One cluster holds a vertical 3D / Map stack and two left-opening popovers:
+ * exaggeration for 3D, and map style, imagery year, imagery overlays, and 3D
+ * terrain for Map. The left sidebar keeps data layers only. The popover
+ * elements keep the ids the rest of the app already reads (basemap radios,
+ * imagery slider, the terrain overlay host), so share links and persistence
+ * are unchanged.
  */
 
 import {
@@ -14,18 +15,22 @@ import {
   EXAGGERATION_STEP,
   formatExaggeration,
   terrainControlsHtml,
+  terrainPanelHtml,
 } from './terrain3d'
 
 export const MAP_STYLE_TOGGLE_ID = 'map-style-toggle'
 export const MAP_STYLE_POPOVER_ID = 'map-style-popover'
 export const MAP_STYLE_BADGE_ID = 'map-style-badge'
+export const TERRAIN_3D_TOGGLE_ID = 'terrain-3d-toggle'
+export const TERRAIN_3D_PANEL_ID = 'terrain-3d-panel'
 
 export function mapControlHtml(): string {
   return `<div class="map-style-control" id="map-style-control">
     <div class="map-style-row">
-      <button type="button" id="${MAP_STYLE_TOGGLE_ID}" class="map-fab map-style-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="${MAP_STYLE_POPOVER_ID}" title="Map style, imagery, and 3D terrain">Map<span id="${MAP_STYLE_BADGE_ID}" class="fab-badge" data-group-count="imagery" hidden></span></button>
       ${terrainControlsHtml()}
+      <button type="button" id="${MAP_STYLE_TOGGLE_ID}" class="map-fab map-style-toggle" aria-haspopup="dialog" aria-expanded="false" aria-controls="${MAP_STYLE_POPOVER_ID}" title="Map style, imagery, and 3D terrain">Map<span id="${MAP_STYLE_BADGE_ID}" class="fab-badge" data-group-count="imagery" hidden></span></button>
     </div>
+    ${terrainPanelHtml()}
     <div id="${MAP_STYLE_POPOVER_ID}" class="map-style-popover" role="dialog" aria-label="Map style, imagery, and 3D terrain" hidden>
       <div class="map-style-popover-head">
         <h2 class="map-style-popover-title">Map &amp; imagery</h2>
@@ -79,41 +84,84 @@ export interface MapStylePopover {
   open(): void
   close(restoreFocus?: boolean): void
   toggle(): void
+  isTerrainOpen(): boolean
+  openTerrain(): void
+  closeTerrain(restoreFocus?: boolean): void
+  toggleTerrain(): void
 }
 
-/** Open and close the popover: the Map button toggles it, Escape and a click outside close it. */
+/** Open and close the Map and 3D popovers. Opening one closes the other. Escape and a click outside close whichever is open. */
 export function bindMapStylePopover(doc: Document): MapStylePopover | null {
   const control = doc.getElementById('map-style-control')
   const trigger = doc.getElementById(MAP_STYLE_TOGGLE_ID)
   const popover = doc.getElementById(MAP_STYLE_POPOVER_ID)
+  const terrainTrigger = doc.getElementById(TERRAIN_3D_TOGGLE_ID)
+  const terrainPanel = doc.getElementById(TERRAIN_3D_PANEL_ID)
   if (!control || !trigger || !popover) return null
   const closeButton = doc.getElementById('map-style-close')
-  const setOpen = (open: boolean) => {
+  const setMapOpen = (open: boolean) => {
     popover.hidden = !open
     trigger.setAttribute('aria-expanded', open ? 'true' : 'false')
     trigger.classList.toggle('is-active', open)
     control.classList.toggle('is-open', open)
   }
+  const setTerrainOpen = (open: boolean) => {
+    if (terrainPanel) terrainPanel.hidden = !open
+    terrainTrigger?.setAttribute('aria-expanded', open ? 'true' : 'false')
+    control.classList.toggle('is-terrain-open', open)
+  }
   const handle: MapStylePopover = {
     isOpen: () => !popover.hidden,
-    open: () => setOpen(true),
+    open: () => {
+      setTerrainOpen(false)
+      setMapOpen(true)
+    },
     close: (restoreFocus = false) => {
       const wasOpen = !popover.hidden
-      setOpen(false)
+      setMapOpen(false)
       if (wasOpen && restoreFocus) (trigger as HTMLElement).focus()
     },
-    toggle: () => setOpen(!handle.isOpen()),
+    toggle: () => {
+      if (handle.isOpen()) handle.close()
+      else handle.open()
+    },
+    isTerrainOpen: () => Boolean(terrainPanel && !terrainPanel.hidden),
+    openTerrain: () => {
+      setMapOpen(false)
+      setTerrainOpen(true)
+    },
+    closeTerrain: (restoreFocus = false) => {
+      const wasOpen = handle.isTerrainOpen()
+      setTerrainOpen(false)
+      if (wasOpen && restoreFocus) (terrainTrigger as HTMLElement | null)?.focus()
+    },
+    toggleTerrain: () => {
+      if (handle.isTerrainOpen()) handle.closeTerrain()
+      else handle.openTerrain()
+    },
   }
   trigger.addEventListener('click', () => handle.toggle())
+  terrainTrigger?.addEventListener('click', () => handle.toggleTerrain())
   closeButton?.addEventListener('click', () => handle.close(true))
   doc.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !handle.isOpen()) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    handle.close(true)
+    if (event.key !== 'Escape') return
+    if (handle.isOpen()) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      handle.close(true)
+      return
+    }
+    if (handle.isTerrainOpen()) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      handle.closeTerrain(true)
+    }
   })
   doc.addEventListener('pointerdown', event => {
-    if (handle.isOpen() && isOutsideControl(event.target, control)) handle.close()
+    if (!handle.isOpen() && !handle.isTerrainOpen()) return
+    if (!isOutsideControl(event.target, control)) return
+    if (handle.isOpen()) handle.close()
+    if (handle.isTerrainOpen()) handle.closeTerrain()
   })
   return handle
 }

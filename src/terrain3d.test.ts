@@ -13,6 +13,7 @@ import {
   setTerrainExaggeration,
   syncTerrainControls,
   terrainControlsHtml,
+  terrainPanelHtml,
   terrainSourceSpec,
   toggleTerrain,
   type TerrainMap,
@@ -164,11 +165,15 @@ describe('3D terrain controls', () => {
     const html = terrainControlsHtml()
     expect(html).toContain('id="terrain-3d-toggle"')
     expect(html).toContain('aria-pressed="false"')
-    expect(html).toContain('id="terrain-3d-panel" class="terrain-3d-panel" hidden')
-    expect(html).toContain('min="1" max="2.5" step="0.1" value="1.5"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).toContain('aria-controls="terrain-3d-panel"')
+    const panel = terrainPanelHtml()
+    expect(panel).toContain('id="terrain-3d-panel" class="terrain-3d-panel"')
+    expect(panel).toContain('hidden')
+    expect(panel).toContain('min="1" max="2.5" step="0.1" value="1.5"')
   })
 
-  it('syncs pressed state, slider visibility, and label', () => {
+  it('syncs pressed state, slider value, and label without opening the popover', () => {
     const attrs: Record<string, Record<string, string>> = { 'terrain-3d-toggle': { 'aria-pressed': 'false' }, 'terrain-3d-exaggeration': {} }
     const classes = new Set<string>()
     const els: Record<string, any> = {
@@ -185,7 +190,7 @@ describe('3D terrain controls', () => {
     syncTerrainControls(root, { enabled: true, exaggeration: 2.1 })
     expect(els['terrain-3d-toggle'].getAttribute('aria-pressed')).toBe('true')
     expect(classes.has('is-active')).toBe(true)
-    expect(els['terrain-3d-panel'].hidden).toBe(false)
+    expect(els['terrain-3d-panel'].hidden).toBe(true)
     expect(els['terrain-3d-exaggeration'].value).toBe('2.1')
     expect(attrs['terrain-3d-exaggeration']['aria-valuetext']).toBe('2.1×')
     expect(els['terrain-3d-value'].textContent).toBe('2.1×')

@@ -7072,9 +7072,13 @@ function setTerrain3d(next: TerrainState) {
 function wireTerrain3d() {
   const button = document.getElementById('terrain-3d-toggle')
   const slider = document.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
+  const rail = bindMapStylePopover(document)
   button?.addEventListener('click', () => {
     void mapReady.then(() => {
-      setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d))
+      const want = Boolean(rail?.isTerrainOpen())
+      if (want !== terrain3d.enabled) {
+        setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d, want))
+      }
     })
   })
   let terrainSlideFrame = 0
@@ -7096,7 +7100,6 @@ function wireTerrain3d() {
       setTerrain3d(toggleTerrain(map as unknown as TerrainTarget, terrain3d, want))
     })
   })
-  bindMapStylePopover(document)
   syncTerrainControls(document, terrain3d)
 }
 

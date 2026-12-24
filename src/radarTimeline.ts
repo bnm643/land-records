@@ -11,7 +11,25 @@ export const IEM_TILE_ROOT = 'https://mesonet.agron.iastate.edu/cache/tile.py/1.
 export const IEM_LIVE_LAYER = 'nexrad-n0q-900913'
 export const IEM_RIDGE_PREFIX = 'ridge::USCOMP-N0Q-'
 export const RADAR_PLAYBACK_MS = 1100
-export const RADAR_AUTOPLAY_DEFAULT = true
+export const RADAR_AUTOPLAY_DEFAULT = false
+export const RADAR_SPEEDS = [1, 2, 4] as const
+export type RadarSpeed = (typeof RADAR_SPEEDS)[number]
+export const RADAR_SPEED_DEFAULT: RadarSpeed = 1
+
+export function isRadarSpeed(value: unknown): value is RadarSpeed {
+  return value === 1 || value === 2 || value === 4
+}
+
+export function nextRadarSpeed(speed: RadarSpeed): RadarSpeed {
+  if (speed === 1) return 2
+  if (speed === 2) return 4
+  return 1
+}
+
+export function radarPlaybackIntervalMs(speed: RadarSpeed = RADAR_SPEED_DEFAULT): number {
+  const rate = isRadarSpeed(speed) ? speed : RADAR_SPEED_DEFAULT
+  return Math.max(1, Math.round(RADAR_PLAYBACK_MS / rate))
+}
 export const RADAR_DEFAULT_RANGE: RadarRange = '3h'
 export const RADAR_STEP_5MIN_MS = 5 * 60 * 1000
 export const RADAR_STEP_HOUR_MS = 60 * 60 * 1000

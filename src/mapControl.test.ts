@@ -36,7 +36,7 @@ describe('Map & imagery floating control markup', () => {
     mount()
     const row = document.querySelector('.map-style-row')!
     const ids = [...row.querySelectorAll('button')].map(button => button.id)
-    expect(ids.slice(0, 2)).toEqual([MAP_STYLE_TOGGLE_ID, 'terrain-3d-toggle'])
+    expect(ids.slice(0, 2)).toEqual(['terrain-3d-toggle', MAP_STYLE_TOGGLE_ID])
     expect(document.querySelector('#labels-toggle')).toBeNull()
   })
 
@@ -76,7 +76,8 @@ describe('Map & imagery floating control markup', () => {
     expect(css).toContain('.map-style-popover')
     expect(css).toMatch(/smart-feed-open \.map-fabs/)
     const mobile = css.slice(css.lastIndexOf('/* Map & imagery control'))
-    expect(mobile).toMatch(/@media \(max-width: 768px\)[\s\S]*\.map-style-popover[\s\S]*bottom: 0/)
+    expect(mobile).toMatch(/@media \(max-width: 768px\)[\s\S]*\.map-style-popover[\s\S]*right: calc\(100% \+ 0\.45rem\)/)
+    expect(css).toMatch(/\.map-style-row \{[\s\S]*flex-direction: column/)
   })
 })
 
@@ -131,6 +132,31 @@ describe('Map & imagery popover behavior', () => {
     const control = document.getElementById('map-style-control')!
     expect(isOutsideControl(document.getElementById('elsewhere'), control)).toBe(true)
     expect(isOutsideControl(document.getElementById('imagery-year'), control)).toBe(false)
+  })
+
+  it('opens 3D and Map as mutually exclusive left-rail popovers', () => {
+    const rail = mount()
+    const terrain = document.getElementById('terrain-3d-toggle')!
+    const mapBtn = document.getElementById(MAP_STYLE_TOGGLE_ID)!
+    terrain.click()
+    expect(rail.isTerrainOpen()).toBe(true)
+    expect(rail.isOpen()).toBe(false)
+    expect(document.getElementById('terrain-3d-panel')!.hidden).toBe(false)
+    expect(terrain.getAttribute('aria-expanded')).toBe('true')
+    mapBtn.click()
+    expect(rail.isOpen()).toBe(true)
+    expect(rail.isTerrainOpen()).toBe(false)
+    expect(document.getElementById(MAP_STYLE_POPOVER_ID)!.hidden).toBe(false)
+    expect(document.getElementById('terrain-3d-panel')!.hidden).toBe(true)
+    terrain.click()
+    expect(rail.isTerrainOpen()).toBe(true)
+    expect(rail.isOpen()).toBe(false)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(rail.isTerrainOpen()).toBe(false)
+    expect(document.activeElement?.id).toBe('terrain-3d-toggle')
+    rail.openTerrain()
+    document.getElementById('elsewhere')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(rail.isTerrainOpen()).toBe(false)
   })
 
   it('keeps the popover 3D switch and slider in step with the 3D button', () => {

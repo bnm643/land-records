@@ -118,24 +118,23 @@ export function restoreTerrainAfterStyleChange(map: TerrainMap, state: TerrainSt
 }
 
 export function terrainControlsHtml(): string {
-  return `<div class="terrain-3d" id="terrain-3d">
-    <button type="button" id="terrain-3d-toggle" class="map-fab" aria-pressed="false" aria-controls="terrain-3d-panel" title="3D terrain">3D</button>
-    <div id="terrain-3d-panel" class="terrain-3d-panel" hidden>
-      <label for="terrain-3d-exaggeration">Exaggeration <output id="terrain-3d-value" for="terrain-3d-exaggeration">${formatExaggeration(EXAGGERATION_DEFAULT)}</output></label>
-      <input id="terrain-3d-exaggeration" type="range" min="${EXAGGERATION_MIN}" max="${EXAGGERATION_MAX}" step="${EXAGGERATION_STEP}" value="${EXAGGERATION_DEFAULT}" aria-label="Terrain exaggeration" aria-valuetext="${formatExaggeration(EXAGGERATION_DEFAULT)}" />
-    </div>
-  </div>`
+  return `<button type="button" id="terrain-3d-toggle" class="map-fab" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="terrain-3d-panel" title="3D terrain">3D</button>`
 }
 
-/** Push the state into the map button, slider, and label. */
+export function terrainPanelHtml(): string {
+  return `<div id="terrain-3d-panel" class="terrain-3d-panel" role="dialog" aria-label="3D terrain exaggeration" hidden>
+      <label for="terrain-3d-exaggeration">Exaggeration <output id="terrain-3d-value" for="terrain-3d-exaggeration">${formatExaggeration(EXAGGERATION_DEFAULT)}</output></label>
+      <input id="terrain-3d-exaggeration" type="range" min="${EXAGGERATION_MIN}" max="${EXAGGERATION_MAX}" step="${EXAGGERATION_STEP}" value="${EXAGGERATION_DEFAULT}" aria-label="Terrain exaggeration" aria-valuetext="${formatExaggeration(EXAGGERATION_DEFAULT)}" />
+    </div>`
+}
+
+/** Push the state into the map button, slider, and label. Popover visibility is owned by the rail binder. */
 export function syncTerrainControls(root: Pick<Document, 'getElementById'>, state: TerrainState): void {
   const button = root.getElementById('terrain-3d-toggle')
   if (button) {
     button.setAttribute('aria-pressed', state.enabled ? 'true' : 'false')
     button.classList.toggle('is-active', state.enabled)
   }
-  const panel = root.getElementById('terrain-3d-panel')
-  if (panel) panel.hidden = !state.enabled
   const label = formatExaggeration(state.exaggeration)
   const slider = root.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
   if (slider) {

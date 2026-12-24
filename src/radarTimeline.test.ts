@@ -9,10 +9,13 @@ import {
   iemOffsetTileUrl,
   iemStampTileUrl,
   nextRadarIndex,
+  nextRadarSpeed,
   parseRadarFrameParam,
   radarFrames,
+  radarPlaybackIntervalMs,
   radarRangeStepMs,
   utcRadarStamp,
+  RADAR_AUTOPLAY_DEFAULT,
 } from './radarTimeline'
 
 const NOW = Date.UTC(2026, 11, 23, 23, 32, 0)
@@ -71,5 +74,15 @@ describe('IEM timestamped tile urls', () => {
     expect(parseRadarFrameParam('nexrad://4/3/6')).toBeNull()
     expect(nextRadarIndex(36, 37)).toBe(0)
     expect(nextRadarIndex(0, 37)).toBe(1)
+  })
+
+  it('defaults weather playback to paused and scales 1x/2x/4x intervals', () => {
+    expect(RADAR_AUTOPLAY_DEFAULT).toBe(false)
+    expect(nextRadarSpeed(1)).toBe(2)
+    expect(nextRadarSpeed(2)).toBe(4)
+    expect(nextRadarSpeed(4)).toBe(1)
+    expect(radarPlaybackIntervalMs(1)).toBe(1100)
+    expect(radarPlaybackIntervalMs(2)).toBe(550)
+    expect(radarPlaybackIntervalMs(4)).toBe(275)
   })
 })

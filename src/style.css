@@ -2995,6 +2995,7 @@ body.public-viewer .radar-scrubber {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  inline-size: min(42rem, calc(100% - 7.5rem));
   max-inline-size: min(42rem, calc(100% - 7.5rem));
   padding: 0.35rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
@@ -3007,7 +3008,8 @@ body.public-viewer .radar-scrubber {
 }
 body.public-viewer .radar-scrubber[hidden] { display: none; }
 body.public-viewer .radar-play,
-body.public-viewer .radar-range {
+body.public-viewer .radar-range,
+body.public-viewer .radar-speed {
   min-block-size: 1.7rem;
   padding: 0.15rem 0.45rem;
   border: 1px solid var(--border-strong);
@@ -3028,6 +3030,13 @@ body.public-viewer .radar-slider {
   flex: 1 1 8rem;
   min-inline-size: 5.5rem;
   accent-color: #0ea5e9;
+  cursor: pointer;
+  touch-action: none;
+}
+body.public-viewer .radar-speed {
+  min-inline-size: 2rem;
+  padding-inline: 0.35rem;
+  font-variant-numeric: tabular-nums;
 }
 body.public-viewer .radar-time {
   flex: 0 0 auto;
@@ -3285,10 +3294,10 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
     border-radius: 14px 14px 0 0;
   }
   body.public-viewer .map-fabs {
-    top: auto;
-    left: 10px;
-    right: auto;
-    bottom: calc(var(--sheet-peek) + 12px);
+    top: 12.6rem;
+    left: auto;
+    right: 10px;
+    bottom: auto;
   }
   body.public-viewer .offline-badge { top: 8px; }
   body.public-viewer .offline-layer-note {
@@ -3317,10 +3326,26 @@ body.public-viewer .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-co
     left: 8px;
     right: 8px;
     bottom: calc(var(--sheet-peek) + 10.6rem);
+    inline-size: auto;
     max-inline-size: none;
     transform: none;
     flex-wrap: wrap;
+    gap: 0.28rem;
+    padding: 0.3rem 0.4rem;
   }
+  body.public-viewer .radar-slider {
+    flex: 1 1 7rem;
+    min-inline-size: 6.5rem;
+  }
+  body.public-viewer .radar-time {
+    flex: 1 1 100%;
+    font-size: 0.64rem;
+    order: 3;
+  }
+  body.public-viewer .radar-ranges,
+  body.public-viewer .radar-speed,
+  body.public-viewer .radar-extra { order: 4; }
+  body.public-viewer .radar-extra { font-size: 0.64rem; }
   body.public-viewer .maplibregl-ctrl-top-right {
     top: 4px;
   }
@@ -3609,23 +3634,24 @@ body.public-viewer .more-menu > summary:focus-visible {
   }
 }
 
-/* 3D terrain toggle and exaggeration slider, stacked with the map buttons. */
-body.public-viewer .terrain-3d {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-}
-body.public-viewer #terrain-3d-toggle {
+/* 3D terrain toggle and exaggeration popover, stacked with the Map button. */
+body.public-viewer #terrain-3d-toggle,
+body.public-viewer .map-style-toggle {
   min-inline-size: 2.6rem;
+  inline-size: 100%;
   text-align: center;
 }
-body.public-viewer #terrain-3d-toggle[aria-pressed="true"] {
+body.public-viewer #terrain-3d-toggle[aria-pressed="true"],
+body.public-viewer #terrain-3d-toggle[aria-expanded="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
 body.public-viewer .terrain-3d-panel {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.45rem);
+  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -3652,23 +3678,22 @@ body.public-viewer .terrain-3d-panel input[type="range"] {
   accent-color: var(--accent);
   cursor: pointer;
 }
-@media (max-width: 768px) {
-  body.public-viewer .terrain-3d { align-items: flex-start; }
-}
 
-/* Map & imagery control: Map button and quick 3D button, with one popover for
- * map style, imagery year, imagery overlays, and 3D terrain. It sits in the
- * same column as My location, so it moves with it when the detail panel opens. */
+/* Map & imagery control: vertical 3D then Map, with left-opening popovers.
+ * It sits in the same column as My location, so it moves with it when the
+ * detail panel opens. Absolute popovers keep the buttons from shifting. */
 body.public-viewer .map-style-control {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 0.35rem;
 }
 body.public-viewer .map-style-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 0.35rem;
 }
 body.public-viewer .map-style-toggle {
@@ -3701,7 +3726,7 @@ body.public-viewer .map-style-popover {
   right: calc(100% + 0.45rem);
   z-index: 2;
   inline-size: 17rem;
-  max-block-size: max(14rem, calc(100dvh - 11.5rem));
+  max-block-size: min(32rem, calc(100dvh - 19.5rem));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.5rem 0.7rem 0.6rem;
@@ -3773,16 +3798,18 @@ body.public-viewer .map-style-popover .terrain-popover-slider input[type="range"
 }
 body.public-viewer .map-style-popover .terrain-popover-slider input[type="range"]:disabled { opacity: 0.5; }
 @media (max-width: 768px) {
-  body.public-viewer .map-style-control { align-items: flex-start; }
+  body.public-viewer .map-style-control { align-items: stretch; }
   body.public-viewer .map-style-row { justify-content: flex-start; }
+  body.public-viewer .terrain-3d-panel,
   body.public-viewer .map-style-popover {
-    top: auto;
-    bottom: 0;
-    right: auto;
-    left: calc(100% + 0.45rem);
+    top: 0;
+    bottom: auto;
+    right: calc(100% + 0.45rem);
+    left: auto;
     inline-size: min(17rem, calc(100vw - 6.75rem));
     max-block-size: max(12rem, calc(100dvh - var(--sheet-peek) - 6rem));
   }
+  body.public-viewer .terrain-3d-panel { inline-size: min(9.5rem, calc(100vw - 6.75rem)); }
   body.public-viewer .map-style-close {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;

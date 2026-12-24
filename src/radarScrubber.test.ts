@@ -1,45 +1,128 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   RADAR_PLAY_ID,
   RADAR_SCRUBBER_ID,
   RADAR_SLIDER_ID,
+  RADAR_SPEED_ID,
   RadarPlayback,
   bindRadarScrubber,
   radarScrubberHtml,
   setRadarScrubberVisible,
 } from './radarScrubber'
-import { RADAR_AUTOPLAY_DEFAULT } from './radarTimeline'
+import { RADAR_AUTOPLAY_DEFAULT, RADAR_PLAYBACK_MS, radarPlaybackIntervalMs } from './radarTimeline'
+
+const NOW = Date.UTC(2026, 11, 23, 23, 32)
+
+function mountPlayback() {
+  document.body.innerHTML = radarScrubberHtml()
+  const frames: Array<string | null> = []
+  const playback = new RadarPlayback({ onFrame: frame => frames.push(frame ? (frame.live ? 'live' : frame.id) : null) }, () => NOW)
+  bindRadarScrubber(playback)
+  setRadarScrubberVisible(true)
+  return { playback, frames }
+}
 
 describe('radar scrubber', () => {
-  it('renders play, slider, local time, and 3h/24h/7d range buttons', () => {
+  it('renders play, slider, local time, 3h/24h/7d range buttons, and a 1x speed toggle', () => {
     document.body.innerHTML = radarScrubberHtml()
     const bar = document.getElementById(RADAR_SCRUBBER_ID)!
     expect(bar.hidden).toBe(true)
-    expect(document.getElementById(RADAR_PLAY_ID)?.textContent).toBe('Pause')
+    expect(document.getElementById(RADAR_PLAY_ID)?.textContent).toBe('Play')
     expect(document.getElementById(RADAR_SLIDER_ID)).not.toBeNull()
     expect([...document.querySelectorAll('[data-radar-range]')].map(button => button.getAttribute('data-radar-range'))).toEqual(['3h', '24h', '7d'])
     expect(document.querySelector('[data-radar-range="3h"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(document.getElementById(RADAR_SPEED_ID)?.textContent).toBe('1x')
     expect(document.getElementById('radar-clouds-toggle')).not.toBeNull()
     expect(document.body.textContent).toContain('Clouds')
+    expect(document.body.textContent).toContain('Alerts')
+    expect(document.body.textContent).toContain('Wind')
   })
 
-  it('auto-plays from the oldest frame when weather turns radar on', () => {
-    document.body.innerHTML = radarScrubberHtml()
-    const frames: Array<string | null> = []
-    const playback = new RadarPlayback({ onFrame: frame => frames.push(frame ? (frame.live ? 'live' : frame.id) : null) }, () => Date.UTC(2026, 11, 23, 23, 32))
-    bindRadarScrubber(playback)
-    setRadarScrubberVisible(true)
+  it('opens paused on the latest frame when weather turns radar on', () => {
+    const { playback, frames } = mountPlayback()
     playback.show(RADAR_AUTOPLAY_DEFAULT)
-    expect(playback.playing).toBe(true)
-    expect(playback.index).toBe(0)
-    expect(frames[0]).toBe('202612232030')
-    playback.seek(1)
-    expect(playback.index).toBe(1)
+    expect(RADAR_AUTOPLAY_DEFAULT).toBe(false)
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(playback.frames.length - 1)
+    expect(playback.current()?.live).toBe(true)
+    expect(frames[0]).toBe('live')
+    expect((document.getElementById(RADAR_SLIDER_ID) as HTMLInputElement).value).toBe(String(playback.index))
+    expect(document.getElementById(RADAR_PLAY_ID)?.textContent).toBe('Play')
     playback.hide()
     expect(playback.playing).toBe(false)
     expect(frames.at(-1)).toBeNull()
+  })
+
+  it('pauses and jumps to the dragged frame, including the latest frame', () => {
+    const { playback } = mountPlayback()
+    playback.show()
+    playback.play()
+    expect(playback.playing).toBe(true)
+    expect(playback.index).toBe(0)
+    const slider = document.getElementById(RADAR_SLIDER_ID) as HTMLInputElement
+    slider.value = '4'
+    slider.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(4)
+    slider.value = String(playback.frames.length - 1)
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(playback.frames.length - 1)
+    expect(playback.current()?.live).toBe(true)
+  })
+
+  it('restarts from the first frame when Play is pressed on the latest frame', () => {
+    const { playback } = mountPlayback()
+    playback.show()
+    expect(playback.index).toBe(playback.latestIndex())
+    document.getElementById(RADAR_PLAY_ID)!.dispatchEvent(new Event('click', { bubbles: true }))
+    expect(playback.playing).toBe(true)
+    expect(playback.index).toBe(0)
+    playback.pause()
+    playback.seek(3)
+    playback.play()
+    expect(playback.playing).toBe(true)
+    expect(playback.index).toBe(3)
+  })
+
+  it('scales the playback interval at 1x, 2x, and 4x', () => {
+    vi.useFakeTimers()
+    const { playback } = mountPlayback()
+    playback.show()
+    expect(playback.intervalMs()).toBe(RADAR_PLAYBACK_MS)
+    expect(radarPlaybackIntervalMs(1)).toBe(1100)
+    expect(radarPlaybackIntervalMs(2)).toBe(550)
+    expect(radarPlaybackIntervalMs(4)).toBe(275)
+    playback.play()
+    expect(playback.index).toBe(0)
+    vi.advanceTimersByTime(1100)
+    expect(playback.index).toBe(1)
+    document.getElementById(RADAR_SPEED_ID)!.click()
+    expect(playback.speed).toBe(2)
+    expect(playback.intervalMs()).toBe(550)
+    expect(document.getElementById(RADAR_SPEED_ID)?.textContent).toBe('2x')
+    vi.advanceTimersByTime(550)
+    expect(playback.index).toBe(2)
+    document.getElementById(RADAR_SPEED_ID)!.click()
+    expect(playback.speed).toBe(4)
+    expect(playback.intervalMs()).toBe(275)
+    vi.advanceTimersByTime(275)
+    expect(playback.index).toBe(3)
+    document.getElementById(RADAR_SPEED_ID)!.click()
+    expect(playback.speed).toBe(1)
+    playback.pause()
+    playback.setRange('24h')
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(playback.latestIndex())
+    playback.play()
+    playback.setRange('7d')
+    expect(playback.playing).toBe(true)
+    expect(playback.range).toBe('7d')
+    vi.useRealTimers()
   })
 
   it('is wired to the weather map control and hidden on a clean load', () => {
