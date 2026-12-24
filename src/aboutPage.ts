@@ -702,7 +702,7 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Opportunity Zones, IRA energy communities, and HUBZones sit in Ownership. Each layer starts off. The map requests the current view from HUD, the Department of Energy, and the Small Business Administration. A click names the tract or county and the program. These polygons are published designations. Confirm tax treatment or firm eligibility with the publishing agency.',
     ]),
     section('Soils', [
-      'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access service for the current view. A click can request the map-unit name. The layer starts off.',
+      'Soils are the Natural Resources Conservation Service SSURGO map-unit polygons, drawn from the Soil Data Access service for the current view. A click can request the map-unit name, capability class, and NCCPI. The layer starts off.',
     ]),
     section('Township and section', [
       'Township and section lines are the Bureau of Land Management CadNSDI Public Land Survey System. Township lines draw from about zoom 9. Section lines and numbers draw from about zoom 12. The layer starts off.',

@@ -64,6 +64,7 @@ describe('about reference copy', () => {
       'Names',
       'Published accounting',
     ])
+    expect(text).toContain('A click can request the map-unit name, capability class, and NCCPI')
     expect(text).toContain('where water is taken')
     expect(text).toContain('where water may be used')
     expect(text).toContain("The number is the state's basin or water-district code.")

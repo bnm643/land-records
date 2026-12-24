@@ -74,4 +74,22 @@ describe('what\'s here panel keys and stack', () => {
     expect(labels).toEqual(['Game management units — Unit 50'])
     expect(labels[0]).not.toContain('Game management units — Game management unit')
   })
+
+  it('lists the soil map unit name in Layers at this spot', () => {
+    const host = document.createElement('div')
+    fillLayersAtSpot(host, [{
+      layerId: 'ssurgo-soils',
+      title: 'Soils',
+      sourceLayer: 'soils',
+      properties: {
+        muname: 'Beaverell loam, 0 to 2 percent slopes',
+        mukey: '155467',
+        capability: '6s',
+        nccpi: 0.139,
+      },
+    }], registry.layers)
+    const labels = [...host.querySelectorAll('.layers-at-spot-row > span:not(.legend-swatch)')].map(node => node.textContent)
+    expect(labels).toEqual(['Soils — Beaverell loam, 0 to 2 percent slopes · 6s · NCCPI 0.139'])
+    expect(labels[0]).not.toContain('Soil map unit')
+  })
 })
