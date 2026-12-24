@@ -629,6 +629,7 @@ import { PIN_KEY } from './pinPlace'
 import { syncWaypointMarkers } from './waypointMarkers'
 import { renderWaypointList, waypointsDrawerHtml } from './waypointPanel'
 import { waypointPinSvg } from './waypointIcons'
+import { setupFieldImports, type FieldImportController } from './fieldImportMap'
 import {
   WAYPOINT_CATEGORIES,
   WAYPOINTS_KEY,
@@ -882,6 +883,7 @@ function nextViewportSignal(id: string, ms: number): AbortSignal {
 let resolveMap: () => void = () => {}
 let mapReady: Promise<void> = Promise.resolve()
 let mapLive = false
+let fieldImports: FieldImportController | null = null
 let coverageByCounty = new Map<string, CoverageCounty>()
 const copyTimers = new WeakMap<HTMLButtonElement, number>()
 
@@ -8094,6 +8096,7 @@ function buildMap() {
   })
     map.on('load', () => {
     mapLive = true
+    fieldImports?.onMapReady()
     mountLabelLayers(map as never)
     syncReferenceLabels()
     // Data layers arrive after load; keep the names on top of them.
@@ -8282,6 +8285,12 @@ function buildMap() {
     if (Date.now() < suppressMapClickUntil) return
     if (dropPinArmed) {
       addWaypointAt(event.lngLat.lat, event.lngLat.lng)
+      return
+    }
+    // Imported waypoints, tracks, and area shapes sit on top; open their card first.
+    if (fieldImports?.handleClick(event.point)) {
+      // Cancel any pending spot/details lookups so they do not append under the import card.
+      panelToken += 1
       return
     }
     if (handleSmartFeedMapClick(event.lngLat.lng, event.lngLat.lat, event.point)) return
@@ -10734,6 +10743,8 @@ async function main() {
   renderAbout()
   wire()
   buildMap()
+  fieldImports = setupFieldImports(map)
+  if (mapLive) fieldImports.onMapReady()
   await loadAreas()
   await mapReady
   startMapAnalytics({ getState: selectedStateId })

@@ -4211,3 +4211,26 @@ body.public-viewer .map-compass-n {
   body.public-viewer .map-place-controls .weather-toggle[aria-pressed="true"],
   body.public-viewer .map-place-controls .weather-toggle.is-active { background: #0ea5e9; color: #fff; }
 }
+
+/* Imported GPX / KML / KMZ / GeoJSON field data */
+.field-import { margin-top: 0.6rem; display: grid; gap: 0.35rem; }
+.field-import-summary { display: grid; gap: 0.35rem; }
+.field-import-toggle { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }
+.field-import-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.field-import-item { display: flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.4rem; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; }
+.field-import-item-text { display: grid; flex: 1; min-width: 0; }
+.field-import-item-name { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-import-item-name:hover { text-decoration: underline; }
+.field-import-dragover::after { content: 'Drop GPX, KML, KMZ, or GeoJSON to import'; position: absolute; inset: 12px; z-index: 5; display: grid; place-items: center; border: 3px dashed #f97316; border-radius: 12px; background: rgba(17, 24, 39, 0.45); color: #fff; font-weight: 600; pointer-events: none; }
+.field-import-card { display: grid; gap: 0.6rem; }
+.field-import-card-head { display: flex; align-items: center; gap: 0.6rem; }
+.field-import-card-icon { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; flex: none; }
+.field-import-card-type { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+.field-import-card h3 { margin: 0; font-size: 1.05rem; }
+.field-import-swatch { display: inline-block; width: 30px; }
+.field-import-swatch.is-line { height: 5px; border-radius: 3px; background: var(--field-color); box-shadow: 0 0 0 1.5px #111827; }
+.field-import-swatch.is-area { height: 22px; border-radius: 4px; border: 2px solid var(--field-color); background: color-mix(in srgb, var(--field-color) 28%, transparent); }
+.field-import-detail-rows { display: grid; gap: 0.3rem; }
+.field-import-detail-row { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; }
+.field-import-detail-label { opacity: 0.7; }
+.field-import-detail-row span:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
