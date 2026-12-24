@@ -56,6 +56,7 @@ describe('place and labels map controls', () => {
     expect(css).toContain('color: #1e293b')
     expect(css).toContain('color: #0f172a')
     expect(css).toMatch(/prefers-color-scheme: dark[\s\S]*map-ctrl-icon \{ background: #fff; color: #1e293b; \}/)
+    expect(css).toContain('background: #34d399; color: #062016;')
     expect(css).not.toContain('.lidar-toggle')
     expect(css).toContain('top: 14rem;')
   })

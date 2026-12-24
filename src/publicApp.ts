@@ -656,6 +656,11 @@ import {
 } from './tempClickPin'
 import { syncWaypointMarkers } from './waypointMarkers'
 import { renderWaypointList, waypointsDrawerHtml } from './waypointPanel'
+import {
+  isFieldToolsDockOpen,
+  setFieldToolsDockOpen,
+  syncFieldToolsBadge,
+} from './fieldToolsDock'
 import { waypointPinSvg } from './waypointIcons'
 import { setupFieldImports, type FieldImportController } from './fieldImportMap'
 import {
@@ -1593,17 +1598,6 @@ function renderShell(reg: Registry) {
               <p id="cutoff-note" class="fine">Uses the earliest active curtailment cutoff in this state or basin.</p>
             </details>
           </div>
-          <details id="field-tools" class="field-tools">
-            <summary>Field tools</summary>
-            <div class="tool-row">
-              <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
-              <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
-              <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
-              <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
-            </div>
-            <p id="pin-help" class="fine">Drop pin, then click the map. A long press also drops one on touch screens.</p>
-            <p id="pin-note" class="fine" hidden></p>
-          </details>
           <p class="site-license">
             <a class="text-link" href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0 (MIT + NO CLAUDE)</a>
           </p>
@@ -1633,7 +1627,29 @@ function renderShell(reg: Registry) {
         ${locateStatusHtml()}
         <p id="offline-badge" class="offline-badge" role="status" hidden>Offline</p>
         <p id="offline-layer-note" class="offline-layer-note" role="status" hidden></p>
-        ${waypointsDrawerHtml()}
+        <div id="field-tools-dock" class="field-tools-dock">
+          <button type="button" id="field-tools-toggle" class="field-tools-toggle" aria-expanded="false" aria-controls="field-tools" aria-label="Field tools">
+            Field tools
+            <span id="field-tools-badge" class="field-tools-badge" hidden></span>
+          </button>
+          <section id="field-tools" class="field-tools" hidden aria-labelledby="field-tools-title">
+            <header class="field-tools-head">
+              <h2 id="field-tools-title">Field tools</h2>
+              <button type="button" id="field-tools-close" class="header-btn" aria-label="Close Field tools">Close</button>
+            </header>
+            <div class="field-tools-body">
+              <div class="tool-row">
+                <button type="button" id="pin-place" class="header-btn" aria-describedby="pin-help">Pin map center</button>
+                <button type="button" id="pin-drop" class="header-btn" aria-pressed="false" aria-describedby="pin-help">Drop pin</button>
+                <button type="button" id="waypoints-open" class="header-btn" aria-expanded="false" aria-controls="waypoints-drawer">Waypoints</button>
+                <button type="button" id="area-activity-btn" class="header-btn">Area activity</button>
+              </div>
+              <p id="pin-help" class="fine">Drop pin, then click the map. A long press also drops one on touch screens.</p>
+              <p id="pin-note" class="fine" hidden></p>
+              ${waypointsDrawerHtml()}
+            </div>
+          </section>
+        </div>
         ${offlineDrawerHtml()}
       </div>
       <aside id="details">
@@ -3395,6 +3411,7 @@ function syncWaypointUi(refill = true) {
   }
   const headerCount = document.getElementById('waypoints-count')
   if (headerCount) headerCount.textContent = count ? `(${count})` : ''
+  syncFieldToolsBadge(document, count)
   const note = document.getElementById('pin-note')
   if (note) {
     note.hidden = count === 0
@@ -3420,20 +3437,23 @@ function setDropMode(armed: boolean) {
   if (mapLive && map) map.getCanvas().style.cursor = armed ? 'crosshair' : ''
 }
 
+function openFieldToolsDock() {
+  closeOfflineDrawer()
+  setFieldToolsDockOpen(document, true)
+}
+
+function closeFieldToolsDock() {
+  setFieldToolsDockOpen(document, false)
+}
+
 function openWaypointDrawer() {
   const drawer = document.getElementById('waypoints-drawer')
   if (!drawer) return
-  closeOfflineDrawer()
-  drawer.hidden = false
-  const open = document.getElementById('waypoints-open')
-  if (open) open.setAttribute('aria-expanded', 'true')
+  openFieldToolsDock()
 }
 
 function closeWaypointDrawer() {
-  const drawer = document.getElementById('waypoints-drawer')
-  if (drawer) drawer.hidden = true
-  const open = document.getElementById('waypoints-open')
-  if (open) open.setAttribute('aria-expanded', 'false')
+  closeFieldToolsDock()
 }
 
 function selectWaypoint(id: string) {
@@ -3556,8 +3576,7 @@ function saveTempClickPin() {
   selectedWaypointId = created.id
   formWaypointId = null
   tempClickPin = markTempClickPinSaved(tempClickPin, created.id)
-  const tools = document.getElementById('field-tools') as HTMLDetailsElement | null
-  if (tools) tools.open = true
+  openFieldToolsDock()
   openWaypointDrawer()
   persistWaypoints(true)
   drawTempClickPin()
@@ -3764,12 +3783,13 @@ function wireWaypointEvents() {
   ensureWaypointChoices()
   $('pin-place').addEventListener('click', () => pinMapCenter())
   $('pin-drop').addEventListener('click', () => setDropMode(!dropPinArmed))
+  $('field-tools-toggle').addEventListener('click', () => openFieldToolsDock())
+  $('field-tools-close').addEventListener('click', () => closeFieldToolsDock())
   $('waypoints-open').addEventListener('click', () => {
     const drawer = $('waypoints-drawer')
-    if (drawer.hidden) openWaypointDrawer()
-    else closeWaypointDrawer()
+    if (drawer.hidden || !isFieldToolsDockOpen()) openWaypointDrawer()
+    else drawer.scrollIntoView({ block: 'nearest' })
   })
-  $('waypoints-hide').addEventListener('click', () => closeWaypointDrawer())
   $('waypoints-show').addEventListener('change', () => {
     waypointState = withShowPins(waypointState, ($('waypoints-show') as HTMLInputElement).checked)
     persistWaypoints(false)
@@ -8656,24 +8676,10 @@ function buildMap() {
     const clickEvent = classifyClickedLayer(layer)
     if (clickEvent) trackMapEvent(clickEvent, { layer: layer.id })
     if (layer.id === CURTAILMENT_LAYER_ID) await loadCurtailments()
-    if (isOutlineLayer(layer.id) && hit.properties.b != null) {
-      const select = $('area') as HTMLSelectElement
-      const value = String(hit.properties.b)
-      if ([...select.options].some(option => option.value === value)) select.value = value
-      applyFilters()
-      fitBasin(basinNumber())
-      writeHash()
-      const props = hit.properties as Record<string, unknown>
-      if (showsWd34Accounting({ insideWd34: false, basin: props.b, wr: props.wr })) {
-        const detailToken = ++panelToken
-        $('details-heading').textContent = layer.title
-        const host = $('details-content')
-        host.replaceChildren()
-        void appendPublishedAccounting(host, detailToken, { lon: event.lngLat.lng, lat: event.lngLat.lat }, props)
-        $('details').classList.add('open')
-      } else {
-        openDetails(layer, props, { geometry: hit.geometry, id: hit.id })
-      }
+    if (isOutlineLayer(layer.id)) {
+      // Basin / district outlines cover the whole administrative unit. A click that
+      // only hits that fill is bare ground: open What's here and leave the camera.
+      void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
       return
     }
     if (layer.id === HARDINESS_LAYER_ID) {
@@ -10937,12 +10943,9 @@ function wire() {
       setDropMode(false)
       return
     }
-    if (!$('details').classList.contains('open')) {
-      const drawer = document.getElementById('waypoints-drawer')
-      if (drawer && !drawer.hidden) {
-        closeWaypointDrawer()
-        return
-      }
+    if (!$('details').classList.contains('open') && isFieldToolsDockOpen()) {
+      closeFieldToolsDock()
+      return
     }
     zonePopupZone = null
     landPopup?.remove()

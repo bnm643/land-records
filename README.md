@@ -8,7 +8,7 @@ This is a discovery map. Each record links to the publishing agency. It is not a
 
 ![Gallatin Valley, Montana, on satellite with places of use, diversions, parcels, and public land](docs/screenshots/desktop-hero-gallatin.png)
 
-Gallatin Valley, Montana: satellite default, collapsed layer groups, and water and land overlays. Parcels follow the Public land colors by owner, with private parcels in white-slate outlines. Search sits in the header. **3D**, **Map**, and **Weather** stack on the right. **Field tools** is a collapsible drawer at the bottom of the sidebar.
+Gallatin Valley, Montana: satellite default, collapsed layer groups, and water and land overlays. Parcels follow the Public land colors by owner, with private parcels in white-slate outlines. Search sits in the header. **3D**, **Map**, and **Weather** stack on the right. **Field tools** is a floating button at the bottom-left of the map.
 
 ## What it maps
 
@@ -78,7 +78,7 @@ What's here asks the publishing agency for the clicked point even when a layer i
 
 ### Field tools: GPX, KML, KMZ, and GeoJSON
 
-**Field tools** is a collapsible drawer styled like the layer groups. **Import GPX / KML / GeoJSON** reads waypoints, tracks, and area shapes exported from onX, Gaia GPS, BaseMap, HuntStand, Garmin, or Google Earth, including KMZ. A file can also be dropped onto the map. Waypoints use 30 original icons matched to the icon types those apps use. A track click shows its distance, and an area shape shows its acreage and perimeter. Imports stay in this browser across reloads and are never uploaded. **Export GPX** and **Export GeoJSON** write them back out. The drawer also holds pin tools, waypoints, and area activity.
+**Field tools** opens from the bottom-left map button into a floating panel. **Import GPX / KML / GeoJSON** reads waypoints, tracks, and area shapes exported from onX, Gaia GPS, BaseMap, HuntStand, Garmin, or Google Earth, including KMZ. A file can also be dropped onto the map. Waypoints use 30 original icons matched to the icon types those apps use. A track click shows its distance, and an area shape shows its acreage and perimeter. Imports stay in this browser across reloads and are never uploaded. **Export GPX** and **Export GeoJSON** write them back out. The panel also holds pin tools, waypoints, and area activity. **Save pin** in What's here stores the temporary click pin here.
 
 ## Using the map
 

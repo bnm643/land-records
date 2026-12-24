@@ -230,7 +230,7 @@ describe('smart feed shell placement', () => {
 
   it('puts Smart Feeds in the header and keeps Field tools for pin, waypoints, and area activity', () => {
     const header = app.slice(app.indexOf('<div class="header-actions">'), app.indexOf('</header>'))
-    const fieldTools = app.slice(app.indexOf('id="field-tools"'), app.indexOf('site-license'))
+    const fieldTools = app.slice(app.indexOf('id="field-tools-dock"'), app.indexOf('${offlineDrawerHtml()}'))
     expect(header).toContain('id="area-watch-btn"')
     expect(header).toContain('Smart Feeds')
     expect(header).toContain('header-btn-primary')

@@ -30,6 +30,7 @@ import {
   type FieldIconKey,
 } from './waypointIcons'
 import { PLSS_FONT } from './plss'
+import { setFieldToolsDockOpen } from './fieldToolsDock'
 
 export const FIELD_IMPORT_SOURCE = 'olr-field-imports'
 export const FIELD_IMPORT_LAYERS = [
@@ -475,14 +476,15 @@ export function setupFieldImports(map: MlMap): FieldImportController {
 
   function wireUi() {
     const tools = document.getElementById('field-tools')
-    if (tools && !document.getElementById('field-import')) {
+    const host = tools?.querySelector('.field-tools-body') || tools
+    if (host && !document.getElementById('field-import')) {
       const help = document.getElementById('pin-help')
       const holder = document.createElement('div')
       holder.innerHTML = fieldToolsImportHtml()
       const block = holder.firstElementChild
       if (block) {
-        if (help) tools.insertBefore(block, help)
-        else tools.append(block)
+        if (help && help.parentElement === host) host.insertBefore(block, help)
+        else host.append(block)
       }
     }
     el('field-import-btn')?.addEventListener('click', () => (el('field-import-file') as HTMLInputElement | null)?.click())
@@ -563,8 +565,7 @@ export function setupFieldImports(map: MlMap): FieldImportController {
       const files = [...(event.dataTransfer?.files ?? [])].filter(file => /\.(gpx|kml|kmz|geojson|json)$/i.test(file.name))
       if (!files.length) return
       event.preventDefault()
-      const details = document.getElementById('field-tools') as HTMLDetailsElement | null
-      if (details) details.open = true
+      setFieldToolsDockOpen(document, true)
       void importFiles(files)
     })
   }

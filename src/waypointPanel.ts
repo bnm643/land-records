@@ -6,7 +6,6 @@ export function waypointsDrawerHtml(): string {
     <section id="waypoints-drawer" class="waypoints-drawer" hidden aria-labelledby="waypoints-title">
       <header class="waypoints-header">
         <h2 id="waypoints-title">Waypoints <span id="waypoints-count"></span></h2>
-        <button type="button" id="waypoints-hide" class="header-btn">Hide</button>
       </header>
       <div class="waypoints-toolbar">
         <label class="waypoint-check"><input type="checkbox" id="waypoints-show" checked /> Show pins</label>

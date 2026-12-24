@@ -138,6 +138,6 @@ describe('What\'s here Save pin wiring', () => {
     expect(app).toContain('saveTempClickPin()')
     expect(app).toContain("TEMP_CLICK_PIN_SAVED")
     expect(app).toContain('insertWaypoint(waypointState, created)')
-    expect(app).toContain("document.getElementById('field-tools')")
+    expect(app).toContain('openFieldToolsDock()')
   })
 })
