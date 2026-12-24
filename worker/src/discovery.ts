@@ -104,7 +104,7 @@ export const PAID_ROUTES = {
     usd: '0.05',
     atomic: '50000',
     description:
-      'Composite property dossier at a latitude/longitude: parcel, owner, and acreage from published tiles or live parcel services, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils with NCCPI, nearest infrastructure, NWI wetlands, NID dams, federal incentive tracts, and energyAndConnectivity. Each section carries source attribution. $0.05 USDC on Base.',
+      'Composite property dossier at a latitude/longitude: parcel, owner, and acreage from published tiles or live parcel services, public-land status, nearby water rights and wells, FEMA flood zone, SSURGO soils with NCCPI, nearest infrastructure, NWI wetlands, NID dams, federal incentive tracts, energyAndConnectivity, and EPA environmental risk (Superfund NPL, brownfields, and ECHO facilities within about 2 miles). Each section carries source attribution. $0.05 USDC on Base.',
     queryParams: { lat: '38.4783', lon: '-107.8762' },
     outputSchema: {
       type: 'object',
@@ -121,6 +121,7 @@ export const PAID_ROUTES = {
         incentives: { type: 'object' },
         infrastructure: { type: 'object' },
         energyAndConnectivity: { type: 'object' },
+        environmentalRisk: { type: 'object' },
         partial: { type: 'boolean' },
         disclaimer: { type: 'string' },
       },
@@ -161,6 +162,15 @@ export const PAID_ROUTES = {
       dams: { status: 'empty', source: 'U.S. Army Corps of Engineers National Inventory of Dams', officialRecord: 'https://nid.sec.usace.army.mil/', records: [] },
       incentives: { status: 'empty', source: 'HUD Opportunity Zones, DOE IRA Energy Communities, and SBA HUBZones', officialRecord: 'https://www.cdfifund.gov/opportunity-zones', records: [] },
       infrastructure: { status: 'ok', source: 'HIFLD / EIA', officialRecord: 'https://atlas.eia.gov/', records: [] },
+      environmentalRisk: {
+        status: 'ok',
+        source: 'U.S. Environmental Protection Agency SEMS NPL, ACRES brownfields, and ECHO facilities',
+        officialRecord: 'https://www.epa.gov/superfund/search-superfund-sites-where-you-live',
+        radiusMiles: 2,
+        superfundSites: { count: 0, nearest: [] },
+        brownfieldSites: { count: 1, nearest: [{ name: 'Example Brownfield', id: '110000000002', distanceMiles: 0.42 }] },
+        echoFacilities: { count: 1, nearest: [{ name: 'Example Facility', registryId: '110000000003', activeViolations: true, quartersInNoncompliance: 2, distanceMiles: 0.18 }] },
+      },
       partial: false,
       disclaimer: 'Discovery service. Verify every record with the publishing agency.',
     },

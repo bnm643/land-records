@@ -44,7 +44,7 @@ const PRICES = {
   whatsHere: { usd: '0.01', atomic: '10000', description: 'Point lookup of land, parcel, water, and curtailment records' },
   curtailment: { usd: '0.005', atomic: '5000', description: 'Curtailment and administrative order search' },
   waterRight: { usd: '0.01', atomic: '10000', description: 'Water right lookup with official record link' },
-  parcelDossier: { usd: '0.05', atomic: '50000', description: 'Composite parcel dossier from official land, water, hazard, soil, infrastructure, wetland, dam, and incentive sources' },
+  parcelDossier: { usd: '0.05', atomic: '50000', description: 'Composite parcel dossier from official land, water, hazard, soil, infrastructure, wetland, dam, incentive, energy, and EPA environmental risk sources' },
 } as const
 
 const PRICE_FOR_PATH: Record<PaidPath, { atomic: string; description: string }> = {

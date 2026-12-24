@@ -55,6 +55,7 @@ describe('about reference copy', () => {
       'Field overlays',
       'Flood zones',
       'Dams',
+      'EPA environmental sites',
       'Federal incentive tracts',
       'Soils',
       'Township and section',

@@ -203,7 +203,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
       '/v1/parcel-dossier': {
         get: {
           summary: 'Composite parcel dossier',
-          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Includes energyAndConnectivity (nearest substation and transmission line, BLM mineral leases, FCC ASR towers, broadband availability when the public source responds) and USDA NRCS Soil Data Access SSURGO soils (map unit, farmland class, capability class, NCCPI, drainage, hydric rating). Partial sections are returned when an upstream source times out; a soils timeout is marked unavailable.',
+          description: 'Paid lookup. $0.05 USDC (50000 atomic units). Includes energyAndConnectivity (nearest substation and transmission line, BLM mineral leases, FCC ASR towers, broadband availability when the public source responds), USDA NRCS Soil Data Access SSURGO soils (map unit, farmland class, capability class, NCCPI, drainage, hydric rating), and EPA Superfund, brownfield, and ECHO environmental risk within about 2 miles. Partial sections are returned when an upstream source times out; a soils timeout is marked unavailable.',
           security: [{ x402: [] }],
           'x-auth': { mode: 'x402' },
           'x-payment-info': {
@@ -220,7 +220,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
           ],
           responses: {
             '200': {
-              description: 'Structured property dossier with source attribution on every section',
+              description: 'Structured property dossier with source attribution on every section, including EPA environmental risk',
               content: { 'application/json': { schema: { $ref: '#/components/schemas/ParcelDossier' } } },
             },
             '400': { description: 'Invalid coordinates' },
@@ -357,6 +357,7 @@ export function openApiSpec(origin: string, env: X402Env = {}) {
             incentives: { type: 'object' },
             infrastructure: { type: 'object' },
             energyAndConnectivity: { type: 'object' },
+            environmentalRisk: { type: 'object' },
             partial: { type: 'boolean' },
           },
         },

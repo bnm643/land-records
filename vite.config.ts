@@ -5,6 +5,53 @@ import { defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { parseNoticeCatalog } from './src/activity.ts'
 import { handleFeed, parseCatalog } from './src/areaFeed.ts'
+import { onRequestGet as nidProxy } from './functions/api/nid.ts'
+import { onRequestGet as epaProxy } from './functions/api/epa.ts'
+
+function requestFromNode(req: IncomingMessage): Request {
+  const host = req.headers.host || 'localhost'
+  const url = new URL(req.url || '/', `http://${host}`)
+  const headers = new Headers()
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (typeof value === 'string') headers.set(key, value)
+    else if (Array.isArray(value)) headers.set(key, value.join(', '))
+  }
+  return new Request(url, { method: req.method || 'GET', headers })
+}
+
+async function writePagesResponse(res: ServerResponse, response: Response) {
+  res.statusCode = response.status
+  response.headers.forEach((value, key) => {
+    res.setHeader(key, value)
+  })
+  res.end(Buffer.from(await response.arrayBuffer()))
+}
+
+/** Serve /api/nid and /api/epa in Vite dev and preview the same way Pages functions do. */
+function pagesProxyPlugin(): Plugin {
+  const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const pathOnly = (req.url || '/').split('?')[0]
+    const handler = pathOnly === '/api/nid' ? nidProxy : pathOnly === '/api/epa' ? epaProxy : null
+    if (!handler) {
+      next()
+      return
+    }
+    void handler({ request: requestFromNode(req) }).then(response => writePagesResponse(res, response)).catch(() => {
+      res.statusCode = 504
+      res.setHeader('Content-Type', 'application/geo+json; charset=utf-8')
+      res.end(JSON.stringify({ type: 'FeatureCollection', features: [] }))
+    })
+  }
+  return {
+    name: 'pages-map-proxies',
+    configureServer(server) {
+      server.middlewares.use(serve)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve)
+    },
+  }
+}
 
 /** Serve /api/feed in `npm run dev` the same way the Pages function does. */
 function devAreaFeedPlugin(): Plugin {
@@ -155,6 +202,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     licenseTextPlugin(),
+    pagesProxyPlugin(),
     devAreaFeedPlugin(),
     devWatchlistPlugin(),
     omitPrivateExtracts(),

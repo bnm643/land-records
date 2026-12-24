@@ -15,6 +15,7 @@ export function isPointLayer(layerId: string | null | undefined): boolean {
     || base === 'usgs-gauges' || base === 'snotel-stations' || base === 'id-fish' || base === 'water-disputes'
     || base === 'infra-substations' || base === 'infra-cell-towers' || base === 'infra-asr-towers' || base === 'infra-airports' || base === 'infra-fire-stations' || base === 'infra-hospitals'
     || base === 'nid-dams'
+    || base === 'epa-superfund' || base === 'epa-brownfields' || base === 'epa-echo'
     || base === 'pa-oil-gas' || base === 'ny-oil-gas'
 }
 

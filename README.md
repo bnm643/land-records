@@ -64,7 +64,7 @@ The 1m LiDAR Hillshade overlay uses USGS pre-cached tiles, and Slope uses 512 px
 ### Soils, hazards, hunting, wildlife, and infrastructure
 
 - **Soils.** USDA SSURGO for the current view.
-- **Hazards.** FEMA flood zones, U.S. Army Corps of Engineers dams, NIFC / WFIGS wildfire perimeters, and the U.S. Drought Monitor.
+- **Hazards.** FEMA flood zones, U.S. Army Corps of Engineers dams, EPA Superfund, Brownfields, and ECHO facilities, NIFC / WFIGS wildfire perimeters, and the U.S. Drought Monitor.
 - **Federal incentive tracts.** HUD Opportunity Zones, DOE IRA energy communities, and SBA HUBZones, in Ownership.
 - **Hunting & wildlife.** State hunt units and access layers where published, plus sage-grouse habitat, winter range, migration corridors, critical habitat, wetlands, forest roads, and BLM routes. A unit line is not a legal description, and a polygon is not permission to enter.
 - **Grazing & conservation.** Allotments and conservation easements. Ready archives cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.
@@ -127,7 +127,7 @@ Extract and tile-build commands are in [scripts/etl/README.md](scripts/etl/READM
 - **Tiles.** Statewide water, parcel, and land records are PMTiles archives. The public site reads them from object storage because the larger archives exceed the Pages file-size limit.
 - **Live services.** Tax lots, PLSS, terrain, LiDAR, weather, climate normals, field overlays, infrastructure, energy and connectivity, zoning, hunting units, soils, flood zones, streams, and gauges are requested from the publishing agency for the current view.
 - **Static snapshots.** Curtailment orders, disputes, and activity notices are JSON collected by the scripts in `scripts/etl/` and `scripts/`.
-- **Pages Functions.** `/api/openet` looks up evapotranspiration when a key is configured. `/api/nid` proxies the U.S. Army Corps of Engineers National Inventory of Dams for the current map view. `/api/feed` serves the area-activity Atom/RSS subscription. Contact posts go through `/api/contact`.
+- **Pages Functions.** `/api/openet` looks up evapotranspiration when a key is configured. `/api/nid` proxies the U.S. Army Corps of Engineers National Inventory of Dams for the current map view. `/api/epa` proxies EPA Superfund, Brownfields, and ECHO facilities for the current map view. `/api/feed` serves the area-activity Atom/RSS subscription. Contact posts go through `/api/contact`.
 - **Hosting.** Cloudflare Pages serves the static `dist/` build.
 
 ## License

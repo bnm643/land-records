@@ -3,6 +3,7 @@
 import { SUBSTATION_LAYER_ID, infraDetailRows, isInfraLayer } from './infraLayers'
 import { isNaturalResourceLayer, naturalResourceDetailRows } from './naturalResourceLayers'
 import { isNationalOverlayLayer, nationalDetailRows } from './nationalOverlays'
+import { epaDetailRows, isEpaOverlayLayer } from './epaOverlays'
 import { featureKey, type KeyLayer } from './featureKey'
 import { spotRows, type SpotFeature } from './spotReport'
 
@@ -85,6 +86,12 @@ export function formattedFeatureProperties(
   }
   if (isNaturalResourceLayer(layerId)) {
     return naturalResourceDetailRows(layerId, props)
+      .map(row => ({ label: row.label, value: formatPropertyValue(row.value) }))
+      .filter(row => row.value)
+      .slice(0, limit)
+  }
+  if (isEpaOverlayLayer(layerId)) {
+    return epaDetailRows(layerId, props)
       .map(row => ({ label: row.label, value: formatPropertyValue(row.value) }))
       .filter(row => row.value)
       .slice(0, limit)

@@ -6,6 +6,7 @@ import { safeHttpsUrl } from './huntAccess'
 import { wildlifeAccessSpotLabel } from './wildlifeAccess'
 import { infraSpotLabel, isInfraLayer } from './infraLayers'
 import { isNationalOverlayLayer, nationalSpotLabel } from './nationalOverlays'
+import { epaSpotLabel, isEpaOverlayLayer } from './epaOverlays'
 import { isNaturalResourceLayer, naturalResourceSpotLabel } from './naturalResourceLayers'
 import { isTrustLeaseLayer, trustLeaseSpotLabel } from './trustLeases'
 import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
@@ -40,6 +41,7 @@ export type SpotGroup =
   | 'zoning'
   | 'oil'
   | 'dam'
+  | 'epa'
   | 'incentive'
 
 export interface SpotFeature {
@@ -86,6 +88,7 @@ const HEADING: Record<SpotGroup, string> = {
   zoning: 'Zoning',
   oil: 'Oil and gas',
   dam: 'Dam',
+  epa: 'EPA site',
   incentive: 'Federal incentive tract',
 }
 
@@ -128,6 +131,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (source === 'migration' || id.endsWith('-migration')) return 'migration'
   if (isInfraLayer(id) || source === 'transmission' || source === 'substations' || source === 'pipelines' || source === 'rail' || source === 'cell-towers' || source === 'asr-towers' || source === 'broadband' || source === 'airports' || source === 'fire-stations' || source === 'hospitals') return 'infra'
   if (id === 'nid-dams' || source === 'dams') return 'dam'
+  if (isEpaOverlayLayer(id) || source === 'epa-superfund' || source === 'epa-brownfields' || source === 'epa-echo') return 'epa'
   if (isNationalOverlayLayer(id) || source === 'opportunity-zones' || source === 'energy-communities' || source === 'hubzones') return 'incentive'
   if (isNaturalResourceLayer(id)) return 'natural'
   if (isZoningLayer(id) || source === 'zoning') return 'zoning'
@@ -247,6 +251,7 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   }
   if (group === 'infra') return infraSpotLabel(layerId, props, title)
   if (group === 'dam' || group === 'incentive') return nationalSpotLabel(layerId, props, title)
+  if (group === 'epa') return epaSpotLabel(layerId, props, title)
   if (group === 'natural') return naturalResourceSpotLabel(layerId, props, title)
   if (group === 'zoning') return zoningSpotLabel(props)
   if (isNortheastLayer(layerId)) return northeastSpotLabel(props, title)
@@ -349,7 +354,7 @@ export function spotRows(features: SpotFeature[]): SpotRow[] {
     const href = safeHttpsUrl(feature.properties.href)
     rows.push({ group, heading: HEADING[group], label, detail, ...(href ? { href } : {}) })
   }
-  const order: SpotGroup[] = ['water', 'parcel', 'zoning', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'dam', 'incentive', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'habitat', 'migration', 'infra', 'natural']
+  const order: SpotGroup[] = ['water', 'parcel', 'zoning', 'public', 'hunt', 'sage', 'winter', 'manager', 'access', 'grazing', 'easement', 'survey', 'flood', 'soil', 'dam', 'epa', 'incentive', 'stream', 'canal', 'fire', 'snow', 'drought', 'route', 'wetland', 'range', 'habitat', 'migration', 'infra', 'natural']
   return rows.toSorted((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.label.localeCompare(b.label))
 }
 

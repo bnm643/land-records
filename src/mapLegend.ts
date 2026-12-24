@@ -113,6 +113,8 @@ export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'infra-pipelines' || layer.id === 'infra-rail' || layer.id === 'infra-airports') return 'In this view, from about zoom 7.'
   if (layer.id === 'infra-substations') return 'In this view, from about zoom 8.'
   if (layer.id === 'nid-dams') return 'In this view, from about zoom 7.'
+  if (layer.id === 'epa-superfund' || layer.id === 'epa-brownfields') return 'In this view, from about zoom 7.'
+  if (layer.id === 'epa-echo') return 'In this view, from about zoom 8.'
   if (layer.id === 'opportunity-zones' || layer.id === 'ira-energy-communities') return 'In this view, from about zoom 6.'
   if (layer.id === 'hubzones') return 'In this view, from about zoom 7.'
   if (layer.id === 'infra-hospitals') return 'In this view, from about zoom 9.'

@@ -698,6 +698,9 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
     section('Dams', [
       'Dams are the U.S. Army Corps of Engineers National Inventory of Dams, requested for the current view from about zoom 7. The layer starts off. A click names the dam, NID identifier, hazard potential, height, and type. The official inventory is linked from the record.',
     ]),
+    section('EPA environmental sites', [
+      'EPA Superfund (NPL), EPA Brownfields, and EPA ECHO facilities sit in Hazards. Each layer starts off. The map requests the current view through this site, from the EPA Facility Registry Service and ECHO. Superfund and Brownfields draw from about zoom 7. ECHO facilities draw from about zoom 8. A click names the published site or facility and the registry identifier. ECHO colors mark current significant violations and recent noncompliance. The official EPA record is linked from the site.',
+    ]),
     section('Federal incentive tracts', [
       'Opportunity Zones, IRA energy communities, and HUBZones sit in Ownership. Each layer starts off. The map requests the current view from HUD, the Department of Energy, and the Small Business Administration. A click names the tract or county and the program. These polygons are published designations. Confirm tax treatment or firm eligibility with the publishing agency.',
     ]),

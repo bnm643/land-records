@@ -1,4 +1,5 @@
 import { layerCatalog, selectLayersForPoint, statesAtPoint, type RegistryLayer } from './catalog'
+import { lookupEnvironmentalRisk, type EnvironmentalRiskSection } from './environmentalRisk'
 import { isLiveQueryable, queryLiveLayer } from './live'
 import {
   lookupDams,
@@ -180,7 +181,7 @@ export async function runParcelDossier(
   const publicSelection = selectLayersForPoint({ lon: query.lon, lat: query.lat, layers: publicIds, cap: 8 })
   const waterSelection = selectLayersForPoint({ lon: query.lon, lat: query.lat, layers: waterIds, cap: 12 })
 
-  const [parcelResults, publicResults, waterResults, flood, soils, wetlands, dams, incentives, infrastructure, energyAndConnectivity] = await Promise.all([
+  const [parcelResults, publicResults, waterResults, flood, soils, wetlands, dams, incentives, infrastructure, energyAndConnectivity, environmentalRisk] = await Promise.all([
     querySelected(parcelSelection.queried, query.lon, query.lat, 40, querier),
     querySelected(publicSelection.queried, query.lon, query.lat, 40, querier),
     querySelected(waterSelection.queried, query.lon, query.lat, 250, querier),
@@ -191,6 +192,7 @@ export async function runParcelDossier(
     lookupIncentives(fetchImpl, query.lon, query.lat),
     lookupInfrastructure(fetchImpl, query.lon, query.lat),
     lookupEnergyAndConnectivity(fetchImpl, query.lon, query.lat),
+    lookupEnvironmentalRisk(fetchImpl, query.lon, query.lat),
   ])
 
   const parcelFeatures = parcelResults.flatMap(result => result.features)
@@ -226,9 +228,10 @@ export async function runParcelDossier(
     if (water.status === 'unsupported') water.error = 'No published water-right or well layer covers this point'
   }
 
-  const sections = { parcel, publicLand, water, flood, soils, wetlands, dams, incentives, infrastructure }
+  const sections = { parcel, publicLand, water, flood, soils, wetlands, dams, incentives, infrastructure, environmentalRisk }
   const partial = Object.values(sections).some(section => section.status === 'timeout' || section.status === 'unavailable' || section.status === 'error')
     || energyConnectivityPartial(energyAndConnectivity)
+    || Boolean(environmentalRisk.error)
   const catalog = layerCatalog()
 
   return {
@@ -249,6 +252,7 @@ export async function runParcelDossier(
     incentives,
     infrastructure,
     energyAndConnectivity,
+    environmentalRisk,
     partial,
     disclaimer: catalog.disclaimer,
   }
@@ -256,6 +260,7 @@ export async function runParcelDossier(
 
 export type {
   DamRecord,
+  EnvironmentalRiskSection,
   FloodRecord,
   IncentiveRecord,
   InfraRecord,

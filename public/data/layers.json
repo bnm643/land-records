@@ -36023,6 +36023,209 @@
       }
     },
     {
+      "id": "epa-superfund",
+      "title": "EPA Superfund (NPL)",
+      "state": "US",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://geodata.epa.gov/arcgis/rest/services/OEI/FRS_INTERESTS/MapServer/22",
+      "officialRecord": "https://www.epa.gov/superfund",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Environmental Protection Agency",
+      "disclaimer": "Superfund points are EPA National Priorities List sites from the Facility Registry Service. A point is the published site location.",
+      "names": "hide",
+      "namesNote": "Superfund records publish the site name and registry identifier. Personal contact fields are not copied.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "epa-superfund",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Superfund NPL site",
+          "color": "#7f1d1d",
+          "shape": "circle",
+          "stroke": "#450a0a"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              3.6,
+              12,
+              6.5
+            ],
+            "circle-color": "#7f1d1d",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "epa-superfund",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "epa-brownfields",
+      "title": "EPA Brownfields",
+      "state": "US",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://geodata.epa.gov/arcgis/rest/services/OEI/FRS_INTERESTS/MapServer/0",
+      "officialRecord": "https://www.epa.gov/brownfields",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Environmental Protection Agency",
+      "disclaimer": "Brownfields points are EPA ACRES properties from the Facility Registry Service. A point is the published property location.",
+      "names": "hide",
+      "namesNote": "Brownfields records publish the property name and registry identifier. Personal contact fields are not copied.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "epa-brownfields",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "Brownfield property",
+          "color": "#b45309",
+          "shape": "circle",
+          "stroke": "#78350f"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 7,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              7,
+              3.6,
+              12,
+              6.5
+            ],
+            "circle-color": "#b45309",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "epa-brownfields",
+        "minzoom": 7
+      }
+    },
+    {
+      "id": "epa-echo",
+      "title": "EPA ECHO facilities",
+      "state": "US",
+      "kind": "service",
+      "group": "hazards",
+      "sourceUrl": "https://echogeo.epa.gov/arcgis/rest/services/ECHO/Facilities/MapServer/0",
+      "officialRecord": "https://echo.epa.gov/",
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "attribution": "U.S. Environmental Protection Agency",
+      "disclaimer": "ECHO points are EPA regulated facilities. Color marks current significant violations and recent noncompliance.",
+      "names": "hide",
+      "namesNote": "ECHO records publish the facility name, registry identifier, and compliance flags. Personal contact fields are not copied.",
+      "fetched": "2026-12-24",
+      "tilePath": null,
+      "dataPath": null,
+      "sourceLayer": "epa-echo",
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "legend": [
+        {
+          "label": "ECHO facility in compliance",
+          "color": "#0f766e",
+          "shape": "circle",
+          "stroke": "#115e59"
+        },
+        {
+          "label": "ECHO facility with recent noncompliance",
+          "color": "#d97706",
+          "shape": "circle",
+          "stroke": "#92400e"
+        },
+        {
+          "label": "ECHO facility with significant violation",
+          "color": "#b91c1c",
+          "shape": "circle",
+          "stroke": "#7f1d1d"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              3.6,
+              12,
+              6.5
+            ],
+            "circle-color": [
+              "match",
+              [
+                "get",
+                "violation"
+              ],
+              "snc",
+              "#b91c1c",
+              "nc",
+              "#d97706",
+              "#0f766e"
+            ],
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "epa-echo",
+        "minzoom": 8
+      }
+    },
+    {
       "id": "opportunity-zones",
       "title": "Opportunity Zones",
       "state": "US",

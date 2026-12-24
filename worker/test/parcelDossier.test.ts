@@ -108,6 +108,52 @@ function dossierFetch(options?: { timeoutHost?: string; failHost?: string }): ty
     if (url.includes('FCC_Broadband_Data_Collection')) {
       return jsonResponse({ features: [{ attributes: { GEOID: '080859648001000', CountyName: 'Montrose County', StateAbbr: 'CO', TotalBSLs: 12, ServedBSLs: 10, UnderservedBSLs: 1, UnservedBSLs: 1 } }] })
     }
+    if (url.includes('FRS_INTERESTS/MapServer/22')) {
+      return jsonResponse({
+        features: [{
+          attributes: {
+            PRIMARY_NAME: 'Example Superfund Site',
+            REGISTRY_ID: '110000000001',
+            PGM_SYS_ID: 'COD000000001',
+            INTEREST_TYPE: 'SUPERFUND NPL',
+            ACTIVE_STATUS: 'Currently on the Final NPL',
+            LATITUDE83: 38.49,
+            LONGITUDE83: -107.87,
+          },
+          geometry: { x: -107.87, y: 38.49 },
+        }],
+      })
+    }
+    if (url.includes('FRS_INTERESTS/MapServer/0')) {
+      return jsonResponse({
+        features: [{
+          attributes: {
+            PRIMARY_NAME: 'Example Brownfield',
+            REGISTRY_ID: '110000000002',
+            PGM_SYS_ID: '110000000002',
+            LATITUDE83: 38.476,
+            LONGITUDE83: -107.872,
+          },
+          geometry: { x: -107.872, y: 38.476 },
+        }],
+      })
+    }
+    if (url.includes('ECHO/Facilities')) {
+      return jsonResponse({
+        features: [{
+          attributes: {
+            FAC_NAME: 'Example Facility',
+            REGISTRY_ID: '110000000003',
+            FAC_QTRS_IN_NC: 2,
+            FAC_CURR_SNC_FLG: 'N',
+            FAC_CURR_COMPLIANCE_STATUS: 'Violation Identified',
+            FAC_LAT: 38.478,
+            FAC_LONG: -107.878,
+          },
+          geometry: { x: -107.878, y: 38.478 },
+        }],
+      })
+    }
     return new Response('not found', { status: 404 })
   }) as typeof fetch
 }
@@ -260,9 +306,33 @@ describe('GET /v1/parcel-dossier', () => {
     expect(energy.blmMineralLeases.records[0]).toMatchObject({ serial: 'COC012345', status: 'Authorized' })
     expect(energy.cellTowers.nearest).toMatchObject({ registrationNumber: '1032458', heightMeters: 18.3 })
     expect(energy.broadband.records[0]).toMatchObject({ geoid: '080859648001000', served: 10 })
+    const environmentalRisk = body.environmentalRisk as {
+      status: string
+      source: string
+      officialRecord: string
+      radiusMiles: number
+      superfundSites: { count: number; nearest: Array<{ name: string; epaId: string; nplStatus: string; distanceMiles: number | null }> }
+      brownfieldSites: { count: number; nearest: Array<{ name: string; id: string; distanceMiles: number | null }> }
+      echoFacilities: { count: number; nearest: Array<{ name: string; registryId: string; activeViolations: boolean; quartersInNoncompliance: number; distanceMiles: number | null }> }
+    }
+    expect(environmentalRisk.status).toBe('ok')
+    expect(environmentalRisk.source).toContain('Environmental Protection Agency')
+    expect(environmentalRisk.officialRecord).toBeTruthy()
+    expect(environmentalRisk.radiusMiles).toBe(2)
+    expect(environmentalRisk.superfundSites.count).toBe(1)
+    expect(environmentalRisk.superfundSites.nearest[0]).toMatchObject({ name: 'Example Superfund Site', epaId: 'COD000000001' })
+    expect(environmentalRisk.superfundSites.nearest[0].nplStatus).toContain('NPL')
+    expect(environmentalRisk.brownfieldSites.nearest[0]).toMatchObject({ name: 'Example Brownfield', id: '110000000002' })
+    expect(environmentalRisk.echoFacilities.nearest[0]).toMatchObject({
+      name: 'Example Facility',
+      registryId: '110000000003',
+      activeViolations: true,
+      quartersInNoncompliance: 2,
+    })
+    expect(environmentalRisk.echoFacilities.nearest[0].distanceMiles).toBeGreaterThanOrEqual(0)
     expect(body.partial).toBe(false)
     expect(body.disclaimer).toBeTruthy()
-    for (const key of ['parcel', 'publicLand', 'water', 'flood', 'soils', 'wetlands', 'dams', 'incentives', 'infrastructure']) {
+    for (const key of ['parcel', 'publicLand', 'water', 'flood', 'soils', 'wetlands', 'dams', 'incentives', 'infrastructure', 'environmentalRisk']) {
       expect((body[key] as { source: string }).source).toBeTruthy()
     }
     expect(energy.nearestSubstation.source).toBeTruthy()
@@ -296,6 +366,32 @@ describe('GET /v1/parcel-dossier', () => {
     expect((body.soils as { records: unknown[] }).records).toEqual([])
     expect((body.flood as { status: string }).status).toBe('ok')
     expect((body.wetlands as { status: string }).status).toBe('ok')
+    expect(body.partial).toBe(true)
+  })
+
+  it('keeps the rest of the dossier when one EPA host times out', async () => {
+    const body = await runParcelDossier(
+      TEST_ENV,
+      MONTROSE,
+      {
+        fetchImpl: dossierFetch({ timeoutHost: 'FRS_INTERESTS/MapServer/22' }),
+        queryLayer: async layer => ({ layerId: layer.id, tiles: [], features: [] }),
+      },
+    )
+    const environmentalRisk = body.environmentalRisk as {
+      status: string
+      error?: string
+      superfundSites: { count: number }
+      brownfieldSites: { count: number; nearest: Array<{ name: string }> }
+      echoFacilities: { count: number; nearest: Array<{ name: string }> }
+    }
+    expect(environmentalRisk.status).toBe('ok')
+    expect(environmentalRisk.error).toMatch(/timeout|aborted/i)
+    expect(environmentalRisk.superfundSites.count).toBe(0)
+    expect(environmentalRisk.brownfieldSites.nearest[0].name).toBe('Example Brownfield')
+    expect(environmentalRisk.echoFacilities.nearest[0].name).toBe('Example Facility')
+    expect((body.flood as { status: string }).status).toBe('ok')
+    expect((body.soils as { status: string }).status).toBe('ok')
     expect(body.partial).toBe(true)
   })
 

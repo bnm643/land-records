@@ -215,7 +215,7 @@ export function infraQueryUrl(kind: 'substation' | 'transmission' | 'pipeline', 
   return pointQuery(PIPELINE_QUERY, lon, lat, radiusM, 'operator,status,typepipe')
 }
 
-function timeoutError(error: unknown): boolean {
+export function timeoutError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
   const name = String((error as { name?: string }).name || '')
   const message = String((error as { message?: string }).message || error)
