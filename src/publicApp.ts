@@ -475,11 +475,28 @@ import {
 } from './weather'
 import {
   LIDAR_BUTTON,
-  LIDAR_EMPTY,
-  LIDAR_LOOKUP_FAILED,
+  LIDAR_HILLSHADE_LABEL,
   LIDAR_LOOKUP_STATUS,
+  LIDAR_OVERLAY_ATTRIBUTION,
+  LIDAR_OVERLAY_DEFAULT_OPACITY,
+  LIDAR_OVERLAY_LAYER,
+  LIDAR_OVERLAY_FALLBACK,
+  LIDAR_OVERLAY_NOTE,
+  LIDAR_OVERLAY_SOURCE,
+  LIDAR_SLOPE_LABEL,
+  defaultLidarOverlayState,
   fetchLidarProducts,
+  lidarOverlayAfterFetch,
+  lidarOverlayPaintOpacity,
+  lidarOverlaySetOpacity,
+  lidarOverlaySetStyle,
+  lidarOverlayTiles,
+  lidarOverlayToggleLabel,
+  lidarOverlayToggleVisible,
+  lidarProductStatus,
   lidarSummaryLine,
+  type LidarOverlayState,
+  type LidarOverlayStyle,
   type LidarProduct,
 } from './lidar'
 import { layerMenuTitle, mapLegendSections, sidebarNote, type LegendSwatch } from './mapLegend'
@@ -754,6 +771,8 @@ let suppressHash = false
 let openSpot: { lat: number; lng: number } | null = null
 let elevationToken = 0
 let lidarToken = 0
+let lidarOverlay: LidarOverlayState = defaultLidarOverlayState()
+let lidarOverlayTilesKey = ''
 let contourInterval: ContourIntervalId = DEFAULT_CONTOUR_INTERVAL
 let waypointState: WaypointState = emptyWaypointState()
 let selectedWaypointId: string | null = null
@@ -2377,6 +2396,73 @@ function firstDataLayerId(): string | undefined {
     return layer.id
   }
   return undefined
+}
+
+/** Keep the live LiDAR raster above satellite imagery and beneath parcels, water, and labels. */
+function lidarOverlayBeforeId(): string | undefined {
+  if (!map) return undefined
+  for (const layer of map.getStyle()?.layers || []) {
+    if (layer.id.startsWith('basemap-')) continue
+    if (layer.id === LIDAR_OVERLAY_LAYER) continue
+    if (layer.type === 'raster') continue
+    return layer.id
+  }
+  return undefined
+}
+
+function clearLidarOverlay() {
+  lidarOverlay = defaultLidarOverlayState()
+  lidarOverlayTilesKey = ''
+  if (!map) return
+  if (map.getLayer(LIDAR_OVERLAY_LAYER)) map.removeLayer(LIDAR_OVERLAY_LAYER)
+  if (map.getSource(LIDAR_OVERLAY_SOURCE)) map.removeSource(LIDAR_OVERLAY_SOURCE)
+}
+
+function resetLidarSession() {
+  lidarToken += 1
+  clearLidarOverlay()
+}
+
+function syncLidarOverlay() {
+  if (!map || !mapLive) return
+  if (!lidarOverlay.active) {
+    if (map.getLayer(LIDAR_OVERLAY_LAYER)) map.removeLayer(LIDAR_OVERLAY_LAYER)
+    if (map.getSource(LIDAR_OVERLAY_SOURCE)) map.removeSource(LIDAR_OVERLAY_SOURCE)
+    lidarOverlayTilesKey = ''
+    return
+  }
+  const tiles = lidarOverlayTiles(lidarOverlay.style)
+  const source = map.getSource(LIDAR_OVERLAY_SOURCE) as maplibregl.RasterTileSource | undefined
+  if (!source) {
+    map.addSource(LIDAR_OVERLAY_SOURCE, {
+      type: 'raster',
+      tiles: [tiles],
+      tileSize: 256,
+      attribution: LIDAR_OVERLAY_ATTRIBUTION,
+    })
+    lidarOverlayTilesKey = tiles
+  } else if (lidarOverlayTilesKey !== tiles) {
+    source.setTiles([tiles])
+    lidarOverlayTilesKey = tiles
+  }
+  const opacity = lidarOverlayPaintOpacity(lidarOverlay.opacity)
+  const visibility = lidarOverlay.visible ? 'visible' as const : 'none' as const
+  if (!map.getLayer(LIDAR_OVERLAY_LAYER)) {
+    const spec = {
+      id: LIDAR_OVERLAY_LAYER,
+      type: 'raster' as const,
+      source: LIDAR_OVERLAY_SOURCE,
+      layout: { visibility },
+      paint: { 'raster-opacity': opacity, 'raster-fade-duration': 150 },
+    }
+    const before = lidarOverlayBeforeId()
+    if (before) map.addLayer(spec, before)
+    else map.addLayer(spec)
+  } else {
+    map.setLayoutProperty(LIDAR_OVERLAY_LAYER, 'visibility', visibility)
+    map.setPaintProperty(LIDAR_OVERLAY_LAYER, 'raster-opacity', opacity)
+  }
+  raiseLabels(map as never)
 }
 
 /** Fetch and draw the zone polygons the first time the toggle is on. */
@@ -4075,7 +4161,7 @@ function openWeatherAlerts(alerts: Array<Partial<AlertProps>>, at: { lat: number
   const detailToken = ++panelToken
   etToken += 1
   elevationToken += 1
-  lidarToken += 1
+  resetLidarSession()
   landPopup?.remove()
   zonePopupZone = null
   openSpot = null
@@ -4606,7 +4692,7 @@ async function appendTransfersNearby(host: HTMLElement, lat: number, lng: number
 async function openSpotReport(lat: number, lng: number) {
   const detailToken = ++panelToken
   etToken += 1
-  lidarToken += 1
+  resetLidarSession()
   openSpot = { lat, lng }
   selection = null
   clearLinks()
@@ -5472,7 +5558,7 @@ function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: numbe
   panelToken += 1
   etToken += 1
   elevationToken += 1
-  lidarToken += 1
+  resetLidarSession()
   $('details-heading').textContent = rows[0]?.value || 'County'
   const host = $('details-content')
   host.replaceChildren()
@@ -6430,7 +6516,7 @@ function openDetails(
   const detailToken = ++panelToken
   etToken += 1
   elevationToken += 1
-  lidarToken += 1
+  resetLidarSession()
   const heading = $('details-heading')
   heading.textContent = layer.title
   const host = $('details-content')
@@ -6785,6 +6871,9 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
   button.type = 'button'
   button.className = 'text-link'
   button.textContent = LIDAR_BUTTON
+  const controls = document.createElement('div')
+  controls.className = 'lidar-overlay'
+  controls.hidden = true
   const status = document.createElement('p')
   status.className = 'fine'
   status.setAttribute('role', 'status')
@@ -6792,44 +6881,113 @@ function appendLidarLookup(host: HTMLElement, lat: number, lng: number) {
   const list = document.createElement('div')
   list.className = 'lidar-results'
   const gen = ++lidarToken
+  const paintControls = () => {
+    controls.replaceChildren()
+    if (!lidarOverlay.active) {
+      controls.hidden = true
+      return
+    }
+    controls.hidden = false
+    const styles = document.createElement('div')
+    styles.className = 'lidar-style'
+    styles.setAttribute('role', 'group')
+    styles.setAttribute('aria-label', 'LiDAR overlay style')
+    for (const style of ['hillshade', 'slope'] as LidarOverlayStyle[]) {
+      const chip = document.createElement('button')
+      chip.type = 'button'
+      chip.className = 'header-btn'
+      chip.dataset.lidarStyle = style
+      chip.textContent = style === 'slope' ? LIDAR_SLOPE_LABEL : LIDAR_HILLSHADE_LABEL
+      chip.setAttribute('aria-pressed', lidarOverlay.style === style ? 'true' : 'false')
+      chip.addEventListener('click', () => {
+        lidarOverlay = lidarOverlaySetStyle(lidarOverlay, style)
+        syncLidarOverlay()
+        paintControls()
+      })
+      styles.append(chip)
+    }
+    const opacityRow = document.createElement('div')
+    opacityRow.className = 'opacity-control'
+    const sliderId = `lidar-overlay-opacity-${gen}`
+    const label = document.createElement('label')
+    label.htmlFor = sliderId
+    label.append('Opacity ')
+    const readout = document.createElement('span')
+    readout.className = 'opacity-readout'
+    readout.textContent = `${lidarOverlay.opacity}%`
+    label.append(readout)
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.id = sliderId
+    slider.min = '0'
+    slider.max = '100'
+    slider.step = '1'
+    slider.value = String(lidarOverlay.opacity)
+    slider.setAttribute('aria-valuemin', '0')
+    slider.setAttribute('aria-valuemax', '100')
+    slider.setAttribute('aria-valuetext', `${lidarOverlay.opacity}%`)
+    slider.addEventListener('input', () => {
+      lidarOverlay = lidarOverlaySetOpacity(lidarOverlay, slider.value)
+      readout.textContent = `${lidarOverlay.opacity}%`
+      slider.setAttribute('aria-valuetext', `${lidarOverlay.opacity}%`)
+      syncLidarOverlay()
+    })
+    opacityRow.append(label, slider)
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'text-link lidar-overlay-toggle'
+    toggle.textContent = lidarOverlayToggleLabel(lidarOverlay.visible)
+    toggle.setAttribute('aria-pressed', lidarOverlay.visible ? 'true' : 'false')
+    toggle.addEventListener('click', () => {
+      lidarOverlay = lidarOverlayToggleVisible(lidarOverlay)
+      syncLidarOverlay()
+      paintControls()
+    })
+    controls.append(styles, opacityRow, toggle)
+  }
   button.addEventListener('click', () => {
     button.disabled = true
+    button.hidden = true
+    lidarOverlay = lidarOverlayAfterFetch({
+      ...defaultLidarOverlayState(),
+      opacity: LIDAR_OVERLAY_DEFAULT_OPACITY,
+    })
+    syncLidarOverlay()
+    paintControls()
     status.hidden = false
     status.textContent = LIDAR_LOOKUP_STATUS
     list.replaceChildren()
     void fetchLidarProducts(lng, lat).then(result => {
       if (gen !== lidarToken || !block.isConnected) return
-      button.disabled = false
-      if (!result) {
-        status.textContent = LIDAR_LOOKUP_FAILED
-        return
-      }
-      renderLidarResults(status, list, result.dem, result.lpc)
+      renderLidarResults(status, list, result)
     }).catch(() => {
       if (gen !== lidarToken || !block.isConnected) return
-      button.disabled = false
-      status.textContent = LIDAR_LOOKUP_FAILED
+      renderLidarResults(status, list, null)
     })
   })
-  block.append(button, status, list)
+  block.append(button, controls, status, list)
   host.append(block)
 }
 
-function renderLidarResults(status: HTMLElement, list: HTMLElement, dem: LidarProduct[], lpc: LidarProduct[]) {
+function renderLidarResults(status: HTMLElement, list: HTMLElement, result: { dem: LidarProduct[]; lpc: LidarProduct[] } | null) {
   list.replaceChildren()
-  if (!dem.length) {
+  const dem = result?.dem || []
+  const lpc = result?.lpc || []
+  const message = lidarProductStatus(result)
+  if (message) {
     status.hidden = false
-    status.textContent = LIDAR_EMPTY
+    status.textContent = message
   } else {
     status.hidden = true
     status.textContent = ''
   }
   appendLidarGroup(list, '1-meter DEM', dem)
   appendLidarGroup(list, 'LiDAR point cloud', lpc)
-  if (!dem.length && !lpc.length) return
   const note = document.createElement('p')
   note.className = 'fine'
-  note.textContent = 'Official USGS downloads. Files stay on USGS servers.'
+  note.textContent = dem.length || lpc.length
+    ? LIDAR_OVERLAY_NOTE
+    : LIDAR_OVERLAY_FALLBACK
   list.append(note)
 }
 
@@ -6858,7 +7016,7 @@ function appendLidarGroup(list: HTMLElement, heading: string, products: LidarPro
 
 function closeDetails() {
   elevationToken += 1
-  lidarToken += 1
+  resetLidarSession()
   lastDossier = null
   openSpot = null
   $('details').classList.remove('open')
@@ -7034,12 +7192,13 @@ function buildMap() {
       hideLandPopupSoon()
     })
   })
-  map.on('load', () => {
+    map.on('load', () => {
     mapLive = true
     mountLabelLayers(map as never)
     syncReferenceLabels()
     // Data layers arrive after load; keep the names on top of them.
     map.on('idle', () => { raiseLabels(map as never) })
+    if (lidarOverlay.active) syncLidarOverlay()
     const underlay = (layer: RegistryLayer) => layer.service?.stack === 'under'
     const drawOrder = [
       ...registry.layers.filter(underlay),

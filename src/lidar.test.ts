@@ -3,13 +3,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEM_1M_DATASET,
   LIDAR_EMPTY,
+  LIDAR_HIDE_OVERLAY,
+  LIDAR_LOOKUP_FAILED,
+  LIDAR_OVERLAY_DEFAULT_OPACITY,
+  LIDAR_SHOW_OVERLAY,
   LIDAR_TIMEOUT_MS,
   LPC_DATASET,
   TNM_PRODUCTS,
+  defaultLidarOverlayState,
   demQueryUrl,
   fetchLidarProducts,
   formatBytes,
   lidarBbox,
+  lidarOverlayAfterFetch,
+  lidarOverlayPaintOpacity,
+  lidarOverlaySetOpacity,
+  lidarOverlaySetStyle,
+  lidarOverlayTiles,
+  lidarOverlayToggleLabel,
+  lidarOverlayToggleVisible,
+  lidarProductStatus,
   lidarSummaryLine,
   lpcQueryUrl,
   officialDownloadUrl,
@@ -105,11 +118,78 @@ describe('USGS TNM LiDAR lookup', () => {
   it('keeps Fetch LiDAR in the What\'s here panel and off the map control stack', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     const controls = readFileSync('src/mapPlaceControls.ts', 'utf8')
+    const css = readFileSync('src/style.css', 'utf8')
     expect(controls).not.toContain('lidar-toggle')
     expect(controls).not.toContain('LIDAR_BUTTON')
     expect(app).not.toContain('wireLidarToggle()')
     expect(app).toContain('fetchLidarProducts(lng, lat)')
     expect(app).toContain('appendLidarLookup(host, lat, lng)')
     expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
+    expect(app).toContain('lidarOverlayTiles(lidarOverlay.style)')
+    expect(app).toContain('lidarOverlayToggleLabel(lidarOverlay.visible)')
+    expect(app).toContain('lidar-overlay')
+    expect(css).toContain('.lidar-overlay')
+    expect(css).not.toContain('.lidar-toggle')
+  })
+})
+
+describe('USGS 3DEP LiDAR overlay', () => {
+  it('builds Web Mercator ImageServer tiles for hillshade and slope', () => {
+    const hillshade = lidarOverlayTiles('hillshade')
+    const slope = lidarOverlayTiles('slope')
+    for (const tiles of [hillshade, slope]) {
+      expect(tiles).toContain('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?')
+      expect(tiles).toContain('bbox={bbox-epsg-3857}')
+      expect(tiles).toContain('bboxSR=3857')
+      expect(tiles).toContain('imageSR=3857')
+      expect(tiles).toContain('format=png32')
+      expect(tiles).toContain('transparent=true')
+      expect(tiles).toContain('f=image')
+    }
+    expect(decodeURIComponent(hillshade)).toContain('"rasterFunction":"Hillshade Multidirectional"')
+    expect(decodeURIComponent(slope)).toContain('"rasterFunction":"Slope Degrees"')
+    expect(hillshade).not.toContain('{rasterFunction}')
+    expect(lidarOverlayTiles()).toBe(hillshade)
+  })
+
+  it('starts Fetch LiDAR on hillshade at 70% and toggles style, opacity, and visibility', () => {
+    const idle = defaultLidarOverlayState()
+    expect(idle).toEqual({ active: false, visible: true, style: 'hillshade', opacity: 70 })
+    expect(LIDAR_OVERLAY_DEFAULT_OPACITY).toBe(70)
+    const fetched = lidarOverlayAfterFetch(idle)
+    expect(fetched).toEqual({ active: true, visible: true, style: 'hillshade', opacity: 70 })
+    expect(lidarOverlaySetStyle(idle, 'slope')).toEqual(idle)
+    const slope = lidarOverlaySetStyle(fetched, 'slope')
+    expect(slope.style).toBe('slope')
+    expect(slope.visible).toBe(true)
+    const faded = lidarOverlaySetOpacity(slope, '42.4')
+    expect(faded.opacity).toBe(42)
+    expect(lidarOverlayPaintOpacity(faded.opacity)).toBeCloseTo(0.42)
+    expect(lidarOverlaySetOpacity(faded, 140).opacity).toBe(100)
+    expect(lidarOverlaySetOpacity(faded, -8).opacity).toBe(0)
+    const hidden = lidarOverlayToggleVisible(faded)
+    expect(hidden.visible).toBe(false)
+    expect(lidarOverlayToggleLabel(hidden.visible)).toBe(LIDAR_SHOW_OVERLAY)
+    const shown = lidarOverlayToggleVisible(hidden)
+    expect(shown.visible).toBe(true)
+    expect(lidarOverlayToggleLabel(shown.visible)).toBe(LIDAR_HIDE_OVERLAY)
+    expect(lidarOverlayToggleVisible(idle)).toEqual(idle)
+  })
+
+  it('keeps overlay messaging when TNM has no products or does not answer', () => {
+    expect(lidarProductStatus(null)).toBe(LIDAR_LOOKUP_FAILED)
+    expect(lidarProductStatus({ dem: [], lpc: [] })).toBe(LIDAR_EMPTY)
+    expect(lidarProductStatus({
+      dem: [{
+        kind: 'dem',
+        title: DEM_ITEM.title,
+        year: '2025',
+        resolution: '1 m',
+        format: 'GeoTIFF',
+        size: '226 MB',
+        href: DEM_ITEM.downloadURL,
+      }],
+      lpc: [],
+    })).toBe('')
   })
 })

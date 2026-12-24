@@ -1,5 +1,6 @@
-/** On-demand USGS 3DEP LiDAR product search. Files stay on USGS servers. */
+/** On-demand USGS 3DEP LiDAR product search and live elevation overlay. Files stay on USGS servers. */
 
+import { imageServerTiles } from './elevation'
 import { safeHttpsUrl } from './huntAccess'
 
 export const LIDAR_TIMEOUT_MS = 20_000
@@ -13,6 +14,27 @@ export const LIDAR_BUTTON = 'Fetch LiDAR'
 export const LIDAR_MAX_PRODUCTS = 6
 /** About 150 m around the click, enough to catch the covering 1 m tile. */
 export const LIDAR_BBOX_PAD = 0.0015
+export const LIDAR_OVERLAY_SOURCE = 'src-lidar-3dep'
+export const LIDAR_OVERLAY_LAYER = 'lidar-3dep--raster'
+export const LIDAR_OVERLAY_DEFAULT_OPACITY = 70
+export const LIDAR_HILLSHADE_FUNCTION = 'Hillshade Multidirectional'
+export const LIDAR_SLOPE_FUNCTION = 'Slope Degrees'
+export const LIDAR_HILLSHADE_LABEL = 'Hillshade'
+export const LIDAR_SLOPE_LABEL = 'Slope'
+export const LIDAR_HIDE_OVERLAY = 'Hide overlay'
+export const LIDAR_SHOW_OVERLAY = 'Show overlay'
+export const LIDAR_OVERLAY_ATTRIBUTION = 'U.S. Geological Survey 3D Elevation Program'
+export const LIDAR_OVERLAY_NOTE = 'Live USGS 3DEP overlay. Official downloads stay on USGS servers.'
+export const LIDAR_OVERLAY_FALLBACK = 'The live overlay still draws from USGS 3DEP. Official files stay on USGS servers.'
+
+export type LidarOverlayStyle = 'hillshade' | 'slope'
+
+export interface LidarOverlayState {
+  active: boolean
+  visible: boolean
+  style: LidarOverlayStyle
+  opacity: number
+}
 
 const USGS_DOWNLOAD_HOSTS = [
   'prd-tnm.s3.amazonaws.com',
@@ -135,6 +157,70 @@ export function parseLidarProducts(payload: unknown, kind: 'dem' | 'lpc'): Lidar
 
 export function lidarSummaryLine(product: LidarProduct): string {
   return [product.year, product.resolution, product.format, product.size].filter(Boolean).join(' · ')
+}
+
+export function lidarOverlayRasterFunction(style: LidarOverlayStyle): string {
+  return style === 'slope' ? LIDAR_SLOPE_FUNCTION : LIDAR_HILLSHADE_FUNCTION
+}
+
+/** MapLibre raster tiles from the USGS 3DEP ImageServer in Web Mercator. */
+export function lidarOverlayTiles(style: LidarOverlayStyle = 'hillshade'): string {
+  return imageServerTiles(lidarOverlayRasterFunction(style), 'png32')
+}
+
+export function clampLidarOverlayOpacity(value: unknown): number {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+  if (!Number.isFinite(n)) return LIDAR_OVERLAY_DEFAULT_OPACITY
+  return Math.min(100, Math.max(0, Math.round(n)))
+}
+
+export function defaultLidarOverlayState(): LidarOverlayState {
+  return {
+    active: false,
+    visible: true,
+    style: 'hillshade',
+    opacity: LIDAR_OVERLAY_DEFAULT_OPACITY,
+  }
+}
+
+/** Fetch LiDAR turns the overlay on immediately, hillshade at the default opacity. */
+export function lidarOverlayAfterFetch(state: LidarOverlayState = defaultLidarOverlayState()): LidarOverlayState {
+  return {
+    active: true,
+    visible: true,
+    style: state.style === 'slope' ? 'slope' : 'hillshade',
+    opacity: clampLidarOverlayOpacity(state.opacity),
+  }
+}
+
+export function lidarOverlaySetStyle(state: LidarOverlayState, style: LidarOverlayStyle): LidarOverlayState {
+  if (!state.active) return state
+  return { ...state, style: style === 'slope' ? 'slope' : 'hillshade', visible: true }
+}
+
+export function lidarOverlaySetOpacity(state: LidarOverlayState, opacity: unknown): LidarOverlayState {
+  if (!state.active) return state
+  return { ...state, opacity: clampLidarOverlayOpacity(opacity) }
+}
+
+export function lidarOverlayToggleVisible(state: LidarOverlayState): LidarOverlayState {
+  if (!state.active) return state
+  return { ...state, visible: !state.visible }
+}
+
+export function lidarOverlayToggleLabel(visible: boolean): string {
+  return visible ? LIDAR_HIDE_OVERLAY : LIDAR_SHOW_OVERLAY
+}
+
+export function lidarOverlayPaintOpacity(percent: number): number {
+  return clampLidarOverlayOpacity(percent) / 100
+}
+
+/** Status under the overlay controls. Empty when 1 m DEM downloads are listed. */
+export function lidarProductStatus(result: LidarLookup | null): string {
+  if (!result) return LIDAR_LOOKUP_FAILED
+  if (!result.dem.length) return LIDAR_EMPTY
+  return ''
 }
 
 async function requestJson(url: string, signal?: AbortSignal): Promise<unknown | null> {

@@ -1963,6 +1963,36 @@ body.public-viewer .lidar-list a {
 body.public-viewer .lidar-list .fine {
   margin: 0.05rem 0 0;
 }
+body.public-viewer .lidar-overlay {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  margin: 0.3rem 0 0.15rem;
+}
+body.public-viewer .lidar-overlay[hidden] {
+  display: none;
+}
+body.public-viewer .lidar-style {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+body.public-viewer .lidar-style .header-btn {
+  font-size: 0.7rem;
+  padding: 0.18rem 0.45rem;
+  min-block-size: 1.5rem;
+}
+body.public-viewer .lidar-style .header-btn[aria-pressed="true"] {
+  border-color: var(--accent-dark);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+body.public-viewer .lidar-overlay .opacity-control {
+  margin: 0;
+}
+body.public-viewer .lidar-overlay-toggle {
+  align-self: start;
+  margin-top: 0;
+}
 body.public-viewer #group-terrain .fine {
   margin: 0.1rem 0 0.15rem;
 }
