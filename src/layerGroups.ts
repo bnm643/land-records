@@ -5,7 +5,7 @@
 export interface LayerGroupDef {
   id: string
   title: string
-  /** Open on first paint. Several groups may be open; this is not an exclusive accordion. */
+  /** Registry hint only. The sidebar starts every group collapsed and ignores this on paint and viewport rebuilds. */
   open?: boolean
   /** Named slot the panel moves into this group. `imagery` is the Wayback slider. */
   slot?: string

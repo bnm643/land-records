@@ -176,6 +176,7 @@ import {
   stateFeedNote,
 } from './liveLayers'
 import { parseGroups, visibleGroups, type LayerGroupDef } from './layerGroups'
+import { rememberSidebarGroup, sidebarGroupShouldOpen, snapshotSidebarGroups } from './sidebarGroups'
 import { applyGroupCheck, formatGroupCount, groupActiveCount, groupHasMasterToggle } from './groupToggle'
 import { GAUGE_LAYER_ID, gaugeCollection } from './streamGauges'
 import {
@@ -1856,9 +1857,20 @@ function mountImageryOverlays() {
   if (fieldset) fieldset.hidden = !any
 }
 
+const sidebarGroupOpen = new Map<string, boolean>()
+
+function snapshotSidebarGroupOpen() {
+  const groups = [...document.querySelectorAll<HTMLElement>('#layer-toggles .layer-group')].map(group => ({
+    id: group.id.replace(/^group-/, ''),
+    open: group.classList.contains('is-open'),
+  }))
+  snapshotSidebarGroups(groups, sidebarGroupOpen)
+}
+
 function renderToggles() {
   const host = $('layer-toggles')
   const parked = $('explore-panel')
+  snapshotSidebarGroupOpen()
   for (const id of ['filters-slot', 'state-empty', 'area-slot']) {
     const slot = document.getElementById(id)
     if (slot) parked.append(slot)
@@ -1890,8 +1902,7 @@ function renderToggles() {
     const details = document.createElement('section')
     details.className = 'layer-group'
     details.id = `group-${group.id}`
-    const shot = fixtureParcel() || stage2Fixture()
-    const opened = group.open || (shot && (group.id === 'water' || group.id === 'ownership' || group.id === 'grazing' || group.id === 'imagery' || group.id === 'hazards'))
+    const opened = sidebarGroupShouldOpen(group.id, sidebarGroupOpen)
     const summary = document.createElement('button')
     summary.type = 'button'
     summary.className = 'layer-group-header'
@@ -1993,6 +2004,7 @@ function setLayerGroupOpen(group: HTMLElement, open: boolean) {
   const body = group.querySelector('.layer-group-body')
   header?.setAttribute('aria-expanded', open ? 'true' : 'false')
   if (body instanceof HTMLElement) body.hidden = !open
+  rememberSidebarGroup(group.id.replace(/^group-/, ''), open, sidebarGroupOpen)
 }
 
 function collapseSidebarGroups() {
