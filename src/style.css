@@ -3140,6 +3140,36 @@ body.public-viewer #pin-drop[aria-pressed="true"] {
   filter: drop-shadow(0 1px 1.5px rgba(15, 23, 42, 0.45));
 }
 .waypoint-marker svg { display: block; width: 32px; height: 42px; }
+.temp-click-pin {
+  position: relative;
+  width: 36px;
+  height: 48px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.72));
+  z-index: 6;
+}
+.temp-click-pin svg { display: block; width: 36px; height: 48px; }
+.temp-click-pin-pulse {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.55);
+  animation: temp-click-pin-pulse 1.6s ease-out infinite;
+}
+@keyframes temp-click-pin-pulse {
+  0% { transform: scale(0.55); opacity: 0.95; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+body.public-viewer #save-pin[hidden] { display: none !important; }
+body.public-viewer #save-pin.is-saved {
+  background: #166534;
+  border-color: #14532d;
+}
 
 @media (max-width: 768px) {
   .waypoints-drawer {
