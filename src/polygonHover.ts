@@ -1,10 +1,13 @@
-/** Universal polygon hover. A GeoJSON fill and line overlay traces the hovered
- * polygon, including vector-tile layers that have no promoteId.
+/** Universal polygon hover. Vector-tile polygons are highlighted by filtering the
+ * layer's own vector source (seamless across tile seams). A GeoJSON fill and line
+ * overlay traces GeoJSON polygons and vector features with no usable identity.
  */
 
 export const POLYGON_HOVER_SOURCE = 'polygon-hover'
 export const POLYGON_HOVER_FILL = 'polygon-hover-fill'
 export const POLYGON_HOVER_LINE = 'polygon-hover-line'
+export const POLYGON_HOVER_VT_FILL = 'polygon-hover-vt-fill'
+export const POLYGON_HOVER_VT_LINE = 'polygon-hover-vt-line'
 
 export const POLYGON_HOVER_FILL_OPACITY = 0.2
 export const POLYGON_HOVER_LINE_WIDTH = 2.75
@@ -12,15 +15,28 @@ export const POLYGON_HOVER_LINE_COLOR = '#f8fafc'
 /** Neutral white sheen for layers whose real color cannot be resolved. Never a hue like amber. */
 export const POLYGON_HOVER_FILL_FALLBACK = '#ffffff'
 
+export type HoverFilter = unknown[]
+
+/** A hover drawn from the layer's own vector-tile source, so it spans every tile seam. */
+export interface VectorHoverTarget {
+  source: string
+  sourceLayer: string
+  filter: HoverFilter
+}
+
 export interface HoverPolygon {
   key: string
   layerId: string
   geometry: GeoJSON.Geometry
   fillColor: string
+  /** Present when the hovered polygon comes from a vector-tile source and has a stable identity. */
+  vector?: VectorHoverTarget | null
 }
 
 export interface HoverHit {
-  layer?: { id?: string; type?: string }
+  layer?: { id?: string; type?: string; source?: string; 'source-layer'?: string }
+  source?: string
+  sourceLayer?: string
   geometry?: GeoJSON.Geometry | null
   properties?: Record<string, unknown> | null
   id?: string | number
@@ -29,6 +45,8 @@ export interface HoverHit {
 const SKIP_FILL_IDS = new Set([
   POLYGON_HOVER_FILL,
   POLYGON_HOVER_LINE,
+  POLYGON_HOVER_VT_FILL,
+  POLYGON_HOVER_VT_LINE,
   'county-coverage',
   'stage-huc-fill',
 ])
@@ -186,12 +204,92 @@ export function hoverFillColor(paintColor: unknown, properties?: Props): string 
   return evaluateColorExpression(paintColor, properties) ?? POLYGON_HOVER_FILL_FALLBACK
 }
 
+function usableValue(value: unknown): value is string | number {
+  if (typeof value === 'number') return Number.isFinite(value)
+  return typeof value === 'string' && value.trim() !== ''
+}
+
+function usableId(id: unknown): id is string | number {
+  return usableValue(id)
+}
+
+/** Property keys that identify one source feature (gid, parcel ids, allotment numbers, water rights). */
+const UNIQUE_ID_KEYS = ['gid', 'fid', 'id', 'pid', 'parcel_id', 'parcelid', 'num', 'number', 'allot', 'allotment', 'wr']
+/** Descriptive keys that can repeat across features, so they are combined with each other. */
+const DESCRIPTIVE_KEYS = ['name', 'unit', 'label', 'code', 'dist', 'district', 'mgr', 'ac', 'acres']
+
+function vectorSourceOf(hit: HoverHit): { source: string; sourceLayer: string } | null {
+  const sourceLayer = hit.sourceLayer ?? hit.layer?.['source-layer']
+  const source = hit.source ?? hit.layer?.source
+  if (!sourceLayer || !source) return null
+  return { source, sourceLayer }
+}
+
+/**
+ * Exact filter matching one vector-tile feature across every tile it spans.
+ * Prefers the feature id (land archives store gid as the feature id; POU and parcel
+ * sources promote gid), then unique id properties, then a combination of descriptive
+ * properties. Returns null for GeoJSON sources or features with no usable identity.
+ */
+export function hoverFeatureFilter(hit: HoverHit): HoverFilter | null {
+  if (!vectorSourceOf(hit)) return null
+  if (usableId(hit.id)) return ['==', ['id'], hit.id]
+  const props = hit.properties || {}
+  if (usableId(props.gid)) return ['==', ['get', 'gid'], props.gid]
+  for (const key of UNIQUE_ID_KEYS) {
+    if (usableValue(props[key])) return ['==', ['get', key], props[key]]
+  }
+  const parts: HoverFilter[] = []
+  for (const key of DESCRIPTIVE_KEYS) {
+    if (usableValue(props[key])) parts.push(['==', ['get', key], props[key]])
+  }
+  if (!parts.length) return null
+  return parts.length === 1 ? parts[0]! : ['all', ...parts]
+}
+
+export function vectorHoverTarget(hit: HoverHit): VectorHoverTarget | null {
+  const src = vectorSourceOf(hit)
+  if (!src) return null
+  const filter = hoverFeatureFilter(hit)
+  if (!filter) return null
+  return { ...src, filter }
+}
+
+function walkCoords(coords: unknown, box: number[]): void {
+  if (!Array.isArray(coords)) return
+  if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+    const x = coords[0] as number
+    const y = coords[1] as number
+    if (x < box[0]!) box[0] = x
+    if (y < box[1]!) box[1] = y
+    if (x > box[2]!) box[2] = x
+    if (y > box[3]!) box[3] = y
+    return
+  }
+  for (const c of coords) walkCoords(c, box)
+}
+
+/** Bounding box fingerprint of a geometry, so tile chunks of one feature never share a fallback key. */
+export function geometryBboxKey(geometry: GeoJSON.Geometry | null | undefined): string {
+  if (!geometry || !('coordinates' in geometry)) return 'none'
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  walkCoords(geometry.coordinates, box)
+  if (!Number.isFinite(box[0]!)) return 'none'
+  return box.map(v => v.toFixed(6)).join(',')
+}
+
 export function hoverKey(hit: HoverHit): string {
   const layerId = hit.layer?.id || ''
+  const vector = vectorHoverTarget(hit)
+  if (vector) return `${layerId}:vt:${vector.source}/${vector.sourceLayer}:${JSON.stringify(vector.filter)}`
   const props = hit.properties || {}
   const raw = hit.id ?? props.gid ?? props.fid ?? props.id ?? props.unit ?? props.name
-  if (raw != null && raw !== '') return `${layerId}:${String(raw)}`
-  return `${layerId}:${JSON.stringify(hit.geometry?.type)}:${geometryArea(hit.geometry).toFixed(6)}`
+  const base = raw != null && raw !== ''
+    ? `${layerId}:${String(raw)}`
+    : `${layerId}:${JSON.stringify(hit.geometry?.type)}`
+  // GeoJSON fallback (or a vector feature with no identity): include the drawn geometry so
+  // moving between tile chunks of one feature still refreshes the highlight.
+  return `${base}:${geometryBboxKey(hit.geometry)}:${geometryArea(hit.geometry).toFixed(6)}`
 }
 
 export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverPolygon | null {
@@ -203,6 +301,7 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
     layerId,
     geometry: hit.geometry as GeoJSON.Geometry,
     fillColor: hoverFillColor(paintColor, hit.properties),
+    vector: vectorHoverTarget(hit),
   }
 }
 
@@ -223,6 +322,31 @@ export function pickHoverPolygon(
     }
   }
   return best
+}
+
+/** Combine the hovered layer's own filter with the feature identity filter. */
+export function vectorHoverLayerFilter(baseFilter: unknown, identity: HoverFilter): HoverFilter {
+  if (Array.isArray(baseFilter) && baseFilter.length) return ['all', baseFilter, identity]
+  return identity
+}
+
+export type VectorHoverAction = 'none' | 'clear' | 'update' | 'recreate' | 'fallback'
+
+export interface VectorHoverCurrent {
+  source: string
+  sourceLayer: string
+}
+
+/** Decide how to change the dynamic vector hover layers when the hovered polygon changes. */
+export function vectorHoverAction(
+  current: VectorHoverCurrent | null,
+  next: HoverPolygon | null,
+): VectorHoverAction {
+  if (!next) return current ? 'clear' : 'none'
+  if (!next.vector) return 'fallback'
+  if (!current) return 'recreate'
+  if (current.source === next.vector.source && current.sourceLayer === next.vector.sourceLayer) return 'update'
+  return 'recreate'
 }
 
 export function hoverCollection(polygon: HoverPolygon | null): GeoJSON.FeatureCollection {

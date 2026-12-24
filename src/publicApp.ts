@@ -584,7 +584,11 @@ import {
   POLYGON_HOVER_LINE_COLOR,
   POLYGON_HOVER_LINE_WIDTH,
   POLYGON_HOVER_SOURCE,
+  POLYGON_HOVER_VT_FILL,
+  POLYGON_HOVER_VT_LINE,
   clearHoverState,
+  vectorHoverAction,
+  vectorHoverLayerFilter,
   emptyHoverCollection,
   hoverCollection,
   hoverStateAfterMove,
@@ -823,6 +827,8 @@ const MANAGER_LAYER_ID = 'blm-sma'
 /** Land managers draws as a translucent overlay on Satellite, Streets, or Topo map. */
 let managerOverlay = false
 let polygonHover: HoverState = clearHoverState()
+/** Source + source-layer the dynamic vector-tile hover layers are currently attached to. */
+let polygonHoverVector: { source: string; sourceLayer: string } | null = null
 let activityEvents: ActivityEvent[] = []
 let disputeRecords: DisputeRecord[] = []
 let disputeAboutSources: AboutDisputeSource[] = []
@@ -6253,8 +6259,66 @@ function paintFillColor(layerId: string): unknown {
   }
 }
 
+function removeVectorPolygonHover() {
+  if (!map) return
+  for (const id of [POLYGON_HOVER_VT_LINE, POLYGON_HOVER_VT_FILL]) {
+    if (map.getLayer(id)) map.removeLayer(id)
+  }
+  polygonHoverVector = null
+}
+
+function clearGeoJsonPolygonHover() {
+  const source = map.getSource(POLYGON_HOVER_SOURCE) as maplibregl.GeoJSONSource | undefined
+  source?.setData(emptyHoverCollection())
+}
+
+function showVectorPolygonHover(polygon: NonNullable<HoverState['polygon']>) {
+  const target = polygon.vector
+  if (!target || !map.getSource(target.source)) return false
+  clearGeoJsonPolygonHover()
+  const action = vectorHoverAction(polygonHoverVector, polygon)
+  const base = map.getLayer(polygon.layerId) ? map.getFilter(polygon.layerId) : undefined
+  const filter = vectorHoverLayerFilter(base, target.filter) as maplibregl.FilterSpecification
+  if (action === 'update' && map.getLayer(POLYGON_HOVER_VT_FILL) && map.getLayer(POLYGON_HOVER_VT_LINE)) {
+    map.setFilter(POLYGON_HOVER_VT_FILL, filter)
+    map.setFilter(POLYGON_HOVER_VT_LINE, filter)
+    map.setPaintProperty(POLYGON_HOVER_VT_FILL, 'fill-color', polygon.fillColor)
+    return true
+  }
+  removeVectorPolygonHover()
+  // Sit just above the hovered layer's own paint so labels and later overlays stay readable,
+  // matching where the GeoJSON hover overlay normally draws.
+  map.addLayer({
+    id: POLYGON_HOVER_VT_FILL,
+    type: 'fill',
+    source: target.source,
+    'source-layer': target.sourceLayer,
+    filter,
+    paint: {
+      'fill-color': polygon.fillColor,
+      'fill-opacity': POLYGON_HOVER_FILL_OPACITY,
+    },
+  })
+  map.addLayer({
+    id: POLYGON_HOVER_VT_LINE,
+    type: 'line',
+    source: target.source,
+    'source-layer': target.sourceLayer,
+    filter,
+    paint: {
+      'line-color': POLYGON_HOVER_LINE_COLOR,
+      'line-width': POLYGON_HOVER_LINE_WIDTH,
+      'line-opacity': 1,
+    },
+  })
+  polygonHoverVector = { source: target.source, sourceLayer: target.sourceLayer }
+  return true
+}
+
 function writePolygonHover(next: HoverState) {
   polygonHover = next
+  if (next.polygon && showVectorPolygonHover(next.polygon)) return
+  removeVectorPolygonHover()
   const source = map.getSource(POLYGON_HOVER_SOURCE) as maplibregl.GeoJSONSource | undefined
   if (!source) return
   source.setData(hoverCollection(next.polygon))

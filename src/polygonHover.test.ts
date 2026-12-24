@@ -4,13 +4,19 @@ import {
   POLYGON_HOVER_FILL_FALLBACK,
   POLYGON_HOVER_FILL_OPACITY,
   POLYGON_HOVER_LINE,
+  POLYGON_HOVER_VT_FILL,
+  POLYGON_HOVER_VT_LINE,
   clearHoverState,
   geometryArea,
   hoverCollection,
+  hoverFeatureFilter,
   hoverFillColor,
+  hoverKey,
   hoverStateAfterMove,
   isHoverableFillLayer,
   pickHoverPolygon,
+  vectorHoverAction,
+  vectorHoverLayerFilter,
   type HoverHit,
 } from './polygonHover'
 
@@ -108,5 +114,106 @@ describe('hover keeps the polygon true color', () => {
     expect(hoverFillColor(undefined)).toBe('#ffffff')
     expect(pickHoverPolygon([hit('mt-public-land--0', SMALL, 'x')], () => ['interpolate', ['linear'], ['zoom'], 1, '#000000'])?.fillColor).toBe('#ffffff')
     expect(POLYGON_HOVER_FILL_OPACITY).toBeLessThanOrEqual(0.24)
+  })
+})
+
+describe('multi-tile vector polygon hover', () => {
+  const vt = (
+    layerId: string,
+    properties: Record<string, unknown>,
+    id?: string | number,
+    sourceLayer = 'grazing',
+  ): HoverHit => ({
+    layer: { id: layerId, type: 'fill', source: `src-${layerId.replace(/--\d+$/, '')}`, 'source-layer': sourceLayer },
+    geometry: LARGE,
+    properties,
+    ...(id != null ? { id } : {}),
+  })
+
+  it('matches a grazing allotment by its feature id (gid) across every tile', () => {
+    expect(hoverFeatureFilter(vt('id-grazing--0', { name: 'Antelope', num: 'ID11000', ac: 7468 }, 1100)))
+      .toEqual(['==', ['id'], 1100])
+  })
+
+  it('falls back to allotment num / name when a grazing feature has no id', () => {
+    expect(hoverFeatureFilter(vt('id-grazing--0', { name: 'Antelope', num: 'ID11000' })))
+      .toEqual(['==', ['get', 'num'], 'ID11000'])
+    expect(hoverFeatureFilter(vt('id-grazing--0', { name: 'Antelope' })))
+      .toEqual(['==', ['get', 'name'], 'Antelope'])
+  })
+
+  it('uses the feature id for public land, since unit names repeat across separate features', () => {
+    expect(hoverFeatureFilter(vt('id-public-land--0', { mgr: 'USFS', unit: 'Boise National Forest' }, 72, 'publicland')))
+      .toEqual(['==', ['id'], 72])
+    expect(hoverFeatureFilter(vt('id-public-land--0', { mgr: 'USFS', unit: 'Boise National Forest' }, undefined, 'publicland')))
+      .toEqual(['all', ['==', ['get', 'unit'], 'Boise National Forest'], ['==', ['get', 'mgr'], 'USFS']])
+  })
+
+  it('matches places of use by promoted gid id or gid property, then wr', () => {
+    expect(hoverFeatureFilter(vt('id-pou--0', { gid: 'abc', wr: '37-1' }, 'abc', 'pou'))).toEqual(['==', ['id'], 'abc'])
+    expect(hoverFeatureFilter(vt('id-pou--0', { gid: 'abc', wr: '37-1' }, undefined, 'pou'))).toEqual(['==', ['get', 'gid'], 'abc'])
+    expect(hoverFeatureFilter(vt('co-pou--0', { wr: '12-3' }, undefined, 'pou'))).toEqual(['==', ['get', 'wr'], '12-3'])
+  })
+
+  it('matches parcels by promoted gid id, then gid / pid', () => {
+    expect(hoverFeatureFilter(vt('id-parcels--0', { gid: '16001', pid: 'R1' }, '16001', 'parcels'))).toEqual(['==', ['id'], '16001'])
+    expect(hoverFeatureFilter(vt('id-parcels--0', { pid: 'R1' }, undefined, 'parcels'))).toEqual(['==', ['get', 'pid'], 'R1'])
+  })
+
+  it('returns null for GeoJSON layers and for vector features with no identity', () => {
+    expect(hoverFeatureFilter({ layer: { id: 'mt-hunt--0', type: 'fill', source: 'src-mt-hunt' }, geometry: SMALL, properties: { name: 'x' }, id: 4 })).toBeNull()
+    expect(hoverFeatureFilter(vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements'))).toBeNull()
+    expect(hoverFeatureFilter(vt('id-easements--0', {}, undefined, 'easements'))).toBeNull()
+  })
+
+  it('gives every tile chunk of one allotment the same key, and different allotments different keys', () => {
+    const left = { ...vt('id-grazing--0', { num: 'ID11000' }, 1100), geometry: SMALL }
+    const right = vt('id-grazing--0', { num: 'ID11000' }, 1100)
+    const other = vt('id-grazing--0', { num: 'ID11001' }, 1101)
+    expect(hoverKey(left)).toBe(hoverKey(right))
+    expect(hoverKey(left)).not.toBe(hoverKey(other))
+    const picked = pickHoverPolygon([right])
+    expect(picked?.vector).toEqual({ source: 'src-id-grazing', sourceLayer: 'grazing', filter: ['==', ['id'], 1100] })
+  })
+
+  it('includes the geometry bbox in fallback keys so chunk-to-chunk moves are not stuck', () => {
+    const a: HoverHit = { layer: { id: 'feed--0', type: 'fill' }, geometry: SMALL, properties: { name: 'same' } }
+    const b: HoverHit = { layer: { id: 'feed--0', type: 'fill' }, geometry: LARGE, properties: { name: 'same' } }
+    expect(hoverKey(a)).not.toBe(hoverKey(b))
+    const noIdChunkA = { ...vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements'), geometry: SMALL }
+    const noIdChunkB = vt('id-easements--0', { holder: 'IDL' }, undefined, 'easements')
+    expect(hoverKey(noIdChunkA)).not.toBe(hoverKey(noIdChunkB))
+    expect(pickHoverPolygon([noIdChunkA])?.vector).toBeNull()
+  })
+
+  it('never treats the dynamic vector hover layers as hoverable fills', () => {
+    expect(isHoverableFillLayer(POLYGON_HOVER_VT_FILL, 'fill')).toBe(false)
+    expect(isHoverableFillLayer(POLYGON_HOVER_VT_LINE, 'line')).toBe(false)
+    expect(isHoverableFillLayer(POLYGON_HOVER_VT_LINE, 'fill')).toBe(false)
+  })
+
+  it('updates filters within one source-layer, recreates across sources, and clears cleanly', () => {
+    const a = pickHoverPolygon([vt('id-grazing--0', { num: 'ID11000' }, 1100)])
+    const b = pickHoverPolygon([vt('id-grazing--0', { num: 'ID11001' }, 1101)])
+    const land = pickHoverPolygon([vt('id-public-land--0', { unit: 'X' }, 5, 'publicland')])
+    const geo: HoverHit = { layer: { id: 'mt-hunt--0', type: 'fill' }, geometry: SMALL, id: 'h' }
+    const g = pickHoverPolygon([geo])
+    expect(vectorHoverAction(null, a)).toBe('recreate')
+    expect(vectorHoverAction({ source: 'src-id-grazing', sourceLayer: 'grazing' }, b)).toBe('update')
+    expect(vectorHoverAction({ source: 'src-id-grazing', sourceLayer: 'grazing' }, land)).toBe('recreate')
+    expect(vectorHoverAction({ source: 'src-id-grazing', sourceLayer: 'grazing' }, g)).toBe('fallback')
+    expect(vectorHoverAction({ source: 'src-id-grazing', sourceLayer: 'grazing' }, null)).toBe('clear')
+    expect(vectorHoverAction(null, null)).toBe('none')
+    let state = hoverStateAfterMove(clearHoverState(), a)
+    state = hoverStateAfterMove(state, b)
+    expect(state.key).toBe(b?.key)
+    state = hoverStateAfterMove(state, null)
+    expect(state).toEqual({ key: null, polygon: null })
+  })
+
+  it('keeps the hovered layer filter when building the vector hover filter', () => {
+    expect(vectorHoverLayerFilter(undefined, ['==', ['id'], 1])).toEqual(['==', ['id'], 1])
+    expect(vectorHoverLayerFilter(['==', ['get', 'st'], 'ID'], ['==', ['id'], 1]))
+      .toEqual(['all', ['==', ['get', 'st'], 'ID'], ['==', ['id'], 1]])
   })
 })
