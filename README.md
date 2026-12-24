@@ -8,7 +8,7 @@ This is a discovery map. Each record links to the publishing agency. It is not a
 
 ![Gallatin Valley, Montana, on satellite with places of use, diversions, parcels, and public land](docs/screenshots/desktop-hero-gallatin.png)
 
-Gallatin Valley, Montana: satellite default, collapsed layer groups, and water and land overlays. Search sits in the header. **3D**, **Map**, and **Weather** stack on the right.
+Gallatin Valley, Montana: satellite default, collapsed layer groups, and water and land overlays. Parcels follow the Public land colors by owner, with private parcels in white-slate outlines. Search sits in the header. **3D**, **Map**, and **Weather** stack on the right. **Field tools** is a collapsible drawer at the bottom of the sidebar.
 
 ## What it maps
 
@@ -22,7 +22,7 @@ Click a place of use, diversion, or canal to open the **Water path (public recor
 
 ![Water path card and connector lines for a Gallatin Valley ditch right](docs/screenshots/desktop-water-path-gallatin.png)
 
-Gallatin Valley, Montana: a diversion click with the four-stage water path and connector lines to the places of use.
+Gallatin Valley, Montana: a diversion click with the four-stage water path and two connector lines to its two places of use.
 
 A water-right popup shows priority date and priority year first. Diversion rate and annual volume appear when the source publishes them. Curtailment / Calls and Disputes start off. Stream gauges, NHD streams, waterbodies, and canals are requested for the current view.
 
@@ -35,6 +35,8 @@ A water-right popup shows priority date and priority year first. Diversion rate 
 | Public land | PAD-US tile archives ready for Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada. Other states request PAD-US for the current view. |
 | Land managers | BLM Surface Management Agency as a translucent overlay on the current map style, including private land. Surface manager only. |
 | PLSS | Township, range, and section grid for the current view. Off until Land & reference is turned on. |
+
+Parcels and tax lots are colored by ownership at every zoom level, using the Public land palette: USFS green, BLM tan, and State blue, with private parcels in crisp white-slate outlines.
 
 Owner names appear only where the source publishes them.
 
@@ -56,17 +58,25 @@ Elevation layers start off. **Map** holds shaded terrain, slope, slope aspect, e
 
 Grand Mesa, Colorado: live NOHRSC snow depth over 1 m USGS 3DEP hillshade, with the Key ramp.
 
+The 1m LiDAR Hillshade overlay uses USGS pre-cached tiles, and Slope uses 512 px tiles, so both draw quickly. A click on the overlay opens a decluttered right panel; the raw USGS 1m LiDAR file downloads sit in a collapsed footer at the bottom of that panel.
+
 ### Soils, hazards, hunting, wildlife, and infrastructure
 
 - **Soils.** USDA SSURGO for the current view.
 - **Hazards.** FEMA flood zones, NIFC / WFIGS wildfire perimeters, and the U.S. Drought Monitor.
 - **Hunting & wildlife.** State hunt units and access layers where published, plus sage-grouse habitat, winter range, migration corridors, critical habitat, wetlands, forest roads, and BLM routes. A unit line is not a legal description, and a polygon is not permission to enter.
 - **Grazing & conservation.** Allotments and conservation easements. Ready archives cover Idaho, Colorado, Utah, Montana, Wyoming, Oregon, and Nevada.
-- **Infrastructure.** Electric transmission and substations, natural gas pipelines, rail, cell towers, airports, fire stations, and hospitals.
+- **Infrastructure.** Electric transmission lines and yellow clickable substations, with Key swatches drawn in the same shapes as the map, natural gas pipelines, rail, cell towers, airports, fire stations, and hospitals.
 - **Natural resources.** BLM mining claims in the western states, Forest Service timber harvest, and live oil and gas wells in the states that publish them.
 - **Field overlays.** SNOTEL snowpack, Forest Service range, and state feedlot layers where published.
 
+Wells are labeled **Domestic wells**, and groundwater diversion wells are labeled **Groundwater diversion (well)**.
+
 What's here asks the publishing agency for the clicked point even when a layer is off.
+
+### Field tools: GPX, KML, KMZ, and GeoJSON
+
+**Field tools** is a collapsible drawer styled like the layer groups. **Import GPX / KML / GeoJSON** reads waypoints, tracks, and area shapes exported from onX, Gaia GPS, BaseMap, HuntStand, Garmin, or Google Earth, including KMZ. A file can also be dropped onto the map. Waypoints use 30 original icons matched to the icon types those apps use. A track click shows its distance, and an area shape shows its acreage and perimeter. Imports stay in this browser across reloads and are never uploaded. **Export GPX** and **Export GeoJSON** write them back out. The drawer also holds pin tools, waypoints, and area activity.
 
 ## Using the map
 
