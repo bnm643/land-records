@@ -4338,3 +4338,125 @@ body.public-viewer .field-tools > summary:focus-visible {
     color: #f8fafc;
   }
 }
+
+/* API & x402 discovery modal */
+#api-dialog[open] {
+  max-width: min(40rem, calc(100vw - 1.5rem));
+  max-height: min(85dvh, 44rem);
+  padding: 0.85rem 1rem 1rem;
+}
+.api-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.45rem;
+}
+.api-dialog-head h1 {
+  margin: 0;
+}
+.api-lead {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 0 0 0.65rem;
+}
+.api-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 0.45rem;
+}
+.api-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.api-table th,
+.api-table td {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+.api-table th {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+.api-table td:nth-child(2) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.api-table code {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.api-params {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  margin-top: 0.1rem;
+}
+.api-snippet {
+  margin: 0.45rem 0 0;
+}
+.api-snippet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.api-snippet pre {
+  margin: 0.2rem 0 0;
+  padding: 0.4rem 0.5rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.api-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.8125rem;
+}
+.api-links a {
+  overflow-wrap: anywhere;
+}
+#api-dialog .fine code {
+  font-size: 0.75rem;
+}
+@media (max-width: 768px) {
+  #api-dialog[open] {
+    max-width: calc(100vw - 1rem);
+    max-height: min(88dvh, 44rem);
+    padding: 0.75rem;
+  }
+  .api-table,
+  .api-table tbody,
+  .api-table tr,
+  .api-table td {
+    display: block;
+    width: 100%;
+  }
+  .api-table thead {
+    display: none;
+  }
+  .api-table tr {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .api-table td {
+    border: 0;
+    padding: 0.08rem 0;
+  }
+  .api-table td:nth-child(2) {
+    font-weight: 600;
+  }
+}

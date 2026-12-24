@@ -18,6 +18,7 @@ Structured lookups for AI agents. Discovery is free. Paid lookups settle in USDC
 - Free examples: https://api.openlandrecords.org/sample
 
 Paid lookups:
+- GET https://api.openlandrecords.org/v1/parcel-dossier?lat=45.6770&lon=-111.0429 ($0.05)
 - GET https://api.openlandrecords.org/v1/whats-here?lat=38.4783&lon=-107.8762 ($0.01)
 - GET https://api.openlandrecords.org/v1/curtailment?state=UT&status=active ($0.005)
 - GET https://api.openlandrecords.org/v1/water-right?state=CO&id=4100545 ($0.01)

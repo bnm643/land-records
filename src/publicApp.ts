@@ -347,6 +347,7 @@ import {
 } from './curtailment'
 import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
+import { apiButtonHtml, apiModalHtml, bindApiModal, isApiHash, type ApiModalBinding } from './apiModal'
 import { parseWaterRight } from './wrLinks'
 import { placeSourceMessage, wellIds } from './coPlace'
 import { spotRows, featuresAt, fillSpotReport, formatSpot, spotCamera, spotHitBox, SPOT_LOOKUP_STATUS, type SpotFeature } from './spotReport'
@@ -859,6 +860,7 @@ let activityType = ''
 const quantityCache = new Map<string, Promise<Record<string, RightQuantity>>>()
 let imageryYears: Array<{ year: number; releaseNum: number }> = []
 let suppressHash = false
+let apiModal: ApiModalBinding | null = null
 let openSpot: { lat: number; lng: number } | null = null
 let elevationToken = 0
 let lidarToken = 0
@@ -1202,6 +1204,7 @@ function syncManagerRaster() {
 
 function writeHash() {
   if (suppressHash || !map) return
+  if (apiModal?.holdsHash()) return
   const center = map.getCenter()
   const layers = [...document.querySelectorAll<HTMLInputElement>('input[data-layer]')]
     .filter(input => input.checked)
@@ -1514,6 +1517,7 @@ function renderShell(reg: Registry) {
           <button type="button" id="copy-view" class="header-btn" title="Copy a link that reopens this map view." aria-description="Copy a link that reopens this map view.">Copy link</button>
           <span class="tip" role="status"></span>
         </span>
+        ${apiButtonHtml()}
         <details id="more-menu" class="more-menu">
           <summary class="header-btn">More</summary>
           <div class="more-menu-panel">
@@ -1623,6 +1627,7 @@ function renderShell(reg: Registry) {
         <div id="details-lidar-footer" class="details-lidar-footer" hidden></div>
       </aside>
     </main>
+    ${apiModalHtml()}
     <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
       <h1 id="about-title" tabindex="-1">About &amp; sources</h1>
       <div id="about-layers"></div>
@@ -1724,6 +1729,7 @@ function renderShell(reg: Registry) {
       <p id="activity-none" class="fine" hidden>No dated activity for this area.</p>
     </dialog>
   `
+  lightDismiss($('api-dialog') as HTMLDialogElement)
   lightDismiss($('about-dialog') as HTMLDialogElement)
   lightDismiss($('support-dialog') as HTMLDialogElement)
   lightDismiss($('activity-dialog') as HTMLDialogElement)
@@ -10531,6 +10537,7 @@ async function fetchActivity() {
 }
 
 function wire() {
+  apiModal = bindApiModal(() => writeHash())
   $('about-btn').addEventListener('click', () => {
     const dialog = $('about-dialog') as HTMLDialogElement
     dialog.showModal()
@@ -10784,7 +10791,14 @@ function wire() {
     $('sheet-handle').setAttribute('aria-expanded', 'true')
   }
   window.addEventListener('resize', syncSheet)
-  window.addEventListener('hashchange', () => { void applyShare(parseShare(location.hash)) })
+  window.addEventListener('hashchange', () => {
+    if (isApiHash(location.hash)) {
+      apiModal?.open({ syncHash: false })
+      return
+    }
+    if (apiModal?.holdsHash()) apiModal.close()
+    void applyShare(parseShare(location.hash))
+  })
 }
 
 async function openFixtureParcel() {
@@ -10869,6 +10883,7 @@ async function main() {
   void loadImageryYears()
   const deepState = parseStateQuery(location.search)
   const deep = deepState ? stateById(catalog, deepState) : undefined
+  const wantApi = isApiHash(location.hash)
   const incoming = parseShare(location.hash)
   if (deep && !incoming.lat) flyToState(deep, 0)
   await applyShare(incoming)
@@ -10882,6 +10897,7 @@ async function main() {
     syncWeatherChrome()
   }
   writeHash()
+  if (wantApi) apiModal?.open({ syncHash: true })
   await openFixtureParcel()
   await loadDisputes()
   await loadCurtailments()
