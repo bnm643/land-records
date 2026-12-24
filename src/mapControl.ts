@@ -23,6 +23,7 @@ import {
   LIDAR_OVERLAY_LABEL,
   LIDAR_SLOPE_LABEL,
 } from './lidar'
+import { MANAGER_LAYER_ID, MANAGER_OVERLAY_DEFAULT_PERCENT } from './basemapSync'
 
 export const MAP_STYLE_TOGGLE_ID = 'map-style-toggle'
 export const MAP_STYLE_POPOVER_ID = 'map-style-popover'
@@ -47,7 +48,6 @@ export function mapControlHtml(): string {
         <label class="basemap-choice"><input type="radio" name="basemap" value="streets" /> Streets</label>
         <label class="basemap-choice"><input type="radio" name="basemap" value="satellite" checked /> Satellite</label>
         <label class="basemap-choice"><input type="radio" name="basemap" value="terrain" title="Roads, contours, and place names." aria-description="Roads, contours, and place names." /> Topo map</label>
-        <label class="basemap-choice"><input type="radio" name="basemap" value="managers" /> Land managers</label>
       </fieldset>
       <div id="imagery-controls">
         <label for="imagery-year">Imagery year <span id="imagery-year-value">Current</span></label>
@@ -57,6 +57,15 @@ export function mapControlHtml(): string {
       <fieldset id="imagery-overlays" class="overlay-control">
         <legend>Imagery overlays</legend>
         <div id="group-terrain"></div>
+        <div id="land-managers-overlay" class="land-managers-overlay">
+          <label class="basemap-choice">
+            <input type="checkbox" id="land-managers-check" data-layer="${MANAGER_LAYER_ID}" /> Land managers
+          </label>
+          <div id="land-managers-opacity-row" class="opacity-control" hidden>
+            <label for="land-managers-opacity">Opacity <span id="land-managers-opacity-readout" class="opacity-readout">${MANAGER_OVERLAY_DEFAULT_PERCENT}%</span></label>
+            <input id="land-managers-opacity" type="range" min="0" max="100" step="1" value="${MANAGER_OVERLAY_DEFAULT_PERCENT}" data-opacity="${MANAGER_LAYER_ID}" data-opacity-default="${MANAGER_OVERLAY_DEFAULT_PERCENT}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${MANAGER_OVERLAY_DEFAULT_PERCENT}%" />
+          </div>
+        </div>
         <div id="lidar-overlay-menu" class="lidar-overlay-menu">
           <label class="basemap-choice lidar-menu-toggle">
             <input type="checkbox" id="lidar-overlay-check" /> ${LIDAR_OVERLAY_LABEL}

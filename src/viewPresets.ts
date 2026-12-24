@@ -89,6 +89,11 @@ export function presetLayerIds(layers: readonly ViewPresetLayer[], preset: ViewP
   return ids
 }
 
+/** Presets that have at least one matching layer in the current viewport. */
+export function presetsForViewport(layers: readonly ViewPresetLayer[]): ViewPreset[] {
+  return VIEW_PRESETS.filter(preset => presetLayerIds(layers, preset.id).length > 0)
+}
+
 /**
  * Next on/off map after a preset click. Matching layers turn on. Other overlay
  * layers turn off. Ids that are not in `available` stay as they were.

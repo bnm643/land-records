@@ -6,8 +6,10 @@ import {
   layerMatchesPreset,
   presetIsActive,
   presetLayerIds,
+  presetsForViewport,
   type ViewPresetLayer,
 } from './viewPresets'
+import { basemapAfterPreset, renderedBasemap } from './basemapSync'
 
 const idaho: ViewPresetLayer[] = [
   { id: 'id-basins', group: 'water' },
@@ -78,5 +80,30 @@ describe('view presets', () => {
     expect(layerMatchesPreset({ id: 'nifc-fires', sourceLayer: 'fires' }, 'hunting')).toBe(true)
     expect(layerMatchesPreset({ id: 'co-swa', sourceLayer: 'access' }, 'hunting')).toBe(true)
     expect(layerMatchesPreset({ id: 'wy-migration', sourceLayer: 'migration' }, 'hunting')).toBe(true)
+  })
+
+  it('keeps Satellite and turns the Land managers overlay on for every preset that includes it', () => {
+    for (const preset of VIEW_PRESETS) {
+      const ids = presetLayerIds(idaho, preset.id)
+      const next = basemapAfterPreset({ base: 'satellite', managerOverlay: false }, ids)
+      expect(next.base, preset.id).toBe('satellite')
+      expect(renderedBasemap(next).satellite, preset.id).toBe(true)
+      if (ids.includes('blm-sma')) {
+        expect(next.managerOverlay, preset.id).toBe(true)
+        expect(renderedBasemap(next).managers, preset.id).toBe(true)
+        expect(renderedBasemap(next).managerOpacity, preset.id).toBe(0.4)
+      }
+    }
+    const hunting = basemapAfterPreset({ base: 'satellite', managerOverlay: false }, presetLayerIds(idaho, 'hunting'))
+    expect(hunting).toEqual({ base: 'satellite', managerOverlay: true })
+  })
+
+  it('lists only presets that have coverage in the current viewport layers', () => {
+    expect(presetsForViewport(idaho).map(preset => preset.id)).toEqual([
+      'water', 'ownership', 'hunting', 'diligence', 'infrastructure',
+    ])
+    expect(presetsForViewport([{ id: 'infra-transmission', group: 'infrastructure' }]).map(preset => preset.id)).toEqual([
+      'infrastructure',
+    ])
   })
 })

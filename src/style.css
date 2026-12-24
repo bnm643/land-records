@@ -3016,28 +3016,33 @@ body.public-viewer .map-fab {
   cursor: pointer;
 }
 body.public-viewer .map-fab:hover { border-color: var(--accent); }
-body.public-viewer .map-place-controls .map-ctrl-icon {
+body.public-viewer .map-place-controls .map-ctrl-icon,
+body.public-viewer .maplibregl-ctrl-group.map-place-controls .map-ctrl-icon {
   display: grid;
   place-items: center;
-  color: #333;
+  background: #fff;
+  color: #1e293b;
 }
-body.public-viewer .labels-toggle[aria-pressed="true"],
-body.public-viewer .labels-toggle.is-active {
+body.public-viewer .map-place-controls .labels-toggle[aria-pressed="true"],
+body.public-viewer .map-place-controls .labels-toggle.is-active {
   background: #0ea5e9;
   color: #fff;
 }
-body.public-viewer .labels-toggle[aria-pressed="false"] {
-  background: transparent;
-  color: #333;
+body.public-viewer .map-place-controls .labels-toggle[aria-pressed="false"] {
+  background: #fff;
+  color: #0f172a;
 }
-body.public-viewer .weather-toggle[aria-pressed="true"],
-body.public-viewer .weather-toggle.is-active {
+body.public-viewer .map-place-controls .weather-toggle[aria-pressed="true"],
+body.public-viewer .map-place-controls .weather-toggle.is-active {
   background: #0ea5e9;
   color: #fff;
 }
-body.public-viewer .weather-toggle[aria-pressed="false"] {
-  background: transparent;
-  color: #333;
+body.public-viewer .map-place-controls .weather-toggle[aria-pressed="false"] {
+  background: #fff;
+  color: #0f172a;
+}
+body.public-viewer .land-managers-overlay {
+  margin: 0.2rem 0 0.15rem;
 }
 body.public-viewer .radar-scrubber {
   position: absolute;
@@ -3942,7 +3947,11 @@ body.public-viewer .map-compass-n {
 }
 @media (prefers-color-scheme: dark) {
   body.public-viewer .map-compass-south { fill: #cbd5e1; }
-  body.public-viewer .map-place-controls .map-ctrl-icon { color: #e2e8f0; }
-  body.public-viewer .labels-toggle[aria-pressed="false"] { color: #e2e8f0; }
-  body.public-viewer .weather-toggle[aria-pressed="false"] { color: #e2e8f0; }
+  body.public-viewer .map-place-controls .map-ctrl-icon { background: #fff; color: #1e293b; }
+  body.public-viewer .map-place-controls .labels-toggle[aria-pressed="false"] { background: #fff; color: #0f172a; }
+  body.public-viewer .map-place-controls .weather-toggle[aria-pressed="false"] { background: #fff; color: #0f172a; }
+  body.public-viewer .map-place-controls .labels-toggle[aria-pressed="true"],
+  body.public-viewer .map-place-controls .labels-toggle.is-active,
+  body.public-viewer .map-place-controls .weather-toggle[aria-pressed="true"],
+  body.public-viewer .map-place-controls .weather-toggle.is-active { background: #0ea5e9; color: #fff; }
 }

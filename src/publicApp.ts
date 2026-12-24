@@ -511,13 +511,29 @@ import {
 import { dossierFromSpotRows, formatDossierSummary, type DossierFacts } from './dossierSummary'
 import { activeCutoffs, earliestCutoff, highlightJuniorPaint, juniorToCutoffYear } from './priorityCutoff'
 import {
-  VIEW_PRESETS,
   activePresetId,
   applyPresetLayers,
   presetLayerIds,
+  presetsForViewport,
   type ViewPresetId,
 } from './viewPresets'
-import { basemapAfterPreset } from './basemapSync'
+import { MANAGER_OVERLAY_DEFAULT_PERCENT, basemapAfterPreset, overlayFromShare } from './basemapSync'
+import { filterLayersForViewport, layerFitsViewportRegion } from './mapRegion'
+import {
+  POLYGON_HOVER_FILL,
+  POLYGON_HOVER_FILL_OPACITY,
+  POLYGON_HOVER_LINE,
+  POLYGON_HOVER_LINE_COLOR,
+  POLYGON_HOVER_LINE_WIDTH,
+  POLYGON_HOVER_SOURCE,
+  clearHoverState,
+  emptyHoverCollection,
+  hoverCollection,
+  hoverStateAfterMove,
+  isHoverableFillLayer,
+  pickHoverPolygon,
+  type HoverState,
+} from './polygonHover'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
   parseCatalog as parseChangeCatalog,
@@ -745,8 +761,9 @@ const smartFeedBoundaryCache = new Map<string, BoundaryChoice[]>()
 let smartFeedEvalToken = 0
 let smartFeedSelectedId = ''
 const MANAGER_LAYER_ID = 'blm-sma'
-/** An older share link turned the surface-management layer on over another style. */
+/** Land managers draws as a translucent overlay on Satellite, Streets, or Topo map. */
 let managerOverlay = false
+let polygonHover: HoverState = clearHoverState()
 let activityEvents: ActivityEvent[] = []
 let disputeRecords: DisputeRecord[] = []
 let disputeAboutSources: AboutDisputeSource[] = []
@@ -931,6 +948,10 @@ function layerInViewport(layerState: string | null | undefined): boolean {
   return layerMatchesViewport(layerState, currentViewportStates())
 }
 
+function layerShownInViewport(layer: { id: string; sourceLayer?: string | null; state?: string | null; group?: string | null }): boolean {
+  return layerInViewport(layer.state) && layerFitsViewportRegion(layer, currentViewportStates())
+}
+
 function stateIdAt(lng: number, lat: number): string {
   return stateAtPoint(lng, lat, catalog.states, stateShapes) || selectedStateId()
 }
@@ -1041,25 +1062,47 @@ function selectionKey(layer: RegistryLayer, props: Record<string, unknown>): str
 function currentBasemap(): BasemapId {
   const selected = document.querySelector<HTMLInputElement>('input[name="basemap"]:checked')
   const id = selected?.value
-  if (id === 'streets' || id === 'terrain' || id === 'managers') return id
+  if (id === 'streets' || id === 'terrain') return id
   return 'satellite'
 }
 
 function managersShown(): boolean {
-  return currentBasemap() === 'managers' || managerOverlay
+  return managerOverlay
+}
+
+function managerOverlayPercent(): number {
+  const slider = document.getElementById('land-managers-opacity') as HTMLInputElement | null
+  if (!slider) return MANAGER_OVERLAY_DEFAULT_PERCENT
+  return clampPercent(Number(slider.value))
+}
+
+function syncManagerOverlayChrome() {
+  const check = document.getElementById('land-managers-check') as HTMLInputElement | null
+  const row = document.getElementById('land-managers-opacity-row')
+  const slider = document.getElementById('land-managers-opacity') as HTMLInputElement | null
+  const readout = document.getElementById('land-managers-opacity-readout')
+  if (check) check.checked = managerOverlay
+  if (row) row.hidden = !managerOverlay
+  const percent = managerOverlayPercent()
+  if (slider) {
+    slider.value = String(percent)
+    slider.setAttribute('aria-valuetext', `${percent}%`)
+  }
+  if (readout) readout.textContent = `${percent}%`
 }
 
 function syncManagerRaster() {
   if (!map) return
   const layer = registry.layers.find(item => item.id === MANAGER_LAYER_ID)
   const allowed = !!layer && layerInViewport(layer.state)
-  const base = currentBasemap() === 'managers'
-  const on = allowed && (base || managerOverlay)
+  const on = allowed && managerOverlay
+  const opacity = managerOverlayPercent() / 100
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== MANAGER_LAYER_ID || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
-    if (on) map.setPaintProperty(paintId, 'raster-opacity', base ? 1 : 0.55)
+    if (on) map.setPaintProperty(paintId, 'raster-opacity', opacity)
   }
+  syncManagerOverlayChrome()
 }
 
 function writeHash() {
@@ -1069,7 +1112,7 @@ function writeHash() {
     .filter(input => input.checked)
     .map(input => input.dataset.layer || '')
     .filter(Boolean)
-  if (managerOverlay && currentBasemap() !== 'managers' && !layers.includes(MANAGER_LAYER_ID)) {
+  if (managerOverlay && !layers.includes(MANAGER_LAYER_ID)) {
     layers.push(MANAGER_LAYER_ID)
   }
   const basin = (document.getElementById('area') as HTMLSelectElement | null)?.value || ''
@@ -1097,8 +1140,8 @@ function writeHash() {
 
 function setBasemap(which: string) {
   if (!map.getLayer('basemap-terrain')) return
-  const id: BasemapId = which === 'streets' || which === 'terrain' || which === 'managers' ? which : 'satellite'
-  managerOverlay = false
+  if (which === 'managers') managerOverlay = true
+  const id: BasemapId = which === 'streets' || which === 'terrain' ? which : 'satellite'
   map.setLayoutProperty('basemap-satellite', 'visibility', id === 'satellite' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-osm', 'visibility', id === 'streets' ? 'visible' : 'none')
   map.setLayoutProperty('basemap-terrain', 'visibility', id === 'terrain' ? 'visible' : 'none')
@@ -1733,6 +1776,10 @@ function applyOverlayOpacity(layerId: string, percent: number) {
   if (layerId === RADAR_LAYER_ID) radarPlane?.setOpacity(radarPlaneOpacity())
   if (layerId === GOES_CLOUDS_LAYER_ID) cloudsPlane?.setOpacity(cloudsPlaneOpacity())
   const layer = registry.layers.find(item => item.id === layerId)
+  if (layerId === MANAGER_LAYER_ID) {
+    syncManagerRaster()
+    return
+  }
   if (!layer || layer.group !== 'terrain') return
   const fallback = defaultOpacityPercent(layer)
   for (const [paintId, owner] of paintOf) {
@@ -1790,7 +1837,7 @@ function layerToggleTitle(layer: RegistryLayer): string {
 function appendGroupLayers(body: HTMLElement, groupId: string) {
   for (const layer of registry.layers) {
     if ((layer.group || 'water') !== groupId) continue
-    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
+    if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
     if (layer.id === MANAGER_LAYER_ID) continue
     const block = document.createElement('div')
     block.className = 'layer-block'
@@ -1899,14 +1946,14 @@ function renderToggles() {
     registry.layers,
     selected,
     (layerState) => layerInViewport(layerState),
-    layer => layerPublished(layer),
+    layer => layerPublished(layer) && layerFitsViewportRegion(layer, currentViewportStates()),
   )
   const section = document.createElement('section')
   section.className = 'layer-groups'
   section.setAttribute('aria-labelledby', 'layers-heading')
   let water = false
   for (const layer of registry.layers) {
-    const shown = layerInViewport(layer.state) && layerPublished(layer)
+    const shown = layerShownInViewport(layer) && layerPublished(layer)
     if (shown && (layer.id.endsWith('-pou') || layer.id.endsWith('-pods') || layer.id.endsWith('-wells'))) water = true
   }
   const empty = document.getElementById('state-empty')
@@ -1944,12 +1991,15 @@ function renderToggles() {
   mountImageryOverlays()
   if (previous.size) {
     for (const layer of registry.layers) {
-      if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
+      if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
       const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layer.id)}"]`)
       if (!input) continue
       input.checked = inheritLayerOn(layer, previous, registry.layers)
     }
   }
+  const managerBox = document.getElementById('land-managers-check') as HTMLInputElement | null
+  if (managerBox) managerOverlay = managerBox.checked
+  syncManagerRaster()
   renderViewPresets()
   syncBasinPicker()
   syncMapLegend()
@@ -1960,8 +2010,12 @@ function renderToggles() {
   syncViewportScopeLabel()
 }
 
-function publishedPresetLayers(): Array<{ id: string; sourceLayer?: string | null; group?: string | null }> {
-  return registry.layers.filter(layer => layerInViewport(layer.state) && layerPublished(layer))
+function publishedPresetLayers(): Array<{ id: string; sourceLayer?: string | null; group?: string | null; state?: string | null }> {
+  return filterLayersForViewport(
+    registry.layers.filter(layer => layerPublished(layer)),
+    currentViewportStates(),
+    state => layerInViewport(state),
+  )
 }
 
 function overlayLayerIds(): string[] {
@@ -1977,16 +2031,16 @@ function currentlyOnLayers(): string[] {
   return on
 }
 
+function setManagerOverlay(on: boolean) {
+  managerOverlay = on
+  syncManagerRaster()
+  syncMapLegend()
+  syncGroupCount('imagery')
+}
+
 function setOverlayLayer(layerId: string, on: boolean) {
   if (layerId === MANAGER_LAYER_ID) {
-    managerOverlay = on && currentBasemap() !== 'managers'
-    if (on && currentBasemap() !== 'managers') {
-      syncManagerRaster()
-    } else if (!on && currentBasemap() === 'managers') {
-      setBasemap('satellite')
-    } else {
-      syncManagerRaster()
-    }
+    setManagerOverlay(on)
     return
   }
   const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
@@ -1999,11 +2053,9 @@ function applyViewPreset(preset: ViewPresetId) {
   const available = overlayLayerIds()
   const next = new Set(applyPresetLayers(available, currentlyOnLayers(), presetLayerIds(layers, preset)))
   for (const id of available) setOverlayLayer(id, next.has(id))
-  // Land managers has no checkbox, so show it as the Land managers map style.
-  // Otherwise the half-transparent overlay sits on Satellite while Satellite stays checked,
-  // and clicking Satellite does nothing because it is already selected.
   const basemap = basemapAfterPreset({ base: currentBasemap(), managerOverlay }, [...next])
-  if (basemap.base !== currentBasemap() || managerOverlay !== basemap.managerOverlay) setBasemap(basemap.base)
+  setManagerOverlay(basemap.managerOverlay)
+  if (basemap.base !== currentBasemap()) setBasemap(basemap.base)
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
@@ -2031,9 +2083,10 @@ function collapseSidebarGroups() {
 function resetLayersToDefaults() {
   if (!registry) return
   for (const layer of registry.layers) {
-    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
+    if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
     setOverlayLayer(layer.id, Boolean(layer.defaultOn))
   }
+  setManagerOverlay(false)
   const satellite = document.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')
   if (satellite) satellite.checked = true
   setBasemap('satellite')
@@ -2070,7 +2123,7 @@ function renderViewPresets() {
   const host = document.getElementById('view-presets')
   if (!host) return
   host.replaceChildren()
-  for (const preset of VIEW_PRESETS) {
+  for (const preset of presetsForViewport(publishedPresetLayers())) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'preset-btn'
@@ -2204,7 +2257,8 @@ function syncGroupCount(groupId: string) {
   if (groupId === 'imagery') {
     // Badge on the Map button: how many imagery overlays are on.
     const lidarOn = lidarOverlay.active ? 1 : 0
-    const count = on + lidarOn
+    const managersOn = managerOverlay ? 1 : 0
+    const count = on + lidarOn + managersOn
     node.hidden = count === 0
     node.textContent = imageryBadgeText(count)
     node.setAttribute('aria-label', imageryBadgeLabel(count))
@@ -2273,7 +2327,7 @@ function syncLayerVisibility() {
       continue
     }
     const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
-    const allowed = layerInViewport(layer.state)
+    const allowed = layerShownInViewport(layer)
     const on = allowed && (input ? input.checked : layer.defaultOn)
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
@@ -2291,7 +2345,7 @@ let hardinessNote = ''
 function legendLayerOn(): Set<string> {
   const on = new Set<string>()
   for (const layer of registry.layers) {
-    if (!layerInViewport(layer.state) || !layerPublished(layer)) continue
+    if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
     if (layer.id === MANAGER_LAYER_ID) {
       if (managersShown()) on.add(layer.id)
       continue
@@ -2434,6 +2488,21 @@ function setLidarOverlayActive(on: boolean) {
   syncLidarOverlay()
   syncLidarMenu()
   syncGroupCount('imagery')
+}
+
+function wireLandManagersOverlay() {
+  const check = document.getElementById('land-managers-check') as HTMLInputElement | null
+  const slider = document.getElementById('land-managers-opacity') as HTMLInputElement | null
+  check?.addEventListener('change', () => {
+    setManagerOverlay(Boolean(check.checked))
+    writeHash()
+    syncPresetButtons()
+  })
+  slider?.addEventListener('input', () => {
+    syncManagerRaster()
+    writeHash()
+  })
+  syncManagerOverlayChrome()
 }
 
 function wireLidarMenu() {
@@ -5800,11 +5869,81 @@ function clearLandHover() {
   hideLandPopupSoon()
 }
 
+function visibleFillPaintIds(): string[] {
+  const ids: string[] = []
+  for (const paintId of paintOf.keys()) {
+    if (!map.getLayer(paintId)) continue
+    const type = map.getLayer(paintId)?.type
+    if (!isHoverableFillLayer(paintId, type)) continue
+    if (map.getLayoutProperty(paintId, 'visibility') === 'none') continue
+    ids.push(paintId)
+  }
+  return ids
+}
+
+function paintFillColor(layerId: string): unknown {
+  if (!map.getLayer(layerId)) return undefined
+  try {
+    return map.getPaintProperty(layerId, 'fill-color')
+  } catch {
+    return undefined
+  }
+}
+
+function writePolygonHover(next: HoverState) {
+  polygonHover = next
+  const source = map.getSource(POLYGON_HOVER_SOURCE) as maplibregl.GeoJSONSource | undefined
+  if (!source) return
+  source.setData(hoverCollection(next.polygon))
+}
+
+function clearPolygonHover() {
+  writePolygonHover(clearHoverState())
+}
+
+function hoverPolygonAt(point: { x: number; y: number }): boolean {
+  const ids = visibleFillPaintIds()
+  const hits = ids.length ? map.queryRenderedFeatures([point.x, point.y], { layers: ids }) : []
+  const picked = pickHoverPolygon(hits, paintFillColor)
+  writePolygonHover(hoverStateAfterMove(polygonHover, picked))
+  return Boolean(picked)
+}
+
+function mountPolygonHoverLayers() {
+  if (!map.getSource(POLYGON_HOVER_SOURCE)) {
+    map.addSource(POLYGON_HOVER_SOURCE, { type: 'geojson', data: emptyHoverCollection() })
+  }
+  if (!map.getLayer(POLYGON_HOVER_FILL)) {
+    map.addLayer({
+      id: POLYGON_HOVER_FILL,
+      type: 'fill',
+      source: POLYGON_HOVER_SOURCE,
+      paint: {
+        'fill-color': ['coalesce', ['get', 'fill'], '#f59e0b'],
+        'fill-opacity': POLYGON_HOVER_FILL_OPACITY,
+      },
+    })
+  }
+  if (!map.getLayer(POLYGON_HOVER_LINE)) {
+    map.addLayer({
+      id: POLYGON_HOVER_LINE,
+      type: 'line',
+      source: POLYGON_HOVER_SOURCE,
+      paint: {
+        'line-color': POLYGON_HOVER_LINE_COLOR,
+        'line-width': POLYGON_HOVER_LINE_WIDTH,
+        'line-opacity': 1,
+      },
+    })
+  }
+}
+
 function applyHover(point: { x: number; y: number }) {
   if (dropPinArmed) {
     map.getCanvas().style.cursor = 'crosshair'
     return
   }
+  hoverPolygonAt(point)
   if (topPoint(point)) {
     hideZonePopup()
     if (hoveredPou) setPouFlag(hoveredPou, 'hover', false)
@@ -5881,7 +6020,7 @@ function applyHover(point: { x: number; y: number }) {
     } else {
       hideZonePopup()
       hideLandPopupSoon()
-      map.getCanvas().style.cursor = ''
+      if (!polygonHover.polygon) map.getCanvas().style.cursor = ''
     }
   }
 }
@@ -7109,6 +7248,7 @@ function wireTerrain3d() {
   const slider = document.getElementById('terrain-3d-exaggeration') as HTMLInputElement | null
   const rail = bindMapStylePopover(document)
   wireLidarMenu()
+  wireLandManagersOverlay()
   button?.addEventListener('click', () => {
     void mapReady.then(() => {
       const want = Boolean(rail?.isTerrainOpen())
@@ -7376,6 +7516,7 @@ function buildMap() {
     paintSmartFeedOverlay()
     raiseSmartFeedLayers()
     raisePointLayers()
+    mountPolygonHoverLayers()
     wireSmartFeedMapDrawing()
     startWeatherRefresh()
     map.on('moveend', () => {
@@ -7409,6 +7550,7 @@ function buildMap() {
       if (hoveredLand) setLandFlag(hoveredLand, 'hover', false)
       hoveredLand = null
       clearAccessHover()
+      clearPolygonHover()
       hideZonePopup()
       hideLandPopupSoon()
       map.getCanvas().style.cursor = dropPinArmed ? 'crosshair' : ''
@@ -7893,7 +8035,7 @@ function applySharedLayers(layerIds: readonly string[]) {
     input.checked = visible
     for (const [paintId, owner] of paintOf) {
       if (owner.id !== layer.id || !map.getLayer(paintId)) continue
-      map.setLayoutProperty(paintId, 'visibility', visible && layerInViewport(layer.state) ? 'visible' : 'none')
+      map.setLayoutProperty(paintId, 'visibility', visible && layerShownInViewport(layer) ? 'visible' : 'none')
     }
   }
 }
@@ -7914,8 +8056,6 @@ async function applyShare(state: ShareState) {
     }
     if (state.layers) {
       applySharedLayers(state.layers)
-      if (state.layers.includes(MANAGER_LAYER_ID) && state.base && state.base !== 'managers') managerOverlay = true
-      else if (state.layers.includes(MANAGER_LAYER_ID) && currentBasemap() !== 'managers') setBasemap('managers')
       restoreOverlaySliders(state)
       syncLayerVisibility()
       syncGroupMasters()
@@ -7923,6 +8063,7 @@ async function applyShare(state: ShareState) {
       restoreOverlaySliders(state)
       syncOverlayOpacity()
     }
+    setManagerOverlay(state.base === 'managers' || overlayFromShare(state.base, state.layers))
     if (state.basin) {
       const select = $('area') as HTMLSelectElement
       if ([...select.options].some(option => option.value === state.basin)) select.value = state.basin
@@ -9702,8 +9843,6 @@ function wire() {
     window.setTimeout(() => document.body.classList.remove('printing-dossier'), 500)
   })
   document.querySelectorAll<HTMLInputElement>('input[name="basemap"]').forEach(button => {
-    // Click as well as change: clicking the style that is already checked fires no
-    // change event, but it must still clear a Land managers overlay on top of it.
     const pick = () => {
       setBasemap(button.value || 'satellite')
       writeHash()

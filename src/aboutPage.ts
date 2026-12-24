@@ -475,8 +475,8 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Satellite is the default style. It uses Esri World Imagery. Labels start on. A first load turns no data layers on, and every sidebar group starts collapsed.',
       'The Imagery year slider in the Map control on the map selects one Esri World Imagery Wayback release per year. The releases in this control run from 2014 to the current imagery.',
       'Streets uses OpenStreetMap. Topo map uses Esri World Topo Map.',
-      'Land managers is a map style. It draws the Bureau of Land Management Surface Management Agency map as the base, with its legend. Other layers draw on top of Satellite, Streets, Topo map, or Land managers.',
-      'Each published state is outlined with the U.S. Census Bureau 2025 cartographic boundary. That line is the state edge on Satellite, Streets, Topo map, and Land managers.',
+      'Land managers is a translucent overlay in Imagery overlays. It draws the Bureau of Land Management Surface Management Agency map on top of Satellite, Streets, or Topo map, with its legend and an opacity slider. Other layers draw on top of Satellite, Streets, or Topo map.',
+      'Each published state is outlined with the U.S. Census Bureau 2025 cartographic boundary. That line is the state edge on Satellite, Streets, and Topo map.',
     ]),
     section('Points of diversion', [
       'A point of diversion is where water is taken. The symbol is the location the state published for that water right.',
@@ -605,10 +605,10 @@ export function aboutDocument(input: AboutLayerRef[] | AboutInput): AboutDocumen
       'Withheld records and records marked no-download are excluded.',
     ]),
     section('Land managers', [
-      'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Choose it in the Map control on the map, under Map style, next to Satellite, Streets, and Topo map.',
-      'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the base map reads the manager at that point. What\'s here also asks for the manager while another style is selected.',
+      'Land managers shows who manages the surface: Bureau of Land Management, U.S. Forest Service, state, or private. Turn it on in the Map control on the map, under Imagery overlays, with Satellite, Streets, or Topo map as the style.',
+      'The fill is the Bureau of Land Management Surface Management Agency cached map, including private land. The legend lists those four classes. A click on the overlay reads the manager at that point. What\'s here also asks for the manager while the overlay is off.',
       published ? `Coverage is ${published}.` : '',
-      'The service maps the surface manager. The mineral estate is omitted. The style starts off, and Satellite remains the default.',
+      'The service maps the surface manager. The mineral estate is omitted. The overlay starts off at 40 percent opacity, and Satellite remains the default.',
     ]),
     section('Hunting units', [
       'Hunting units are outlines for the current view, from about zoom 5. The unit number appears as you zoom in. The layer starts off.',
