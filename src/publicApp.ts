@@ -645,6 +645,15 @@ import {
   type WatchStore,
 } from './browserWatch'
 import { PIN_KEY } from './pinPlace'
+import {
+  TEMP_CLICK_PIN_SAVED,
+  clearTempClickPin,
+  defaultTempPinTitle,
+  markTempClickPinSaved,
+  placeTempClickPin,
+  tempClickPinElement,
+  type TempClickPin,
+} from './tempClickPin'
 import { syncWaypointMarkers } from './waypointMarkers'
 import { renderWaypointList, waypointsDrawerHtml } from './waypointPanel'
 import { waypointPinSvg } from './waypointIcons'
@@ -884,6 +893,8 @@ let touchDropTimer = 0
 let touchDropPoint: { x: number; y: number; lat: number; lng: number } | null = null
 let lastDrop = { at: 0, lat: 0, lng: 0 }
 const waypointMarkers = new Map<string, maplibregl.Marker>()
+let tempClickPin: TempClickPin | null = null
+let tempClickMarker: maplibregl.Marker | null = null
 let starStore: WatchStore = emptyWatch()
 let changesCatalog: ChangeCatalog | null = null
 let lastMapPoint: { lat: number; lng: number } | null = null
@@ -1626,6 +1637,7 @@ function renderShell(reg: Registry) {
         <div class="details-header">
           <h2 id="details-heading" class="details-heading">Record</h2>
           <div class="details-actions">
+            <button type="button" id="save-pin" class="header-btn header-btn-primary" hidden>Save pin</button>
             <button type="button" id="copy-summary" class="header-btn">Copy summary</button>
             <button type="button" id="print-summary" class="header-btn">Print / Save PDF</button>
             <button id="close-details" type="button">Close</button>
@@ -3453,6 +3465,103 @@ function pinMapCenter() {
   addWaypointAt(center.lat, center.lng)
 }
 
+function syncSavePinButton() {
+  const button = document.getElementById('save-pin') as HTMLButtonElement | null
+  if (!button) return
+  const showing = !!openSpot
+  button.hidden = !showing
+  if (!showing) {
+    button.textContent = 'Save pin'
+    button.classList.remove('is-saved')
+    button.disabled = false
+    return
+  }
+  if (tempClickPin?.savedId) {
+    button.textContent = TEMP_CLICK_PIN_SAVED
+    button.classList.add('is-saved')
+    button.disabled = true
+    return
+  }
+  button.textContent = 'Save pin'
+  button.classList.remove('is-saved')
+  button.disabled = false
+}
+
+function clearTempClickPinMarker() {
+  tempClickPin = clearTempClickPin(tempClickPin)
+  if (tempClickMarker) {
+    tempClickMarker.remove()
+    tempClickMarker = null
+  }
+  syncSavePinButton()
+}
+
+function drawTempClickPin() {
+  if (!tempClickPin || tempClickPin.savedId || !mapLive || !map) {
+    if (tempClickMarker) {
+      tempClickMarker.remove()
+      tempClickMarker = null
+    }
+    return
+  }
+  if (!tempClickMarker) {
+    tempClickMarker = new maplibregl.Marker({ element: tempClickPinElement(), anchor: 'bottom' })
+    tempClickMarker.setLngLat([tempClickPin.lng, tempClickPin.lat]).addTo(map)
+  } else {
+    tempClickMarker.setLngLat([tempClickPin.lng, tempClickPin.lat])
+  }
+}
+
+function dropTempClickPin(lat: number, lng: number) {
+  tempClickPin = placeTempClickPin(lat, lng)
+  drawTempClickPin()
+  syncSavePinButton()
+}
+
+function spotNameHint(heading: string): string | null {
+  const host = document.getElementById('details-content')
+  if (!host) return null
+  for (const title of host.querySelectorAll('h3.spot-group')) {
+    if (title.textContent !== heading) continue
+    const row = title.nextElementSibling
+    const label = row?.querySelector('strong')?.textContent?.trim()
+    if (label) return label
+  }
+  return null
+}
+
+function saveTempClickPin() {
+  if (!openSpot || !tempClickPin || tempClickPin.savedId) return
+  const title = defaultTempPinTitle({
+    lat: tempClickPin.lat,
+    lng: tempClickPin.lng,
+    owner: lastDossier?.owner || spotNameHint('Parcel'),
+    road: spotNameHint('Road or trail'),
+    place: lastDossier?.manager || spotNameHint('Land manager') || lastDossier?.place,
+  })
+  const created = createWaypoint({
+    lat: tempClickPin.lat,
+    lng: tempClickPin.lng,
+    title,
+    notes: lastDossier?.place ? `Saved from What's here · ${lastDossier.place}` : "Saved from What's here",
+    category: 'custom',
+    color: '#f59e0b',
+  })
+  if (!created) return
+  waypointState = insertWaypoint(waypointState, created)
+  if (!waypointState.showPins) waypointState = withShowPins(waypointState, true)
+  selectedWaypointId = created.id
+  formWaypointId = null
+  tempClickPin = markTempClickPinSaved(tempClickPin, created.id)
+  const tools = document.getElementById('field-tools') as HTMLDetailsElement | null
+  if (tools) tools.open = true
+  openWaypointDrawer()
+  persistWaypoints(true)
+  drawTempClickPin()
+  syncSavePinButton()
+  setWaypointStatus(TEMP_CLICK_PIN_SAVED)
+}
+
 function ensureWaypointChoices() {
   const category = document.getElementById('waypoint-category') as HTMLSelectElement | null
   const filter = document.getElementById('waypoints-filter') as HTMLSelectElement | null
@@ -4493,6 +4602,7 @@ function openWeatherAlerts(alerts: Array<Partial<AlertProps>>, at: { lat: number
   landPopup?.remove()
   zonePopupZone = null
   openSpot = null
+  clearTempClickPinMarker()
   selection = null
   $('details-heading').textContent = alerts.length === 1 ? alertTitle(alerts[0]) : `${alerts.length} weather alerts here`
   const host = $('details-content')
@@ -5313,6 +5423,7 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
   etToken += 1
   resetLidarSession()
   openSpot = { lat, lng }
+  dropTempClickPin(lat, lng)
   selection = null
   clearLinks()
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
@@ -5801,6 +5912,7 @@ const FIXTURE_HUC: HucRecord = {
 
 async function focusLinkedRight(wr: string) {
   openSpot = null
+  clearTempClickPinMarker()
   selection = null
   $('details-heading').textContent = `Water right ${wr}`
   resetLidarSession()
@@ -5869,6 +5981,7 @@ async function focusLinkedRight(wr: string) {
 
 function openStarred() {
   openSpot = null
+  clearTempClickPinMarker()
   selection = null
   $('details-heading').textContent = 'Starred'
   resetLidarSession()
@@ -6252,6 +6365,7 @@ function openCountyCoverage(props: Record<string, unknown>, lngLat: { lng: numbe
   clearLinks()
   appendInspectorActions(host, { spot: { lat: lngLat.lat, lon: lngLat.lng } })
   openSpot = null
+  clearTempClickPinMarker()
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
   if (selectedLand) setLandFlag(selectedLand, 'selected', false)
@@ -7861,6 +7975,7 @@ function openDetails(
     host.append(link)
   }
   openSpot = null
+  clearTempClickPinMarker()
   const here = focusAnchor(props, focus)
   const watchId = layer.id === CURTAILMENT_LAYER_ID || props.wr == null || props.wr === '' ? '' : String(props.wr)
   appendInspectorActions(host, {
@@ -8077,6 +8192,7 @@ function closeDetails() {
   resetLidarSession()
   lastDossier = null
   openSpot = null
+  clearTempClickPinMarker()
   $('details').classList.remove('open')
   if (selectedPou) setPouFlag(selectedPou, 'selected', false)
   selectedPou = null
@@ -8259,6 +8375,7 @@ function buildMap() {
   })
     map.on('load', () => {
     mapLive = true
+    drawTempClickPin()
     fieldImports?.onMapReady()
     mountLabelLayers(map as never)
     syncReferenceLabels()
@@ -10713,6 +10830,7 @@ function wire() {
   })
   syncOfflineBadge()
   $('close-details').addEventListener('click', closeDetails)
+  $('save-pin').addEventListener('click', () => saveTempClickPin())
   const toggleSheet = () => {
     const open = document.body.classList.toggle('sheet-expanded')
     const narrow = window.matchMedia('(max-width: 768px)').matches
