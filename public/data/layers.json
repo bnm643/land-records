@@ -32880,6 +32880,48 @@
       "ready": true
     },
     {
+      "license": "Public domain, U.S. government work (NOAA). Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": null,
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "id": "weather-goes-clouds",
+      "title": "GOES satellite clouds",
+      "state": "US",
+      "kind": "service",
+      "group": "weather",
+      "sourceUrl": "https://mesonet.agron.iastate.edu/ogc/",
+      "officialRecord": "https://www.star.nesdis.noaa.gov/GOES/",
+      "attribution": "NOAA GOES; Iowa Environmental Mesonet",
+      "disclaimer": "GOES-West and GOES-East infrared cloud imagery from the Iowa Environmental Mesonet, covering the Pacific, the West Coast, and CONUS. Drawn under radar at partial opacity and refreshed about every 5 minutes while the layer is on. Playback uses a timestamped frame when one is available and otherwise stays on the live image. This map does not host the tiles.",
+      "namesNote": "Clouds have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Cloud tops",
+          "color": "#e2e8f0",
+          "shape": "square"
+        },
+        {
+          "label": "Colder high cloud",
+          "color": "#94a3b8",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "goes://{z}/{x}/{y}",
+        "maxzoom": 8,
+        "opacity": 0.48,
+        "stack": "under"
+      }
+    },
+    {
       "license": "Public domain, U.S. government work (NOAA National Weather Service). Free to view with attribution. This project does not sell these records.",
       "names": "hide",
       "fetched": null,

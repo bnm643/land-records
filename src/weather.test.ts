@@ -5,6 +5,10 @@ import {
   ALERT_COLORS,
   ALERT_SERVICE,
   ALERTS_LAYER_ID,
+  GOES_CLOUDS_LAYER_ID,
+  GOES_MAXZOOM,
+  GOES_OPACITY,
+  GOES_TILE_BASE,
   RADAR_LAYER_ID,
   RADAR_MAXZOOM,
   RADAR_OPACITY,
@@ -30,6 +34,7 @@ import {
   isWeatherViewportDataset,
   parseAlertDetail,
   parseCurrentWeather,
+  goesTileUrl,
   radarBucket,
   radarTileUrl,
   uniqueAlerts,
@@ -65,7 +70,7 @@ const layer = (id: string) => registry.layers.find(item => item.id === id)
 const polygon = { type: 'Polygon', coordinates: [[[-111, 40], [-110, 40], [-110, 41], [-111, 40]]] }
 
 describe('weather registry', () => {
-  it('keeps three weather layers that all start off, and leaves the Weather group off the research sidebar', () => {
+  it('keeps four weather layers that all start off, and leaves the Weather group off the research sidebar', () => {
     const group = registry.groups.find(item => item.id === 'weather')
     expect(group).toMatchObject({ title: 'Weather', open: false })
     const ids = registry.groups.map(item => item.id)
@@ -85,6 +90,21 @@ describe('weather registry', () => {
     expect(app).toContain('mountWeatherLayerState()')
     expect(app).toContain('appendLidarLookup(host, lat, lng)')
     expect(app).toContain('appendLidarLookup(host, lidarAnchor.lat, lidarAnchor.lon)')
+  })
+
+  it('draws GOES clouds from the goes protocol under radar at partial opacity', () => {
+    const clouds = layer(GOES_CLOUDS_LAYER_ID)
+    expect(clouds?.service).toMatchObject({
+      mode: 'raster',
+      tiles: GOES_TILE_BASE,
+      maxzoom: GOES_MAXZOOM,
+      opacity: GOES_OPACITY,
+      stack: 'under',
+    })
+    expect(GOES_OPACITY).toBeLessThan(RADAR_OPACITY)
+    const ids = registry.layers.map(item => item.id)
+    expect(ids.indexOf(GOES_CLOUDS_LAYER_ID)).toBeLessThan(ids.indexOf(RADAR_LAYER_ID))
+    expect(goesTileUrl(undefined, '202612232030')).toBe(GOES_TILE_BASE + '?frame=202612232030')
   })
 
   it('draws radar from the NEXRAD protocol tiles at 65% opacity under the vector layers', () => {
@@ -146,6 +166,7 @@ describe('weather registry', () => {
     const notes = sections.flatMap(section => section.notes).join(' ')
     expect(notes).toContain('Open-Meteo.com')
     expect(notes).toContain('NEXRAD')
+    expect(notes).toContain('GOES')
     expect(sidebarNote({ id: ALERTS_LAYER_ID, title: 'x' })).toMatch(/zoom 3/)
     const text = JSON.stringify(rows) + readFileSync('src/weather.ts', 'utf8')
     expect(text).not.toMatch(/bnm\./i)

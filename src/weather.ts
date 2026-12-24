@@ -2,6 +2,7 @@
  * Nothing is requested until a layer is switched on, and nothing here is hosted by this site.
  *
  * - NEXRAD base reflectivity: NOAA NCEP mosaic (Iowa Environmental Mesonet cached tiles as fallback), via the nexrad:// protocol.
+ * - GOES infrared clouds: Iowa Environmental Mesonet GOES-West and GOES-East CONUS channel 13 tiles, via the goes:// protocol.
  * - Watches, warnings, and advisories: the NOAA/NWS "watch_warn_adv" map service, which carries the
  *   drawn polygon for every active product. (api.weather.gov/alerts/active leaves geometry null for
  *   almost every zone-based alert, so the map reads the NWS polygons and asks api.weather.gov for the
@@ -10,10 +11,11 @@
  */
 
 export const RADAR_LAYER_ID = 'weather-nexrad-radar'
+export const GOES_CLOUDS_LAYER_ID = 'weather-goes-clouds'
 export const ALERTS_LAYER_ID = 'weather-nws-alerts'
 export const WIND_LAYER_ID = 'weather-wind'
 
-export const WEATHER_LAYER_IDS = [RADAR_LAYER_ID, ALERTS_LAYER_ID, WIND_LAYER_ID] as const
+export const WEATHER_LAYER_IDS = [GOES_CLOUDS_LAYER_ID, RADAR_LAYER_ID, ALERTS_LAYER_ID, WIND_LAYER_ID] as const
 
 export const WEATHER_VIEWPORT_DATASETS = ['nws-alerts', 'wind'] as const
 
@@ -48,6 +50,21 @@ export const RADAR_OPACITY = 0.65
 /** The mosaic is about 1 km. MapLibre overzooms past this. */
 export const RADAR_MAXZOOM = 12
 export const RADAR_ATTRIBUTION = 'NOAA National Weather Service NEXRAD; Iowa Environmental Mesonet'
+
+/* ---------- GOES satellite clouds ---------- */
+
+export const GOES_TILE_BASE = 'goes://{z}/{x}/{y}'
+export const GOES_OPACITY = 0.48
+export const GOES_MAXZOOM = 8
+export const GOES_ATTRIBUTION = 'NOAA GOES; Iowa Environmental Mesonet'
+
+export function goesTileUrl(bucket?: number, frame?: string | null): string {
+  const params = new URLSearchParams()
+  if (frame && /^\d{12}$/.test(frame)) params.set('frame', frame)
+  else if (bucket != null) params.set('t', String(Math.floor(bucket)))
+  const query = params.toString()
+  return query ? `${GOES_TILE_BASE}?${query}` : GOES_TILE_BASE
+}
 
 /** Tile template. The bucket changes every refresh so the browser asks for a fresh mosaic.
  * An archive `frame` stamp loads that IEM composite instead of the live mosaic. */

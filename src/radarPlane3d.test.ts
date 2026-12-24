@@ -482,6 +482,8 @@ describe('publicApp wiring', () => {
   it('re-syncs on terrain toggle, layer toggle, style reload, opacity and the 5-minute retile', () => {
     expect(app).toMatch(/terrain3d = next\n\s+syncTerrainControls\(document, terrain3d\)\n\s+syncRadarMode\(\)/)
     expect(app).toContain('if (layerId === RADAR_LAYER_ID) syncRadarMode(on)')
+    expect(app).toContain('if (layerId === GOES_CLOUDS_LAYER_ID) syncCloudMode(on)')
+    expect(app).toContain('altitudeM: 5600')
     expect(app).toMatch(/map\.on\('styledata', \(\) => \{[^}]*syncRadarMode\(\)/)
     expect(app).toContain('if (layerId === RADAR_LAYER_ID) radarPlane?.setOpacity(radarPlaneOpacity())')
     expect(app).toContain('radarPlane?.setBucket(radarPlaneBucket())')

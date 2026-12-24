@@ -42,6 +42,7 @@ ASPECT_TILES = "terrarium-aspect://{z}/{x}/{y}"
 CONTOUR_TILES = image_server_tiles("Contour 25", "png32")
 
 RADAR_TILES = "nexrad://{z}/{x}/{y}"
+GOES_TILES = "goes://{z}/{x}/{y}"
 NWS_ALERT_SERVICE = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer"
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
 NWS_PUBLIC_DOMAIN = (
@@ -297,6 +298,31 @@ def context_layers() -> list[dict]:
             service={"mode": "raster", "tiles": CONTOUR_TILES, "opacity": 0.88, "stack": "under"},
         ),
 
+        _row(
+            id="weather-goes-clouds",
+            title="GOES satellite clouds",
+            state="US",
+            kind="service",
+            group="weather",
+            sourceUrl="https://mesonet.agron.iastate.edu/ogc/",
+            officialRecord="https://www.star.nesdis.noaa.gov/GOES/",
+            license=NWS_PUBLIC_DOMAIN,
+            attribution="NOAA GOES; Iowa Environmental Mesonet",
+            disclaimer=(
+                "GOES-West and GOES-East infrared cloud imagery from the Iowa Environmental Mesonet, "
+                "covering the Pacific, the West Coast, and CONUS. Drawn under radar at partial opacity "
+                "and refreshed about every 5 minutes while the layer is on. Playback uses a timestamped "
+                "frame when one is available and otherwise stays on the live image. This map does not host the tiles."
+            ),
+            namesNote="Clouds have no owner field.",
+            sourceLayer=None,
+            legend=[
+                {"label": "Cloud tops", "color": "#e2e8f0", "shape": "square"},
+                {"label": "Colder high cloud", "color": "#94a3b8", "shape": "square"},
+            ],
+            styles=[],
+            service={"mode": "raster", "tiles": GOES_TILES, "maxzoom": 8, "opacity": 0.48, "stack": "under"},
+        ),
         _row(
             id="weather-nexrad-radar",
             title="Live NEXRAD radar",

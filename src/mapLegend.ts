@@ -8,6 +8,8 @@ import {
   ALERTS_LAYER_ID,
   ALERT_MIN_ZOOM,
   OPEN_METEO_ATTRIBUTION,
+  GOES_ATTRIBUTION,
+  GOES_CLOUDS_LAYER_ID,
   RADAR_ATTRIBUTION,
   RADAR_LAYER_ID,
   WIND_LAYER_ID,
@@ -157,6 +159,7 @@ function sectionNotes(layer: LegendLayer): string[] {
     return ['U.S. Geological Survey']
   }
   if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
+  if (layer.id === GOES_CLOUDS_LAYER_ID) return [GOES_ATTRIBUTION]
   if (layer.id === RADAR_LAYER_ID) return [RADAR_ATTRIBUTION]
   if (layer.id === ALERTS_LAYER_ID) return ['NOAA National Weather Service']
   if (layer.id === WIND_LAYER_ID) return [OPEN_METEO_ATTRIBUTION]

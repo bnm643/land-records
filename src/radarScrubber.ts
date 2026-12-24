@@ -16,6 +16,7 @@ export const RADAR_SCRUBBER_ID = 'radar-scrubber'
 export const RADAR_PLAY_ID = 'radar-play'
 export const RADAR_SLIDER_ID = 'radar-slider'
 export const RADAR_TIME_ID = 'radar-time'
+export const RADAR_CLOUDS_ID = 'radar-clouds-toggle'
 export const RADAR_ALERTS_ID = 'radar-alerts-toggle'
 export const RADAR_WIND_ID = 'radar-wind-toggle'
 
@@ -28,6 +29,7 @@ export function radarScrubberHtml(): string {
     <input id="${RADAR_SLIDER_ID}" class="radar-slider" type="range" min="0" max="0" value="0" aria-label="Radar time" />
     <time id="${RADAR_TIME_ID}" class="radar-time" datetime=""></time>
     <div class="radar-ranges" role="group" aria-label="Radar history range">${ranges}</div>
+    <label class="radar-extra"><input type="checkbox" id="${RADAR_CLOUDS_ID}" checked /> Clouds</label>
     <label class="radar-extra"><input type="checkbox" id="${RADAR_ALERTS_ID}" /> Alerts</label>
     <label class="radar-extra"><input type="checkbox" id="${RADAR_WIND_ID}" /> Wind</label>
   </div>`

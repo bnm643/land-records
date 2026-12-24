@@ -19,6 +19,7 @@ import { CompassControl } from './compassControl'
 import { PlaceControls, WEATHER_BUTTON_ID } from './mapPlaceControls'
 import {
   RADAR_ALERTS_ID,
+  RADAR_CLOUDS_ID,
   RADAR_WIND_ID,
   RadarPlayback,
   bindRadarScrubber,
@@ -434,9 +435,13 @@ import {
 } from './elevation'
 import { registerTerrariumProtocols } from './terrariumDerivatives'
 import { abortRadarTiles, registerRadarProtocol, resetRadarBreaker } from './radarTiles'
+import { abortGoesTiles, goesLoader, goesPlaneTileUrl, registerGoesProtocol } from './goesTiles'
 import { RADAR_PLANE_LAYER_ID, RADAR_RASTER_LAYER_ID, RadarPlane3dLayer, radarPlaneMode } from './radarPlane3d'
 import {
   ALERTS_LAYER_ID,
+  GOES_CLOUDS_LAYER_ID,
+  GOES_MAXZOOM,
+  GOES_OPACITY,
   RADAR_LAYER_ID,
   WEATHER_DEBOUNCE_MS,
   WEATHER_REFRESH_MS,
@@ -455,6 +460,7 @@ import {
   fetchCurrentWeather,
   isWeatherLayer,
   isWeatherViewportDataset,
+  goesTileUrl,
   radarBucket,
   radarTileUrl,
   uniqueAlerts,
@@ -663,6 +669,7 @@ const protocol = new Protocol()
 maplibregl.addProtocol('pmtiles', protocol.tile)
 registerTerrariumProtocols(maplibregl)
 registerRadarProtocol(maplibregl)
+registerGoesProtocol(maplibregl)
 
 const searchCache = new Map<string, Promise<SearchHit[]>>()
 const ownerShardCache = new Map<string, Promise<OwnerSearchHit[]>>()
@@ -1164,6 +1171,8 @@ function syncWeatherChrome() {
     weather.setAttribute('aria-pressed', radarOn ? 'true' : 'false')
     weather.classList.toggle('is-active', radarOn)
   }
+  const clouds = document.getElementById(RADAR_CLOUDS_ID) as HTMLInputElement | null
+  if (clouds) clouds.checked = fieldLayerOn(GOES_CLOUDS_LAYER_ID)
   const alerts = document.getElementById(RADAR_ALERTS_ID) as HTMLInputElement | null
   if (alerts) alerts.checked = fieldLayerOn(ALERTS_LAYER_ID)
   const wind = document.getElementById(RADAR_WIND_ID) as HTMLInputElement | null
@@ -1177,9 +1186,19 @@ function startRadarPlayback() {
       onFrame: frame => {
         radarFrame = frame
         if (fieldLayerOn(RADAR_LAYER_ID)) retileRadar(false)
+        if (fieldLayerOn(GOES_CLOUDS_LAYER_ID)) retileClouds(false)
       },
     })
     bindRadarScrubber(radarPlayback)
+    document.getElementById(RADAR_CLOUDS_ID)?.addEventListener('change', event => {
+      const on = (event.target as HTMLInputElement).checked
+      setWeatherLayer(GOES_CLOUDS_LAYER_ID, on)
+      if (on) retileClouds()
+      else abortGoesTiles()
+      writeHash()
+      syncMapLegend()
+      syncWeatherChrome()
+    })
     document.getElementById(RADAR_ALERTS_ID)?.addEventListener('change', event => {
       const on = (event.target as HTMLInputElement).checked
       setWeatherLayer(ALERTS_LAYER_ID, on)
@@ -1211,12 +1230,16 @@ function wireWeatherToggle() {
     setWeatherLayer(RADAR_LAYER_ID, on)
     if (on) {
       resetRadarBreaker()
+      setWeatherLayer(GOES_CLOUDS_LAYER_ID, true)
+      retileClouds()
       startRadarPlayback()
     } else {
+      setWeatherLayer(GOES_CLOUDS_LAYER_ID, false)
       setWeatherLayer(ALERTS_LAYER_ID, false)
       setWeatherLayer(WIND_LAYER_ID, false)
       stopRadarPlayback()
       abortRadarTiles()
+      abortGoesTiles()
     }
     writeHash()
     syncMapLegend()
@@ -1692,6 +1715,7 @@ function styleOpacity(layer: RegistryLayer, paintId: string, key: string): numbe
 function applyOverlayOpacity(layerId: string, percent: number) {
   if (!map) return
   if (layerId === RADAR_LAYER_ID) radarPlane?.setOpacity(radarPlaneOpacity())
+  if (layerId === GOES_CLOUDS_LAYER_ID) cloudsPlane?.setOpacity(cloudsPlaneOpacity())
   const layer = registry.layers.find(item => item.id === layerId)
   if (!layer || layer.group !== 'terrain') return
   const fallback = defaultOpacityPercent(layer)
@@ -1991,8 +2015,10 @@ function resetLayersToDefaults() {
   syncReferenceLabels()
   collapseSidebarGroups()
   stopRadarPlayback()
+  setWeatherLayer(GOES_CLOUDS_LAYER_ID, false)
   setWeatherLayer(ALERTS_LAYER_ID, false)
   setWeatherLayer(WIND_LAYER_ID, false)
+  abortGoesTiles()
   syncLayerVisibility()
   syncGroupMasters()
   syncOverlayOpacity()
@@ -2106,11 +2132,13 @@ function setLayerVisible(layerId: string, on: boolean) {
     if (on) resetRadarBreaker()
     else abortRadarTiles()
   }
+  if (layerId === GOES_CLOUDS_LAYER_ID && !on) abortGoesTiles()
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
   if (layerId === RADAR_LAYER_ID) syncRadarMode(on)
+  if (layerId === GOES_CLOUDS_LAYER_ID) syncCloudMode(on)
   syncCountyCoverage()
   syncBasinPicker()
 }
@@ -2225,6 +2253,7 @@ function syncLayerVisibility() {
   syncCurtailmentLayer()
   syncOverlayOpacity()
   syncRadarMode()
+  syncCloudMode()
   syncCountyCoverage()
 }
 
@@ -3913,6 +3942,54 @@ function radarPlaneOpacity(): number {
 }
 
 let radarPlane: RadarPlane3dLayer | null = null
+let cloudsPlane: RadarPlane3dLayer | null = null
+
+const GOES_PLANE_LAYER_ID = GOES_CLOUDS_LAYER_ID + '--plane3d'
+const GOES_RASTER_LAYER_ID = GOES_CLOUDS_LAYER_ID + '--raster'
+/** Pacific through CONUS, wider than the NEXRAD mosaic so West Coast clouds stay on the plane. */
+const GOES_COVERAGE = { west: -155, south: 18, east: -60, north: 55 }
+
+function cloudsPlaneOpacity(): number {
+  const layer = registry.layers.find(item => item.id === GOES_CLOUDS_LAYER_ID)
+  if (!layer) return GOES_OPACITY
+  return paintOpacity(styleOpacity(layer, GOES_RASTER_LAYER_ID, 'raster-opacity'), overlayPercent(GOES_CLOUDS_LAYER_ID), defaultOpacityPercent(layer))
+}
+
+function syncCloudMode(cloudsOn: boolean = fieldLayerOn(GOES_CLOUDS_LAYER_ID)) {
+  if (!map || !mapLive || !map.getLayer(GOES_RASTER_LAYER_ID)) return
+  const mode = radarPlaneMode(cloudsOn, terrain3d.enabled)
+  const visibility = mode === 'raster' ? 'visible' : 'none'
+  if (map.getLayoutProperty(GOES_RASTER_LAYER_ID, 'visibility') !== visibility) {
+    map.setLayoutProperty(GOES_RASTER_LAYER_ID, 'visibility', visibility)
+  }
+  if (mode === 'plane') {
+    if (!map.getLayer(GOES_PLANE_LAYER_ID)) {
+      cloudsPlane = new RadarPlane3dLayer({
+        id: GOES_PLANE_LAYER_ID,
+        bucket: radarPlaneBucket(),
+        opacity: cloudsPlaneOpacity(),
+        maxZoom: GOES_MAXZOOM,
+        coverage: GOES_COVERAGE,
+        altitudeM: 5600,
+        tileUrl: goesPlaneTileUrl,
+        deps: { loader: goesLoader() },
+      })
+      map.addLayer(cloudsPlane as unknown as maplibregl.CustomLayerInterface, GOES_RASTER_LAYER_ID)
+    }
+    return
+  }
+  if (map.getLayer(GOES_PLANE_LAYER_ID)) map.removeLayer(GOES_PLANE_LAYER_ID)
+  cloudsPlane = null
+  if (mode === 'off') abortGoesTiles()
+}
+
+function retileClouds(abort = true) {
+  const source = map?.getSource(`src-${GOES_CLOUDS_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  if (abort) abortGoesTiles()
+  const frame = radarFrame && !radarFrame.live && radarFrame.id !== 'live' ? radarFrame.id : null
+  cloudsPlane?.setBucket(radarPlaneBucket())
+  source?.setTiles?.([goesTileUrl(frame ? undefined : radarBucket(), frame)])
+}
 
 /**
  * Radar draws one of two ways. Flat map: the ordinary draped raster layer. 3D terrain: that layer is hidden and
@@ -3966,6 +4043,7 @@ function startWeatherRefresh() {
       radarPlayback?.refreshLive()
       if (!radarFrame || radarFrame.live) retileRadar()
     }
+    if (fieldLayerOn(GOES_CLOUDS_LAYER_ID) && (!radarFrame || radarFrame.live)) retileClouds()
     for (const id of [ALERTS_LAYER_ID, WIND_LAYER_ID]) {
       const layer = registry.layers.find(item => item.id === id)
       if (layer && fieldLayerOn(id)) scheduleWeatherLayer(layer, 0)
@@ -6818,6 +6896,7 @@ function setTerrain3d(next: TerrainState) {
   terrain3d = next
   syncTerrainControls(document, terrain3d)
   syncRadarMode()
+  syncCloudMode()
 }
 
 function wireTerrain3d() {
@@ -6911,6 +6990,7 @@ function buildMap() {
   map.on('styledata', () => {
     // A style reload drops the radar plane; put it back when 3D and radar are both on.
     syncRadarMode()
+    syncCloudMode()
     if (!terrain3d.enabled) return
     restoreTerrainAfterStyleChange(map as unknown as TerrainTarget, terrain3d)
   })

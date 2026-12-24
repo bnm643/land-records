@@ -65,9 +65,9 @@ export function planeMercatorZ(exaggeration: number | null | undefined, centerLa
 }
 
 /** Tile zoom for a map zoom. */
-export function planeBaseZoom(mapZoom: number): number {
+export function planeBaseZoom(mapZoom: number, maxZoom: number = RADAR_MAXZOOM): number {
   if (!Number.isFinite(mapZoom)) return MIN_ZOOM
-  return Math.min(RADAR_MAXZOOM, Math.max(MIN_ZOOM, Math.floor(mapZoom)))
+  return Math.min(maxZoom, Math.max(MIN_ZOOM, Math.floor(mapZoom)))
 }
 
 export interface PlaneBounds { west: number; south: number; east: number; north: number }
@@ -90,7 +90,7 @@ function tileCenter({ z, x, y }: PlaneTile): { lng: number; lat: number } {
   return { lng, lat }
 }
 
-function tileOutsideCoverage(tile: PlaneTile): boolean {
+function tileOutsideCoverage(tile: PlaneTile, coverage: PlaneBounds = RADAR_COVERAGE): boolean {
   const n = 2 ** tile.z
   const west = (tile.x / n) * 360 - 180
   const east = ((tile.x + 1) / n) * 360 - 180
@@ -98,10 +98,10 @@ function tileOutsideCoverage(tile: PlaneTile): boolean {
   const southRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * (tile.y + 1)) / n)))
   const north = (northRad * 180) / Math.PI
   const south = (southRad * 180) / Math.PI
-  return east < RADAR_COVERAGE.west || west > RADAR_COVERAGE.east || north < RADAR_COVERAGE.south || south > RADAR_COVERAGE.north
+  return east < coverage.west || west > coverage.east || north < coverage.south || south > coverage.north
 }
 
-function tilesAt(bounds: PlaneBounds, z: number): PlaneTile[] {
+function tilesAt(bounds: PlaneBounds, z: number, coverage: PlaneBounds = RADAR_COVERAGE): PlaneTile[] {
   const n = 2 ** z
   const x0 = Math.max(0, lngToTileX(Math.max(-180, bounds.west), n))
   const x1 = Math.min(n - 1, lngToTileX(Math.min(179.999999, bounds.east), n))
@@ -111,7 +111,7 @@ function tilesAt(bounds: PlaneBounds, z: number): PlaneTile[] {
   for (let x = x0; x <= x1; x++) {
     for (let y = y0; y <= y1; y++) {
       const tile = { z, x, y }
-      if (!tileOutsideCoverage(tile)) out.push(tile)
+      if (!tileOutsideCoverage(tile, coverage)) out.push(tile)
     }
   }
   return out
@@ -126,13 +126,15 @@ export function enumeratePlaneTiles(
   mapZoom: number,
   center: { lng: number; lat: number },
   cap: number = RADAR_PLANE_MAX_TILES,
+  coverage: PlaneBounds = RADAR_COVERAGE,
+  maxZoom: number = RADAR_MAXZOOM,
 ): PlaneTile[] {
-  const base = planeBaseZoom(mapZoom)
+  const base = planeBaseZoom(mapZoom, maxZoom)
   let z = base
-  let tiles = tilesAt(bounds, z)
+  let tiles = tilesAt(bounds, z, coverage)
   while (tiles.length > cap && z > Math.max(MIN_ZOOM, base - MAX_ZOOM_STEP_DOWN)) {
     z -= 1
-    tiles = tilesAt(bounds, z)
+    tiles = tilesAt(bounds, z, coverage)
   }
   const distance = (tile: PlaneTile) => {
     const c = tileCenter(tile)
@@ -215,10 +217,15 @@ export interface RadarPlaneDeps {
 }
 
 export interface RadarPlaneOptions {
+  id?: string
   bucket?: number | string | null
   opacity?: number
   textureCap?: number
   maxTiles?: number
+  maxZoom?: number
+  coverage?: PlaneBounds
+  altitudeM?: number
+  tileUrl?: (tile: PlaneTile, bucket: number | string | null) => string
   deps?: Partial<RadarPlaneDeps>
 }
 
@@ -261,7 +268,7 @@ export function readRenderMatrix(args: RenderArgs): Mat4 | null {
 }
 
 export class RadarPlane3dLayer implements CustomLayerInterface {
-  readonly id = RADAR_PLANE_LAYER_ID
+  readonly id: string
   readonly type = 'custom' as const
   readonly renderingMode = '3d' as const
 
@@ -283,12 +290,21 @@ export class RadarPlane3dLayer implements CustomLayerInterface {
   private generation = 0
   private readonly textureCap: number
   private readonly maxTiles: number
+  private readonly maxZoom: number
+  private readonly coverage: PlaneBounds
+  private readonly altitudeM: number
+  private readonly tileUrl: (tile: PlaneTile, bucket: number | string | null) => string
 
   constructor(options: RadarPlaneOptions = {}) {
+    this.id = options.id ?? RADAR_PLANE_LAYER_ID
     this.bucket = options.bucket ?? null
     this.opacityValue = clamp01(options.opacity ?? RADAR_OPACITY)
     this.textureCap = options.textureCap ?? RADAR_PLANE_TEXTURE_CAP
     this.maxTiles = options.maxTiles ?? RADAR_PLANE_MAX_TILES
+    this.maxZoom = options.maxZoom ?? RADAR_MAXZOOM
+    this.coverage = options.coverage ?? RADAR_COVERAGE
+    this.altitudeM = options.altitudeM ?? RADAR_PLANE_ALTITUDE_M
+    this.tileUrl = options.tileUrl ?? planeTileUrl
     this.deps = {
       loader: options.deps?.loader ?? radarLoader(),
       decode: options.deps?.decode ?? defaultDecode,
@@ -415,12 +431,14 @@ export class RadarPlane3dLayer implements CustomLayerInterface {
     const bounds = map.getBounds()
     const center = map.getCenter()
     const exaggeration = (map.getTerrain() as { exaggeration?: number } | null | undefined)?.exaggeration
-    const z = planeMercatorZ(exaggeration, center.lat)
+    const z = metersToMercatorZ(this.altitudeM * (typeof exaggeration === 'number' && exaggeration > 0 ? exaggeration : 1), center.lat)
     const tiles = enumeratePlaneTiles(
       { west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth() },
       map.getZoom(),
       center,
       this.maxTiles,
+      this.coverage,
+      this.maxZoom,
     )
     this.want(tiles)
     this.upload(gl)
@@ -538,7 +556,7 @@ export class RadarPlane3dLayer implements CustomLayerInterface {
     entry.state = 'loading'
     const stale = () => generation !== this.generation || this.entries.get(entry.key) !== entry
     try {
-      const bytes = await this.deps.loader.load(planeTileUrl(entry.tile, entry.bucket), control.signal)
+      const bytes = await this.deps.loader.load(this.tileUrl(entry.tile, entry.bucket), control.signal)
       if (stale()) return
       if (isTransparentTile(bytes)) {
         // The loader's answer for a failed tile or an open breaker. Show nothing and ask again later.

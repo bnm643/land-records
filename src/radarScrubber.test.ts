@@ -21,6 +21,8 @@ describe('radar scrubber', () => {
     expect(document.getElementById(RADAR_SLIDER_ID)).not.toBeNull()
     expect([...document.querySelectorAll('[data-radar-range]')].map(button => button.getAttribute('data-radar-range'))).toEqual(['3h', '24h', '7d'])
     expect(document.querySelector('[data-radar-range="3h"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(document.getElementById('radar-clouds-toggle')).not.toBeNull()
+    expect(document.body.textContent).toContain('Clouds')
   })
 
   it('auto-plays from the oldest frame when weather turns radar on', () => {
@@ -46,5 +48,7 @@ describe('radar scrubber', () => {
     expect(app).toContain('radarPlayback.show(RADAR_AUTOPLAY_DEFAULT)')
     expect(app).toContain('setRadarScrubberVisible(false)')
     expect(app).toContain("group.id === 'weather'")
+    expect(app).toContain('setWeatherLayer(GOES_CLOUDS_LAYER_ID, true)')
+    expect(app).toContain('syncCloudMode')
   })
 })

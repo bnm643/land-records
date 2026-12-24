@@ -50,10 +50,11 @@ Terrain layers start off. The map requests USGS 3D Elevation Program tiles for t
 
 ### Weather
 
-The three Weather layers start off. The Weather button on the map turns on live NEXRAD radar and starts playback. Alerts and wind stay optional. Nothing is requested from any weather service until radar, alerts, or wind is switched on, and this project hosts none of the data.
+The Weather layers start off. The Weather button on the map turns on live NEXRAD radar and GOES satellite clouds, and starts playback. Clouds start on with Weather. Alerts and wind stay optional. Nothing is requested from any weather service until radar, clouds, alerts, or wind is switched on, and this project hosts none of the data.
 
 | Layer | Source | Notes |
 | --- | --- | --- |
+| GOES satellite clouds | NOAA GOES-West and GOES-East infrared imagery, Iowa Environmental Mesonet cached tiles | Drawn under radar at 48% opacity so the satellite basemap and NEXRAD stay readable. Covers the Pacific, the West Coast, and CONUS. Playback follows the radar timeline when a timestamped frame is available, and otherwise stays on the live image. In 3D the clouds sit on a plane above the terrain, just under the radar plane. |
 | Live NEXRAD radar | NOAA National Weather Service NEXRAD base reflectivity, NOAA NCEP radar service, with Iowa Environmental Mesonet cached tiles as a fallback | Drawn under the land layers at 65% opacity, refreshed about every 5 minutes, with a compact dBZ key. Playback covers 3 hours of 5-minute frames, plus 24-hour and 7-day hourly frames from Iowa Environmental Mesonet timestamped composites. |
 | NWS weather alerts | NOAA National Weather Service watch, warning, and advisory service (the drawn polygons), plus the api.weather.gov alert record on click | Current view only, from about zoom 3. Colored by hazard: red flag, flood, wind, winter, severe storm and tornado, other. A click lists the event, severity, urgency, headline, effective and expiry times, area, and a link to the NWS record. |
 | Live wind | Open-Meteo current wind (CC BY 4.0) | A 6 by 6 grid across the view in one batch request after the map stops moving. Arrows point the way the wind blows, labels are mph, colors run calm to very strong. |
