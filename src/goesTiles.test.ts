@@ -91,6 +91,29 @@ describe('GOES composite and archive fallback', () => {
     expect(calls.some(url => url.includes('/goes_west_conus_ch13/4/2/6.png'))).toBe(true)
   })
 
+  it('returns a cached composite on the second load and clones the buffer', async () => {
+    const liveWest = solid(11, 22, 33, 255)
+    const liveEast = solid(0, 0, 0, 0)
+    let calls = 0
+    const loader = createGoesLoader({
+      fetch: async url => {
+        calls += 1
+        if (url.includes(GOES_WEST_LAYER)) return response(liveWest)
+        return response(liveEast)
+      },
+    })
+    const first = await loader.load('goes://4/2/6')
+    const second = await loader.load('goes://4/2/6')
+    expect(calls).toBe(2)
+    expect(loader.cacheSize).toBe(1)
+    expect(first).not.toBe(second)
+    structuredClone(first, { transfer: [first] })
+    expect(first.byteLength).toBe(0)
+    const third = await loader.load('goes://4/2/6')
+    expect(third.byteLength).toBeGreaterThan(0)
+    expect(calls).toBe(2)
+  })
+
   it('registers the goes protocol', async () => {
     const handlers = new Map<string, (p: { url: string }, a: AbortController) => Promise<{ data: ArrayBuffer }>>()
     const loader = createGoesLoader({

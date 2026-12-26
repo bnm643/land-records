@@ -520,15 +520,26 @@ import {
   type ContourIntervalId,
 } from './elevation'
 import { registerTerrariumProtocols } from './terrariumDerivatives'
-import { abortRadarTiles, registerRadarProtocol, resetRadarBreaker } from './radarTiles'
+import { abortRadarTiles, radarLoader, registerRadarProtocol, resetRadarBreaker } from './radarTiles'
 import { abortGoesTiles, goesLoader, goesPlaneTileUrl, registerGoesProtocol } from './goesTiles'
-import { RADAR_PLANE_LAYER_ID, RADAR_RASTER_LAYER_ID, RadarPlane3dLayer, radarPlaneMode } from './radarPlane3d'
+import { RADAR_COVERAGE, RADAR_PLANE_LAYER_ID, RADAR_RASTER_LAYER_ID, RadarPlane3dLayer, enumeratePlaneTiles, radarPlaneMode } from './radarPlane3d'
+import {
+  RADAR_FRAME_READY_CEILING_MS,
+  RasterDoubleBuffer,
+  frameCacheKey,
+  isWeatherRasterPaintId,
+  rasterSlotLayerId,
+  rasterSlotOpacities,
+  rasterSlotSourceId,
+  type RasterSlot,
+} from './radarDoubleBuffer'
 import {
   ALERTS_LAYER_ID,
   GOES_CLOUDS_LAYER_ID,
   GOES_MAXZOOM,
   GOES_OPACITY,
   RADAR_LAYER_ID,
+  RADAR_MAXZOOM,
   SNOW_DEPTH_LAYER_ID,
   SNOW_SWE_LAYER_ID,
   WEATHER_DEBOUNCE_MS,
@@ -1518,11 +1529,10 @@ function syncWeatherChrome() {
 function startRadarPlayback() {
   if (!radarPlayback) {
     radarPlayback = new RadarPlayback({
-      onFrame: frame => {
-        radarFrame = frame
-        if (fieldLayerOn(RADAR_LAYER_ID)) retileRadar(false)
-        if (fieldLayerOn(GOES_CLOUDS_LAYER_ID)) retileClouds(false)
-      },
+      onFrame: frame => showRadarPlaybackFrame(frame),
+      prepare: frame => prepareRadarPlaybackFrame(frame),
+      prefetch: frames => prefetchRadarPlaybackFrames(frames),
+      cancelPending: () => cancelRadarPlaybackWork(),
     })
     bindRadarScrubber(radarPlayback)
     document.getElementById(RADAR_CLOUDS_ID)?.addEventListener('change', event => {
@@ -2072,7 +2082,7 @@ function overlayPercent(layerId: string): number {
 }
 
 function styleOpacity(layer: RegistryLayer, paintId: string, key: string): number | undefined {
-  if (paintId.endsWith('--raster')) {
+  if (isWeatherRasterPaintId(paintId)) {
     const value = layer.service?.opacity
     return typeof value === 'number' ? value : undefined
   }
@@ -2524,8 +2534,12 @@ function setLayerVisible(layerId: string, on: boolean) {
     // Hung radar fetches hold MapLibre's shared image slots, so switching off frees them at once.
     if (on) resetRadarBreaker()
     else abortRadarTiles()
+    ensureWeatherDoubleBuffers()
   }
-  if (layerId === GOES_CLOUDS_LAYER_ID && !on) abortGoesTiles()
+  if (layerId === GOES_CLOUDS_LAYER_ID) {
+    if (!on) abortGoesTiles()
+    else ensureWeatherDoubleBuffers()
+  }
   for (const [paintId, owner] of paintOf) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
@@ -4968,13 +4982,298 @@ function cloudsPlaneOpacity(): number {
   return paintOpacity(styleOpacity(layer, GOES_RASTER_LAYER_ID, 'raster-opacity'), overlayPercent(GOES_CLOUDS_LAYER_ID), defaultOpacityPercent(layer))
 }
 
+const radarBuffers = new RasterDoubleBuffer()
+const cloudsBuffers = new RasterDoubleBuffer()
+let radarSwapGen = 0
+let cloudsSwapGen = 0
+let radarPrefetchAbort: AbortController | null = null
+let cloudsPrefetchAbort: AbortController | null = null
+
+function weatherLayerRecord(layerId: string): RegistryLayer | undefined {
+  return registry.layers.find(item => item.id === layerId)
+}
+
+function addWeatherBufferSlot(layer: RegistryLayer, slot: RasterSlot) {
+  if (!map || slot === 'a') return
+  const sourceId = rasterSlotSourceId(layer.id, slot)
+  const paintId = rasterSlotLayerId(layer.id, slot)
+  if (!map.getSource(sourceId)) {
+    map.addSource(sourceId, {
+      type: 'raster',
+      tiles: [layer.service?.tiles || (layer.id === GOES_CLOUDS_LAYER_ID ? 'goes://{z}/{x}/{y}' : 'nexrad://{z}/{x}/{y}')],
+      tileSize: 256,
+      ...(layer.service?.maxzoom != null ? { maxzoom: layer.service.maxzoom } : {}),
+    })
+  }
+  if (map.getLayer(paintId)) return
+  paintOf.set(paintId, layer)
+  const before = rasterSlotLayerId(layer.id, 'a')
+  const spec = {
+    id: paintId,
+    type: 'raster' as const,
+    source: sourceId,
+    layout: { visibility: 'none' as const },
+    paint: {
+      'raster-opacity': 0,
+      'raster-fade-duration': 0,
+      'raster-opacity-transition': { duration: 0, delay: 0 },
+    },
+    ...(layer.service?.minzoom != null
+      ? { minzoom: layer.service.minzoom }
+      : layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
+  }
+  if (map.getLayer(before)) map.addLayer(spec, before)
+  else map.addLayer(spec)
+}
+
+function ensureWeatherDoubleBuffers() {
+  if (!map) return
+  for (const id of [RADAR_LAYER_ID, GOES_CLOUDS_LAYER_ID]) {
+    const layer = weatherLayerRecord(id)
+    if (!layer || !map.getSource(`src-${id}`)) continue
+    addWeatherBufferSlot(layer, 'b')
+  }
+}
+
+function applyWeatherSlotPaint(layerId: string, buffers: RasterDoubleBuffer, target: number, visible: boolean) {
+  if (!map) return
+  const opacities = rasterSlotOpacities(buffers.visible, visible ? target : 0)
+  for (const slot of ['a', 'b'] as RasterSlot[]) {
+    const paintId = rasterSlotLayerId(layerId, slot)
+    if (!map.getLayer(paintId)) continue
+    map.setLayoutProperty(paintId, 'visibility', visible ? 'visible' : 'none')
+    map.setPaintProperty(paintId, 'raster-opacity', slot === 'a' ? opacities.a : opacities.b)
+    map.setPaintProperty(paintId, 'raster-fade-duration', 0)
+  }
+}
+
+function waitForRasterSource(sourceId: string, timeoutMs: number): Promise<void> {
+  if (!map) return Promise.resolve()
+  const started = Date.now()
+  return new Promise(resolve => {
+    let sawReload = false
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      map?.off('sourcedata', onData)
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const onData = (event: { sourceId?: string; isSourceLoaded?: boolean; dataType?: string }) => {
+      if (event.sourceId !== sourceId) return
+      if (event.isSourceLoaded === false || map?.isSourceLoaded(sourceId) === false) sawReload = true
+      if (sawReload && map?.isSourceLoaded(sourceId)) finish()
+    }
+    const timer = window.setTimeout(finish, timeoutMs)
+    map.on('sourcedata', onData)
+    const poll = () => {
+      if (!map || finished) return
+      const loaded = map.isSourceLoaded(sourceId)
+      if (!loaded) sawReload = true
+      // Only treat the source as ready after setTiles has invalidated it, then finished.
+      // Cached tiles can reload so quickly that the unloaded gap is a single frame.
+      if (sawReload && loaded) {
+        finish()
+        return
+      }
+      if (Date.now() - started >= timeoutMs) {
+        finish()
+        return
+      }
+      window.setTimeout(poll, 16)
+    }
+    window.setTimeout(poll, 0)
+  })
+}
+
+function tileUrlFor(template: string, z: number, x: number, y: number): string {
+  return template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))
+}
+
+function viewportWeatherTiles(maxZoom: number, coverage: { west: number; south: number; east: number; north: number }) {
+  if (!map) return []
+  const bounds = map.getBounds()
+  const center = map.getCenter()
+  return enumeratePlaneTiles(
+    { west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth() },
+    map.getZoom(),
+    center,
+    64,
+    coverage,
+    maxZoom,
+  )
+}
+
+function frameStamp(frame: RadarFrame | null): string | null {
+  return frame && !frame.live && frame.id !== 'live' ? frame.id : null
+}
+
+function radarFrameKey(frame: RadarFrame | null): string {
+  return frameCacheKey(frame?.id, !frame || !!frame.live, radarBucket())
+}
+
+function radarTilesFor(frame: RadarFrame | null): string {
+  const stamp = frameStamp(frame)
+  return radarTileUrl(stamp ? undefined : radarBucket(), stamp)
+}
+
+function goesTilesFor(frame: RadarFrame | null): string {
+  const stamp = frameStamp(frame)
+  return goesTileUrl(stamp ? undefined : radarBucket(), stamp)
+}
+
+async function loadWeatherSlot(
+  layerId: string,
+  slot: RasterSlot,
+  tiles: string,
+  timeoutMs: number,
+): Promise<void> {
+  const source = map?.getSource(rasterSlotSourceId(layerId, slot)) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+  source?.setTiles?.([tiles])
+  await waitForRasterSource(rasterSlotSourceId(layerId, slot), timeoutMs)
+}
+
+async function showWeatherFrame(
+  layerId: string,
+  buffers: RasterDoubleBuffer,
+  tiles: string,
+  frameKey: string,
+  opacity: number,
+  plane: RadarPlane3dLayer | null,
+  rasterMode: boolean,
+): Promise<void> {
+  if (!map) return
+  ensureWeatherDoubleBuffers()
+  if (plane) {
+    plane.setBucket(radarPlaneBucket())
+    if (!rasterMode) {
+      await plane.whenReady(RADAR_FRAME_READY_CEILING_MS)
+      buffers.showOnVisible(frameKey)
+      return
+    }
+  }
+  if (!buffers.shown) {
+    await loadWeatherSlot(layerId, buffers.visible, tiles, RADAR_FRAME_READY_CEILING_MS)
+    buffers.showOnVisible(frameKey)
+    applyWeatherSlotPaint(layerId, buffers, opacity, true)
+    return
+  }
+  if (buffers.shown === frameKey) {
+    applyWeatherSlotPaint(layerId, buffers, opacity, true)
+    return
+  }
+  const hidden = buffers.hidden()
+  if (!buffers.canSwapTo(frameKey)) {
+    await loadWeatherSlot(layerId, hidden, tiles, RADAR_FRAME_READY_CEILING_MS)
+    buffers.markHiddenReady(frameKey)
+  }
+  buffers.swapTo(frameKey)
+  applyWeatherSlotPaint(layerId, buffers, opacity, true)
+}
+
+async function prepareWeatherFrame(
+  layerId: string,
+  buffers: RasterDoubleBuffer,
+  tiles: string,
+  frameKey: string,
+): Promise<void> {
+  if (!map || !buffers.shown || buffers.shown === frameKey || buffers.canSwapTo(frameKey)) return
+  await loadWeatherSlot(layerId, buffers.hidden(), tiles, RADAR_FRAME_READY_CEILING_MS)
+  buffers.markHiddenReady(frameKey)
+}
+
+function prefetchWeatherTiles(
+  kind: 'radar' | 'goes',
+  frames: Array<RadarFrame | null>,
+  signal: AbortSignal,
+) {
+  const maxZoom = kind === 'radar' ? RADAR_MAXZOOM : GOES_MAXZOOM
+  const coverage = kind === 'radar' ? RADAR_COVERAGE : GOES_COVERAGE
+  const tiles = viewportWeatherTiles(maxZoom, coverage)
+  const loader = kind === 'radar' ? radarLoader() : goesLoader()
+  for (const frame of frames) {
+    const template = kind === 'radar' ? radarTilesFor(frame) : goesTilesFor(frame)
+    for (const tile of tiles) {
+      if (signal.aborted) return
+      void loader.load(tileUrlFor(template, tile.z, tile.x, tile.y), signal)
+    }
+  }
+}
+
+function cancelRadarPlaybackWork() {
+  radarSwapGen += 1
+  cloudsSwapGen += 1
+  radarPrefetchAbort?.abort()
+  cloudsPrefetchAbort?.abort()
+  radarPrefetchAbort = null
+  cloudsPrefetchAbort = null
+  radarBuffers.hiddenReady = null
+  cloudsBuffers.hiddenReady = null
+}
+
+async function showRadarPlaybackFrame(frame: RadarFrame | null): Promise<void> {
+  radarFrame = frame
+  if (!frame) {
+    radarBuffers.reset()
+    cloudsBuffers.reset()
+    return
+  }
+  const gen = ++radarSwapGen
+  const jobs: Promise<void>[] = []
+  if (fieldLayerOn(RADAR_LAYER_ID)) {
+    jobs.push(showWeatherFrame(
+      RADAR_LAYER_ID,
+      radarBuffers,
+      radarTilesFor(frame),
+      radarFrameKey(frame),
+      radarPlaneOpacity(),
+      radarPlane,
+      radarPlaneMode(true, terrain3d.enabled) === 'raster',
+    ))
+  }
+  if (fieldLayerOn(GOES_CLOUDS_LAYER_ID)) {
+    jobs.push(showWeatherFrame(
+      GOES_CLOUDS_LAYER_ID,
+      cloudsBuffers,
+      goesTilesFor(frame),
+      radarFrameKey(frame),
+      cloudsPlaneOpacity(),
+      cloudsPlane,
+      radarPlaneMode(true, terrain3d.enabled) === 'raster',
+    ))
+  }
+  await Promise.all(jobs)
+  if (gen !== radarSwapGen) return
+}
+
+async function prepareRadarPlaybackFrame(frame: RadarFrame | null): Promise<void> {
+  if (!frame) return
+  const jobs: Promise<void>[] = []
+  if (fieldLayerOn(RADAR_LAYER_ID) && radarPlaneMode(true, terrain3d.enabled) === 'raster') {
+    jobs.push(prepareWeatherFrame(RADAR_LAYER_ID, radarBuffers, radarTilesFor(frame), radarFrameKey(frame)))
+  }
+  if (fieldLayerOn(GOES_CLOUDS_LAYER_ID) && radarPlaneMode(true, terrain3d.enabled) === 'raster') {
+    jobs.push(prepareWeatherFrame(GOES_CLOUDS_LAYER_ID, cloudsBuffers, goesTilesFor(frame), radarFrameKey(frame)))
+  }
+  await Promise.all(jobs)
+}
+
+function prefetchRadarPlaybackFrames(frames: Array<RadarFrame | null>) {
+  radarPrefetchAbort?.abort()
+  cloudsPrefetchAbort?.abort()
+  radarPrefetchAbort = new AbortController()
+  cloudsPrefetchAbort = new AbortController()
+  if (fieldLayerOn(RADAR_LAYER_ID)) prefetchWeatherTiles('radar', frames, radarPrefetchAbort.signal)
+  if (fieldLayerOn(GOES_CLOUDS_LAYER_ID)) prefetchWeatherTiles('goes', frames, cloudsPrefetchAbort.signal)
+}
+
 function syncCloudMode(cloudsOn: boolean = fieldLayerOn(GOES_CLOUDS_LAYER_ID)) {
   if (!map || !mapLive || !map.getLayer(GOES_RASTER_LAYER_ID)) return
+  ensureWeatherDoubleBuffers()
   const mode = radarPlaneMode(cloudsOn, terrain3d.enabled)
   const visibility = mode === 'raster' ? 'visible' : 'none'
-  if (map.getLayoutProperty(GOES_RASTER_LAYER_ID, 'visibility') !== visibility) {
-    map.setLayoutProperty(GOES_RASTER_LAYER_ID, 'visibility', visibility)
-  }
+  applyWeatherSlotPaint(GOES_CLOUDS_LAYER_ID, cloudsBuffers, cloudsPlaneOpacity(), visibility === 'visible' && cloudsOn)
   if (mode === 'plane') {
     if (!map.getLayer(GOES_PLANE_LAYER_ID)) {
       cloudsPlane = new RadarPlane3dLayer({
@@ -4996,12 +5295,16 @@ function syncCloudMode(cloudsOn: boolean = fieldLayerOn(GOES_CLOUDS_LAYER_ID)) {
   if (mode === 'off') abortGoesTiles()
 }
 
-function retileClouds(abort = true) {
-  const source = map?.getSource(`src-${GOES_CLOUDS_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+function retileClouds(abort = true): Promise<void> {
   if (abort) abortGoesTiles()
-  const frame = radarFrame && !radarFrame.live && radarFrame.id !== 'live' ? radarFrame.id : null
+  const frame = radarFrame
   cloudsPlane?.setBucket(radarPlaneBucket())
-  source?.setTiles?.([goesTileUrl(frame ? undefined : radarBucket(), frame)])
+  if (!frame) {
+    const source = map?.getSource(`src-${GOES_CLOUDS_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+    source?.setTiles?.([goesTileUrl(radarBucket(), null)])
+    return Promise.resolve()
+  }
+  return showRadarPlaybackFrame(frame)
 }
 
 /**
@@ -5011,11 +5314,10 @@ function retileClouds(abort = true) {
  */
 function syncRadarMode(radarOn: boolean = fieldLayerOn(RADAR_LAYER_ID)) {
   if (!map || !mapLive || !map.getLayer(RADAR_RASTER_LAYER_ID)) return
+  ensureWeatherDoubleBuffers()
   const mode = radarPlaneMode(radarOn, terrain3d.enabled)
   const visibility = mode === 'raster' ? 'visible' : 'none'
-  if (map.getLayoutProperty(RADAR_RASTER_LAYER_ID, 'visibility') !== visibility) {
-    map.setLayoutProperty(RADAR_RASTER_LAYER_ID, 'visibility', visibility)
-  }
+  applyWeatherSlotPaint(RADAR_LAYER_ID, radarBuffers, radarPlaneOpacity(), visibility === 'visible' && radarOn)
   if (mode === 'plane') {
     if (!map.getLayer(RADAR_PLANE_LAYER_ID)) {
       radarPlane = new RadarPlane3dLayer({ bucket: radarPlaneBucket(), opacity: radarPlaneOpacity() })
@@ -5035,12 +5337,16 @@ function radarPlaneBucket(): number | string {
   return radarBucket()
 }
 
-function retileRadar(abort = true) {
-  const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+function retileRadar(abort = true): Promise<void> {
   if (abort) abortRadarTiles()
-  const frame = radarFrame && !radarFrame.live && radarFrame.id !== 'live' ? radarFrame.id : null
+  const frame = radarFrame
   radarPlane?.setBucket(radarPlaneBucket())
-  source?.setTiles?.([radarTileUrl(frame ? undefined : radarBucket(), frame)])
+  if (!frame) {
+    const source = map?.getSource(`src-${RADAR_LAYER_ID}`) as (maplibregl.RasterTileSource & { setTiles?: (tiles: string[]) => void }) | undefined
+    source?.setTiles?.([radarTileUrl(radarBucket(), null)])
+    return Promise.resolve()
+  }
+  return showRadarPlaybackFrame(frame)
 }
 
 function retileSnow() {
@@ -8856,6 +9162,7 @@ function buildMap() {
   // Basemap switches keep the style, but re-apply if a style reload drops the source.
   map.on('styledata', () => {
     // A style reload drops the radar plane; put it back when 3D and radar are both on.
+    ensureWeatherDoubleBuffers()
     syncRadarMode()
     syncCloudMode()
     if (!terrain3d.enabled) return
@@ -8932,16 +9239,21 @@ function buildMap() {
         })
         const paintId = `${layer.id}--raster`
         paintOf.set(paintId, layer)
+        const weatherRaster = layer.id === RADAR_LAYER_ID || layer.id === GOES_CLOUDS_LAYER_ID
         map.addLayer({
           id: paintId,
           type: 'raster',
           source: `src-${layer.id}`,
           layout: { visibility: layer.defaultOn ? 'visible' : 'none' },
-          ...(layer.service.opacity != null ? { paint: { 'raster-opacity': layer.service.opacity } } : {}),
+          paint: {
+            ...(layer.service.opacity != null ? { 'raster-opacity': layer.service.opacity } : {}),
+            ...(weatherRaster ? { 'raster-fade-duration': 0, 'raster-opacity-transition': { duration: 0, delay: 0 } } : {}),
+          },
           ...(layer.service.minzoom != null
             ? { minzoom: layer.service.minzoom }
             : layer.styles[0]?.minzoom != null ? { minzoom: layer.styles[0].minzoom } : {}),
         })
+        if (weatherRaster) addWeatherBufferSlot(layer, 'b')
         continue
       } else if (layer.kind === 'service' && layer.service?.mode === 'viewport') {
         const promoteId = huntGeoJsonPromoteId(layer.sourceLayer)

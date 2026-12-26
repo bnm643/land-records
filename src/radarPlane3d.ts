@@ -357,6 +357,34 @@ export class RadarPlane3dLayer implements CustomLayerInterface {
     return n
   }
 
+  /** True when every wanted tile for the current bucket has a texture or a recorded miss. */
+  currentReady(): boolean {
+    if (!this.wanted.size) return false
+    for (const key of this.wanted) {
+      const entry = this.entries.get(key)
+      if (!entry) return false
+      if (entry.texture || entry.state === 'ready' || entry.state === 'empty') continue
+      return false
+    }
+    return true
+  }
+
+  /** Resolves when the current bucket is on screen, or when the ceiling elapses. */
+  whenReady(timeoutMs: number = 3000): Promise<void> {
+    const started = this.deps.now()
+    return new Promise(resolve => {
+      const tick = () => {
+        this.map?.triggerRepaint()
+        if (this.currentReady() || this.deps.now() - started >= timeoutMs) {
+          resolve()
+          return
+        }
+        setTimeout(tick, 32)
+      }
+      tick()
+    })
+  }
+
   get inFlight(): number {
     let n = 0
     for (const entry of this.entries.values()) if (entry.state === 'loading') n += 1

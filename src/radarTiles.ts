@@ -13,6 +13,7 @@
  */
 import { encodePngRgba } from './pngDecode'
 import { iemFrameTileUrl } from './radarTimeline'
+import { RADAR_TILE_CACHE_CAP, TileLruCache, cloneArrayBuffer, weatherTileCacheKey } from './tileLruCache'
 
 export const RADAR_PROTOCOL = 'nexrad'
 export const RADAR_PROTOCOL_TEMPLATE = RADAR_PROTOCOL + '://{z}/{x}/{y}'
@@ -96,6 +97,25 @@ export interface RadarLoader {
   resetBreaker(): void
   readonly inFlight: number
   readonly breakerOpen: boolean
+  readonly cacheSize: number
+}
+
+export function radarTileCacheKey(url: string): string | null {
+  const address = parseRadarUrl(url)
+  if (!address) return null
+  const frame = parseRadarFrame(url)
+  const bucket = /[?&]t=([^&#]*)/.exec(url)?.[1] ?? ''
+  const stamp = frame ? `frame:${frame}` : `t:${bucket}`
+  return weatherTileCacheKey(stamp, address.z, address.x, address.y)
+}
+
+function isTransparentBytes(data: ArrayBuffer): boolean {
+  const blank = transparentRadarTile()
+  if (data.byteLength !== blank.byteLength) return false
+  const a = new Uint8Array(data)
+  const b = new Uint8Array(blank)
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
 }
 
 function abortError(): Error {
@@ -115,8 +135,9 @@ function browserDeps(): RadarLoaderDeps {
   }
 }
 
-export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): RadarLoader {
+export function createRadarLoader(overrides: Partial<RadarLoaderDeps> & { cacheCap?: number } = {}): RadarLoader {
   const deps = { ...browserDeps(), ...overrides }
+  const cache = new TileLruCache(overrides.cacheCap ?? RADAR_TILE_CACHE_CAP)
   const active = new Set<AbortController>()
   let failures = 0
   let openUntil = 0
@@ -164,6 +185,11 @@ export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): Rad
     const address = parseRadarUrl(url)
     if (!address) throw new Error('Bad radar tile url ' + url)
     if (signal?.aborted) throw abortError()
+    const cacheKey = radarTileCacheKey(url)
+    if (cacheKey) {
+      const hit = cache.get(cacheKey)
+      if (hit) return hit
+    }
     if (breakerOpen()) return transparentRadarTile()
     const bucket = /[?&]t=([^&#]*)/.exec(url)?.[1] ?? null
     const frame = parseRadarFrame(url)
@@ -202,7 +228,8 @@ export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): Rad
         return transparentRadarTile()
       }
       failures = 0
-      return data
+      if (cacheKey && !isTransparentBytes(data)) cache.set(cacheKey, data)
+      return cloneArrayBuffer(data)
     } catch (err) {
       if (byCaller) throw abortError()
       // abortAll(): answer with an empty tile so MapLibre releases its request slot right now.
@@ -226,6 +253,7 @@ export function createRadarLoader(overrides: Partial<RadarLoaderDeps> = {}): Rad
     },
     get inFlight() { return active.size },
     get breakerOpen() { return breakerOpen() },
+    get cacheSize() { return cache.size },
   }
 }
 
@@ -254,5 +282,5 @@ export interface RadarProtocolHost {
 
 /** Register nexrad:// on MapLibre. Safe to call once at startup. */
 export function registerRadarProtocol(host: RadarProtocolHost, loader: RadarLoader = shared): void {
-  host.addProtocol(RADAR_PROTOCOL, async (params, abort) => ({ data: await loader.load(params.url, abort.signal) }))
+  host.addProtocol(RADAR_PROTOCOL, async (params, abort) => ({ data: cloneArrayBuffer(await loader.load(params.url, abort.signal)) }))
 }

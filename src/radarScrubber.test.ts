@@ -89,7 +89,7 @@ describe('radar scrubber', () => {
     expect(playback.index).toBe(3)
   })
 
-  it('scales the playback interval at 1x, 2x, and 4x', () => {
+  it('scales the playback interval at 1x, 2x, and 4x', async () => {
     vi.useFakeTimers()
     const { playback } = mountPlayback()
     playback.show()
@@ -99,18 +99,18 @@ describe('radar scrubber', () => {
     expect(radarPlaybackIntervalMs(4)).toBe(275)
     playback.play()
     expect(playback.index).toBe(0)
-    vi.advanceTimersByTime(1100)
+    await vi.advanceTimersByTimeAsync(1100)
     expect(playback.index).toBe(1)
     document.getElementById(RADAR_SPEED_ID)!.click()
     expect(playback.speed).toBe(2)
     expect(playback.intervalMs()).toBe(550)
     expect(document.getElementById(RADAR_SPEED_ID)?.textContent).toBe('2x')
-    vi.advanceTimersByTime(550)
+    await vi.advanceTimersByTimeAsync(550)
     expect(playback.index).toBe(2)
     document.getElementById(RADAR_SPEED_ID)!.click()
     expect(playback.speed).toBe(4)
     expect(playback.intervalMs()).toBe(275)
-    vi.advanceTimersByTime(275)
+    await vi.advanceTimersByTimeAsync(275)
     expect(playback.index).toBe(3)
     document.getElementById(RADAR_SPEED_ID)!.click()
     expect(playback.speed).toBe(1)
@@ -125,6 +125,57 @@ describe('radar scrubber', () => {
     vi.useRealTimers()
   })
 
+  it('does not advance to the next frame while the current frame is still loading', async () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = radarScrubberHtml()
+    let release: (() => void) | undefined
+    const frames: Array<string | null> = []
+    const playback = new RadarPlayback({
+      onFrame: frame => {
+        frames.push(frame ? (frame.live ? 'live' : frame.id) : null)
+        return new Promise<void>(resolve => { release = resolve })
+      },
+    }, () => NOW)
+    bindRadarScrubber(playback)
+    setRadarScrubberVisible(true)
+    playback.show()
+    playback.play()
+    expect(playback.index).toBe(0)
+    expect(playback.loading).toBe(true)
+    expect(document.getElementById(RADAR_SCRUBBER_ID)?.dataset.loading).toBe('true')
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(playback.index).toBe(0)
+    release?.()
+    await Promise.resolve()
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(playback.index).toBe(1)
+    playback.pause()
+    vi.useRealTimers()
+  })
+
+  it('lets a manual scrub cancel a pending load-gated step', async () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = radarScrubberHtml()
+    let release: (() => void) | undefined
+    let cancelled = 0
+    const playback = new RadarPlayback({
+      onFrame: () => new Promise<void>(resolve => { release = resolve }),
+      cancelPending: () => { cancelled += 1 },
+    }, () => NOW)
+    bindRadarScrubber(playback)
+    playback.show()
+    playback.play()
+    expect(playback.playing).toBe(true)
+    playback.seek(4)
+    expect(cancelled).toBe(1)
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(4)
+    release?.()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(playback.index).toBe(4)
+    vi.useRealTimers()
+  })
+
   it('is wired to the weather map control and hidden on a clean load', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     expect(app).toContain('radarScrubberHtml()')
@@ -133,5 +184,7 @@ describe('radar scrubber', () => {
     expect(app).toContain("group.id === 'weather'")
     expect(app).toContain('setWeatherLayer(GOES_CLOUDS_LAYER_ID, true)')
     expect(app).toContain('syncCloudMode')
+    expect(app).toContain('prepareRadarPlaybackFrame')
+    expect(app).toContain('RasterDoubleBuffer')
   })
 })

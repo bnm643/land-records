@@ -242,6 +242,34 @@ describe('radar circuit breaker', () => {
 })
 
 describe('radar protocol registration and wiring', () => {
+  it('serves a cached tile on the second load without another network fetch', async () => {
+    const fetcher = vi.fn(async () => okResponse())
+    const loader = loaderWith(fetcher)
+    const first = await loader.load(URL1)
+    const second = await loader.load(URL1)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(loader.cacheSize).toBe(1)
+    expect(first).not.toBe(second)
+    expect(new Uint8Array(first)).toEqual(new Uint8Array(PNG))
+    structuredClone(first, { transfer: [first] })
+    expect(first.byteLength).toBe(0)
+    const third = await loader.load(URL1)
+    expect(third.byteLength).toBe(PNG.byteLength)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it('evicts radar tiles after the LRU cap', async () => {
+    const fetcher = vi.fn(async () => okResponse())
+    const loader = createRadarLoader({ fetch: fetcher, now: () => Date.now(), cacheCap: 2 })
+    await loader.load('nexrad://6/1/1')
+    await loader.load('nexrad://6/1/2')
+    await loader.load('nexrad://6/1/3')
+    expect(loader.cacheSize).toBe(2)
+    fetcher.mockClear()
+    await loader.load('nexrad://6/1/1')
+    expect(fetcher).toHaveBeenCalled()
+  })
+
   it('registers nexrad:// and serves tiles through the loader', async () => {
     const handlers = new Map<string, (p: { url: string }, a: AbortController) => Promise<{ data: ArrayBuffer }>>()
     const loader = loaderWith(async () => okResponse())
@@ -255,7 +283,7 @@ describe('radar protocol registration and wiring', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     expect(app).toContain('registerRadarProtocol(maplibregl)')
     expect(app).toMatch(/if \(layerId === RADAR_LAYER_ID\) \{[^}]*resetRadarBreaker\(\)[^}]*abortRadarTiles\(\)/s)
-    expect(app).toMatch(/function retileRadar\(abort = true\) \{[\s\S]*?abortRadarTiles\(\)[\s\S]*?setTiles/)
+    expect(app).toMatch(/function retileRadar\(abort = true\)(?:: Promise<void>)? \{[\s\S]*?abortRadarTiles\(\)[\s\S]*?setTiles/)
   })
 
   it('the service worker leaves the NOAA radar host alone and never blocks tiles on cache.put', () => {

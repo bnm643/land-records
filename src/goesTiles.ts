@@ -8,6 +8,7 @@
  */
 import { decodePngRgba, encodePngRgba } from './pngDecode'
 import { transparentRadarTile } from './radarTiles'
+import { GOES_TILE_CACHE_CAP, TileLruCache, cloneArrayBuffer, weatherTileCacheKey } from './tileLruCache'
 
 export const GOES_PROTOCOL = 'goes'
 export const GOES_PROTOCOL_TEMPLATE = GOES_PROTOCOL + '://{z}/{x}/{y}'
@@ -94,6 +95,16 @@ export interface GoesLoader {
   load(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
   abortAll(): number
   readonly inFlight: number
+  readonly cacheSize: number
+}
+
+export function goesTileCacheKey(url: string): string | null {
+  const address = parseGoesUrl(url)
+  if (!address) return null
+  const frame = parseGoesFrame(url)
+  const bucket = /[?&]t=([^&#]*)/.exec(url)?.[1] ?? ''
+  const stamp = frame ? `frame:${frame}` : `t:${bucket}`
+  return weatherTileCacheKey(stamp, address.z, address.x, address.y)
 }
 
 function abortError(): Error {
@@ -107,6 +118,7 @@ export function createGoesLoader(overrides: Partial<GoesLoaderDeps> = {}): GoesL
     fetch: overrides.fetch ?? ((url, init) => fetch(url, { signal: init.signal, mode: 'cors', credentials: 'omit' })),
     timeoutMs: overrides.timeoutMs ?? GOES_TILE_TIMEOUT_MS,
   }
+  const cache = new TileLruCache(GOES_TILE_CACHE_CAP)
   const active = new Set<AbortController>()
   const archiveMisses = new Set<string>()
 
@@ -180,6 +192,11 @@ export function createGoesLoader(overrides: Partial<GoesLoaderDeps> = {}): GoesL
     const address = parseGoesUrl(url)
     if (!address) throw new Error('Bad GOES tile url ' + url)
     if (signal?.aborted) throw abortError()
+    const cacheKey = goesTileCacheKey(url)
+    if (cacheKey) {
+      const hit = cache.get(cacheKey)
+      if (hit) return hit
+    }
     const bucket = /[?&]t=([^&#]*)/.exec(url)?.[1] ?? null
     const frame = parseGoesFrame(url)
     const control = new AbortController()
@@ -194,7 +211,9 @@ export function createGoesLoader(overrides: Partial<GoesLoaderDeps> = {}): GoesL
         if (!data) archiveMisses.add(frame)
       }
       if (!data) data = await compositeFrame(address, null, bucket, control.signal)
-      return data ?? transparentRadarTile()
+      const tile = data ?? transparentRadarTile()
+      if (data && cacheKey) cache.set(cacheKey, data)
+      return cloneArrayBuffer(tile)
     } catch (err) {
       if (byCaller) throw abortError()
       return transparentRadarTile()
@@ -212,6 +231,7 @@ export function createGoesLoader(overrides: Partial<GoesLoaderDeps> = {}): GoesL
       return count
     },
     get inFlight() { return active.size },
+    get cacheSize() { return cache.size },
   }
 }
 
@@ -233,5 +253,5 @@ export interface GoesProtocolHost {
 }
 
 export function registerGoesProtocol(host: GoesProtocolHost, loader: GoesLoader = shared): void {
-  host.addProtocol(GOES_PROTOCOL, async (params, abort) => ({ data: await loader.load(params.url, abort.signal) }))
+  host.addProtocol(GOES_PROTOCOL, async (params, abort) => ({ data: cloneArrayBuffer(await loader.load(params.url, abort.signal)) }))
 }

@@ -3509,6 +3509,14 @@ body.public-viewer .radar-scrubber {
   transform: translateX(-50%);
 }
 body.public-viewer .radar-scrubber[hidden] { display: none; }
+body.public-viewer .radar-scrubber[data-loading="true"] .radar-play,
+body.public-viewer .radar-play[data-loading="true"] {
+  animation: radar-buffer-pulse 1.1s ease-in-out infinite;
+}
+@keyframes radar-buffer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
 body.public-viewer .radar-play,
 body.public-viewer .radar-range,
 body.public-viewer .radar-speed {

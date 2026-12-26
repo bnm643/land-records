@@ -15,6 +15,7 @@ import {
   type RadarRange,
   type RadarSpeed,
 } from './radarTimeline'
+import { RADAR_FRAME_READY_CEILING_MS } from './radarDoubleBuffer'
 
 export const RADAR_SCRUBBER_ID = 'radar-scrubber'
 export const RADAR_PLAY_ID = 'radar-play'
@@ -42,22 +43,59 @@ export function radarScrubberHtml(): string {
 }
 
 export interface RadarPlaybackHost {
-  onFrame(frame: RadarFrame | null): void
+  onFrame(frame: RadarFrame | null): void | Promise<void>
+  /** Load the next frame off-screen so the following step can swap immediately. */
+  prepare?(frame: RadarFrame | null): void | Promise<void>
+  /** Warm the tile cache for frames just ahead of the playhead. */
+  prefetch?(frames: Array<RadarFrame | null>): void
+  /** Drop stale in-flight work when the user scrubs or playback stops. */
+  cancelPending?(): void
+}
+
+function isThenable(value: unknown): value is Promise<unknown> {
+  return !!value && typeof (value as Promise<unknown>).then === 'function'
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => {
+    window.setTimeout(resolve, Math.max(0, ms))
+  })
+}
+
+async function withCeiling(work: Promise<unknown> | void, ceilingMs: number): Promise<void> {
+  if (!isThenable(work)) return
+  let timer = 0
+  try {
+    await Promise.race([
+      Promise.resolve(work).then(() => undefined, () => undefined),
+      new Promise<void>(resolve => {
+        timer = window.setTimeout(resolve, ceilingMs)
+      }),
+    ])
+  } finally {
+    if (timer) window.clearTimeout(timer)
+  }
 }
 
 export class RadarPlayback {
   range: RadarRange = RADAR_DEFAULT_RANGE
   playing = false
+  loading = false
   index = 0
+  displayedIndex = 0
   speed: RadarSpeed = RADAR_SPEED_DEFAULT
   frames: RadarFrame[] = []
   private timer = 0
+  private loopGen = 0
+  private pending: Promise<void> = Promise.resolve()
   private readonly host: RadarPlaybackHost
   private readonly now: () => number
+  private readonly readyCeilingMs: number
 
-  constructor(host: RadarPlaybackHost, now: () => number = () => Date.now()) {
+  constructor(host: RadarPlaybackHost, now: () => number = () => Date.now(), readyCeilingMs: number = RADAR_FRAME_READY_CEILING_MS) {
     this.host = host
     this.now = now
+    this.readyCeilingMs = readyCeilingMs
   }
 
   current(): RadarFrame | null {
@@ -76,6 +114,7 @@ export class RadarPlayback {
   show(autoplay: boolean = RADAR_AUTOPLAY_DEFAULT): void {
     this.rebuild()
     this.index = this.latestIndex()
+    this.displayedIndex = this.index
     this.emit()
     if (autoplay) this.play()
     else this.pause()
@@ -85,12 +124,15 @@ export class RadarPlayback {
     this.pause()
     this.frames = []
     this.index = 0
+    this.displayedIndex = 0
+    this.host.cancelPending?.()
     this.host.onFrame(null)
   }
 
   play(): void {
     if (this.frames.length && this.index >= this.latestIndex()) {
       this.index = 0
+      this.displayedIndex = 0
       this.emit()
     }
     this.playing = true
@@ -112,7 +154,9 @@ export class RadarPlayback {
   seek(index: number): void {
     if (!this.frames.length) return
     this.pause()
+    this.host.cancelPending?.()
     this.index = Math.max(0, Math.min(this.frames.length - 1, Math.floor(index)))
+    this.displayedIndex = this.index
     this.emit()
   }
 
@@ -139,6 +183,7 @@ export class RadarPlayback {
     const wasPlaying = this.playing
     this.rebuild()
     this.index = wasPlaying ? 0 : this.latestIndex()
+    this.displayedIndex = this.index
     this.emit()
     if (wasPlaying) this.play()
     else this.syncChrome()
@@ -154,6 +199,7 @@ export class RadarPlayback {
       const found = this.frames.findIndex(frame => frame.id === stamp)
       this.index = found >= 0 ? found : this.latestIndex()
     }
+    this.displayedIndex = this.index
     this.emit()
   }
 
@@ -161,44 +207,91 @@ export class RadarPlayback {
     return radarPlaybackIntervalMs(this.speed)
   }
 
+  upcoming(count: number = 2): RadarFrame[] {
+    if (!this.frames.length) return []
+    const out: RadarFrame[] = []
+    for (let step = 1; step <= count; step++) {
+      out.push(this.frames[(this.index + step) % this.frames.length])
+    }
+    return out
+  }
+
   private arm(): void {
     this.disarm()
-    this.timer = window.setInterval(() => this.advance(), this.intervalMs())
+    const gen = this.loopGen
+    void this.runLoop(gen)
   }
 
   private disarm(): void {
-    if (this.timer) window.clearInterval(this.timer)
+    this.loopGen += 1
+    if (this.timer) window.clearTimeout(this.timer)
     this.timer = 0
+  }
+
+  private async runLoop(gen: number): Promise<void> {
+    await this.waitUntilReady(gen)
+    while (this.playing && gen === this.loopGen) {
+      const next = this.upcoming(2)
+      this.host.prefetch?.(next)
+      const prepared = this.host.prepare?.(next[0] ?? null)
+      await Promise.all([
+        delay(this.intervalMs()),
+        withCeiling(prepared, this.readyCeilingMs),
+      ])
+      if (!this.playing || gen !== this.loopGen) return
+      this.advance()
+      this.emit()
+      await this.waitUntilReady(gen)
+    }
+  }
+
+  private async waitUntilReady(gen: number): Promise<void> {
+    await withCeiling(this.pending, this.readyCeilingMs)
+    if (gen !== this.loopGen) return
+    this.loading = false
+    this.displayedIndex = this.index
+    this.syncChrome()
   }
 
   private advance(): void {
     if (!this.frames.length) return
     this.index = (this.index + 1) % this.frames.length
-    this.emit()
   }
 
-  private emit(): void {
-    this.host.onFrame(this.current())
+  private emit(): Promise<void> {
+    const result = this.host.onFrame(this.current())
+    if (isThenable(result)) {
+      this.loading = true
+      this.syncChrome()
+      this.pending = Promise.resolve(result).then(() => undefined, () => undefined)
+      return this.pending
+    }
+    this.loading = false
+    this.pending = Promise.resolve()
     this.syncChrome()
+    return this.pending
   }
 
   syncChrome(root: ParentNode = document): void {
     const bar = root.querySelector(`#${RADAR_SCRUBBER_ID}`) as HTMLElement | null
     if (!bar) return
+    bar.dataset.loading = this.loading ? 'true' : 'false'
     const play = root.querySelector(`#${RADAR_PLAY_ID}`) as HTMLButtonElement | null
     const slider = root.querySelector(`#${RADAR_SLIDER_ID}`) as HTMLInputElement | null
     const time = root.querySelector(`#${RADAR_TIME_ID}`) as HTMLTimeElement | null
     const speed = root.querySelector(`#${RADAR_SPEED_ID}`) as HTMLButtonElement | null
-    const frame = this.current()
+    const chromeIndex = this.loading && this.playing ? this.displayedIndex : this.index
+    const frame = this.frames[chromeIndex] || this.current()
     if (play) {
       play.textContent = this.playing ? 'Pause' : 'Play'
       play.setAttribute('aria-pressed', this.playing ? 'true' : 'false')
       play.setAttribute('aria-label', this.playing ? 'Pause radar playback' : 'Play radar playback')
       play.title = play.getAttribute('aria-label') || ''
+      play.dataset.loading = this.loading ? 'true' : 'false'
     }
     if (slider) {
       slider.max = String(Math.max(0, this.frames.length - 1))
-      slider.value = String(this.index)
+      slider.value = String(chromeIndex)
       slider.disabled = this.frames.length < 2
     }
     if (time && frame) {
