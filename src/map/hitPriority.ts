@@ -35,6 +35,7 @@ export function isPointLayer(layerId: string | null | undefined): boolean {
     || base === 'nid-dams'
     || base === 'epa-superfund' || base === 'epa-brownfields' || base === 'epa-echo'
     || base === 'pa-oil-gas' || base === 'ny-oil-gas'
+    || base === 'usgs-earthquakes' || base === 'usfs-rec-sites'
 }
 
 export function isCanalLayer(layerId: string | null | undefined, sourceLayer?: string | null): boolean {

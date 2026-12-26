@@ -124,6 +124,15 @@ export function sidebarNote(layer: LegendLayer): string {
   if (layer.id === 'infra-asr-towers') return 'In this view, from about zoom 9.'
   if (layer.id === 'infra-broadband') return 'In this view, from about zoom 11.'
   if (layer.id === 'blm-mining-claims' || layer.id === 'blm-oil-gas-leases' || layer.id === 'usfs-timber-harvest') return 'In this view, from about zoom 9.'
+  if (layer.id === 'usgs-wbd-huc8') return 'In this view, from about zoom 5.'
+  if (layer.id === 'usgs-wbd-huc10') return 'In this view, from about zoom 7.'
+  if (layer.id === 'usgs-wbd-huc12') return 'In this view, from about zoom 8.'
+  if (layer.id === 'usfs-wilderness' || layer.id === 'blm-wilderness' || layer.id === 'blm-wsa' || layer.id === 'usfs-roadless' || layer.id === 'usgs-quaternary-faults') return 'In this view, from about zoom 6.'
+  if (layer.id === 'blm-wild-horse-hma') return 'In this view, from about zoom 5.'
+  if (layer.id === 'usfs-mineral-rights' || layer.id === 'usfs-rec-sites') return 'In this view, from about zoom 8.'
+  if (layer.id === 'usfs-nfs-trails' || layer.id === 'usfs-wui') return 'In this view, from about zoom 9.'
+  if (layer.id === 'rap-cover-2025') return 'Annual forb and grass cover, from about zoom 6.'
+  if (layer.id === 'landfire-fbfm40') return 'In this view, from about zoom 7.'
   if (layer.id === 'zoning') return 'In this view, from about zoom 11.'
   if (layer.sourceLayer === 'hunt') return 'The number shows as you zoom in.'
   return ''
@@ -132,6 +141,7 @@ export function sidebarNote(layer: LegendLayer): string {
 function sectionTitle(layer: LegendLayer): string {
   if (layer.id === 'blm-sma') return 'Land manager'
   if (layer.id === 'usgs-slope') return 'Slope'
+  if (layer.id === 'usgs-slope-angle') return 'Slope angle shading'
   if (layer.id === 'usgs-aspect') return 'Slope aspect'
   if (layer.id === 'usgs-contours') return 'Elevation contours'
   if (layer.id === SNOW_DEPTH_LAYER_ID) return 'Snow depth'
@@ -179,7 +189,7 @@ function entryLabel(layer: LegendLayer, swatch: LegendSwatch): string {
 /** Notes that already lived on the map key, not sidebar definitions. */
 function sectionNotes(layer: LegendLayer): string[] {
   if (layer.id === 'blm-sma') return ['Bureau of Land Management']
-  if (layer.id === 'usgs-slope' || layer.id === 'usgs-aspect' || layer.id === 'usgs-contours') {
+  if (layer.id === 'usgs-slope' || layer.id === 'usgs-slope-angle' || layer.id === 'usgs-aspect' || layer.id === 'usgs-contours') {
     return ['U.S. Geological Survey']
   }
   if (layer.id === HARDINESS_LAYER_ID) return [HARDINESS_DISCLAIMER, HARDINESS_ATTRIBUTION]
@@ -237,7 +247,7 @@ export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySe
     const swatches = layer.legend || []
     const entries = swatches.map(swatch => ({ label: entryLabel(layer, swatch), swatch }))
     const notes = sectionNotes(layer)
-    const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' || layer.id === SNOW_DEPTH_LAYER_ID || layer.id === SNOW_SWE_LAYER_ID || layer.id === PRECIP_LAYER_ID ? 2 : 1
+    const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'usgs-slope-angle' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' || layer.id === SNOW_DEPTH_LAYER_ID || layer.id === SNOW_SWE_LAYER_ID || layer.id === PRECIP_LAYER_ID ? 2 : 1
     sections.push({
       id: layer.id,
       title: sectionTitle(layer),

@@ -9,6 +9,7 @@ import {
   EQUATOR_METERS_PER_PIXEL,
   LruCache,
   SLOPE_FLAT_DEGREES,
+  SLOPE_ANGLE_PROTOCOL,
   SLOPE_PROTOCOL,
   TILE_SIZE,
   aspectColor,
@@ -305,6 +306,7 @@ describe('protocol urls', () => {
   it('parses slope and aspect tile urls', () => {
     expect(parseDerivativeUrl('terrarium-slope://12/345/678')).toEqual({ kind: 'slope', z: 12, x: 345, y: 678 })
     expect(parseDerivativeUrl('terrarium-aspect://0/0/0')).toEqual({ kind: 'aspect', z: 0, x: 0, y: 0 })
+    expect(parseDerivativeUrl('terrarium-slope-angle://12/345/678')).toEqual({ kind: 'slope-angle', z: 12, x: 345, y: 678 })
     expect(parseDerivativeUrl('terrarium-slope://3/8/0')).toBeNull()
     expect(parseDerivativeUrl('terrarium-other://1/0/0')).toBeNull()
     expect(parseDerivativeUrl('https://example.com/1/0/0')).toBeNull()
@@ -443,7 +445,7 @@ describe('MapLibre registration', () => {
   it('registers both protocols and answers with PNG bytes', async () => {
     const handlers = new Map<string, (params: { url: string }, abort: AbortController) => Promise<{ data: ArrayBuffer }>>()
     registerTerrariumProtocols({ addProtocol: (name, handler) => void handlers.set(name, handler) }, fakeDeps())
-    expect([...handlers.keys()].sort()).toEqual([ASPECT_PROTOCOL, SLOPE_PROTOCOL].sort())
+    expect([...handlers.keys()].sort()).toEqual([ASPECT_PROTOCOL, SLOPE_ANGLE_PROTOCOL, SLOPE_PROTOCOL].sort())
     const res = await handlers.get(SLOPE_PROTOCOL)!({ url: 'terrarium-slope://14/2/' + TILE_Y }, new AbortController())
     expect(res.data.byteLength).toBe(N * N * 4)
     await expect(handlers.get(ASPECT_PROTOCOL)!({ url: 'terrarium-aspect://bad' }, new AbortController())).rejects.toThrow()

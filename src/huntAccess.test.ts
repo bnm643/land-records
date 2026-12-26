@@ -454,6 +454,7 @@ describe('hunting units and public access', () => {
       'fl-conservation', 'fl-wma', 'ga-wma', 'nc-gamelands', 'sc-lands', 'tn-wma', 'va-wma',
       'wy-elk', 'wy-hma', 'wy-migration', 'wy-paa', 'wy-walkin', 'wy-wif',
       'ks-wiha', 'nd-plots', 'nd-wma', 'sd-gpa', 'ne-ofw', 'tx-hunt', 'ok-wma', 'tx-psf', 'nd-trust', 'sd-spl', 'ne-belf',
+      'usfs-wilderness', 'blm-wilderness', 'blm-wsa', 'usfs-roadless', 'usfs-rec-sites', 'usfs-nfs-trails',
     ].sort())
     const share = parseShare('')
     expect(share.layers).toBeUndefined()

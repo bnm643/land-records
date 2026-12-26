@@ -11,6 +11,7 @@ import { isNaturalResourceLayer, naturalResourceSpotLabel } from './naturalResou
 import { isTrustLeaseLayer, trustLeaseSpotLabel } from './trustLeases'
 import { isZoningLayer, zoningSpotLabel } from './zoningLayers'
 import { isNortheastLayer, northeastSpotLabel } from './northeastLayers'
+import { isProMapLayer, proMapSpotLabel } from './proMapLayers'
 
 export type SpotGroup =
   | 'water'
@@ -133,7 +134,7 @@ export function spotGroup(feature: SpotFeature): SpotGroup {
   if (id === 'nid-dams' || source === 'dams') return 'dam'
   if (isEpaOverlayLayer(id) || source === 'epa-superfund' || source === 'epa-brownfields' || source === 'epa-echo') return 'epa'
   if (isNationalOverlayLayer(id) || source === 'opportunity-zones' || source === 'energy-communities' || source === 'hubzones') return 'incentive'
-  if (isNaturalResourceLayer(id)) return 'natural'
+  if (isNaturalResourceLayer(id) || isProMapLayer(id)) return 'natural'
   if (isZoningLayer(id) || source === 'zoning') return 'zoning'
   if (source === 'oilgas' || id.endsWith('-oil-gas')) return 'oil'
   return 'water'
@@ -252,6 +253,7 @@ function rowLabel(group: SpotGroup, props: Record<string, unknown>, title: strin
   if (group === 'infra') return infraSpotLabel(layerId, props, title)
   if (group === 'dam' || group === 'incentive') return nationalSpotLabel(layerId, props, title)
   if (group === 'epa') return epaSpotLabel(layerId, props, title)
+  if (group === 'natural' && isProMapLayer(layerId)) return proMapSpotLabel(layerId, props, title)
   if (group === 'natural') return naturalResourceSpotLabel(layerId, props, title)
   if (group === 'zoning') return zoningSpotLabel(props)
   if (isNortheastLayer(layerId)) return northeastSpotLabel(props, title)

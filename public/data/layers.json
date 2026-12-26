@@ -36740,6 +36740,1066 @@
         "dataset": "hubzones",
         "minzoom": 7
       }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-wbd-huc8",
+      "title": "Watershed boundaries (HUC-8)",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/4",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+      "attribution": "U.S. Geological Survey Watershed Boundary Dataset",
+      "disclaimer": "HUC-8 subbasin outlines from the USGS Watershed Boundary Dataset for the current view. A click names the subbasin and HUC code.",
+      "namesNote": "Watershed names are the published hydrologic unit names.",
+      "sourceLayer": "wbd-huc8",
+      "legend": [
+        {
+          "label": "HUC-8 subbasin",
+          "color": "#0369a1",
+          "shape": "outline",
+          "stroke": "#0369a1"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#0369a1",
+            "fill-opacity": 0.06
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#0c4a6e",
+            "line-width": 1.6,
+            "line-opacity": 0.9
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 6,
+          "filter": [
+            "!=",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ],
+          "layout": {
+            "text-field": [
+              "get",
+              "name"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 11,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#0c4a6e",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.3
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wbd-huc8",
+        "minzoom": 5
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-wbd-huc10",
+      "title": "Watershed boundaries (HUC-10)",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/5",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+      "attribution": "U.S. Geological Survey Watershed Boundary Dataset",
+      "disclaimer": "HUC-10 watershed outlines from the USGS Watershed Boundary Dataset for the current view. A click names the watershed and HUC code.",
+      "namesNote": "Watershed names are the published hydrologic unit names.",
+      "sourceLayer": "wbd-huc10",
+      "legend": [
+        {
+          "label": "HUC-10 watershed",
+          "color": "#0284c7",
+          "shape": "outline",
+          "stroke": "#0284c7"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": "#0284c7",
+            "fill-opacity": 0.05
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": "#075985",
+            "line-width": 1.4,
+            "line-opacity": 0.9
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 8,
+          "filter": [
+            "!=",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ],
+          "layout": {
+            "text-field": [
+              "get",
+              "name"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 11,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#075985",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.3
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wbd-huc10",
+        "minzoom": 7
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-wbd-huc12",
+      "title": "Watershed boundaries (HUC-12)",
+      "group": "water",
+      "sourceUrl": "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/6",
+      "officialRecord": "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+      "attribution": "U.S. Geological Survey Watershed Boundary Dataset",
+      "disclaimer": "HUC-12 subwatershed outlines from the USGS Watershed Boundary Dataset for the current view. A click names the subwatershed, HUC code, and downstream HUC.",
+      "namesNote": "Watershed names are the published hydrologic unit names.",
+      "sourceLayer": "wbd-huc12",
+      "legend": [
+        {
+          "label": "HUC-12 subwatershed",
+          "color": "#0ea5e9",
+          "shape": "outline",
+          "stroke": "#0ea5e9"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 8,
+          "paint": {
+            "fill-color": "#0ea5e9",
+            "fill-opacity": 0.05
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": "#0369a1",
+            "line-width": 1.2,
+            "line-opacity": 0.9
+          }
+        },
+        {
+          "type": "symbol",
+          "minzoom": 10,
+          "filter": [
+            "!=",
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ],
+          "layout": {
+            "text-field": [
+              "get",
+              "name"
+            ],
+            "text-font": [
+              "Noto Sans Regular"
+            ],
+            "text-size": 11,
+            "text-padding": 2,
+            "text-optional": true
+          },
+          "paint": {
+            "text-color": "#0369a1",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.3
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wbd-huc12",
+        "minzoom": 8
+      }
+    },
+    {
+      "license": "RAP rangeland cover, USDA / BLM / University of Montana partnership. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "rap-cover-2025",
+      "title": "Rangeland cover (RAP 2025)",
+      "group": "grazing",
+      "sourceUrl": "https://storage.googleapis.com/usda-rap-tiles-cover-v3/unmasked/afg/2025/",
+      "officialRecord": "https://rangelands.app/",
+      "attribution": "Rangeland Analysis Platform, USDA, BLM, and University of Montana",
+      "disclaimer": "Annual forb and grass cover for 2025 from the Rangeland Analysis Platform. Darker green is higher annual herbaceous cover. This map does not host the tiles.",
+      "namesNote": "Rangeland cover has no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Annual forb and grass cover",
+          "color": "#4d7c0f",
+          "shape": "square",
+          "opacity": 0.7
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://storage.googleapis.com/usda-rap-tiles-cover-v3/unmasked/afg/2025/{z}/{x}/{y}.png",
+        "minzoom": 6,
+        "maxzoom": 12,
+        "opacity": 0.7
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-wilderness",
+      "title": "Wilderness (Forest Service)",
+      "group": "hunting",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0",
+      "officialRecord": "https://www.fs.usda.gov/managing-land/wilderness",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "National Forest wilderness boundaries for the current view. Motorized and mechanized travel is generally prohibited. A click names the wilderness.",
+      "namesNote": "Wilderness records have no owner field.",
+      "sourceLayer": "wilderness-usfs",
+      "legend": [
+        {
+          "label": "Forest Service wilderness",
+          "color": "#166534",
+          "shape": "square",
+          "stroke": "#14532d",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#166534",
+            "fill-opacity": 0.16
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#14532d",
+            "line-width": 1.6,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wilderness-usfs",
+        "minzoom": 6
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "blm-wilderness",
+      "title": "Wilderness (BLM)",
+      "group": "hunting",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0",
+      "officialRecord": "https://www.blm.gov/programs/national-conservation-lands/wilderness",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "BLM National Conservation Lands wilderness boundaries for the current view. A click names the wilderness.",
+      "namesNote": "Wilderness records have no owner field.",
+      "sourceLayer": "wilderness-blm",
+      "legend": [
+        {
+          "label": "BLM wilderness",
+          "color": "#3f6212",
+          "shape": "square",
+          "stroke": "#365314",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#3f6212",
+            "fill-opacity": 0.16
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#365314",
+            "line-width": 1.6,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wilderness-blm",
+        "minzoom": 6
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "blm-wsa",
+      "title": "Wilderness study areas (BLM)",
+      "group": "hunting",
+      "sourceUrl": "https://gis.blm.gov/natl/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/1",
+      "officialRecord": "https://www.blm.gov/programs/national-conservation-lands/wilderness",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "BLM wilderness study areas for the current view. These lands are managed to protect wilderness character until Congress decides. A click names the study area.",
+      "namesNote": "Wilderness study area records have no owner field.",
+      "sourceLayer": "wsa-blm",
+      "legend": [
+        {
+          "label": "Wilderness study area",
+          "color": "#854d0e",
+          "shape": "outline",
+          "stroke": "#854d0e"
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#854d0e",
+            "fill-opacity": 0.08
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#854d0e",
+            "line-width": 1.6,
+            "line-dasharray": [
+              2,
+              1.4
+            ],
+            "line-opacity": 0.95
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wsa-blm",
+        "minzoom": 6
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-roadless",
+      "title": "Inventoried roadless areas",
+      "group": "hunting",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InventoriedRoadlessAreas2001_01/MapServer/0",
+      "officialRecord": "https://www.fs.usda.gov/managing-land/planning/roadless",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "2001 inventoried roadless areas for the current view. Road construction and reconstruction are limited. A click names the area and forest.",
+      "namesNote": "Roadless area records have no owner field.",
+      "sourceLayer": "roadless-usfs",
+      "legend": [
+        {
+          "label": "Inventoried roadless area",
+          "color": "#4d7c0f",
+          "shape": "square",
+          "stroke": "#3f6212",
+          "opacity": 0.18
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 6,
+          "paint": {
+            "fill-color": "#4d7c0f",
+            "fill-opacity": 0.12
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#3f6212",
+            "line-width": 1.3,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "roadless-usfs",
+        "minzoom": 6
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-slope-angle",
+      "title": "Slope angle shading",
+      "group": "terrain",
+      "sourceUrl": "https://registry.opendata.aws/terrain-tiles/",
+      "officialRecord": "https://www.usgs.gov/3d-elevation-program",
+      "attribution": "U.S. Geological Survey 3D Elevation Program; AWS Open Data Terrain Tiles",
+      "disclaimer": "Slope angle shading is computed in your browser from AWS Open Data Terrain Tiles (built from U.S. Geological Survey 3DEP and other public elevation data). Colors mark discrete steepness bands used for avalanche and travel planning. Ground under 27 degrees stays clear. This map does not host the tiles.",
+      "namesNote": "Slope angle shading has no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "27\u201330\u00b0",
+          "color": "#facc15",
+          "shape": "square"
+        },
+        {
+          "label": "30\u201332\u00b0",
+          "color": "#f97316",
+          "shape": "square"
+        },
+        {
+          "label": "32\u201335\u00b0",
+          "color": "#c2410c",
+          "shape": "square"
+        },
+        {
+          "label": "35\u201345\u00b0",
+          "color": "#dc2626",
+          "shape": "square"
+        },
+        {
+          "label": "45\u201350\u00b0",
+          "color": "#7c3aed",
+          "shape": "square"
+        },
+        {
+          "label": "50\u00b0+",
+          "color": "#1e3a8a",
+          "shape": "square"
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "terrarium-slope-angle://{z}/{x}/{y}",
+        "maxzoom": 14,
+        "opacity": 0.55,
+        "stack": "under"
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "blm-wild-horse-hma",
+      "title": "Wild horse and burro herd management areas",
+      "group": "grazing",
+      "sourceUrl": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_Wild_Horse_and_Burro_Heard_Mgmt_Area_Polygons/FeatureServer/0",
+      "officialRecord": "https://www.blm.gov/programs/wild-horse-and-burro",
+      "attribution": "Bureau of Land Management",
+      "disclaimer": "BLM wild horse and burro herd management areas. These are not Wyoming hunter management areas. A click names the herd area, agency, and acres.",
+      "namesNote": "Herd management area records have no owner field.",
+      "sourceLayer": "wild-horse-hma",
+      "legend": [
+        {
+          "label": "Wild horse and burro HMA",
+          "color": "#a16207",
+          "shape": "square",
+          "stroke": "#854d0e",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 5,
+          "paint": {
+            "fill-color": "#a16207",
+            "fill-opacity": 0.16
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 5,
+          "paint": {
+            "line-color": "#854d0e",
+            "line-width": 1.5,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wild-horse-hma",
+        "minzoom": 5
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-mineral-rights",
+      "title": "Split-estate mineral rights (Forest Service)",
+      "group": "natural_resources",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MineralRights_01/MapServer/0",
+      "officialRecord": "https://data.fs.usda.gov/geodata/edw/datasets.php",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "Outstanding and reserved mineral rights under National Forest surface for the current view. A click shows right type, status, minerals, and acres. Prior-owner case names are not copied.",
+      "namesNote": "Case names of prior owners are omitted. Right type, status, minerals, and acres only.",
+      "sourceLayer": "mineral-rights",
+      "legend": [
+        {
+          "label": "Split-estate mineral rights",
+          "color": "#7e22ce",
+          "shape": "square",
+          "stroke": "#6b21a8",
+          "opacity": 0.22
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 8,
+          "paint": {
+            "fill-color": "#7e22ce",
+            "fill-opacity": 0.16
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 8,
+          "paint": {
+            "line-color": "#6b21a8",
+            "line-width": 1.4,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "mineral-rights",
+        "minzoom": 8
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-quaternary-faults",
+      "title": "Quaternary faults",
+      "group": "hazards",
+      "sourceUrl": "https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/USGS_Quaternary_Fault_and_Fold_Database/FeatureServer/5",
+      "officialRecord": "https://www.usgs.gov/programs/earthquake-hazards/faults",
+      "attribution": "U.S. Geological Survey",
+      "disclaimer": "Quaternary faults and folds from the USGS database for the current view. A click names the fault, age class, and slip sense.",
+      "namesNote": "Fault records have no owner field.",
+      "sourceLayer": "quaternary-faults",
+      "legend": [
+        {
+          "label": "Quaternary fault",
+          "color": "#b91c1c",
+          "shape": "line",
+          "stroke": "#b91c1c"
+        }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 6,
+          "paint": {
+            "line-color": "#b91c1c",
+            "line-width": 1.8,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "quaternary-faults",
+        "minzoom": 6
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-earthquakes",
+      "title": "Earthquakes (past week, M2.5+)",
+      "group": "hazards",
+      "sourceUrl": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+      "officialRecord": "https://earthquake.usgs.gov/earthquakes/map/",
+      "attribution": "U.S. Geological Survey",
+      "disclaimer": "Magnitude 2.5 and larger earthquakes from the past week, from the USGS real-time feed. Point size and color follow magnitude. A click names the event.",
+      "namesNote": "Earthquake records have no owner field.",
+      "sourceLayer": "earthquakes",
+      "legend": [
+        {
+          "label": "Magnitude under 3",
+          "color": "#facc15",
+          "shape": "circle",
+          "stroke": "#854d0e"
+        },
+        {
+          "label": "Magnitude 3 to 4",
+          "color": "#f97316",
+          "shape": "circle",
+          "stroke": "#9a3412"
+        },
+        {
+          "label": "Magnitude 4 to 5",
+          "color": "#dc2626",
+          "shape": "circle",
+          "stroke": "#7f1d1d"
+        },
+        {
+          "label": "Magnitude 5 and larger",
+          "color": "#7c3aed",
+          "shape": "circle",
+          "stroke": "#4c1d95"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 3,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "get",
+                "magValue"
+              ],
+              2.5,
+              4,
+              4,
+              7,
+              5.5,
+              11,
+              7,
+              16
+            ],
+            "circle-color": [
+              "step",
+              [
+                "get",
+                "magValue"
+              ],
+              "#facc15",
+              3,
+              "#f97316",
+              4,
+              "#dc2626",
+              5,
+              "#7c3aed"
+            ],
+            "circle-opacity": 0.9,
+            "circle-stroke-width": 1.4,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "earthquakes",
+        "minzoom": 3
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-rec-sites",
+      "title": "Recreation sites and trailheads",
+      "group": "hunting",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecInfraRecreationSites_02/MapServer/0",
+      "officialRecord": "https://www.fs.usda.gov/visit",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "Forest Service recreation sites and trailheads for the current view. A click names the site, type, and seasonal status. Contact notes are not copied.",
+      "namesNote": "Site contact notes are omitted. Site name, type, and status only.",
+      "sourceLayer": "rec-sites",
+      "legend": [
+        {
+          "label": "Recreation site or trailhead",
+          "color": "#0f766e",
+          "shape": "circle",
+          "stroke": "#115e59"
+        }
+      ],
+      "styles": [
+        {
+          "type": "circle",
+          "minzoom": 8,
+          "paint": {
+            "circle-radius": [
+              "interpolate",
+              [
+                "linear"
+              ],
+              [
+                "zoom"
+              ],
+              8,
+              3.6,
+              12,
+              6.5
+            ],
+            "circle-color": "#0f766e",
+            "circle-opacity": 0.95,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#0f172a"
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "rec-sites",
+        "minzoom": 8
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-nfs-trails",
+      "title": "National Forest System trails",
+      "group": "hunting",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0",
+      "officialRecord": "https://www.fs.usda.gov/managing-land/trails",
+      "attribution": "USDA Forest Service",
+      "disclaimer": "National Forest System trails for the current view. A click names the trail, trail number, and allowed uses.",
+      "namesNote": "Trail records have no owner field.",
+      "sourceLayer": "nfs-trails",
+      "legend": [
+        {
+          "label": "National Forest trail",
+          "color": "#b45309",
+          "shape": "line",
+          "stroke": "#b45309"
+        }
+      ],
+      "styles": [
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#b45309",
+            "line-width": 1.7,
+            "line-opacity": 0.92
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "nfs-trails",
+        "minzoom": 9
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "landfire-fbfm40",
+      "title": "Fire fuel models (LANDFIRE 2024)",
+      "group": "hazards",
+      "sourceUrl": "https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_FBFM40_CONUS/ImageServer",
+      "officialRecord": "https://landfire.gov/",
+      "attribution": "LANDFIRE, U.S. Geological Survey and USDA Forest Service",
+      "disclaimer": "LANDFIRE 2024 40 Scott and Burgan fire-behavior fuel models for the current view. Colors follow the published fuel-model classes. This map does not host the tiles.",
+      "namesNote": "Fuel models have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "Fire-behavior fuel model",
+          "color": "#c2410c",
+          "shape": "square",
+          "opacity": 0.7
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_FBFM40_CONUS/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image",
+        "minzoom": 7,
+        "opacity": 0.7
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usfs-wui",
+      "title": "Wildland-urban interface (2020)",
+      "group": "hazards",
+      "sourceUrl": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_WUI_2020_01/MapServer/0",
+      "officialRecord": "https://www.fs.usda.gov/rds/archive/catalog/RDS-2015-0012-3",
+      "attribution": "USDA Forest Service and University of Wisconsin-Madison",
+      "disclaimer": "2020 wildland-urban interface census blocks for the current view. A click names the WUI class. This is fire-risk context, not an insurance determination.",
+      "namesNote": "WUI blocks have no owner field.",
+      "sourceLayer": "wui",
+      "legend": [
+        {
+          "label": "Wildland-urban interface block",
+          "color": "#ea580c",
+          "shape": "square",
+          "stroke": "#c2410c",
+          "opacity": 0.28
+        }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 9,
+          "paint": {
+            "fill-color": "#ea580c",
+            "fill-opacity": 0.22
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 9,
+          "paint": {
+            "line-color": "#c2410c",
+            "line-width": 1.1,
+            "line-opacity": 0.9
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "wui",
+        "minzoom": 9
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "usgs-topo",
+      "title": "USGS Topo overlay",
+      "group": "terrain",
+      "sourceUrl": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+      "officialRecord": "https://www.usgs.gov/programs/national-geospatial-program/topographic-maps",
+      "attribution": "U.S. Geological Survey The National Map",
+      "disclaimer": "Public-domain USGS Topo cached tiles, drawn as an overlay so they can sit on satellite imagery. This map does not host the tiles.",
+      "namesNote": "USGS Topo has no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        {
+          "label": "USGS Topo",
+          "color": "#78716c",
+          "shape": "square",
+          "opacity": 0.85
+        }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+        "maxzoom": 16,
+        "opacity": 0.85,
+        "stack": "under"
+      }
     }
   ],
   "groups": [

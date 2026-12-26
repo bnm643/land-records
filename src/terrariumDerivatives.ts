@@ -7,12 +7,15 @@
  */
 import { ASPECT_LEGEND } from './elevation'
 import { decodePngRgba, encodePngRgba } from './pngDecode'
+import { slopeAngleColor } from './slopeAngle'
 
 export const TERRARIUM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 export const SLOPE_PROTOCOL = 'terrarium-slope'
 export const ASPECT_PROTOCOL = 'terrarium-aspect'
+export const SLOPE_ANGLE_PROTOCOL = 'terrarium-slope-angle'
 export const SLOPE_TILE_TEMPLATE = SLOPE_PROTOCOL + '://{z}/{x}/{y}'
 export const ASPECT_TILE_TEMPLATE = ASPECT_PROTOCOL + '://{z}/{x}/{y}'
+export const SLOPE_ANGLE_TILE_TEMPLATE = SLOPE_ANGLE_PROTOCOL + '://{z}/{x}/{y}'
 /** Terrarium is published to z15. Stopping at 14 lets MapLibre overzoom z15-16 smoothly. */
 export const DERIVATIVE_MAX_ZOOM = 14
 export const TILE_SIZE = 256
@@ -30,7 +33,7 @@ export const DEM_CACHE_LIMIT = 48
 export const MAX_CONCURRENT_TILES = 4
 
 export type Rgba = readonly [number, number, number, number]
-export type DerivativeKind = 'slope' | 'aspect'
+export type DerivativeKind = 'slope' | 'aspect' | 'slope-angle'
 
 /** Terrarium elevation in meters from one pixel's red, green, and blue bytes. */
 export function terrariumElevation(r: number, g: number, b: number): number {
@@ -224,7 +227,11 @@ export function renderDerivativeRgba(
   const { slope, aspect } = computeSlopeAspect(smoothElevation(elevation, size), zoom, tileY, size)
   const out = new Uint8ClampedArray(size * size * 4)
   for (let i = 0; i < slope.length; i++) {
-    const color = kind === 'slope' ? slopeColor(slope[i]) : aspectColor(slope[i], aspect[i])
+    const color = kind === 'slope'
+      ? slopeColor(slope[i])
+      : kind === 'slope-angle'
+        ? slopeAngleColor(slope[i])
+        : aspectColor(slope[i], aspect[i])
     out[i * 4] = color[0]
     out[i * 4 + 1] = color[1]
     out[i * 4 + 2] = color[2]
@@ -240,9 +247,9 @@ export interface TileAddress {
   y: number
 }
 
-/** Parse terrarium-slope://z/x/y and terrarium-aspect://z/x/y. Null for anything else. */
+/** Parse terrarium-slope://, terrarium-aspect://, and terrarium-slope-angle:// tile urls. */
 export function parseDerivativeUrl(url: string): TileAddress | null {
-  const match = /^terrarium-(slope|aspect):\/\/(\d+)\/(\d+)\/(\d+)(?:[/?#].*)?$/.exec(url)
+  const match = /^terrarium-(slope-angle|slope|aspect):\/\/(\d+)\/(\d+)\/(\d+)(?:[/?#].*)?$/.exec(url)
   if (!match) return null
   const z = Number(match[2])
   const x = Number(match[3])
@@ -470,7 +477,7 @@ export interface ProtocolHost {
   ): void
 }
 
-/** Register terrarium-slope:// and terrarium-aspect:// on MapLibre. Safe to call once at startup. */
+/** Register terrarium-slope://, terrarium-aspect://, and terrarium-slope-angle:// on MapLibre. */
 export function registerTerrariumProtocols(host: ProtocolHost, deps: DerivativeDeps = browserDeps()): DerivativeTileLoader {
   const loader = createDerivativeLoader(deps)
   const handler = async (params: { url: string }, abort: AbortController) => {
@@ -480,5 +487,6 @@ export function registerTerrariumProtocols(host: ProtocolHost, deps: DerivativeD
   }
   host.addProtocol(SLOPE_PROTOCOL, handler)
   host.addProtocol(ASPECT_PROTOCOL, handler)
+  host.addProtocol(SLOPE_ANGLE_PROTOCOL, handler)
   return loader
 }
