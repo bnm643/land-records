@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANAL_HIT_PX, chooseHit, closestLocated, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, POINT_HIT_PX, stackRank } from './hitPriority'
+import { CANAL_HIT_PX, chooseHit, closestLocated, collectActivePointLayerIds, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, POINT_HIT_PX, POINT_PICK_ALWAYS_VIEWPORT_IDS, stackRank } from './hitPriority'
 
 describe('point hit priority', () => {
   const pou = { id: 'pou' }
@@ -82,6 +82,10 @@ describe('point hit priority', () => {
     expect(isPointLayer('water-disputes--0')).toBe(true)
     expect(isPointLayer('infra-substations--0')).toBe(true)
     expect(isPointLayer('infra-asr-towers--0')).toBe(true)
+    expect(isPointLayer('infra-fire-stations--0')).toBe(true)
+    expect(isPointLayer('infra-hospitals--0')).toBe(true)
+    expect(isPointLayer('infra-airports--0')).toBe(true)
+    expect(isPointLayer('infra-cell-towers--0')).toBe(true)
     expect(isPointLayer('infra-transmission--0')).toBe(false)
     expect(isPointLayer('pa-oil-gas--0')).toBe(true)
     expect(isPointLayer('ny-oil-gas--0')).toBe(true)
@@ -90,5 +94,37 @@ describe('point hit priority', () => {
     expect(isPointLayer('epa-echo--0')).toBe(true)
     expect(isPointLayer('id-pou--0')).toBe(false)
     expect(stackRank('usgs-gauges--0')).toBe(stackRank('id-pods--0'))
+  })
+
+  it('keeps every infrastructure pin in the click query even when published() is false', () => {
+    expect(POINT_PICK_ALWAYS_VIEWPORT_IDS).toEqual(expect.arrayContaining([
+      'infra-substations',
+      'infra-fire-stations',
+      'infra-hospitals',
+      'infra-airports',
+      'infra-cell-towers',
+      'infra-asr-towers',
+    ]))
+    const ids = collectActivePointLayerIds({
+      layers: [
+        { id: 'infra-substations', state: 'US', ready: false },
+        { id: 'infra-fire-stations', state: 'US', ready: false },
+        { id: 'infra-hospitals', state: 'US', ready: false },
+        { id: 'infra-airports', state: 'US', ready: false },
+        { id: 'infra-cell-towers', state: 'US', ready: false },
+        { id: 'infra-asr-towers', state: 'US', ready: false },
+      ],
+      alwaysIds: [],
+      inViewport: () => true,
+      published: () => false,
+    })
+    expect(ids).toEqual(expect.arrayContaining([
+      'infra-substations',
+      'infra-fire-stations',
+      'infra-hospitals',
+      'infra-airports',
+      'infra-cell-towers',
+      'infra-asr-towers',
+    ]))
   })
 })

@@ -216,12 +216,13 @@ import {
   type SnotelStation,
 } from './fieldOverlays'
 import {
-  SUBSTATION_LAYER_ID,
+  INFRA_POINT_LAYER_IDS,
   infraDetailRows,
   infraFeatures,
   infraOfficialHref,
   infraQueryUrl,
   isInfraLayer,
+  isInfraPointLayer,
   isInfraViewportDataset,
 } from './infraLayers'
 import {
@@ -5398,9 +5399,9 @@ function queryClickedPaint(point: { x: number; y: number }): maplibregl.MapGeoJS
   if (!map) return []
   const { points, lines, areas } = visibleClickPaintIds()
   return [
-    ...(areas.length ? map.queryRenderedFeatures(spotHitBox(point.x, point.y, false), { layers: areas }) : []),
-    ...(lines.length ? map.queryRenderedFeatures(pointHitBox(point.x, point.y, LINE_HIT_PX), { layers: lines }) : []),
     ...(points.length ? map.queryRenderedFeatures(pointHitBox(point.x, point.y), { layers: points }) : []),
+    ...(lines.length ? map.queryRenderedFeatures(pointHitBox(point.x, point.y, LINE_HIT_PX), { layers: lines }) : []),
+    ...(areas.length ? map.queryRenderedFeatures(spotHitBox(point.x, point.y, false), { layers: areas }) : []),
   ]
 }
 
@@ -6659,13 +6660,12 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 
 function activePointLayerIds(): string[] {
   // Every published point layer in view is queried, including viewport services
-  // such as EPA ECHO. Otherwise a county, parcel, or claim polygon under the dot
-  // wins the click. Water pins, gauges, SNOTEL, fire, disputes, curtailment, and
-  // substations keep the same inclusion rules as before.
+  // such as EPA ECHO and infrastructure pins. Otherwise a county, parcel, or claim
+  // polygon under the dot wins the click.
   return collectActivePointLayerIds({
     layers: registry.layers,
     alwaysIds: [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID],
-    viewportSpecialIds: [DISPUTE_LAYER_ID, CURTAILMENT_LAYER_ID, SUBSTATION_LAYER_ID],
+    viewportSpecialIds: [DISPUTE_LAYER_ID, CURTAILMENT_LAYER_ID, ...INFRA_POINT_LAYER_IDS],
     inViewport: layerInViewport,
     published: layerPublished,
   })
@@ -8204,6 +8204,10 @@ function openDetails(
   heading.textContent = layer.sourceLayer === 'wells'
     ? 'Domestic well'
     : (stackedClaims.length > 1 ? miningClaimGridHeading(stackedClaims.length) : layer.title)
+  if (isInfraPointLayer(layer.id)) {
+    const facility = String(props.name || '').trim()
+    if (facility) heading.textContent = facility
+  }
   const host = $('details-content')
   host.replaceChildren()
   clearWaterTrace()
@@ -9110,7 +9114,7 @@ function buildMap() {
       return
     }
     if (clickTarget({ hitLayerId: hit.layer.id, layerId: layer.id }) === 'spot') {
-      // Infrastructure pins and lines open What's here with the clicked feature card.
+      // Infrastructure lines, broadband blocks, and bare ground open What's here.
       void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)
       return
     }

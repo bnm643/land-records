@@ -23,7 +23,7 @@ describe('point layers win clicks over polygons', () => {
     const ids = collectActivePointLayerIds({
       layers: registry.layers,
       alwaysIds: ['id-pods', 'id-wells', 'usgs-gauges', 'snotel-stations', 'nifc-fires'],
-      viewportSpecialIds: ['water-disputes', 'water-curtailment', 'infra-substations'],
+      viewportSpecialIds: ['water-disputes', 'water-curtailment', 'infra-substations', 'infra-fire-stations', 'infra-hospitals', 'infra-airports', 'infra-cell-towers', 'infra-asr-towers'],
       inViewport: () => true,
       published,
     })
@@ -49,7 +49,7 @@ describe('point layers win clicks over polygons', () => {
       expect(isPointLayer(id), id).toBe(true)
       expect(ids, id).toContain(id)
     }
-    expect(ids).toEqual(expect.arrayContaining(['id-pods', 'id-wells', 'usgs-gauges', 'snotel-stations', 'nifc-fires', 'water-disputes', 'water-curtailment', 'infra-substations']))
+    expect(ids).toEqual(expect.arrayContaining(['id-pods', 'id-wells', 'usgs-gauges', 'snotel-stations', 'nifc-fires', 'water-disputes', 'water-curtailment', 'infra-substations', 'infra-fire-stations', 'infra-hospitals', 'infra-airports', 'infra-cell-towers', 'infra-asr-towers']))
   })
 
   it('keeps a point hit ahead of county, parcel, public land, and mining-claim polygons', () => {
@@ -102,7 +102,7 @@ describe('point layers win clicks over polygons', () => {
     expect(body).toContain('FIRE_LAYER_ID')
     expect(body).toContain('DISPUTE_LAYER_ID')
     expect(body).toContain('CURTAILMENT_LAYER_ID')
-    expect(body).toContain('SUBSTATION_LAYER_ID')
+    expect(body).toContain('INFRA_POINT_LAYER_IDS')
     expect(app).toContain('const pointHit = topPoint(point)')
     expect(app).toContain('if (pointHit) return pointHit')
   })

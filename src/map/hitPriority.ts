@@ -9,7 +9,16 @@ export interface PointPickLayer {
 }
 
 /** Layers whose point paint must stay in the click query even when they are not `isPointLayer`. */
-export const POINT_PICK_ALWAYS_VIEWPORT_IDS = ['water-disputes', 'water-curtailment', 'infra-substations'] as const
+export const POINT_PICK_ALWAYS_VIEWPORT_IDS = [
+  'water-disputes',
+  'water-curtailment',
+  'infra-substations',
+  'infra-fire-stations',
+  'infra-hospitals',
+  'infra-airports',
+  'infra-cell-towers',
+  'infra-asr-towers',
+] as const
 
 export const POINT_HIT_PX = 12
 /** Canal lines are thin. This buffer is used only after grid, land, and water miss. */

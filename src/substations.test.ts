@@ -58,8 +58,8 @@ describe('clicking an electric substation', () => {
     const app = readFileSync('src/publicApp.ts', 'utf8')
     const start = app.indexOf('function activePointLayerIds()')
     const body = app.slice(start, app.indexOf('\n}\n', start))
-    expect(body).toContain('SUBSTATION_LAYER_ID')
-    expect(clickTarget({ hitLayerId: 'infra-substations--0', layerId: SUBSTATION_LAYER_ID })).toBe('spot')
+    expect(body).toContain('INFRA_POINT_LAYER_IDS')
+    expect(clickTarget({ hitLayerId: 'infra-substations--0', layerId: SUBSTATION_LAYER_ID })).toBe('details')
   })
 
   it('keeps diversions and linked diversion markers on the detail panel', () => {

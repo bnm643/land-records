@@ -27,8 +27,14 @@ describe('map click routing', () => {
     }
   })
 
-  it("routes infrastructure pins and lines to What's here", () => {
-    for (const id of ['infra-airports', 'infra-hospitals', 'infra-cell-towers', 'infra-asr-towers', 'infra-broadband', 'infra-rail', 'infra-transmission', 'infra-pipelines', 'infra-substations', 'infra-fire-stations']) {
+  it('routes infrastructure pins to the facility detail panel', () => {
+    for (const id of ['infra-airports', 'infra-hospitals', 'infra-cell-towers', 'infra-asr-towers', 'infra-substations', 'infra-fire-stations']) {
+      expect(clickTarget({ hitLayerId: `${id}--0`, layerId: id })).toBe('details')
+    }
+  })
+
+  it("routes infrastructure lines and broadband blocks to What's here", () => {
+    for (const id of ['infra-broadband', 'infra-rail', 'infra-transmission', 'infra-pipelines']) {
       expect(clickTarget({ hitLayerId: id, layerId: id })).toBe('spot')
     }
   })
@@ -57,10 +63,23 @@ describe('click handler wiring', () => {
     expect(handler).toContain('openWeatherAlerts(')
   })
 
-  it("still opens What's here with clicked feature cards for bare ground and infrastructure", () => {
+  it("still opens What's here with clicked feature cards for bare ground and infrastructure lines", () => {
     expect(handler).toContain('clickedSpotFeatures(event.point)')
     expect(handler).toContain('void openSpotReport(event.lngLat.lat, event.lngLat.lng, clicked)')
     expect(app).toContain('fillClickedFeatureCards(host, clicked)')
+  })
+
+  it('opens a dedicated facility readout when an infrastructure pin is clicked', () => {
+    expect(handler).toContain("clickTarget({ hitLayerId: hit.layer.id, layerId: layer.id }) === 'spot'")
+    expect(handler).toContain('openDetails(layer, hit.properties as Record<string, unknown>, { geometry: hit.geometry, id: hit.id })')
+    expect(app).toContain('isInfraPointLayer(layer.id)')
+    const query = app.slice(app.indexOf('function queryClickedPaint('), app.indexOf('function featureFromHit('))
+    const pointsAt = query.indexOf('points.length')
+    const linesAt = query.indexOf('lines.length')
+    const areasAt = query.indexOf('areas.length')
+    expect(pointsAt).toBeGreaterThan(-1)
+    expect(pointsAt).toBeLessThan(linesAt)
+    expect(linesAt).toBeLessThan(areasAt)
   })
 
   it("does not zoom out or call fitBasin when a click only hits a basin outline", () => {
