@@ -234,6 +234,8 @@ import {
   nationalQueryUrls,
 } from './nationalOverlays'
 import {
+  ECHO_LAYER_ID,
+  echoStatus,
   epaDetailRows,
   epaFeatures,
   epaOfficialHref,
@@ -3510,6 +3512,23 @@ function appendRecordRows(host: HTMLElement, rows: Array<{ label: string; value:
     line.append(label, document.createTextNode(row.value))
     host.append(line)
   }
+}
+
+function appendEchoStatusCallout(host: HTMLElement, props: Record<string, unknown>) {
+  const status = echoStatus(props)
+  const callout = document.createElement('section')
+  callout.className = `echo-status echo-status-${status.violation}`
+  callout.dataset.field = 'echo-status'
+  callout.dataset.violation = status.violation
+  callout.style.setProperty('--echo-status', status.color)
+  const heading = document.createElement('p')
+  heading.className = 'echo-status-label'
+  heading.textContent = status.statusLabel
+  const why = document.createElement('p')
+  why.className = 'echo-status-why'
+  why.textContent = status.why
+  callout.append(heading, why)
+  host.append(callout)
 }
 
 function appendTrustLeaseDetails(host: HTMLElement, props: Record<string, unknown>) {
@@ -8811,7 +8830,10 @@ function openDetails(
   else if (isFieldOverlayLayer(layer.id)) appendFieldDetails(host, layer.id, props, detailToken)
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
   else if (isNationalOverlayLayer(layer.id)) appendRecordRows(host, nationalDetailRows(layer.id, props))
-  else if (isEpaOverlayLayer(layer.id)) appendRecordRows(host, epaDetailRows(layer.id, props))
+  else if (isEpaOverlayLayer(layer.id)) {
+    if (layer.id.split('--')[0] === ECHO_LAYER_ID) appendEchoStatusCallout(host, props)
+    appendRecordRows(host, epaDetailRows(layer.id, props).filter(row => row.label !== 'Why this color' && row.label !== 'Status'))
+  }
   else if (isNaturalResourceLayer(layer.id)) {
     if (stackedClaims.length > 1) fillMiningClaimPicker(host, stackedClaims)
     else appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
@@ -8891,7 +8913,9 @@ function openDetails(
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     const featureRules = isAccessSource(layer.sourceLayer) && safeHttpsUrl(props.href) && safeHttpsUrl(props.href) !== href
-    link.textContent = !featureRules && (layer.sourceLayer === 'access' || layer.sourceLayer === 'manager') ? 'Rules' : 'Official record'
+    link.textContent = !featureRules && (layer.sourceLayer === 'access' || layer.sourceLayer === 'manager')
+      ? 'Rules'
+      : (layer.id.split('--')[0] === ECHO_LAYER_ID ? 'EPA Detailed Facility Report' : 'Official record')
     if (link.textContent === 'Rules') noteControl(link, 'Rules for entering this area.')
     host.append(link)
   }

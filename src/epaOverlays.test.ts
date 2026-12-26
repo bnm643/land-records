@@ -7,10 +7,13 @@ import {
   ECHO_LAYER_ID,
   ECHO_MIN_ZOOM,
   ECHO_SOURCE,
+  ECHO_STATUS_COLORS,
   EPA_PROXY,
   SUPERFUND_LAYER_ID,
   SUPERFUND_MIN_ZOOM,
   SUPERFUND_SOURCE,
+  echoStatus,
+  echoViolation,
   epaDetailRows,
   epaFeatures,
   epaQueryUrls,
@@ -164,8 +167,130 @@ describe('EPA environmental risk overlays', () => {
       href: 'https://echo.epa.gov/detailed-facility-report?fid=110071220478',
     })
     expect(epaDetailRows(ECHO_LAYER_ID, echo[0].properties).map(row => row.label)).toEqual(
-      expect.arrayContaining(['Registry ID', 'Compliance', 'Significant violation']),
+      expect.arrayContaining(['Status', 'Why this color', 'Registry ID', 'Compliance', 'Significant violation']),
     )
+  })
+
+  it('maps ECHO pins to red, orange, and green and explains why', () => {
+    expect(ECHO_STATUS_COLORS).toEqual({ clean: '#0f766e', nc: '#d97706', snc: '#b91c1c' })
+    expect(echoViolation({
+      FAC_CURR_SNC_FLG: 'Y',
+      FAC_CURR_COMPLIANCE_STATUS: 'Significant Violation',
+      FAC_QTRS_IN_NC: 12,
+    })).toBe('snc')
+    expect(echoViolation({
+      FAC_CURR_SNC_FLG: 'N',
+      FAC_CURR_COMPLIANCE_STATUS: 'Violation Identified',
+      FAC_QTRS_IN_NC: 12,
+    })).toBe('nc')
+    expect(echoViolation({
+      FAC_CURR_SNC_FLG: 'N',
+      FAC_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+      FAC_QTRS_IN_NC: 0,
+    })).toBe('clean')
+    expect(echoViolation({
+      FAC_CURR_SNC_FLG: 'N',
+      FAC_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+      FAC_QTRS_IN_NC: 1,
+    })).toBe('nc')
+
+    const snc = epaFeatures('epa-echo', {
+      features: [{
+        properties: {
+          FAC_NAME: 'AMERICAN ROCKY MOUNTAINEER 36 ST YARD',
+          REGISTRY_ID: '110071220478',
+          FAC_CITY: 'DENVER',
+          FAC_STATE: 'CO',
+          FAC_QTRS_IN_NC: 12,
+          FAC_CURR_SNC_FLG: 'Y',
+          FAC_CURR_COMPLIANCE_STATUS: 'Significant Violation',
+          FAC_PROGRAMS_IN_SNC: 1,
+          NPDES_FLAG: 'Y',
+          CWA_CURR_COMPLIANCE_STATUS: 'Failure to Report DMR - Not Received',
+          CWA_QTRS_IN_NC: '12',
+          CWA_CURR_SNC_FLAG: 'Y',
+          DFR_URL: 'https://echo.epa.gov/detailed-facility-report?fid=110071220478',
+        },
+        geometry: { type: 'Point', coordinates: [-104.98, 39.77] },
+      }],
+    })[0]
+    expect(snc.properties.violation).toBe('snc')
+    expect(echoStatus(snc.properties)).toMatchObject({
+      violation: 'snc',
+      color: '#b91c1c',
+      statusLabel: 'Significant violation',
+    })
+    const sncRows = epaDetailRows(ECHO_LAYER_ID, snc.properties)
+    expect(sncRows.find(row => row.label === 'Why this color')?.value).toContain('This pin is red')
+    expect(sncRows.find(row => row.label === 'Why this color')?.value).toContain('Significant Violation')
+    expect(sncRows.find(row => row.label === 'Why this color')?.value).toContain('12 of last 12 quarters in noncompliance')
+    expect(sncRows.find(row => row.label === 'Why this color')?.value).toContain('Clean Water Act')
+    expect(sncRows.find(row => row.label === 'Why this color')?.value).toContain('Failure to Report DMR - Not Received')
+    expect(sncRows.find(row => row.label === 'Quarters in noncompliance')?.value).toBe('12 of last 12 quarters in noncompliance')
+    expect(sncRows.find(row => row.label === 'Significant violation')?.value).toBe('Yes')
+
+    const nc = epaFeatures('epa-echo', {
+      features: [{
+        properties: {
+          FAC_NAME: 'DENVER INDUSTRIAL SALES & SERVICES CO',
+          REGISTRY_ID: '110001435162',
+          FAC_CITY: 'DENVER',
+          FAC_STATE: 'CO',
+          FAC_QTRS_IN_NC: 12,
+          FAC_CURR_SNC_FLG: 'N',
+          FAC_CURR_COMPLIANCE_STATUS: 'Violation Identified',
+          FAC_INSPECTION_COUNT: 1,
+          FAC_DATE_LAST_INSPECTION: 1698796800000,
+          AIR_FLAG: 'Y',
+          NPDES_FLAG: 'Y',
+          RCRA_FLAG: 'Y',
+          CAA_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+          CWA_CURR_COMPLIANCE_STATUS: 'Violation Identified',
+          CWA_QTRS_IN_NC: '12',
+          CWA_CURR_SNC_FLAG: 'N',
+          RCRA_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+          DFR_URL: 'https://echo.epa.gov/detailed-facility-report?fid=110001435162',
+        },
+        geometry: { type: 'Point', coordinates: [-105.00, 39.70] },
+      }],
+    })[0]
+    expect(nc.properties.violation).toBe('nc')
+    expect(echoStatus(nc.properties).color).toBe('#d97706')
+    const ncRows = epaDetailRows(ECHO_LAYER_ID, nc.properties)
+    expect(ncRows.find(row => row.label === 'Status')?.value).toBe('Noncompliance')
+    expect(ncRows.find(row => row.label === 'Why this color')?.value).toContain('This pin is orange')
+    expect(ncRows.find(row => row.label === 'Why this color')?.value).toContain('Violation Identified')
+    expect(ncRows.find(row => row.label === 'Why this color')?.value).toContain('Clean Water Act')
+    expect(ncRows.find(row => row.label === 'Last inspection')?.value).toBe('2023-11-01')
+    expect(ncRows.find(row => row.label === 'Regulated programs')?.value).toBe('Clean Air Act, Clean Water Act, RCRA hazardous waste')
+
+    const clean = epaFeatures('epa-echo', {
+      features: [{
+        properties: {
+          FAC_NAME: 'EXHIBITS INC.',
+          REGISTRY_ID: '110002964427',
+          FAC_CITY: 'DENVER',
+          FAC_STATE: 'CO',
+          FAC_QTRS_IN_NC: 0,
+          FAC_CURR_SNC_FLG: 'N',
+          FAC_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+          RCRA_FLAG: 'Y',
+          RCRA_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+          DFR_URL: 'https://echo.epa.gov/detailed-facility-report?fid=110002964427',
+        },
+        geometry: { type: 'Point', coordinates: [-104.99, 39.73] },
+      }],
+    })[0]
+    expect(clean.properties.violation).toBe('clean')
+    expect(echoStatus(clean.properties)).toMatchObject({
+      violation: 'clean',
+      color: '#0f766e',
+      statusLabel: 'No current violation',
+    })
+    const cleanRows = epaDetailRows(ECHO_LAYER_ID, clean.properties)
+    expect(cleanRows.find(row => row.label === 'Why this color')?.value).toContain('This pin is green')
+    expect(cleanRows.find(row => row.label === 'Why this color')?.value).toContain('No Violation Identified')
+    expect(cleanRows.find(row => row.label === 'Significant violation')?.value).toBe('No')
   })
 
   it('labels Layers at this spot with the published name and ID', () => {

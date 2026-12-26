@@ -86,9 +86,12 @@ describe('point layers win clicks over polygons', () => {
       id: '110000111222',
       compliance: 'Significant Violation',
     })
+    expect(feature.properties.violation).toBe('snc')
     expect(epaDetailRows(ECHO_LAYER_ID, feature.properties).map(row => row.label)).toEqual(
-      expect.arrayContaining(['Registry ID', 'Compliance', 'Significant violation']),
+      expect.arrayContaining(['Status', 'Why this color', 'Registry ID', 'Compliance', 'Significant violation']),
     )
+    expect(epaDetailRows(ECHO_LAYER_ID, feature.properties).find(row => row.label === 'Why this color')?.value)
+      .toContain('This pin is red')
     expect(epaOfficialHref(feature.properties)).toBe('https://echo.epa.gov/detailed-facility-report?fid=110000111222')
     expect(clickTarget({ hitLayerId: 'epa-echo--0', layerId: ECHO_LAYER_ID })).toBe('details')
   })

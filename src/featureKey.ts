@@ -1,5 +1,6 @@
 /** Color swatch and Key label for a clicked polygon, taken from the same legend the map draws. */
 
+import { echoStatus, ECHO_LAYER_ID } from './epaOverlays'
 import { fireAgeBand, FIRE_BANDS } from './fieldOverlays'
 import type { LegendSwatch } from './mapLegend'
 import { isParcelPaintLayer, parcelOwnership, PRIVATE_PARCEL_COLOR, PRIVATE_PARCEL_STROKE } from './ownershipColor'
@@ -209,6 +210,9 @@ export function featureIdentity(layer: KeyLayer, props: Record<string, unknown> 
     return code ? `Area ${code}` : ''
   }
   if (layer.id === 'usda-phzm') return text(props.zone) ? `Zone ${text(props.zone)}` : ''
+  if (layer.id === ECHO_LAYER_ID || layer.id.startsWith(`${ECHO_LAYER_ID}--`) || layer.sourceLayer === ECHO_LAYER_ID) {
+    return text(props.name || props.id)
+  }
   return text(props.name || props.unit || props.label || props.num || props.pid)
 }
 
@@ -224,6 +228,10 @@ export function spotLegendLabel(layer: KeyLayer, swatch: LegendSwatch, props: Re
     return swatch.label
   }
   if (layer.sourceLayer === 'wells' || layer.id.endsWith('-wells')) return 'Domestic well'
+  if (layer.id === ECHO_LAYER_ID || layer.id.startsWith(`${ECHO_LAYER_ID}--`) || layer.sourceLayer === ECHO_LAYER_ID) {
+    const identity = featureIdentity(layer, props)
+    return identity ? `${swatch.label} — ${identity}` : swatch.label
+  }
   const title = layer.sourceLayer === 'pou' || layer.id.endsWith('-pou')
     ? 'Place of use'
     : layer.title
@@ -274,6 +282,14 @@ export function featureKey(layer: KeyLayer | null | undefined, props: Record<str
     const ground = ['UNDER', 'GROUND', 'WELL'].some(word => source.includes(word))
     swatch = legend.find(item => item.label.toLowerCase().startsWith('groundwater')) || legend[0]
     if (!ground) swatch = legend.find(item => item.label.toLowerCase().startsWith('surface')) || legend[0]
+  } else if (layer.id === ECHO_LAYER_ID || layer.id.startsWith(`${ECHO_LAYER_ID}--`) || layer.sourceLayer === ECHO_LAYER_ID) {
+    const status = echoStatus(props)
+    swatch = findSwatch(legend, status.legendLabel) || {
+      label: status.legendLabel,
+      color: status.color,
+      shape: 'circle',
+      stroke: status.stroke,
+    }
   } else if (legend.length > 1) {
     const hint = text(props.label || props.kind || props.mname || props.name)
     swatch = (hint && findSwatch(legend, hint)) || legend[0]

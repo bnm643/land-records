@@ -2287,6 +2287,25 @@ body.public-viewer .feature-key-swatch {
   width: 0.7rem;
   height: 0.7rem;
 }
+body.public-viewer .echo-status {
+  margin: 0 0 0.55rem;
+  padding: 0.45rem 0.55rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--echo-status) 45%, var(--border));
+  border-left: 4px solid var(--echo-status);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--echo-status) 12%, var(--panel));
+}
+body.public-viewer .echo-status-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--echo-status);
+}
+body.public-viewer .echo-status-why {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
 body.public-viewer .layers-at-spot {
   margin: 0 0 0.55rem;
   padding: 0.35rem 0.45rem 0.3rem;

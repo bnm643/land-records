@@ -31,6 +31,23 @@ describe('what\'s here panel keys and stack', () => {
     expect(host.querySelector('.feature-key-swatch')).toBeTruthy()
   })
 
+  it('paints the opened EPA ECHO record with the clicked pin color', () => {
+    const host = document.createElement('div')
+    fillFeatureKey(host, registry.layers.find(item => item.id === 'epa-echo'), {
+      name: 'AMERICAN ROCKY MOUNTAINEER 36 ST YARD',
+      violation: 'snc',
+    })
+    expect(host.querySelector('.feature-key-label')?.textContent)
+      .toBe('ECHO facility with significant violation — AMERICAN ROCKY MOUNTAINEER 36 ST YARD')
+    expect(host.querySelector('.feature-key-swatch')?.getAttribute('style') || '').toContain('#b91c1c')
+    const orange = document.createElement('div')
+    fillFeatureKey(orange, registry.layers.find(item => item.id === 'epa-echo'), {
+      name: 'DENVER INDUSTRIAL SALES & SERVICES CO',
+      violation: 'nc',
+    })
+    expect(orange.querySelector('.feature-key-swatch')?.getAttribute('style') || '').toContain('#d97706')
+  })
+
   it('lists every overlapping polygon with its key', () => {
     const host = document.createElement('div')
     fillOverlapStack(host, [habitat, forest], registry.layers)

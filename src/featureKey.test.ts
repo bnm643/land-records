@@ -55,6 +55,42 @@ describe('clicked polygon color key', () => {
       .toBe('Game management units')
   })
 
+  it('paints the clicked EPA ECHO facility with its red, orange, or green pin color', () => {
+    const echo = layer('epa-echo')
+    const snc = featureKey(echo, {
+      name: 'AMERICAN ROCKY MOUNTAINEER 36 ST YARD',
+      violation: 'snc',
+      snc: 'Y',
+      compliance: 'Significant Violation',
+    })
+    expect(snc?.color).toBe('#b91c1c')
+    expect(snc?.label).toBe('ECHO facility with significant violation — AMERICAN ROCKY MOUNTAINEER 36 ST YARD')
+    const nc = featureKey(echo, {
+      name: 'DENVER INDUSTRIAL SALES & SERVICES CO',
+      violation: 'nc',
+      snc: 'N',
+      compliance: 'Violation Identified',
+      quartersNc: '12',
+    })
+    expect(nc?.color).toBe('#d97706')
+    expect(nc?.label).toBe('ECHO facility with recent noncompliance — DENVER INDUSTRIAL SALES & SERVICES CO')
+    const clean = featureKey(echo, {
+      name: 'EXHIBITS INC.',
+      violation: 'clean',
+      snc: 'N',
+      compliance: 'No Violation Identified',
+      quartersNc: '0',
+    })
+    expect(clean?.color).toBe('#0f766e')
+    expect(clean?.label).toBe('ECHO facility in compliance — EXHIBITS INC.')
+    expect(featureKey(echo, {
+      FAC_CURR_SNC_FLG: 'N',
+      FAC_CURR_COMPLIANCE_STATUS: 'No Violation Identified',
+      FAC_QTRS_IN_NC: 0,
+      FAC_NAME: 'EXHIBITS INC.',
+    })?.color).toBe('#0f766e')
+  })
+
   it('names the SSURGO map unit instead of the generic soil legend label', () => {
     expect(featureKey(layer('ssurgo-soils'), {
       muname: 'Beaverell loam, 0 to 2 percent slopes',
