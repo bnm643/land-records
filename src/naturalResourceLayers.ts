@@ -57,6 +57,18 @@ export interface NaturalResourceFeature {
   geometry: { type: string; coordinates: unknown }
 }
 
+/** One published BLM mining-claim record, kept after identical grid squares collapse. */
+export interface MiningClaimRecord {
+  name: string
+  serial: string
+  legacy: string
+  kind: string
+  status: string
+  acres: string
+  state: string
+  href: string
+}
+
 interface DatasetSpec {
   id: string
   dataset: string
@@ -255,6 +267,107 @@ function normalize(dataset: string, props: Record<string, unknown>): Record<stri
   return { href: official }
 }
 
+function canonicalCoord(value: unknown): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return value.toFixed(7)
+  if (Array.isArray(value)) return `[${value.map(canonicalCoord).join(',')}]`
+  return ''
+}
+
+/** Deterministic key for a claim polygon so identical PLSS grid squares collapse together. */
+export function miningClaimGeometryKey(geometry: { type: string; coordinates: unknown }): string {
+  return `${geometry.type}:${canonicalCoord(geometry.coordinates)}`
+}
+
+function claimRecordFromProps(props: Record<string, unknown>): MiningClaimRecord {
+  return {
+    name: text(props.name),
+    serial: text(props.serial),
+    legacy: text(props.legacy),
+    kind: text(props.kind),
+    status: text(props.status),
+    acres: text(props.acres),
+    state: text(props.state),
+    href: text(props.href) || BLM_MINING_CLAIMS_PAGE,
+  }
+}
+
+function parseClaimsValue(raw: unknown): MiningClaimRecord[] {
+  let rows: unknown = raw
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      rows = JSON.parse(raw)
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(rows)) return []
+  return rows
+    .filter((row): row is Record<string, unknown> => !!row && typeof row === 'object')
+    .map(row => claimRecordFromProps(row))
+}
+
+export function miningClaimCount(props: Record<string, unknown> | null | undefined): number {
+  if (!props) return 0
+  const listed = parseClaimsValue(props.claims)
+  if (listed.length) return listed.length
+  const n = Number(props.claimCount)
+  if (Number.isFinite(n) && n > 0) return n
+  return text(props.name) || text(props.serial) ? 1 : 0
+}
+
+/** Individual claims stored on a rendered mining-claim feature, including a collapsed grid square. */
+export function miningClaimsFromProperties(props: Record<string, unknown> | null | undefined): MiningClaimRecord[] {
+  if (!props) return []
+  const listed = parseClaimsValue(props.claims)
+  if (listed.length) return listed
+  if (text(props.name) || text(props.serial)) return [claimRecordFromProps(props)]
+  return []
+}
+
+export function miningClaimGridHeading(count: number): string {
+  return count === 1
+    ? '1 unpatented mining claim in this grid block'
+    : `${count} unpatented mining claims in this grid block`
+}
+
+function compareClaims(a: MiningClaimRecord, b: MiningClaimRecord): number {
+  return a.serial.localeCompare(b.serial) || a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind)
+}
+
+/**
+ * BLM maps each claim to PLSS quarter-quarter blocks, so many claims share one
+ * polygon. Draw that square once and keep every claim on the feature.
+ */
+export function collapseMiningClaimFeatures(features: NaturalResourceFeature[]): NaturalResourceFeature[] {
+  const groups = new Map<string, NaturalResourceFeature[]>()
+  const order: string[] = []
+  for (const feature of features) {
+    const key = miningClaimGeometryKey(feature.geometry)
+    const group = groups.get(key)
+    if (group) group.push(feature)
+    else {
+      groups.set(key, [feature])
+      order.push(key)
+    }
+  }
+  return order.map(key => {
+    const group = groups.get(key)!
+    if (group.length === 1) return group[0]
+    const claims = group.map(feature => claimRecordFromProps(feature.properties)).sort(compareClaims)
+    return {
+      type: 'Feature',
+      id: `mining-grid:${key}`,
+      properties: {
+        claimCount: claims.length,
+        claims: JSON.stringify(claims),
+        name: miningClaimGridHeading(claims.length),
+        href: BLM_MINING_CLAIMS_PAGE,
+      },
+      geometry: group[0].geometry,
+    }
+  })
+}
+
 export function naturalResourceFeatures(dataset: string, payload: unknown): NaturalResourceFeature[] {
   const out: NaturalResourceFeature[] = []
   for (const feature of asFeatures(payload)) {
@@ -269,7 +382,7 @@ export function naturalResourceFeatures(dataset: string, payload: unknown): Natu
       geometry,
     })
   }
-  return out
+  return dataset === 'mining-claims' ? collapseMiningClaimFeatures(out) : out
 }
 
 /** True when the agency cut the answer off at its record cap. */
@@ -290,13 +403,19 @@ export function naturalResourceDetailRows(layerId: string, props: Record<string,
   const rows: NaturalResourceRow[] = []
   const base = layerId.split('--')[0]
   if (base === MINING_CLAIMS_LAYER_ID) {
-    push(rows, 'Claim name', attr(safe, 'name'))
-    push(rows, 'Serial number', attr(safe, 'serial'))
-    push(rows, 'Legacy serial', attr(safe, 'legacy'))
-    push(rows, 'Claim type', attr(safe, 'kind'))
-    push(rows, 'Status', attr(safe, 'status'))
-    push(rows, 'Acres', attr(safe, 'acres'))
-    push(rows, 'State', attr(safe, 'state'))
+    const claims = miningClaimsFromProperties(safe)
+    if (claims.length > 1) {
+      push(rows, 'Claims in this grid block', String(claims.length))
+      return rows
+    }
+    const claim = claims[0]
+    push(rows, 'Claim name', claim?.name ?? attr(safe, 'name'))
+    push(rows, 'Serial number', claim?.serial ?? attr(safe, 'serial'))
+    push(rows, 'Legacy serial', claim?.legacy ?? attr(safe, 'legacy'))
+    push(rows, 'Claim type', claim?.kind ?? attr(safe, 'kind'))
+    push(rows, 'Status', claim?.status ?? attr(safe, 'status'))
+    push(rows, 'Acres', claim?.acres ?? attr(safe, 'acres'))
+    push(rows, 'State', claim?.state ?? attr(safe, 'state'))
     return rows
   }
   if (base === OIL_GAS_LEASES_LAYER_ID) {
@@ -335,6 +454,15 @@ export function naturalResourceOfficialHref(layerId: string, props: Record<strin
 }
 
 export function naturalResourceSpotLabel(layerId: string, props: Record<string, unknown>, title: string): { label: string; detail: string } {
+  if (layerId.split('--')[0] === MINING_CLAIMS_LAYER_ID) {
+    const claims = miningClaimsFromProperties(props)
+    if (claims.length > 1) {
+      return {
+        label: miningClaimGridHeading(claims.length),
+        detail: claims.slice(0, 3).map(claim => claim.name || claim.serial).filter(Boolean).join(' · '),
+      }
+    }
+  }
   const rows = naturalResourceDetailRows(layerId, props)
   const name = text(props.name) || rows[0]?.value || title
   const detail = rows
@@ -343,4 +471,27 @@ export function naturalResourceSpotLabel(layerId: string, props: Record<string, 
     .map(row => row.value)
     .join(' · ')
   return { label: name, detail }
+}
+
+export function miningClaimDetailRows(claim: MiningClaimRecord): NaturalResourceRow[] {
+  const rows: NaturalResourceRow[] = []
+  push(rows, 'Claim name', claim.name)
+  push(rows, 'Serial number', claim.serial)
+  push(rows, 'Legacy serial', claim.legacy)
+  push(rows, 'Claim type', claim.kind)
+  push(rows, 'Status', claim.status)
+  push(rows, 'Acres', claim.acres)
+  push(rows, 'State', claim.state)
+  return rows
+}
+
+/** Expand a collapsed grid square into one What's here feature per claim. */
+export function expandMiningClaimSpotFeatures<T extends { layerId: string; properties: Record<string, unknown> }>(feature: T): T[] {
+  if (feature.layerId.split('--')[0] !== MINING_CLAIMS_LAYER_ID) return [feature]
+  const claims = miningClaimsFromProperties(feature.properties)
+  if (claims.length <= 1) return [feature]
+  return claims.map(claim => ({
+    ...feature,
+    properties: { ...claim, id: claim.serial || claim.name },
+  }))
 }

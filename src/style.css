@@ -750,6 +750,54 @@ main {
   font-size: 0.86rem;
 }
 
+.mining-claim-picker {
+  margin: 0.45rem 0 0.55rem;
+}
+
+.mining-claim-picker-heading {
+  margin: 0 0 0.3rem;
+  font-size: 0.86rem;
+}
+
+.mining-claim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: min(42vh, 22rem);
+  overflow: auto;
+  margin: 0.4rem 0;
+}
+
+.mining-claim-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mining-claim-option.is-selected,
+.mining-claim-option[aria-selected='true'] {
+  border-color: #6b21a8;
+  background: color-mix(in srgb, #7e22ce 12%, transparent);
+}
+
+.mining-claim-option-meta {
+  font-size: 0.78rem;
+  opacity: 0.82;
+}
+
+.mining-claim-selected {
+  margin-top: 0.35rem;
+}
+
 .place-rights {
   margin: 0.45rem 0 0.55rem;
 }

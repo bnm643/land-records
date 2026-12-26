@@ -3,7 +3,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { fillFeatureKey, fillLayersAtSpot, fillOverlapStack } from './whatsHerePanel'
+import { fillFeatureKey, fillLayersAtSpot, fillMiningClaimPicker, fillOverlapStack } from './whatsHerePanel'
 import type { KeyLayer } from './featureKey'
 import type { SpotFeature } from './spotReport'
 
@@ -91,5 +91,46 @@ describe('what\'s here panel keys and stack', () => {
     const labels = [...host.querySelectorAll('.layers-at-spot-row > span:not(.legend-swatch)')].map(node => node.textContent)
     expect(labels).toEqual(['Soils — Beaverell loam, 0 to 2 percent slopes · 6s · NCCPI 0.139'])
     expect(labels[0]).not.toContain('Soil map unit')
+  })
+
+  it('lets a click on a stacked mining-claim square pick each individual claim', () => {
+    const host = document.createElement('div')
+    fillMiningClaimPicker(host, [
+      {
+        name: 'Ruby Lode',
+        serial: 'UT101111111',
+        legacy: '',
+        kind: 'Lode Claim',
+        status: 'Active',
+        acres: '20.7',
+        state: 'UT',
+        href: 'https://www.blm.gov/programs/energy-and-minerals/mining-and-minerals/locatable-minerals/mining-claims',
+      },
+      {
+        name: 'Sage Placer',
+        serial: 'UT102222222',
+        legacy: '',
+        kind: 'Placer Claim',
+        status: 'Active',
+        acres: '20',
+        state: 'UT',
+        href: 'https://www.blm.gov/programs/energy-and-minerals/mining-and-minerals/locatable-minerals/mining-claims',
+      },
+    ])
+    expect(host.querySelector('.mining-claim-picker-heading')?.textContent)
+      .toBe('2 unpatented mining claims in this grid block')
+    expect(host.querySelectorAll('.mining-claim-option')).toHaveLength(2)
+    expect(host.querySelector('[data-field="mining-claim-selected"]')?.textContent).toContain('Ruby Lode')
+    expect(host.querySelector('[data-field="mining-claim-selected"]')?.textContent).toContain('UT101111111')
+    const second = host.querySelectorAll<HTMLButtonElement>('.mining-claim-option')[1]
+    second.click()
+    const selected = host.querySelector('[data-field="mining-claim-selected"]')
+    expect(selected?.textContent).toContain('Sage Placer')
+    expect(selected?.textContent).toContain('UT102222222')
+    expect(selected?.textContent).toContain('Placer Claim')
+    expect(selected?.textContent).toContain('Active')
+    expect(selected?.textContent).toContain('20')
+    expect(selected?.querySelector('a')?.textContent).toBe('BLM record')
+    expect(selected?.querySelector('a')?.getAttribute('href')).toMatch(/^https:\/\/www\.blm\.gov\//)
   })
 })

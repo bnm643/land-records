@@ -1,6 +1,15 @@
 /** Click and hover picking for the land-records map.
- * Point layers (diversions, wells, gauges, and dispute marks) win over polygons under the same pixel.
+ * Point layers (diversions, wells, gauges, dispute marks, EPA sites, and other pins) win over polygons under the same pixel.
  */
+
+export interface PointPickLayer {
+  id: string
+  state?: string | null
+  ready?: boolean
+}
+
+/** Layers whose point paint must stay in the click query even when they are not `isPointLayer`. */
+export const POINT_PICK_ALWAYS_VIEWPORT_IDS = ['water-disputes', 'water-curtailment', 'infra-substations'] as const
 
 export const POINT_HIT_PX = 12
 /** Canal lines are thin. This buffer is used only after grid, land, and water miss. */
@@ -103,4 +112,35 @@ export function stackRank(id: string): number {
 /** Bottom-to-top order. Point layers stay above polygons and link overlays. */
 export function paintStack(ids: string[]): string[] {
   return [...ids].sort((a, b) => stackRank(a) - stackRank(b) || ids.indexOf(a) - ids.indexOf(b))
+}
+
+/**
+ * Registry ids whose rendered paint is queried as a point click.
+ * Every published `isPointLayer` in the current view is included, plus the
+ * always-on water/fire pins and the viewport specials that mix points with polygons.
+ */
+export function collectActivePointLayerIds(opts: {
+  layers: readonly PointPickLayer[]
+  alwaysIds: ReadonlyArray<string | null | undefined>
+  viewportSpecialIds?: readonly string[]
+  inViewport: (state?: string | null) => boolean
+  published: (layer: PointPickLayer) => boolean
+}): string[] {
+  const ids: string[] = []
+  const seen = new Set<string>()
+  const add = (id?: string | null) => {
+    if (!id || seen.has(id)) return
+    seen.add(id)
+    ids.push(id)
+  }
+  for (const id of opts.alwaysIds) add(id)
+  for (const layer of opts.layers) {
+    if (isPointLayer(layer.id) && opts.inViewport(layer.state) && opts.published(layer)) add(layer.id)
+  }
+  const specials = opts.viewportSpecialIds ?? POINT_PICK_ALWAYS_VIEWPORT_IDS
+  for (const id of specials) {
+    const layer = opts.layers.find(item => item.id === id)
+    if (layer && opts.inViewport(layer.state)) add(layer.id)
+  }
+  return ids
 }

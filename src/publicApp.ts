@@ -241,8 +241,12 @@ import {
   isEpaOverlayLayer,
 } from './epaOverlays'
 import {
+  MINING_CLAIMS_LAYER_ID,
+  expandMiningClaimSpotFeatures,
   isNaturalResourceLayer,
   isNaturalResourceViewportDataset,
+  miningClaimGridHeading,
+  miningClaimsFromProperties,
   naturalResourceDetailRows,
   naturalResourceFeatures,
   naturalResourceOfficialHref,
@@ -278,7 +282,7 @@ import { polygonContains, showsWd34Accounting } from './wd34Click'
 import { CURRENT_IMAGERY_TILES, parseWaybackConfig, waybackTileUrl, waybackYears } from './wayback'
 import { PLACES } from './places'
 import { addressKindLabel, geocodeDetailed, looksLikeAddress, type AddressHit } from './addressSearch'
-import { CANAL_HIT_PX, LINE_HIT_PX, closestLocated, chooseHit, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
+import { CANAL_HIT_PX, LINE_HIT_PX, closestLocated, chooseHit, collectActivePointLayerIds, hitBeforeCanal, isCanalLayer, isPointLayer, paintStack, pointHitBox, stackRank } from './map/hitPriority'
 import { isLandSource, landRecordRows } from './landRecords'
 import {
   COVERAGE_HATCH_ID,
@@ -395,7 +399,7 @@ import {
   pouFeaturesAt,
   pouPointUrl,
 } from './alsoAtSpot'
-import { fillAlsoAtSpot, fillClickedCardsWithKeys, fillFeatureKey, fillLayersAtSpot, fillOverlapStack } from './whatsHerePanel'
+import { fillAlsoAtSpot, fillClickedCardsWithKeys, fillFeatureKey, fillLayersAtSpot, fillMiningClaimPicker, fillOverlapStack } from './whatsHerePanel'
 import {
   HARDINESS_DISCLAIMER,
   HARDINESS_LAYER_ID,
@@ -5027,13 +5031,14 @@ function clickedSpotFeatures(point: { x: number; y: number }): SpotFeature[] {
   for (const hit of queryClickedPaint(point)) {
     const feature = featureFromHit(hit)
     if (!feature) continue
+    const expanded = expandMiningClaimSpotFeatures(feature)
     if (
       isRegionalBoundaryLayer(feature.layerId)
       || isRegionalBoundaryLayer(hit.layer.id)
       || isAdministrativeBasinLayer(feature.layerId)
       || isAdministrativeBasinLayer(hit.layer.id)
-    ) regional.push(feature)
-    else out.push(feature)
+    ) regional.push(...expanded)
+    else out.push(...expanded)
   }
   out.push(...regional)
   for (const hit of countyCoverageHits(point)) {
@@ -5053,12 +5058,14 @@ function visiblePolygonHits(point: { x: number; y: number }): StackHit[] {
   for (const hit of queryClickedPaint(point)) {
     const feature = featureFromHit(hit)
     if (!feature) continue
-    hits.push({
-      ...feature,
-      paintId: hit.layer.id,
-      geometryType: hit.geometry?.type || null,
-      paintIndex: order.indexOf(hit.layer.id),
-    })
+    for (const expanded of expandMiningClaimSpotFeatures(feature)) {
+      hits.push({
+        ...expanded,
+        paintId: hit.layer.id,
+        geometryType: hit.geometry?.type || null,
+        paintIndex: order.indexOf(hit.layer.id),
+      })
+    }
   }
   return visiblePolygonStack(hits)
 }
@@ -5459,6 +5466,10 @@ async function openSpotReport(lat: number, lng: number, clicked: SpotFeature[] =
   host.replaceChildren()
   fillClickedFeatureCards(host, clicked)
   fillClickedCardsWithKeys(host, clicked, registry.layers)
+  const stackedSpotClaims = clicked.flatMap(feature => (
+    feature.layerId.split('--')[0] === MINING_CLAIMS_LAYER_ID ? miningClaimsFromProperties(feature.properties) : []
+  ))
+  if (stackedSpotClaims.length > 1) fillMiningClaimPicker(host, stackedSpotClaims)
   const spotPoint = map ? map.project([lng, lat]) : null
   fillLayersAtSpot(host, spotPoint ? visiblePolygonHits(spotPoint) : clicked, registry.layers)
   const where = document.createElement('p')
@@ -6239,19 +6250,17 @@ function screenOf(feature: maplibregl.MapGeoJSONFeature): { x: number; y: number
 }
 
 function activePointLayerIds(): string[] {
-  const ids = [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID]
-  for (const layer of registry.layers) {
-    if ((layer.sourceLayer === 'oilgas' || layer.sourceLayer === 'ogwells' || layer.sourceLayer === 'afo' || layer.sourceLayer === 'springs') && layerInViewport(layer.state) && layerPublished(layer)) ids.push(layer.id)
-  }
-  const disputes = registry.layers.find(layer => layer.id === DISPUTE_LAYER_ID)
-  if (disputes && layerInViewport(disputes.state)) ids.push(disputes.id)
-  const curtailment = registry.layers.find(layer => layer.id === CURTAILMENT_LAYER_ID)
-  if (curtailment && layerInViewport(curtailment.state)) ids.push(curtailment.id)
-  // Electric substation dots are clickable pins too: without this a background polygon
-  // under the dot wins the click and the substation card never opens.
-  const substations = registry.layers.find(layer => layer.id === SUBSTATION_LAYER_ID)
-  if (substations && layerInViewport(substations.state)) ids.push(substations.id)
-  return ids.filter((id): id is string => !!id)
+  // Every published point layer in view is queried, including viewport services
+  // such as EPA ECHO. Otherwise a county, parcel, or claim polygon under the dot
+  // wins the click. Water pins, gauges, SNOTEL, fire, disputes, curtailment, and
+  // substations keep the same inclusion rules as before.
+  return collectActivePointLayerIds({
+    layers: registry.layers,
+    alwaysIds: [waterLayer('pods')?.id, waterLayer('wells')?.id, GAUGE_LAYER_ID, SNOTEL_LAYER_ID, FIRE_LAYER_ID],
+    viewportSpecialIds: [DISPUTE_LAYER_ID, CURTAILMENT_LAYER_ID, SUBSTATION_LAYER_ID],
+    inViewport: layerInViewport,
+    published: layerPublished,
+  })
 }
 
 function topPoint(point: { x: number; y: number }): maplibregl.MapGeoJSONFeature | null {
@@ -7768,7 +7777,10 @@ function openDetails(
   elevationToken += 1
   resetLidarSession()
   const heading = $('details-heading')
-  heading.textContent = layer.sourceLayer === 'wells' ? 'Domestic well' : layer.title
+  const stackedClaims = layer.id.split('--')[0] === MINING_CLAIMS_LAYER_ID ? miningClaimsFromProperties(props) : []
+  heading.textContent = layer.sourceLayer === 'wells'
+    ? 'Domestic well'
+    : (stackedClaims.length > 1 ? miningClaimGridHeading(stackedClaims.length) : layer.title)
   const host = $('details-content')
   host.replaceChildren()
   clearWaterTrace()
@@ -7919,7 +7931,10 @@ function openDetails(
   else if (isInfraLayer(layer.id)) appendRecordRows(host, infraDetailRows(layer.id, props))
   else if (isNationalOverlayLayer(layer.id)) appendRecordRows(host, nationalDetailRows(layer.id, props))
   else if (isEpaOverlayLayer(layer.id)) appendRecordRows(host, epaDetailRows(layer.id, props))
-  else if (isNaturalResourceLayer(layer.id)) appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
+  else if (isNaturalResourceLayer(layer.id)) {
+    if (stackedClaims.length > 1) fillMiningClaimPicker(host, stackedClaims)
+    else appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
+  }
   else if (isNortheastLayer(layer.id) && (layer.id === 'pa-oil-gas' || layer.id === 'ny-oil-gas')) appendRecordRows(host, northeastDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
   else if (isTrustLeaseLayer(layer.id)) appendTrustLeaseDetails(host, props)

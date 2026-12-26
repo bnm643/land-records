@@ -8,8 +8,12 @@ import {
   OIL_GAS_LEASES_URL,
   TIMBER_HARVEST_LAYER_ID,
   TIMBER_HARVEST_URL,
+  collapseMiningClaimFeatures,
+  expandMiningClaimSpotFeatures,
   isNaturalResourceLayer,
   isNaturalResourceViewportDataset,
+  miningClaimGeometryKey,
+  miningClaimsFromProperties,
   naturalResourceDetailRows,
   naturalResourceFeatures,
   naturalResourceOfficialHref,
@@ -30,6 +34,7 @@ interface RegistryRow {
   service?: { mode?: string; dataset?: string; minzoom?: number }
   ready?: boolean
   defaultOn?: boolean
+  sourceLayer?: string
 }
 const registry = JSON.parse(readFileSync('public/data/layers.json', 'utf8')) as { layers: RegistryRow[]; groups: Array<{ id: string; title: string; open?: boolean }> }
 
@@ -69,6 +74,9 @@ describe('natural resources group', () => {
     const mining = registry.layers.find(layer => layer.id === MINING_CLAIMS_LAYER_ID)
     const timber = registry.layers.find(layer => layer.id === TIMBER_HARVEST_LAYER_ID)
     expect(mining?.group).toBe('natural_resources')
+    expect(mining?.title).toBe('Unpatented mining claims (BLM)')
+    expect(mining?.id).toBe('blm-mining-claims')
+    expect(mining?.sourceLayer).toBe('mining-claims')
     expect(timber?.group).toBe('natural_resources')
     expect(mining?.service).toMatchObject({ mode: 'viewport', dataset: 'mining-claims', minzoom: 9 })
     expect(timber?.service).toMatchObject({ mode: 'viewport', dataset: 'timber-harvest', minzoom: 9 })
@@ -154,11 +162,67 @@ describe('mining claim records', () => {
     const rows = naturalResourceDetailRows(MINING_CLAIMS_LAYER_ID, feature.properties)
     expect(rows.map(row => row.label)).toEqual(['Claim name', 'Serial number', 'Claim type', 'Status', 'Acres', 'State'])
     expect(naturalResourceOfficialHref(MINING_CLAIMS_LAYER_ID, feature.properties)).toMatch(/^https:\/\/www\.blm\.gov\//)
-    expect(naturalResourceSpotLabel(MINING_CLAIMS_LAYER_ID, feature.properties, 'Mining claims').label).toBe('Triple H')
+    expect(naturalResourceSpotLabel(MINING_CLAIMS_LAYER_ID, feature.properties, 'Unpatented mining claims (BLM)').label).toBe('Triple H')
   })
 
   it('skips rows with no polygon', () => {
     expect(naturalResourceFeatures('mining-claims', { features: [{ properties: { CSE_NAME: 'x' }, geometry: null }] })).toEqual([])
+  })
+})
+
+describe('collapsed mining-claim grid squares', () => {
+  const square = { type: 'Polygon', coordinates: [[[-109.55, 38.57], [-109.55, 38.58], [-109.54, 38.58], [-109.55, 38.57]]] }
+  const other = { type: 'Polygon', coordinates: [[[-109.53, 38.57], [-109.53, 38.58], [-109.52, 38.58], [-109.53, 38.57]]] }
+  const stacked = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        geometry: square,
+        properties: { OBJECTID: 1, CSE_NAME: 'Ruby Lode', BLM_PROD: 'Lode Claim', CSE_NR: 'UT101111111', CSE_DISP: 'Active', RCRD_ACRS: 20.66 },
+      },
+      {
+        type: 'Feature',
+        geometry: square,
+        properties: { OBJECTID: 2, CSE_NAME: 'Sage Placer', BLM_PROD: 'Placer Claim', CSE_NR: 'UT102222222', CSE_DISP: 'Active', RCRD_ACRS: 20 },
+      },
+      {
+        type: 'Feature',
+        geometry: other,
+        properties: { OBJECTID: 3, CSE_NAME: 'Lone Pine', BLM_PROD: 'Lode Claim', CSE_NR: 'UT103333333', CSE_DISP: 'Filed', RCRD_ACRS: 10 },
+      },
+    ],
+  }
+
+  it('collapses identical geometries into one polygon and keeps every claim', () => {
+    const features = naturalResourceFeatures('mining-claims', stacked)
+    expect(features).toHaveLength(2)
+    const collapsed = features.find(feature => Number(feature.properties.claimCount) === 2)
+    const single = features.find(feature => feature.properties.serial === 'UT103333333')
+    expect(collapsed).toBeTruthy()
+    expect(single?.properties).toMatchObject({ name: 'Lone Pine', serial: 'UT103333333', kind: 'Lode Claim', status: 'Filed' })
+    expect(single?.properties.claimCount).toBeUndefined()
+    const claims = miningClaimsFromProperties(collapsed!.properties)
+    expect(claims.map(claim => claim.serial)).toEqual(['UT101111111', 'UT102222222'])
+    expect(claims.map(claim => claim.name)).toEqual(['Ruby Lode', 'Sage Placer'])
+    expect(naturalResourceSpotLabel(MINING_CLAIMS_LAYER_ID, collapsed!.properties, 'Unpatented mining claims (BLM)').label)
+      .toBe('2 unpatented mining claims in this grid block')
+    expect(expandMiningClaimSpotFeatures({
+      layerId: MINING_CLAIMS_LAYER_ID,
+      properties: collapsed!.properties,
+    }).map(feature => feature.properties.serial)).toEqual(['UT101111111', 'UT102222222'])
+  })
+
+  it('keeps different geometries separate and uses a stable coordinate key', () => {
+    expect(miningClaimGeometryKey(square)).toBe(miningClaimGeometryKey({
+      type: 'Polygon',
+      coordinates: [[[-109.55000001, 38.57000001], [-109.55, 38.58], [-109.54, 38.58], [-109.55000001, 38.57000001]]],
+    }))
+    const kept = collapseMiningClaimFeatures([
+      { type: 'Feature', id: 'a', properties: { name: 'A', serial: 'NV1' }, geometry: square },
+      { type: 'Feature', id: 'b', properties: { name: 'B', serial: 'NV2' }, geometry: other },
+    ])
+    expect(kept.map(feature => feature.id)).toEqual(['a', 'b'])
   })
 })
 

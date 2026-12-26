@@ -6,6 +6,11 @@ import type { AlsoHit } from './alsoAtSpot'
 import type { SpotFeature } from './spotReport'
 import type { LayerGroupDef } from './layerGroups'
 import { groupSpotSwatchesBySection, spotSectionTitle } from './spotSwatches'
+import {
+  miningClaimDetailRows,
+  miningClaimGridHeading,
+  type MiningClaimRecord,
+} from './naturalResourceLayers'
 
 export interface ShowLayerHost {
   isOn: (layerId: string) => boolean
@@ -222,4 +227,86 @@ export function fillClickedCardsWithKeys(
     if (!key || article.querySelector('.feature-key')) return
     article.prepend(featureKeyPill(key))
   })
+}
+
+function claimButtonLabel(claim: MiningClaimRecord): string {
+  return [claim.name || claim.serial || 'Mining claim', claim.serial && claim.name ? claim.serial : '']
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function paintClaimDetail(host: HTMLElement, claim: MiningClaimRecord) {
+  host.replaceChildren()
+  const list = document.createElement('dl')
+  list.className = 'clicked-feature-props mining-claim-detail'
+  for (const row of miningClaimDetailRows(claim)) {
+    const dt = document.createElement('dt')
+    dt.textContent = row.label
+    const dd = document.createElement('dd')
+    dd.textContent = row.value
+    list.append(dt, dd)
+  }
+  host.append(list)
+  if (claim.href.startsWith('https://')) {
+    const link = document.createElement('a')
+    link.href = claim.href
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.textContent = 'BLM record'
+    host.append(link)
+  }
+}
+
+/** Lets the user inspect and pick each unpatented claim that shares one grid square. */
+export function fillMiningClaimPicker(host: HTMLElement, claims: MiningClaimRecord[]): void {
+  for (const node of [...host.querySelectorAll('.mining-claim-picker')]) node.remove()
+  if (claims.length < 2) return
+  const section = document.createElement('section')
+  section.className = 'mining-claim-picker'
+  section.dataset.field = 'mining-claim-picker'
+  const heading = document.createElement('h3')
+  heading.className = 'mining-claim-picker-heading'
+  heading.textContent = miningClaimGridHeading(claims.length)
+  const note = document.createElement('p')
+  note.className = 'fine'
+  note.textContent = 'These claims share the same mapped grid square. Pick a claim to read its published record.'
+  const list = document.createElement('div')
+  list.className = 'mining-claim-list'
+  list.setAttribute('role', 'listbox')
+  list.setAttribute('aria-label', heading.textContent)
+  const detail = document.createElement('div')
+  detail.className = 'mining-claim-selected'
+  detail.dataset.field = 'mining-claim-selected'
+  const select = (index: number) => {
+    const claim = claims[index]
+    if (!claim) return
+    for (const button of list.querySelectorAll('button')) {
+      const on = button.dataset.claimIndex === String(index)
+      button.setAttribute('aria-selected', on ? 'true' : 'false')
+      button.classList.toggle('is-selected', on)
+    }
+    paintClaimDetail(detail, claim)
+  }
+  claims.forEach((claim, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'mining-claim-option'
+    button.dataset.claimIndex = String(index)
+    button.setAttribute('role', 'option')
+    const title = document.createElement('strong')
+    title.textContent = claimButtonLabel(claim)
+    button.append(title)
+    const meta = [claim.kind, claim.status, claim.acres ? `${claim.acres} acres` : ''].filter(Boolean).join(' · ')
+    if (meta) {
+      const line = document.createElement('span')
+      line.className = 'mining-claim-option-meta'
+      line.textContent = meta
+      button.append(line)
+    }
+    button.addEventListener('click', () => select(index))
+    list.append(button)
+  })
+  section.append(heading, note, list, detail)
+  host.append(section)
+  select(0)
 }

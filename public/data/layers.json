@@ -31265,7 +31265,7 @@
     },
     {
       "id": "blm-mining-claims",
-      "title": "Mining claims",
+      "title": "Unpatented mining claims (BLM)",
       "state": "AZ,CA,CO,ID,MT,NV,NM,OR,UT,WA,WY",
       "kind": "service",
       "group": "natural_resources",
