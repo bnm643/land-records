@@ -229,13 +229,12 @@ export function mergeLegendSections(sections: readonly LegendSection[]): LegendS
   return merged
 }
 
-/** Sections for layers that are on, in registry order. */
+/** Sections for layers in the Key, in registry order. Layers with no swatches still get a heading. */
 export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySet<string>): LegendSection[] {
   const sections: LegendSection[] = []
   for (const layer of layers) {
     if (!on.has(layer.id)) continue
     const swatches = layer.legend || []
-    if (!swatches.length) continue
     const entries = swatches.map(swatch => ({ label: entryLabel(layer, swatch), swatch }))
     const notes = sectionNotes(layer)
     const columns = layer.id === HARDINESS_LAYER_ID || layer.id === 'usgs-aspect' || layer.id === 'nifc-fires' || layer.id === 'usdm-drought' || layer.id === SNOW_DEPTH_LAYER_ID || layer.id === SNOW_SWE_LAYER_ID || layer.id === PRECIP_LAYER_ID ? 2 : 1

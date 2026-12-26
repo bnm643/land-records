@@ -16,14 +16,16 @@ function mounted(checked = false): HTMLElement {
 }
 
 describe('PLSS layer row', () => {
-  it('has one PLSS checkbox and clickable township and section parts', () => {
+  it('has a PLSS catalog add button and clickable township and section parts', () => {
     const block = mounted(false)
     const boxes = [...block.querySelectorAll('input[type="checkbox"]')]
-    expect(boxes).toHaveLength(3)
-    const parent = block.querySelector('label.layer-item:not(.layer-sub)')
-    expect(parent?.textContent).toBe('PLSS sections')
+    expect(boxes).toHaveLength(2)
+    const parent = block.querySelector('.layer-item:not(.layer-sub)')
+    expect(parent?.textContent).toContain('PLSS sections')
     expect(block.textContent).not.toContain('Section, township')
-    expect(parent?.querySelectorAll('input')).toHaveLength(1)
+    const add = parent?.querySelector<HTMLButtonElement>('[data-catalog-layer="plss-grid"]')
+    expect(add?.textContent).toBe('+')
+    expect(add?.getAttribute('aria-pressed')).toBe('false')
     expect(parent?.querySelector('.legend-swatch')).toBeNull()
     const township = block.querySelector<HTMLInputElement>('input[data-plss-part="township"]')
     const section = block.querySelector<HTMLInputElement>('input[data-plss-part="section"]')

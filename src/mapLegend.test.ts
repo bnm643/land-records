@@ -234,8 +234,11 @@ describe('on-map legend', () => {
     ])
   })
 
-  it('hides a layer with no key and an empty selection', () => {
-    expect(mapLegendSections(registry.layers, new Set(['plss-grid']))).toEqual([])
+  it('lists a Key layer even when it has no swatches, and hides an empty selection', () => {
+    const plss = mapLegendSections(registry.layers, new Set(['plss-grid']))
+    expect(plss).toHaveLength(1)
+    expect(plss[0]?.title).toBeTruthy()
+    expect(plss[0]?.entries).toEqual([])
     expect(mapLegendSections(registry.layers, new Set())).toEqual([])
   })
 })

@@ -359,6 +359,23 @@ import {
 } from './curtailment'
 import { overlappingPous, pouFeatureArea, smallestPouRecord } from './pouPick'
 import { parseShare, serializeShare, type BasemapId, type ShareState } from './share'
+import {
+  addLayerToKey,
+  applyPresetToKey,
+  catalogFromVisibleLayers,
+  emptyLayerCatalog,
+  keyStartsOpen,
+  layerInKey,
+  layerIsVisible,
+  removeLayerFromKey,
+  resetLayerCatalog,
+  setKeyLayerVisible,
+  toggleCatalogLayer,
+  toggleGroupInKey,
+  visibleLayerIds as catalogVisibleIds,
+  type LayerCatalogState,
+} from './layerCatalog'
+import { syncPlssCatalogButton } from './plssControls'
 import { apiButtonHtml, apiModalHtml, bindApiModal, isApiHash, type ApiModalBinding } from './apiModal'
 import { parseWaterRight } from './wrLinks'
 import { placeSourceMessage, wellIds } from './coPlace'
@@ -893,6 +910,8 @@ let polygonStack: string[] = []
 let spotlightLayerIds: string[] = []
 let spotlightSnapshots: SpotlightSnapshot[] = []
 let polygonHoverReadout: HTMLElement | null = null
+let layerCatalog: LayerCatalogState = emptyLayerCatalog()
+let keyPanelOpen: boolean | null = null
 let activityEvents: ActivityEvent[] = []
 let disputeRecords: DisputeRecord[] = []
 let disputeAboutSources: AboutDisputeSource[] = []
@@ -1107,11 +1126,116 @@ function stateIdAt(lng: number, lat: number): string {
 
 function snapshotLayerChecks(): Map<string, boolean> {
   const previous = new Map<string, boolean>()
-  for (const input of document.querySelectorAll<HTMLInputElement>('input[data-layer]')) {
+  for (const input of document.querySelectorAll<HTMLInputElement>('#layer-visibility-state input[data-layer], #land-managers-check')) {
     const id = input.dataset.layer || ''
     if (id) previous.set(id, input.checked)
   }
+  for (const id of catalogVisibleIds(layerCatalog)) previous.set(id, true)
   return previous
+}
+
+function snapshotKeyMembership(): Map<string, boolean> {
+  const previous = new Map<string, boolean>()
+  for (const layer of registry?.layers || []) previous.set(layer.id, layerInKey(layerCatalog, layer.id))
+  if (layerInKey(layerCatalog, MANAGER_LAYER_ID) || managerOverlay) previous.set(MANAGER_LAYER_ID, true)
+  return previous
+}
+
+function visibilityHost(): HTMLElement {
+  let host = document.getElementById('layer-visibility-state')
+  if (!host) {
+    host = document.createElement('div')
+    host.id = 'layer-visibility-state'
+    host.hidden = true
+    document.body.append(host)
+  }
+  return host
+}
+
+function visibilityInput(layerId: string): HTMLInputElement | null {
+  if (layerId === MANAGER_LAYER_ID) {
+    return document.getElementById('land-managers-check') as HTMLInputElement | null
+  }
+  return document.querySelector<HTMLInputElement>(`#layer-visibility-state input[data-layer="${CSS.escape(layerId)}"]`)
+    || document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+}
+
+function setVisibilityChecked(layerId: string, on: boolean) {
+  const input = visibilityInput(layerId)
+  if (input) input.checked = on
+}
+
+function mountLayerVisibilityState() {
+  if (!registry) return
+  const host = visibilityHost()
+  for (const layer of registry.layers) {
+    if (layer.id === MANAGER_LAYER_ID) continue
+    if (host.querySelector(`input[data-layer="${CSS.escape(layer.id)}"]`)) continue
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.checked = initialChecked(layer)
+    input.dataset.layer = layer.id
+    host.append(input)
+    if (input.checked) layerCatalog = addLayerToKey(layerCatalog, layer.id)
+  }
+}
+
+function syncCatalogButtons() {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-catalog-layer]')) {
+    const id = button.dataset.catalogLayer || ''
+    const added = layerInKey(layerCatalog, id)
+    const label = button.parentElement?.querySelector('.layer-name')?.textContent || id
+    button.classList.toggle('is-added', added)
+    button.setAttribute('aria-pressed', added ? 'true' : 'false')
+    button.textContent = added ? '✓' : '+'
+    button.title = added ? 'Remove from Key' : 'Add to Key'
+    button.setAttribute('aria-label', added ? `Remove ${label} from Key` : `Add ${label} to Key`)
+  }
+  syncPlssCatalogButton(document, layerInKey(layerCatalog, 'plss-grid'))
+}
+
+function applyCatalogVisibility(layerId: string, on: boolean) {
+  setVisibilityChecked(layerId, on)
+  if (layerId === MANAGER_LAYER_ID) {
+    setManagerOverlay(on)
+    return
+  }
+  setLayerVisible(layerId, on)
+}
+
+function afterCatalogChange(layerId?: string) {
+  syncCatalogButtons()
+  writeHash()
+  syncMapLegend()
+  syncGroupMasters()
+  syncPresetButtons()
+  syncOverlayOpacity(layerId)
+  syncBasinPicker()
+  if (layerId) {
+    const layer = registry.layers.find(item => item.id === layerId)
+    if (layer && (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNationalOverlayDataset(layer.service?.dataset) || isEpaOverlayDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning')) {
+      void refreshViewportLayers()
+    }
+    if (layerId === RADAR_LAYER_ID && layerIsVisible(layerCatalog, layerId)) retileRadar()
+  } else {
+    void refreshViewportLayers()
+  }
+}
+
+function addCatalogLayer(layerId: string) {
+  layerCatalog = addLayerToKey(layerCatalog, layerId)
+  applyCatalogVisibility(layerId, true)
+}
+
+function dropCatalogLayer(layerId: string) {
+  layerCatalog = removeLayerFromKey(layerCatalog, layerId)
+  applyCatalogVisibility(layerId, false)
+}
+
+function setCatalogLayerShown(layerId: string, on: boolean) {
+  if (!layerInKey(layerCatalog, layerId) && on) layerCatalog = addLayerToKey(layerCatalog, layerId)
+  else layerCatalog = setKeyLayerVisible(layerCatalog, layerId, on)
+  applyCatalogVisibility(layerId, on)
 }
 
 function reportCopy(button: HTMLButtonElement, ok: boolean) {
@@ -1258,10 +1382,7 @@ function writeHash() {
   if (suppressHash || !map) return
   if (apiModal?.holdsHash()) return
   const center = map.getCenter()
-  const layers = [...document.querySelectorAll<HTMLInputElement>('input[data-layer]')]
-    .filter(input => input.checked)
-    .map(input => input.dataset.layer || '')
-    .filter(Boolean)
+  const layers = catalogVisibleIds(layerCatalog)
   if (managerOverlay && !layers.includes(MANAGER_LAYER_ID)) {
     layers.push(MANAGER_LAYER_ID)
   }
@@ -1337,35 +1458,17 @@ function weatherStateHost(): HTMLElement {
   return host
 }
 
-/** Keep weather checkboxes in the DOM for share links, without putting Weather on the research sidebar. */
+/** Keep weather visibility in the DOM for share links, without putting Weather on the research sidebar. */
 function mountWeatherLayerState() {
-  const host = weatherStateHost()
-  for (const layer of registry.layers) {
-    if (!isWeatherLayer(layer.id) || host.querySelector(`input[data-layer="${CSS.escape(layer.id)}"]`)) continue
-    const input = document.createElement('input')
-    input.type = 'checkbox'
-    input.checked = initialChecked(layer)
-    input.dataset.layer = layer.id
-    input.addEventListener('change', () => {
-      trackMapEvent('layer_toggle', { layer: layer.id, meta: input.checked ? 'on' : 'off' })
-      setLayerVisible(layer.id, input.checked)
-      writeHash()
-      syncMapLegend()
-      syncOverlayOpacity(layer.id)
-      if (isWeatherViewportDataset(layer.service?.dataset)) void refreshViewportLayers()
-      if (layer.id === RADAR_LAYER_ID) {
-        if (input.checked) startRadarPlayback()
-        else stopRadarPlayback()
-      }
-      syncWeatherChrome()
-    })
-    host.append(input)
-  }
+  weatherStateHost()
+  mountLayerVisibilityState()
 }
 
 function setWeatherLayer(layerId: string, on: boolean) {
   mountWeatherLayerState()
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
+  if (on) addCatalogLayer(layerId)
+  else setCatalogLayerShown(layerId, false)
+  const input = visibilityInput(layerId)
   if (input) input.checked = on
   setLayerVisible(layerId, on)
   const dataset = registry.layers.find(layer => layer.id === layerId)?.service?.dataset
@@ -1882,10 +1985,10 @@ function initialOpacity(layer: RegistryLayer): number {
   return saved == null ? defaultOpacityPercent(layer) : clampPercent(saved)
 }
 
-function mountContourInterval(block: HTMLElement, checkbox: HTMLInputElement) {
+function mountContourInterval(block: HTMLElement, layerId: string) {
   const row = document.createElement('div')
   row.className = 'contour-interval'
-  row.hidden = !checkbox.checked
+  row.hidden = !layerIsVisible(layerCatalog, layerId)
   const selectId = 'contour-interval'
   const label = document.createElement('label')
   label.htmlFor = selectId
@@ -1905,9 +2008,6 @@ function mountContourInterval(block: HTMLElement, checkbox: HTMLInputElement) {
     contourInterval = next
     applyContourInterval()
   })
-  checkbox.addEventListener('change', () => {
-    row.hidden = !checkbox.checked
-  })
   row.append(label, select)
   block.append(row)
 }
@@ -1919,12 +2019,12 @@ function applyContourInterval() {
   source.setTiles([contourTiles(contourInterval)])
 }
 
-function mountOpacityControl(block: HTMLElement, layer: RegistryLayer, checkbox: HTMLInputElement) {
+function mountOpacityControl(block: HTMLElement, layer: RegistryLayer) {
   const fallback = defaultOpacityPercent(layer)
   const percent = initialOpacity(layer)
   const row = document.createElement('div')
   row.className = 'opacity-control'
-  row.hidden = !checkbox.checked
+  row.hidden = !layerIsVisible(layerCatalog, layer.id)
   const sliderId = `opacity-${layer.id}`
   const label = document.createElement('label')
   label.htmlFor = sliderId
@@ -2009,9 +2109,8 @@ function syncOverlayOpacity(layerId?: string) {
     : [...document.querySelectorAll<HTMLInputElement>('input[data-opacity]')]
   for (const slider of sliders) {
     const id = slider.dataset.opacity || ''
-    const box = document.querySelector<HTMLInputElement>(`input[type="checkbox"][data-layer="${CSS.escape(id)}"]`)
     const row = slider.closest('.opacity-control')
-    if (row instanceof HTMLElement) row.hidden = !box?.checked
+    if (row instanceof HTMLElement) row.hidden = !layerIsVisible(layerCatalog, id) && !(id === MANAGER_LAYER_ID && managerOverlay)
     const percent = clampPercent(Number(slider.value))
     slider.value = String(percent)
     const readout = slider.parentElement?.querySelector('.opacity-readout')
@@ -2047,17 +2146,13 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
       const count = layer.count == null ? '' : ` (${layer.count.toLocaleString('en-US')})`
       mountPlssControls(block, {
         title: `${layer.title}${count}`,
-        checked: initialChecked(layer),
-        onParent: (checked) => {
-          for (const [paintId, owner] of paintOf) {
-            if (owner.id !== layer.id || !map?.getLayer(paintId)) continue
-            map.setLayoutProperty(paintId, 'visibility', checked ? 'visible' : 'none')
-          }
-          writeHash()
+        checked: layerInKey(layerCatalog, layer.id),
+        onParent: (added) => {
+          trackMapEvent('layer_toggle', { layer: layer.id, meta: added ? 'on' : 'off' })
+          if (added) addCatalogLayer(layer.id)
+          else dropCatalogLayer(layer.id)
+          afterCatalogChange(layer.id)
           syncGroupMaster(groupId)
-          syncGroupCounts()
-          syncPresetButtons()
-          void refreshViewportLayers()
         },
         onPart: () => { void refreshViewportLayers() },
       })
@@ -2065,36 +2160,36 @@ function appendGroupLayers(body: HTMLElement, groupId: string) {
       continue
     }
     if (layer.kind === 'vector' || layer.kind === 'geojson' || layer.kind === 'service') {
-      const row = document.createElement('label')
+      const row = document.createElement('div')
       row.className = 'layer-item'
-      const input = document.createElement('input')
-      input.type = 'checkbox'
-      input.checked = initialChecked(layer)
-      input.dataset.layer = layer.id
-      input.addEventListener('change', () => {
-        trackMapEvent('layer_toggle', { layer: layer.id, meta: input.checked ? 'on' : 'off' })
-        setLayerVisible(layer.id, input.checked)
-        writeHash()
-        syncMapLegend()
-        syncGroupMaster(groupId)
-        syncGroupCounts()
-        syncOverlayOpacity(layer.id)
-        syncPresetButtons()
-        if (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNationalOverlayDataset(layer.service?.dataset) || isEpaOverlayDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning') {
-          void refreshViewportLayers()
-        }
-        if (layer.id === RADAR_LAYER_ID && input.checked) retileRadar()
-        syncBasinPicker()
-      })
+      const add = document.createElement('button')
+      add.type = 'button'
+      add.className = 'layer-add'
+      add.dataset.catalogLayer = layer.id
+      add.dataset.layer = layer.id
+      const added = layerInKey(layerCatalog, layer.id)
+      add.classList.toggle('is-added', added)
+      add.setAttribute('aria-pressed', added ? 'true' : 'false')
+      add.textContent = added ? '✓' : '+'
+      add.title = added ? 'Remove from Key' : 'Add to Key'
       const menuTitle = layerMenuTitle(layer)
       const name = document.createElement('span')
       name.className = 'layer-name'
       name.textContent = layerToggleTitle(layer)
-      if (menuTitle !== layer.title) noteControl(input, layer.title)
-      row.append(input, name)
+      add.setAttribute('aria-label', added ? `Remove ${name.textContent} from Key` : `Add ${name.textContent} to Key`)
+      if (menuTitle !== layer.title) noteControl(add, layer.title)
+      add.addEventListener('click', () => {
+        const next = !layerInKey(layerCatalog, layer.id)
+        trackMapEvent('layer_toggle', { layer: layer.id, meta: next ? 'on' : 'off' })
+        layerCatalog = toggleCatalogLayer(layerCatalog, layer.id)
+        applyCatalogVisibility(layer.id, next)
+        afterCatalogChange(layer.id)
+        syncGroupMaster(groupId)
+      })
+      row.append(add, name)
       block.append(row)
-      if (groupId === 'terrain' || (groupId === 'climate' && layer.service?.mode === 'raster')) mountOpacityControl(block, layer, input)
-      if (layer.id === 'usgs-contours') mountContourInterval(block, input)
+      if (groupId === 'terrain' || (groupId === 'climate' && layer.service?.mode === 'raster')) mountOpacityControl(block, layer)
+      if (layer.id === 'usgs-contours') mountContourInterval(block, layer.id)
       const hintText = sidebarNote(layer)
       if (hintText) {
         const hint = document.createElement('p')
@@ -2141,6 +2236,7 @@ function renderToggles() {
   }
   mountWeatherLayerState()
   const previous = snapshotLayerChecks()
+  const previousKey = snapshotKeyMembership()
   host.replaceChildren()
   const selected = selectedStateId()
   const groups = visibleGroups(
@@ -2181,7 +2277,7 @@ function renderToggles() {
       if (areaSlot) body.prepend(areaSlot)
     }
     appendGroupLayers(body, group.id)
-    if (groupHasMasterToggle(group.id) && body.querySelector('input[type="checkbox"][data-layer]')) {
+    if (groupHasMasterToggle(group.id) && body.querySelector('[data-catalog-layer], [data-layer]')) {
       mountGroupMaster(group.id, body)
     }
     summary.addEventListener('click', () => setLayerGroupOpen(details, !details.classList.contains('is-open')))
@@ -2194,11 +2290,15 @@ function renderToggles() {
   if (previous.size) {
     for (const layer of registry.layers) {
       if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
-      const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layer.id)}"]`)
-      if (!input) continue
-      input.checked = inheritLayerOn(layer, previous, registry.layers)
+      const visible = inheritLayerOn(layer, previous, registry.layers)
+      const inKey = previousKey.has(layer.id) ? Boolean(previousKey.get(layer.id)) : inheritLayerOn(layer, previousKey, registry.layers)
+      if (inKey) layerCatalog = addLayerToKey(layerCatalog, layer.id)
+      else layerCatalog = removeLayerFromKey(layerCatalog, layer.id)
+      if (inKey && !visible) layerCatalog = setKeyLayerVisible(layerCatalog, layer.id, false)
+      setVisibilityChecked(layer.id, visible && inKey)
     }
   }
+  syncCatalogButtons()
   const managerBox = document.getElementById('land-managers-check') as HTMLInputElement | null
   if (managerBox) managerOverlay = managerBox.checked
   syncManagerRaster()
@@ -2225,10 +2325,7 @@ function overlayLayerIds(): string[] {
 }
 
 function currentlyOnLayers(): string[] {
-  const on = [...document.querySelectorAll<HTMLInputElement>('input[data-layer]')]
-    .filter(input => input.checked)
-    .map(input => input.dataset.layer || '')
-    .filter(Boolean)
+  const on = catalogVisibleIds(layerCatalog)
   if (managersShown() && !on.includes(MANAGER_LAYER_ID)) on.push(MANAGER_LAYER_ID)
   return on
 }
@@ -2240,21 +2337,20 @@ function setManagerOverlay(on: boolean) {
   syncGroupCount('imagery')
 }
 
-function setOverlayLayer(layerId: string, on: boolean) {
-  if (layerId === MANAGER_LAYER_ID) {
-    setManagerOverlay(on)
-    return
-  }
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
-  if (input) input.checked = on
-  setLayerVisible(layerId, on)
-}
-
 function applyViewPreset(preset: ViewPresetId) {
   const layers = publishedPresetLayers()
   const available = overlayLayerIds()
   const next = new Set(applyPresetLayers(available, currentlyOnLayers(), presetLayerIds(layers, preset)))
-  for (const id of available) setOverlayLayer(id, next.has(id))
+  layerCatalog = applyPresetToKey(layerCatalog, available, [...next])
+  for (const id of available) {
+    const on = next.has(id)
+    if (id === MANAGER_LAYER_ID) setManagerOverlay(on)
+    else {
+      setVisibilityChecked(id, on)
+      setLayerVisible(id, on)
+    }
+  }
+  syncCatalogButtons()
   const basemap = basemapAfterPreset({ base: currentBasemap(), managerOverlay }, [...next])
   setManagerOverlay(basemap.managerOverlay)
   if (basemap.base !== currentBasemap()) setBasemap(basemap.base)
@@ -2284,11 +2380,15 @@ function collapseSidebarGroups() {
 
 function resetLayersToDefaults() {
   if (!registry) return
+  layerCatalog = resetLayerCatalog(registry.layers.filter(layer => layer.defaultOn).map(layer => layer.id))
   for (const layer of registry.layers) {
     if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
-    setOverlayLayer(layer.id, Boolean(layer.defaultOn))
+    const on = Boolean(layer.defaultOn)
+    setVisibilityChecked(layer.id, on)
+    if (layer.id !== MANAGER_LAYER_ID) setLayerVisible(layer.id, on)
   }
   setManagerOverlay(false)
+  syncCatalogButtons()
   const satellite = document.querySelector<HTMLInputElement>('input[name="basemap"][value="satellite"]')
   if (satellite) satellite.checked = true
   setBasemap('satellite')
@@ -2438,27 +2538,37 @@ function fillGroupSummary(summary: HTMLElement, title: string, groupId: string) 
   summary.replaceChildren(name, count)
 }
 
+function groupCatalogIds(groupId: string): string[] {
+  const group = document.getElementById(`group-${groupId}`)
+  if (!group) return []
+  return [...group.querySelectorAll<HTMLElement>('[data-catalog-layer]')]
+    .map(node => node.dataset.catalogLayer || '')
+    .filter(Boolean)
+}
+
 function groupLayerInputs(groupId: string): HTMLInputElement[] {
   const group = document.getElementById(`group-${groupId}`)
   if (!group) return []
   return [...group.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-layer]')]
 }
 
-function sectionLayerInputs(groupId: string): HTMLInputElement[] {
-  if (groupId === 'imagery') return groupLayerInputs('terrain')
-  return groupLayerInputs(groupId)
+function sectionLayerInputs(groupId: string): boolean[] {
+  if (groupId === 'imagery') return groupCatalogIds('terrain').map(id => layerInKey(layerCatalog, id))
+  const catalog = groupCatalogIds(groupId)
+  if (catalog.length) return catalog.map(id => layerInKey(layerCatalog, id))
+  return groupLayerInputs(groupId).map(box => box.checked)
 }
 
 function syncGroupMaster(groupId: string) {
   const input = document.querySelector<HTMLInputElement>(`input[data-group-toggle="${groupId}"]`)
   if (!input) return
-  applyGroupCheck(input, groupLayerInputs(groupId).map(box => box.checked))
+  applyGroupCheck(input, groupCatalogIds(groupId).map(id => layerInKey(layerCatalog, id)))
 }
 
 function syncGroupCount(groupId: string) {
   const node = document.querySelector<HTMLElement>(`[data-group-count="${groupId}"]`)
   if (!node) return
-  const { on, total } = groupActiveCount(sectionLayerInputs(groupId).map(box => box.checked))
+  const { on, total } = groupActiveCount(sectionLayerInputs(groupId))
   if (groupId === 'imagery') {
     // Badge on the Map button: how many imagery overlays are on.
     const lidarOn = lidarOverlay.active ? 1 : 0
@@ -2500,15 +2610,15 @@ function mountGroupMaster(groupId: string, body: HTMLElement) {
   input.checked = false
   input.indeterminate = false
   input.addEventListener('change', () => {
-    const on = input.checked
     input.indeterminate = false
-    trackMapEvent('layer_toggle', { layer: groupId, meta: on ? 'group-on' : 'group-off' })
-    for (const box of groupLayerInputs(groupId)) {
-      box.checked = on
-      setLayerVisible(box.dataset.layer || '', on)
-    }
+    const ids = groupCatalogIds(groupId)
+    const turnOn = !(ids.length > 0 && ids.every(id => layerInKey(layerCatalog, id)))
+    trackMapEvent('layer_toggle', { layer: groupId, meta: turnOn ? 'group-on' : 'group-off' })
+    layerCatalog = toggleGroupInKey(layerCatalog, ids)
+    for (const id of ids) applyCatalogVisibility(id, turnOn)
     writeHash()
     syncMapLegend()
+    syncCatalogButtons()
     syncGroupMaster(groupId)
     syncGroupCounts()
     syncPresetButtons()
@@ -2531,9 +2641,8 @@ function syncLayerVisibility() {
       syncManagerRaster()
       continue
     }
-    const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layer.id}"]`)
     const allowed = layerShownInViewport(layer)
-    const on = allowed && (input ? input.checked : layer.defaultOn)
+    const on = allowed && layerIsVisible(layerCatalog, layer.id)
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
   restoreKeySpotlight()
@@ -2556,10 +2665,19 @@ function legendLayerOn(): Set<string> {
       if (managersShown()) on.add(layer.id)
       continue
     }
-    const input = document.querySelector<HTMLInputElement>(`input[type="checkbox"][data-layer="${CSS.escape(layer.id)}"]`)
-    if (input ? input.checked : layer.defaultOn) on.add(layer.id)
+    if (layerIsVisible(layerCatalog, layer.id)) on.add(layer.id)
   }
   return on
+}
+
+function keyLayersListed(): Set<string> {
+  const listed = new Set<string>()
+  for (const layer of registry.layers) {
+    if (!layerShownInViewport(layer) || !layerPublished(layer)) continue
+    if (layerInKey(layerCatalog, layer.id)) listed.add(layer.id)
+  }
+  if (layerInKey(layerCatalog, MANAGER_LAYER_ID) || managerOverlay) listed.add(MANAGER_LAYER_ID)
+  return listed
 }
 
 function legendSectionLayerIds(section: ReturnType<typeof mapLegendSections>[number]): string[] {
@@ -2569,12 +2687,14 @@ function legendSectionLayerIds(section: ReturnType<typeof mapLegendSections>[num
 function bindPolygonKeySection(block: HTMLElement, header: HTMLElement, layerIds: string[]) {
   const polygonIds = layerIds.filter(id => isPolygonStackLayer(registry.layers.find(layer => layer.id === id)))
   if (!polygonIds.length) return
+  const visiblePolygons = polygonIds.filter(id => layerIsVisible(layerCatalog, id) || (id === MANAGER_LAYER_ID && managersShown()))
+  if (!visiblePolygons.length) return
   block.classList.add('is-polygon')
-  block.dataset.layerIds = polygonIds.join(',')
+  block.dataset.layerIds = visiblePolygons.join(',')
   header.tabIndex = 0
   header.classList.add('map-legend-polygon-header')
   const active = activePolygonIds()
-  if (showsFrontForSection(polygonIds, active)) {
+  if (showsFrontForSection(visiblePolygons, active)) {
     const front = document.createElement('button')
     front.type = 'button'
     front.className = 'map-legend-front'
@@ -2584,13 +2704,15 @@ function bindPolygonKeySection(block: HTMLElement, header: HTMLElement, layerIds
     front.addEventListener('click', event => {
       event.preventDefault()
       event.stopPropagation()
-      promoteKeyPolygons(polygonIds)
+      promoteKeyPolygons(visiblePolygons)
     })
-    header.append(front)
+    const remove = header.querySelector('.map-legend-remove')
+    if (remove) header.insertBefore(front, remove)
+    else header.append(front)
   }
-  const start = () => applyKeySpotlight(polygonIds)
+  const start = () => applyKeySpotlight(visiblePolygons)
   const stop = () => {
-    if (spotlightLayerIds.join(',') === polygonIds.join(',')) restoreKeySpotlight()
+    if (spotlightLayerIds.join(',') === visiblePolygons.join(',')) restoreKeySpotlight()
   }
   header.addEventListener('mouseenter', start)
   header.addEventListener('focus', start)
@@ -2601,11 +2723,49 @@ function bindPolygonKeySection(block: HTMLElement, header: HTMLElement, layerIds
   })
 }
 
+function sectionIsVisible(layerIds: readonly string[]): boolean {
+  return layerIds.some(id => layerIsVisible(layerCatalog, id) || (id === MANAGER_LAYER_ID && managersShown()))
+}
+
+function bindKeySectionChrome(block: HTMLElement, head: HTMLElement, layerIds: string[], title: string) {
+  const visible = sectionIsVisible(layerIds)
+  block.classList.toggle('is-hidden', !visible)
+  const check = document.createElement('input')
+  check.type = 'checkbox'
+  check.className = 'map-legend-visible'
+  check.checked = visible
+  check.title = visible ? `Hide ${title}` : `Show ${title}`
+  check.setAttribute('aria-label', visible ? `Hide ${title} on the map` : `Show ${title} on the map`)
+  check.addEventListener('click', event => event.stopPropagation())
+  check.addEventListener('change', () => {
+    restoreKeySpotlight()
+    for (const id of layerIds) setCatalogLayerShown(id, check.checked)
+    afterCatalogChange()
+  })
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.className = 'map-legend-remove'
+  remove.textContent = '×'
+  remove.title = `Remove ${title} from Key`
+  remove.setAttribute('aria-label', `Remove ${title} from Key`)
+  remove.addEventListener('click', event => {
+    event.preventDefault()
+    event.stopPropagation()
+    restoreKeySpotlight()
+    for (const id of layerIds) dropCatalogLayer(id)
+    afterCatalogChange()
+  })
+  head.prepend(check)
+  head.append(remove)
+}
+
 function renderLegendSection(section: ReturnType<typeof mapLegendSections>[number]): HTMLElement {
   const block = document.createElement('section')
   block.className = 'map-legend-section'
   const layerIds = legendSectionLayerIds(section)
-  if (section.single) {
+  const head = document.createElement('div')
+  head.className = 'map-legend-head'
+  if (section.single && section.entries[0]) {
     const row = document.createElement('p')
     row.className = 'map-legend-title map-legend-single'
     const name = document.createElement('span')
@@ -2613,27 +2773,33 @@ function renderLegendSection(section: ReturnType<typeof mapLegendSections>[numbe
     const mark = swatchMark(section.entries[0].swatch)
     mark.setAttribute('aria-hidden', 'true')
     row.append(mark, name)
-    block.append(row)
-    bindPolygonKeySection(block, row, layerIds)
+    head.append(row)
+    block.append(head)
+    bindKeySectionChrome(block, head, layerIds, section.entries[0].label)
+    bindPolygonKeySection(block, head, layerIds)
     return block
   }
   const title = document.createElement('p')
   title.className = 'map-legend-title'
   title.textContent = section.title
-  block.append(title)
-  bindPolygonKeySection(block, title, layerIds)
-  const list = document.createElement('ul')
-  if (section.columns > 1) list.className = 'map-legend-grid'
-  for (const entry of section.entries) {
-    const item = document.createElement('li')
-    const name = document.createElement('span')
-    name.textContent = entry.label
-    const mark = swatchMark(entry.swatch)
-    mark.setAttribute('aria-hidden', 'true')
-    item.append(mark, name)
-    list.append(item)
+  head.append(title)
+  block.append(head)
+  bindKeySectionChrome(block, head, layerIds, section.title)
+  bindPolygonKeySection(block, head, layerIds)
+  if (section.entries.length) {
+    const list = document.createElement('ul')
+    if (section.columns > 1) list.className = 'map-legend-grid'
+    for (const entry of section.entries) {
+      const item = document.createElement('li')
+      const name = document.createElement('span')
+      name.textContent = entry.label
+      const mark = swatchMark(entry.swatch)
+      mark.setAttribute('aria-hidden', 'true')
+      item.append(mark, name)
+      list.append(item)
+    }
+    block.append(list)
   }
-  block.append(list)
   for (const text of section.notes) {
     const note = document.createElement('p')
     note.className = 'fine'
@@ -2644,11 +2810,11 @@ function renderLegendSection(section: ReturnType<typeof mapLegendSections>[numbe
   return block
 }
 
-/** One key on the map. A ticked layer adds its entries. Unticking removes them. */
+/** One key on the map. Catalog adds a layer; the Key can hide it without dropping it. */
 function syncMapLegend() {
   const wrap = document.getElementById('map-wrap')
   if (!wrap) return
-  const sections = mapLegendSections(registry.layers, legendLayerOn())
+  const sections = mapLegendSections(registry.layers, keyLayersListed())
   let figure = document.getElementById('map-legend')
   if (!sections.length) {
     if (figure instanceof HTMLElement) figure.hidden = true
@@ -2668,12 +2834,17 @@ function syncMapLegend() {
     body.setAttribute('aria-label', 'Map key')
     details.append(summary, body)
     figure.append(details)
-    details.open = false
+    details.open = keyStartsOpen(keyPanelOpen)
+    details.addEventListener('toggle', () => {
+      keyPanelOpen = details.open
+    })
     figure.addEventListener('wheel', event => event.stopPropagation())
     figure.addEventListener('pointerdown', event => event.stopPropagation())
     wrap.append(figure)
   }
   figure.hidden = false
+  const details = figure.querySelector('details')
+  if (details instanceof HTMLDetailsElement && keyPanelOpen == null) details.open = keyStartsOpen(null)
   const body = figure.querySelector('.map-legend-body')
   if (!(body instanceof HTMLElement)) return
   restoreKeySpotlight()
@@ -2692,8 +2863,7 @@ function syncMapLegend() {
 }
 
 function hardinessChecked(): boolean {
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${HARDINESS_LAYER_ID}"]`)
-  return !!input?.checked
+  return layerIsVisible(layerCatalog, HARDINESS_LAYER_ID)
 }
 
 function firstDataLayerId(): string | undefined {
@@ -2758,8 +2928,11 @@ function wireLandManagersOverlay() {
   const check = document.getElementById('land-managers-check') as HTMLInputElement | null
   const slider = document.getElementById('land-managers-opacity') as HTMLInputElement | null
   check?.addEventListener('change', () => {
-    setManagerOverlay(Boolean(check.checked))
+    if (check.checked) addCatalogLayer(MANAGER_LAYER_ID)
+    else setCatalogLayerShown(MANAGER_LAYER_ID, false)
     writeHash()
+    syncMapLegend()
+    syncCatalogButtons()
     syncPresetButtons()
   })
   slider?.addEventListener('input', () => {
@@ -4187,8 +4360,7 @@ function persistedMinZoom(layer: RegistryLayer): number {
 function persistedWaterOn(layerId: string): boolean {
   const layer = registry.layers.find(item => item.id === layerId)
   if (!layer || !layerPublished(layer) || !layerInViewport(layer.state)) return false
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${layerId}"]`)
-  return input ? input.checked : layer.defaultOn
+  return layerIsVisible(layerCatalog, layerId)
 }
 
 function paintWater(layerId: string, features: GeoJSON.Feature[]) {
@@ -4343,8 +4515,8 @@ let snotelStationCache: SnotelStation[] | null = null
 let droughtCache: GeoJSON.FeatureCollection | null = null
 
 function fieldLayerOn(layerId: string): boolean {
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
-  return !!input?.checked
+  if (layerId === MANAGER_LAYER_ID) return managersShown()
+  return layerIsVisible(layerCatalog, layerId)
 }
 
 async function refreshNortheast(layer: RegistryLayer, signal: AbortSignal) {
@@ -5340,18 +5512,9 @@ function layerIsOn(layerId: string): boolean {
 }
 
 function showLayerFromPanel(layerId: string) {
-  if (layerId === MANAGER_LAYER_ID) {
-    setManagerOverlay(true)
-    writeHash()
-    syncMapLegend()
-    return
-  }
-  const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layerId)}"]`)
-  if (!input) return
-  if (!input.checked) {
-    input.checked = true
-    input.dispatchEvent(new Event('change'))
-  }
+  if (layerIsVisible(layerCatalog, layerId) || (layerId === MANAGER_LAYER_ID && managersShown())) return
+  addCatalogLayer(layerId)
+  afterCatalogChange(layerId)
 }
 
 function visibleLayerIds(): Set<string> {
@@ -9326,16 +9489,18 @@ function waitForMapIdle(): Promise<void> {
 }
 
 function applySharedLayers(layerIds: readonly string[]) {
+  const visibleIds: string[] = []
   for (const layer of registry.layers) {
-    const input = document.querySelector<HTMLInputElement>(`input[data-layer="${CSS.escape(layer.id)}"]`)
-    if (!input) continue
     const visible = shareLayerOn(layer, layerIds, registry.layers, Boolean(layer.defaultOn))
-    input.checked = visible
+    if (visible) visibleIds.push(layer.id)
+    setVisibilityChecked(layer.id, visible)
     for (const [paintId, owner] of paintOf) {
       if (owner.id !== layer.id || !map.getLayer(paintId)) continue
       map.setLayoutProperty(paintId, 'visibility', visible && layerShownInViewport(layer) ? 'visible' : 'none')
     }
   }
+  layerCatalog = catalogFromVisibleLayers(visibleIds)
+  syncCatalogButtons()
 }
 
 async function applyShare(state: ShareState) {
