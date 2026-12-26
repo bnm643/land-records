@@ -153,6 +153,127 @@ describe('radar scrubber', () => {
     vi.useRealTimers()
   })
 
+  it('hard-pauses an in-flight swap and produces 0 post-pause frame advances', async () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = radarScrubberHtml()
+    let work = 0
+    const committed: Array<string | null> = []
+    let release: (() => void) | undefined
+    let cancelled = 0
+    const playback = new RadarPlayback({
+      onFrame: frame => {
+        const token = ++work
+        const id = frame ? (frame.live ? 'live' : frame.id) : null
+        return new Promise<void>(resolve => {
+          release = () => {
+            if (token === work) committed.push(id)
+            resolve()
+          }
+        })
+      },
+      cancelPending: () => {
+        cancelled += 1
+        work += 1
+      },
+    }, () => NOW)
+    bindRadarScrubber(playback)
+    setRadarScrubberVisible(true)
+    playback.show()
+    release?.()
+    await Promise.resolve()
+    playback.play()
+    expect(playback.playing).toBe(true)
+    release?.()
+    await Promise.resolve()
+    expect(playback.index).toBe(0)
+    expect(playback.displayedIndex).toBe(0)
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(playback.loading).toBe(true)
+    expect(playback.index).toBe(1)
+    document.getElementById(RADAR_PLAY_ID)!.dispatchEvent(new Event('click', { bubbles: true }))
+    expect(playback.playing).toBe(false)
+    expect(cancelled).toBeGreaterThan(0)
+    const frozenIndex = playback.index
+    const frozenDisplayed = playback.displayedIndex
+    const frozenTime = document.getElementById('radar-time')?.textContent
+    const before = committed.length
+    release?.()
+    await Promise.resolve()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(playback.playing).toBe(false)
+    expect(playback.index).toBe(frozenIndex)
+    expect(playback.displayedIndex).toBe(frozenDisplayed)
+    expect(playback.index).toBe(0)
+    expect(playback.displayedIndex).toBe(0)
+    expect(document.getElementById('radar-time')?.textContent).toBe(frozenTime)
+    expect(committed.length).toBe(before)
+    expect(committed.at(-1)).not.toBe(playback.frames[1]?.id)
+    vi.useRealTimers()
+  })
+
+  it('cancels intermediate 24h scrub loads and commits only the final target frame', async () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = radarScrubberHtml()
+    let work = 0
+    const committed: number[] = []
+    const started: number[] = []
+    const playback = new RadarPlayback({
+      onFrame: frame => {
+        const token = ++work
+        const index = playback.frames.findIndex(item => item.id === frame?.id || (item.live && frame?.live))
+        started.push(index)
+        return new Promise<void>(resolve => {
+          window.setTimeout(() => {
+            if (token === work) committed.push(index)
+            resolve()
+          }, 40)
+        })
+      },
+      cancelPending: () => { work += 1 },
+    }, () => NOW)
+    bindRadarScrubber(playback)
+    playback.show()
+    await vi.advanceTimersByTimeAsync(40)
+    playback.setRange('24h')
+    await vi.advanceTimersByTimeAsync(40)
+    expect(playback.frames.length).toBeGreaterThan(20)
+    committed.length = 0
+    started.length = 0
+    const slider = document.getElementById(RADAR_SLIDER_ID) as HTMLInputElement
+    const last24 = playback.frames.length - 1
+    for (let step = 0; step <= last24; step++) {
+      slider.value = String(step)
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    for (let step = last24; step >= 3; step--) {
+      slider.value = String(step)
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(playback.index).toBe(3)
+    expect(playback.playing).toBe(false)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(committed).toEqual([3])
+    expect(started.at(-1)).toBe(3)
+
+    playback.setRange('7d')
+    await vi.advanceTimersByTimeAsync(40)
+    committed.length = 0
+    started.length = 0
+    const last = Math.min(50, playback.frames.length - 1)
+    expect(last).toBeGreaterThanOrEqual(50)
+    for (let step = 0; step <= last; step++) {
+      slider.value = String(step)
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(playback.index).toBe(last)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(committed).toEqual([last])
+    expect(started.at(-1)).toBe(last)
+    vi.useRealTimers()
+  })
+
   it('lets a manual scrub cancel a pending load-gated step', async () => {
     vi.useFakeTimers()
     document.body.innerHTML = radarScrubberHtml()
@@ -186,5 +307,8 @@ describe('radar scrubber', () => {
     expect(app).toContain('syncCloudMode')
     expect(app).toContain('prepareRadarPlaybackFrame')
     expect(app).toContain('RasterDoubleBuffer')
+    expect(app).toContain('RadarSwapSession')
+    expect(app).toContain('runPrefetchPool')
+    expect(app).toContain('cancelWeatherSourceWaits')
   })
 })

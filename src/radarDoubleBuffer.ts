@@ -72,3 +72,33 @@ export function frameCacheKey(frameId: string | null | undefined, live: boolean,
   if (!live && frameId && frameId !== 'live' && /^\d{12}$/.test(frameId)) return `frame:${frameId}`
   return `t:${Math.floor(bucket)}`
 }
+
+/** Monotonic token so a stale tile load cannot swap the visible radar/GOES slot. */
+export class RadarSwapSession {
+  private gen = 0
+
+  get current(): number {
+    return this.gen
+  }
+
+  /** Start a new frame load. Previous tokens become stale. */
+  begin(): number {
+    this.gen += 1
+    return this.gen
+  }
+
+  /** Drop every in-flight load and pending swap. */
+  cancel(): number {
+    this.gen += 1
+    return this.gen
+  }
+
+  isCurrent(token: number): boolean {
+    return token === this.gen
+  }
+}
+
+/** True when a finished load may still paint or swap. */
+export function swapTokenIsLive(session: RadarSwapSession, token: number): boolean {
+  return session.isCurrent(token)
+}

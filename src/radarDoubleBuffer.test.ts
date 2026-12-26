@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  RadarSwapSession,
   RasterDoubleBuffer,
   frameCacheKey,
   isWeatherRasterPaintId,
@@ -7,6 +8,7 @@ import {
   rasterSlotLayerId,
   rasterSlotOpacities,
   rasterSlotSourceId,
+  swapTokenIsLive,
 } from './radarDoubleBuffer'
 
 describe('double-buffer layer swap', () => {
@@ -41,5 +43,32 @@ describe('double-buffer layer swap', () => {
   it('keys live frames by refresh bucket and archive frames by stamp', () => {
     expect(frameCacheKey('live', true, 9)).toBe('t:9')
     expect(frameCacheKey('202612232030', false, 9)).toBe('frame:202612232030')
+  })
+
+  it('drops a finished hidden-slot load after cancel so the visible slot cannot swap', () => {
+    const buf = new RasterDoubleBuffer()
+    const session = new RadarSwapSession()
+    buf.showOnVisible('frame:1')
+    const token = session.begin()
+    buf.markHiddenReady('frame:2')
+    session.cancel()
+    expect(swapTokenIsLive(session, token)).toBe(false)
+    if (swapTokenIsLive(session, token) && buf.canSwapTo('frame:2')) buf.swapTo('frame:2')
+    expect(buf.visible).toBe('a')
+    expect(buf.shown).toBe('frame:1')
+  })
+
+  it('lets only the latest scrub token commit after 50 superseded loads', () => {
+    const session = new RadarSwapSession()
+    const commits: number[] = []
+    const tokens: number[] = []
+    for (let frame = 0; frame < 52; frame++) {
+      session.cancel()
+      tokens.push(session.begin())
+    }
+    for (let frame = 0; frame < tokens.length; frame++) {
+      if (swapTokenIsLive(session, tokens[frame])) commits.push(frame)
+    }
+    expect(commits).toEqual([51])
   })
 })

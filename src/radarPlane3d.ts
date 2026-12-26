@@ -370,12 +370,12 @@ export class RadarPlane3dLayer implements CustomLayerInterface {
   }
 
   /** Resolves when the current bucket is on screen, or when the ceiling elapses. */
-  whenReady(timeoutMs: number = 3000): Promise<void> {
+  whenReady(timeoutMs: number = 3000, isCancelled?: () => boolean): Promise<void> {
     const started = this.deps.now()
     return new Promise(resolve => {
       const tick = () => {
         this.map?.triggerRepaint()
-        if (this.currentReady() || this.deps.now() - started >= timeoutMs) {
+        if (isCancelled?.() || this.currentReady() || this.deps.now() - started >= timeoutMs) {
           resolve()
           return
         }

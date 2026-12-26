@@ -16,6 +16,7 @@ import {
   type RadarSpeed,
 } from './radarTimeline'
 import { RADAR_FRAME_READY_CEILING_MS } from './radarDoubleBuffer'
+import { RADAR_SCRUB_COALESCE_MS } from './radarPrefetch'
 
 export const RADAR_SCRUBBER_ID = 'radar-scrubber'
 export const RADAR_PLAY_ID = 'radar-play'
@@ -25,6 +26,7 @@ export const RADAR_SPEED_ID = 'radar-speed'
 export const RADAR_CLOUDS_ID = 'radar-clouds-toggle'
 export const RADAR_ALERTS_ID = 'radar-alerts-toggle'
 export const RADAR_WIND_ID = 'radar-wind-toggle'
+export { RADAR_SCRUB_COALESCE_MS }
 
 export function radarScrubberHtml(): string {
   const ranges = RADAR_RANGES.map(id =>
@@ -87,6 +89,7 @@ export class RadarPlayback {
   frames: RadarFrame[] = []
   private timer = 0
   private loopGen = 0
+  private emitGen = 0
   private pending: Promise<void> = Promise.resolve()
   private readonly host: RadarPlaybackHost
   private readonly now: () => number
@@ -117,7 +120,11 @@ export class RadarPlayback {
     this.displayedIndex = this.index
     this.emit()
     if (autoplay) this.play()
-    else this.pause()
+    else {
+      this.playing = false
+      this.disarm()
+      this.syncChrome()
+    }
   }
 
   hide(): void {
@@ -141,8 +148,14 @@ export class RadarPlayback {
   }
 
   pause(): void {
+    const hold = this.loading ? this.displayedIndex : this.index
     this.playing = false
     this.disarm()
+    this.dropPending()
+    this.host.cancelPending?.()
+    this.index = hold
+    this.displayedIndex = hold
+    this.loading = false
     this.syncChrome()
   }
 
@@ -151,12 +164,25 @@ export class RadarPlayback {
     else this.play()
   }
 
+  /** Follow the slider immediately and drop in-flight map work. The load itself waits for seek(). */
+  scrubPreview(index: number): void {
+    if (!this.frames.length) return
+    this.playing = false
+    this.disarm()
+    this.dropPending()
+    this.host.cancelPending?.()
+    this.index = this.clampIndex(index)
+    this.loading = this.displayedIndex !== this.index
+    this.syncChrome()
+  }
+
   seek(index: number): void {
     if (!this.frames.length) return
-    this.pause()
+    this.playing = false
+    this.disarm()
+    this.dropPending()
     this.host.cancelPending?.()
-    this.index = Math.max(0, Math.min(this.frames.length - 1, Math.floor(index)))
-    this.displayedIndex = this.index
+    this.index = this.clampIndex(index)
     this.emit()
   }
 
@@ -216,6 +242,16 @@ export class RadarPlayback {
     return out
   }
 
+  private clampIndex(index: number): number {
+    return Math.max(0, Math.min(this.frames.length - 1, Math.floor(index)))
+  }
+
+  private dropPending(): void {
+    this.emitGen += 1
+    this.pending = Promise.resolve()
+    this.loading = false
+  }
+
   private arm(): void {
     this.disarm()
     const gen = this.loopGen
@@ -259,14 +295,25 @@ export class RadarPlayback {
   }
 
   private emit(): Promise<void> {
+    const gen = ++this.emitGen
     const result = this.host.onFrame(this.current())
     if (isThenable(result)) {
       this.loading = true
       this.syncChrome()
-      this.pending = Promise.resolve(result).then(() => undefined, () => undefined)
+      this.pending = Promise.resolve(result).then(() => {
+        if (gen !== this.emitGen) return
+        this.loading = false
+        this.displayedIndex = this.index
+        this.syncChrome()
+      }, () => {
+        if (gen !== this.emitGen) return
+        this.loading = false
+        this.syncChrome()
+      })
       return this.pending
     }
     this.loading = false
+    this.displayedIndex = this.index
     this.pending = Promise.resolve()
     this.syncChrome()
     return this.pending
@@ -276,6 +323,9 @@ export class RadarPlayback {
     const bar = root.querySelector(`#${RADAR_SCRUBBER_ID}`) as HTMLElement | null
     if (!bar) return
     bar.dataset.loading = this.loading ? 'true' : 'false'
+    bar.dataset.index = String(this.index)
+    bar.dataset.displayed = String(this.displayedIndex)
+    bar.dataset.playing = this.playing ? 'true' : 'false'
     const play = root.querySelector(`#${RADAR_PLAY_ID}`) as HTMLButtonElement | null
     const slider = root.querySelector(`#${RADAR_SLIDER_ID}`) as HTMLInputElement | null
     const time = root.querySelector(`#${RADAR_TIME_ID}`) as HTMLTimeElement | null
@@ -301,7 +351,7 @@ export class RadarPlayback {
     if (speed) {
       const label = `${this.speed}x`
       speed.textContent = label
-      speed.setAttribute('aria-label', `Playback speed ${label}`)
+      speed.setAttribute(`aria-label`, `Playback speed ${label}`)
       speed.title = `Playback speed ${label}`
     }
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-radar-range]')) {
@@ -316,13 +366,23 @@ export function bindRadarScrubber(playback: RadarPlayback, root: ParentNode = do
   const play = root.querySelector(`#${RADAR_PLAY_ID}`)
   play?.addEventListener('click', () => playback.toggle())
   const slider = root.querySelector(`#${RADAR_SLIDER_ID}`) as HTMLInputElement | null
-  const scrub = () => {
+  let coalesce = 0
+  const commit = () => {
+    if (coalesce) window.clearTimeout(coalesce)
+    coalesce = 0
     if (!slider) return
     playback.seek(Number(slider.value))
   }
-  slider?.addEventListener('pointerdown', scrub)
-  slider?.addEventListener('input', scrub)
-  slider?.addEventListener('change', scrub)
+  const preview = () => {
+    if (!slider) return
+    playback.scrubPreview(Number(slider.value))
+    if (coalesce) window.clearTimeout(coalesce)
+    coalesce = window.setTimeout(commit, RADAR_SCRUB_COALESCE_MS)
+  }
+  slider?.addEventListener('pointerdown', preview)
+  slider?.addEventListener('input', preview)
+  slider?.addEventListener('change', commit)
+  slider?.addEventListener('pointerup', commit)
   root.querySelector(`#${RADAR_SPEED_ID}`)?.addEventListener('click', () => playback.cycleSpeed())
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-radar-range]')) {
     button.addEventListener('click', () => {
