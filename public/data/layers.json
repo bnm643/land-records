@@ -37800,6 +37800,180 @@
         "opacity": 0.85,
         "stack": "under"
       }
+    },
+    {
+      "license": "USDA NASS Cropland Data Layer. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "nass-cdl-2025",
+      "title": "Cropland type (CDL 2025)",
+      "group": "grazing",
+      "sourceUrl": "https://nassgeodata.gmu.edu/CropScapeService/wms_cdlall.cgi",
+      "officialRecord": "https://nassgeodata.gmu.edu/CropScape/",
+      "attribution": "USDA National Agricultural Statistics Service Cropland Data Layer",
+      "disclaimer": "USDA NASS Cropland Data Layer for 2025, showing the crop class of each mapped field. Colors follow the published CropScape classes. This map proxies the tiles because CropScape does not send browser CORS headers.",
+      "namesNote": "Cropland classes have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        { "label": "Corn", "color": "#ffd300", "shape": "square" },
+        { "label": "Soybeans", "color": "#267000", "shape": "square" },
+        { "label": "Winter wheat", "color": "#a87000", "shape": "square" },
+        { "label": "Spring wheat", "color": "#d9b56b", "shape": "square" },
+        { "label": "Alfalfa", "color": "#ffa8e3", "shape": "square" },
+        { "label": "Other hay", "color": "#e9ffbe", "shape": "square" },
+        { "label": "Grass pasture", "color": "#e8ffbf", "shape": "square" },
+        { "label": "Fallow or idle", "color": "#bfbf77", "shape": "square" }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "/api/cdl-tile?z={z}&x={x}&y={y}",
+        "minzoom": 4,
+        "maxzoom": 13,
+        "opacity": 0.72
+      }
+    },
+    {
+      "license": "Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "fcc-mobile-coverage",
+      "title": "Mobile LTE and 5G coverage",
+      "group": "infrastructure",
+      "sourceUrl": "https://services8.arcgis.com/peDZJliSvYims39Q/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection_(Latest)/FeatureServer",
+      "officialRecord": "https://broadbandmap.fcc.gov/",
+      "attribution": "Federal Communications Commission Broadband Data Collection, June 2026 mobile coverage",
+      "disclaimer": "FCC Broadband Data Collection mobile coverage on H3 hexes. Color shows the best published technology in the hex: 5G 35/3, 5G 7/1, or 4G LTE. A click lists carriers and technology. This is modeled outdoor coverage, not a promise of service at a specific address.",
+      "namesNote": "Mobile coverage hexes have no owner field.",
+      "sourceLayer": "fcc-mobile",
+      "legend": [
+        { "label": "5G 35/3 Mbps", "color": "#1d4ed8", "shape": "square", "stroke": "#1e3a8a", "opacity": 0.28 },
+        { "label": "5G 7/1 Mbps", "color": "#0ea5e9", "shape": "square", "stroke": "#0369a1", "opacity": 0.28 },
+        { "label": "4G LTE", "color": "#22c55e", "shape": "square", "stroke": "#15803d", "opacity": 0.28 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 7,
+          "paint": {
+            "fill-color": ["match", ["get", "band"], "5g-fast", "#1d4ed8", "5g", "#0ea5e9", "lte", "#22c55e", "#94a3b8"],
+            "fill-opacity": 0.28
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 7,
+          "paint": {
+            "line-color": ["match", ["get", "band"], "5g-fast", "#1e3a8a", "5g", "#0369a1", "lte", "#15803d", "#64748b"],
+            "line-width": 0.8,
+            "line-opacity": 0.7
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "fcc-mobile",
+        "minzoom": 7
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "noaa-hms-smoke",
+      "title": "Wildfire smoke plumes",
+      "group": "hazards",
+      "sourceUrl": "https://satepsanone.nesdis.noaa.gov/pub/FIRE/web/HMS/Smoke_Polygons/KML/",
+      "officialRecord": "https://www.ospo.noaa.gov/products/land/hms.html",
+      "attribution": "NOAA Hazard Mapping System",
+      "disclaimer": "NOAA Hazard Mapping System smoke polygons for the latest available analysis. Light, medium, and heavy bands follow the published density. This map proxies the daily KML because the NOAA feed does not send browser CORS headers.",
+      "namesNote": "Smoke polygons have no owner field.",
+      "sourceLayer": "hms-smoke",
+      "legend": [
+        { "label": "Light smoke", "color": "#fde68a", "shape": "square", "stroke": "#ca8a04", "opacity": 0.35 },
+        { "label": "Medium smoke", "color": "#fb923c", "shape": "square", "stroke": "#c2410c", "opacity": 0.4 },
+        { "label": "Heavy smoke", "color": "#b91c1c", "shape": "square", "stroke": "#7f1d1d", "opacity": 0.45 }
+      ],
+      "styles": [
+        {
+          "type": "fill",
+          "minzoom": 3,
+          "paint": {
+            "fill-color": ["match", ["get", "density"], "Heavy", "#b91c1c", "Medium", "#fb923c", "#fde68a"],
+            "fill-opacity": 0.38
+          }
+        },
+        {
+          "type": "line",
+          "minzoom": 3,
+          "paint": {
+            "line-color": ["match", ["get", "density"], "Heavy", "#7f1d1d", "Medium", "#c2410c", "#ca8a04"],
+            "line-width": 1.2,
+            "line-opacity": 0.85
+          }
+        }
+      ],
+      "service": {
+        "mode": "viewport",
+        "dataset": "hms-smoke",
+        "minzoom": 3
+      }
+    },
+    {
+      "license": "Public domain, U.S. government work. Free to view with attribution. This project does not sell these records.",
+      "names": "hide",
+      "fetched": "2026-12-26",
+      "tilePath": null,
+      "dataPath": null,
+      "count": null,
+      "bytes": null,
+      "defaultOn": false,
+      "ready": true,
+      "state": "US",
+      "kind": "service",
+      "id": "nasa-viirs-hotspots",
+      "title": "Satellite fire hotspots (VIIRS)",
+      "group": "hazards",
+      "sourceUrl": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi",
+      "officialRecord": "https://firms.modaps.eosdis.nasa.gov/",
+      "attribution": "NASA GIBS, VIIRS NOAA-20 thermal anomalies",
+      "disclaimer": "Near-real-time VIIRS NOAA-20 thermal anomalies from NASA GIBS for the latest available day. Hotspots mark satellite fire detections and can appear before a mapped perimeter. This map does not host the tiles.",
+      "namesNote": "Fire hotspots have no owner field.",
+      "sourceLayer": null,
+      "legend": [
+        { "label": "VIIRS thermal anomaly", "color": "#ee2626", "shape": "circle" }
+      ],
+      "styles": [],
+      "service": {
+        "mode": "raster",
+        "tiles": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_NOAA20_Thermal_Anomalies_375m_All&STYLES=&FORMAT=image/png&TRANSPARENT=true&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&TIME=default",
+        "minzoom": 3,
+        "opacity": 0.9
+      }
     }
   ],
   "groups": [

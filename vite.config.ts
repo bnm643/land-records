@@ -7,6 +7,8 @@ import { parseNoticeCatalog } from './src/activity.ts'
 import { handleFeed, parseCatalog } from './src/areaFeed.ts'
 import { onRequestGet as nidProxy } from './functions/api/nid.ts'
 import { onRequestGet as epaProxy } from './functions/api/epa.ts'
+import { onRequestGet as cdlProxy } from './functions/api/cdl-tile.ts'
+import { onRequestGet as hmsProxy } from './functions/api/hms-smoke.ts'
 
 function requestFromNode(req: IncomingMessage): Request {
   const host = req.headers.host || 'localhost'
@@ -27,11 +29,15 @@ async function writePagesResponse(res: ServerResponse, response: Response) {
   res.end(Buffer.from(await response.arrayBuffer()))
 }
 
-/** Serve /api/nid and /api/epa in Vite dev and preview the same way Pages functions do. */
+/** Serve map proxies in Vite dev and preview the same way Pages functions do. */
 function pagesProxyPlugin(): Plugin {
   const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const pathOnly = (req.url || '/').split('?')[0]
-    const handler = pathOnly === '/api/nid' ? nidProxy : pathOnly === '/api/epa' ? epaProxy : null
+    const handler = pathOnly === '/api/nid' ? nidProxy
+      : pathOnly === '/api/epa' ? epaProxy
+        : pathOnly === '/api/cdl-tile' ? cdlProxy
+          : pathOnly === '/api/hms-smoke' ? hmsProxy
+            : null
     if (!handler) {
       next()
       return

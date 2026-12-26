@@ -262,6 +262,14 @@ import {
   proMapQueryUrl,
 } from './proMapLayers'
 import {
+  isWave2Layer,
+  isWave2ViewportDataset,
+  wave2DetailRows,
+  wave2Features,
+  wave2OfficialHref,
+  wave2QueryUrl,
+} from './wave2MapLayers'
+import {
   TRUST_LEASE_CSV_PATH,
   isTrustLeaseLayer,
   trustLeaseDetailRows,
@@ -1233,7 +1241,7 @@ function afterCatalogChange(layerId?: string) {
   syncBasinPicker()
   if (layerId) {
     const layer = registry.layers.find(item => item.id === layerId)
-    if (layer && (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNationalOverlayDataset(layer.service?.dataset) || isEpaOverlayDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isProMapViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning')) {
+    if (layer && (layer.service?.dataset === 'plss' || layer.service?.dataset === 'canals' || layer.service?.dataset === 'hunt' || layer.service?.dataset === 'access' || layer.service?.dataset === 'gauges' || layer.service?.dataset === 'taxlots' || isLiveViewportDataset(layer.service?.dataset) || isFieldViewportDataset(layer.service?.dataset) || isWildlifeAccessDataset(layer.service?.dataset) || isInfraViewportDataset(layer.service?.dataset) || isNationalOverlayDataset(layer.service?.dataset) || isEpaOverlayDataset(layer.service?.dataset) || isNaturalResourceViewportDataset(layer.service?.dataset) || isProMapViewportDataset(layer.service?.dataset) || isWave2ViewportDataset(layer.service?.dataset) || isNortheastViewportDataset(layer.service?.dataset) || isWeatherViewportDataset(layer.service?.dataset) || isClimateViewportDataset(layer.service?.dataset) || layer.service?.dataset === 'zoning')) {
       void refreshViewportLayers()
     }
     if (layerId === RADAR_LAYER_ID && layerIsVisible(layerCatalog, layerId)) retileRadar()
@@ -4701,6 +4709,40 @@ async function refreshProMapLayers(layer: RegistryLayer, signal: AbortSignal) {
   }
 }
 
+async function refreshWave2Layers(layer: RegistryLayer, signal: AbortSignal) {
+  const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
+  const bounds = currentViewBounds()
+  if (!source || !bounds || !map) return
+  if (!fieldLayerOn(layer.id) || map.getZoom() < persistedMinZoom(layer)) {
+    source.setData(emptyCollection())
+    return
+  }
+  const box = { west: bounds.west, south: bounds.south, east: bounds.east, north: bounds.north }
+  const dataset = layer.service?.dataset || ''
+  const url = wave2QueryUrl(dataset, box, map.getZoom())
+  if (!url) {
+    source.setData(emptyCollection())
+    return
+  }
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, { signal })
+      if (signal.aborted) return
+      if (!res.ok) continue
+      const payload = await res.json()
+      if (signal.aborted) return
+      if (payload && typeof payload === 'object' && (payload as { error?: unknown }).error) continue
+      source.setData({
+        type: 'FeatureCollection',
+        features: wave2Features(dataset, payload, box),
+      } as unknown as GeoJSON.FeatureCollection)
+      return
+    } catch {
+      if (signal.aborted) return
+    }
+  }
+}
+
 async function refreshNaturalResources(layer: RegistryLayer, signal: AbortSignal) {
   const source = map?.getSource(`src-${layer.id}`) as maplibregl.GeoJSONSource | undefined
   const bounds = currentViewBounds()
@@ -5523,6 +5565,14 @@ async function refreshViewportLayers() {
       viewportToken.set(layer.id, token)
       const signal = nextViewportSignal(layer.id, 15000)
       await refreshProMapLayers(layer, signal)
+      if (viewportToken.get(layer.id) !== token) continue
+      continue
+    }
+    if (isWave2ViewportDataset(layer.service.dataset)) {
+      const token = (viewportToken.get(layer.id) || 0) + 1
+      viewportToken.set(layer.id, token)
+      const signal = nextViewportSignal(layer.id, 15000)
+      await refreshWave2Layers(layer, signal)
       if (viewportToken.get(layer.id) !== token) continue
       continue
     }
@@ -8719,6 +8769,7 @@ function openDetails(
     else appendRecordRows(host, naturalResourceDetailRows(layer.id, props))
   }
   else if (isProMapLayer(layer.id)) appendRecordRows(host, proMapDetailRows(layer.id, props))
+  else if (isWave2Layer(layer.id)) appendRecordRows(host, wave2DetailRows(layer.id, props))
   else if (isNortheastLayer(layer.id) && (layer.id === 'pa-oil-gas' || layer.id === 'ny-oil-gas')) appendRecordRows(host, northeastDetailRows(layer.id, props))
   else if (isZoningLayer(layer.id)) appendRecordRows(host, zoningDetailRows(props))
   else if (isTrustLeaseLayer(layer.id)) appendTrustLeaseDetails(host, props)
@@ -8780,7 +8831,7 @@ function openDetails(
   }
   const infraHref = isInfraLayer(layer.id)
     ? infraOfficialHref(layer.id, props)
-    : (isNationalOverlayLayer(layer.id) ? nationalOfficialHref(props) : (isEpaOverlayLayer(layer.id) ? epaOfficialHref(props) : (isNaturalResourceLayer(layer.id) ? naturalResourceOfficialHref(layer.id, props) : (isProMapLayer(layer.id) ? proMapOfficialHref(layer.id, props) : ''))))
+    : (isNationalOverlayLayer(layer.id) ? nationalOfficialHref(props) : (isEpaOverlayLayer(layer.id) ? epaOfficialHref(props) : (isNaturalResourceLayer(layer.id) ? naturalResourceOfficialHref(layer.id, props) : (isProMapLayer(layer.id) ? proMapOfficialHref(layer.id, props) : (isWave2Layer(layer.id) ? wave2OfficialHref(layer.id, props) : '')))))
   const trustHref = isTrustLeaseLayer(layer.id) ? trustLeaseOfficialHref(props) : ''
   const zoningHref = isZoningLayer(layer.id) && typeof props.href === 'string' ? props.href : ''
   const href = layer.id === GAUGE_LAYER_ID || layer.id === CURTAILMENT_LAYER_ID
