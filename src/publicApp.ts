@@ -621,6 +621,25 @@ import {
   pickHoverPolygon,
   type HoverState,
 } from './polygonHover'
+import {
+  activePolygonStack,
+  defaultPolygonStack,
+  formatPolygonHoverReadout,
+  isPolygonStackLayer,
+  layerStackKind,
+  linePaintIdsAbovePolygons,
+  orderKeyLayerIds,
+  polygonPaintMoveOrder,
+  polygonStackRank,
+  promotePolygonLayer,
+  restoreSpotlightPaint,
+  showsFrontForSection,
+  snapshotSpotlightPaint,
+  spotlightPaintFor,
+  topPolygonLayerId,
+  uniquePolygonLayerIds,
+  type SpotlightSnapshot,
+} from './polygonStack'
 import { parcelOwnershipPaint } from './ownershipColor'
 import { clampPercent, defaultOpacityPercent, paintOpacity } from './overlayOpacity'
 import {
@@ -869,6 +888,11 @@ let managerOverlay = false
 let polygonHover: HoverState = clearHoverState()
 /** Source + source-layer the dynamic vector-tile hover layers are currently attached to. */
 let polygonHoverVector: { source: string; sourceLayer: string } | null = null
+/** Top-first polygon registry ids. Index 0 draws above the other polygons. */
+let polygonStack: string[] = []
+let spotlightLayerIds: string[] = []
+let spotlightSnapshots: SpotlightSnapshot[] = []
+let polygonHoverReadout: HTMLElement | null = null
 let activityEvents: ActivityEvent[] = []
 let disputeRecords: DisputeRecord[] = []
 let disputeAboutSources: AboutDisputeSource[] = []
@@ -2397,6 +2421,7 @@ function setLayerVisible(layerId: string, on: boolean) {
     if (owner.id !== layerId || !map.getLayer(paintId)) continue
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
+  if (!on && spotlightLayerIds.includes(layerId)) restoreKeySpotlight()
   if (layerId === RADAR_LAYER_ID) syncRadarMode(on)
   if (layerId === GOES_CLOUDS_LAYER_ID) syncCloudMode(on)
   syncCountyCoverage()
@@ -2511,6 +2536,7 @@ function syncLayerVisibility() {
     const on = allowed && (input ? input.checked : layer.defaultOn)
     map.setLayoutProperty(paintId, 'visibility', on ? 'visible' : 'none')
   }
+  restoreKeySpotlight()
   syncMapLegend()
   syncHardinessLayer()
   syncCurtailmentLayer()
@@ -2536,9 +2562,49 @@ function legendLayerOn(): Set<string> {
   return on
 }
 
+function legendSectionLayerIds(section: ReturnType<typeof mapLegendSections>[number]): string[] {
+  return section.layerIds?.length ? section.layerIds : [section.id]
+}
+
+function bindPolygonKeySection(block: HTMLElement, header: HTMLElement, layerIds: string[]) {
+  const polygonIds = layerIds.filter(id => isPolygonStackLayer(registry.layers.find(layer => layer.id === id)))
+  if (!polygonIds.length) return
+  block.classList.add('is-polygon')
+  block.dataset.layerIds = polygonIds.join(',')
+  header.tabIndex = 0
+  header.classList.add('map-legend-polygon-header')
+  const active = activePolygonIds()
+  if (showsFrontForSection(polygonIds, active)) {
+    const front = document.createElement('button')
+    front.type = 'button'
+    front.className = 'map-legend-front'
+    front.textContent = '↑ Front'
+    front.title = 'Bring this polygon layer to the front'
+    front.setAttribute('aria-label', 'Bring this polygon layer to the front')
+    front.addEventListener('click', event => {
+      event.preventDefault()
+      event.stopPropagation()
+      promoteKeyPolygons(polygonIds)
+    })
+    header.append(front)
+  }
+  const start = () => applyKeySpotlight(polygonIds)
+  const stop = () => {
+    if (spotlightLayerIds.join(',') === polygonIds.join(',')) restoreKeySpotlight()
+  }
+  header.addEventListener('mouseenter', start)
+  header.addEventListener('focus', start)
+  header.addEventListener('mouseleave', stop)
+  header.addEventListener('blur', event => {
+    if (header.contains(event.relatedTarget as Node | null)) return
+    stop()
+  })
+}
+
 function renderLegendSection(section: ReturnType<typeof mapLegendSections>[number]): HTMLElement {
   const block = document.createElement('section')
   block.className = 'map-legend-section'
+  const layerIds = legendSectionLayerIds(section)
   if (section.single) {
     const row = document.createElement('p')
     row.className = 'map-legend-title map-legend-single'
@@ -2548,12 +2614,14 @@ function renderLegendSection(section: ReturnType<typeof mapLegendSections>[numbe
     mark.setAttribute('aria-hidden', 'true')
     row.append(mark, name)
     block.append(row)
+    bindPolygonKeySection(block, row, layerIds)
     return block
   }
   const title = document.createElement('p')
   title.className = 'map-legend-title'
   title.textContent = section.title
   block.append(title)
+  bindPolygonKeySection(block, title, layerIds)
   const list = document.createElement('ul')
   if (section.columns > 1) list.className = 'map-legend-grid'
   for (const entry of section.entries) {
@@ -2608,8 +2676,16 @@ function syncMapLegend() {
   figure.hidden = false
   const body = figure.querySelector('.map-legend-body')
   if (!(body instanceof HTMLElement)) return
+  restoreKeySpotlight()
   const scroll = body.scrollTop
-  body.replaceChildren(...sections.map(renderLegendSection))
+  ensurePolygonStack()
+  const rank = new Map(orderKeyLayerIds(
+    sections.map(section => section.id),
+    id => layerStackKind(registry.layers.find(layer => layer.id === id)),
+    polygonStack,
+  ).map((id, index) => [id, index]))
+  const ordered = [...sections].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
+  body.replaceChildren(...ordered.map(renderLegendSection))
   body.scrollTop = scroll
   const zoneNote = body.querySelector<HTMLElement>(`[data-legend-note="${HARDINESS_LAYER_ID}"]`)
   if (zoneNote && hardinessNote) zoneNote.textContent = hardinessNote
@@ -3300,7 +3376,60 @@ function visiblePaintIds(layerIds: string[]): string[] {
   return out
 }
 
+function polygonLayersInDrawOrder(): RegistryLayer[] {
+  const underlay = (layer: RegistryLayer) => layer.service?.stack === 'under'
+  return [
+    ...registry.layers.filter(underlay),
+    ...registry.layers.filter(layer => layer.sourceLayer === 'plss' && !underlay(layer)),
+    ...registry.layers.filter(layer => isLandSource(layer.sourceLayer) && !underlay(layer)),
+    ...registry.layers.filter(layer => layer.sourceLayer !== 'plss' && !isLandSource(layer.sourceLayer) && !underlay(layer)),
+  ].filter(isPolygonStackLayer)
+}
+
+function ensurePolygonStack() {
+  if (!registry) return
+  if (!polygonStack.length) polygonStack = defaultPolygonStack(polygonLayersInDrawOrder())
+  for (const layer of polygonLayersInDrawOrder()) {
+    if (!polygonStack.includes(layer.id)) polygonStack.push(layer.id)
+  }
+}
+
+function activePolygonIds(): string[] {
+  ensurePolygonStack()
+  return activePolygonStack(polygonStack, legendLayerOn())
+}
+
+function stackPaintKind(paintId: string): ReturnType<typeof layerStackKind> {
+  const owner = paintOf.get(paintId)
+  if (!owner) return 'other'
+  const type = map.getLayer(paintId)?.type
+  if (type === 'fill') return 'polygon'
+  if (type === 'line') return isPolygonStackLayer(owner) ? 'polygon' : 'line'
+  if (type === 'circle' || type === 'symbol') return 'point'
+  return layerStackKind(owner)
+}
+
+function raiseLineLayers() {
+  if (!map) return
+  const ids = linePaintIdsAbovePolygons([...paintOf.keys()].filter(id => map.getLayer(id)), stackPaintKind)
+  for (const id of ids) map.moveLayer(id)
+}
+
+function applyPolygonDrawOrder() {
+  if (!map) return
+  ensurePolygonStack()
+  const paintIds = [...paintOf.keys()].filter(id => {
+    if (!map.getLayer(id)) return false
+    const owner = paintOf.get(id)
+    return !!owner && isPolygonStackLayer(owner)
+  })
+  const ordered = polygonPaintMoveOrder(paintIds, polygonStack, id => paintOf.get(id)?.id)
+  for (const id of ordered) map.moveLayer(id)
+  raiseLineLayers()
+}
+
 function raisePointLayers() {
+  applyPolygonDrawOrder()
   const pointPaint = [...paintOf.keys()].filter(id => {
     const owner = paintOf.get(id)?.id
     if (isPointLayer(owner)) return true
@@ -3322,6 +3451,122 @@ function raisePointLayers() {
     if (stackRank(id) === 0 || !map.getLayer(id)) continue
     map.moveLayer(id)
   }
+  for (const id of [POLYGON_HOVER_FILL, POLYGON_HOVER_LINE, POLYGON_HOVER_VT_FILL, POLYGON_HOVER_VT_LINE]) {
+    if (map.getLayer(id)) map.moveLayer(id)
+  }
+}
+
+function readSpotlightPaint(paintId: string) {
+  const type = map.getLayer(paintId)?.type
+  return {
+    fillOpacity: type === 'fill' ? map.getPaintProperty(paintId, 'fill-opacity') : undefined,
+    lineOpacity: type === 'line' ? map.getPaintProperty(paintId, 'line-opacity') : undefined,
+    lineWidth: type === 'line' ? map.getPaintProperty(paintId, 'line-width') : undefined,
+  }
+}
+
+function writeSpotlightPaint(paintId: string, paint: { fillOpacity?: unknown; lineOpacity?: unknown; lineWidth?: unknown }) {
+  const type = map.getLayer(paintId)?.type
+  try {
+    if (type === 'fill' && paint.fillOpacity !== undefined) map.setPaintProperty(paintId, 'fill-opacity', paint.fillOpacity as number)
+    if (type === 'line' && paint.lineOpacity !== undefined) map.setPaintProperty(paintId, 'line-opacity', paint.lineOpacity as number)
+    if (type === 'line' && paint.lineWidth !== undefined) map.setPaintProperty(paintId, 'line-width', paint.lineWidth as number)
+  } catch {
+    /* data-driven paint stays as drawn */
+  }
+}
+
+function restoreKeySpotlight() {
+  if (!map || !spotlightSnapshots.length) {
+    spotlightLayerIds = []
+    spotlightSnapshots = []
+    return
+  }
+  for (const snap of spotlightSnapshots) {
+    if (!map.getLayer(snap.paintId)) continue
+    writeSpotlightPaint(snap.paintId, restoreSpotlightPaint(snap))
+  }
+  spotlightLayerIds = []
+  spotlightSnapshots = []
+}
+
+function applyKeySpotlight(layerIds: readonly string[]) {
+  if (!map) return
+  restoreKeySpotlight()
+  const focus = new Set(layerIds)
+  const active = new Set(activePolygonIds())
+  const snaps: SpotlightSnapshot[] = []
+  for (const [paintId, owner] of paintOf) {
+    if (!map.getLayer(paintId) || !active.has(owner.id) || !isPolygonStackLayer(owner)) continue
+    if (map.getLayoutProperty(paintId, 'visibility') === 'none') continue
+    const original = readSpotlightPaint(paintId)
+    snaps.push(snapshotSpotlightPaint(paintId, original))
+    writeSpotlightPaint(paintId, spotlightPaintFor(original, focus.has(owner.id) ? 'focus' : 'dim'))
+  }
+  spotlightLayerIds = [...layerIds]
+  spotlightSnapshots = snaps
+}
+
+function promoteKeyPolygons(layerIds: readonly string[]) {
+  restoreKeySpotlight()
+  ensurePolygonStack()
+  for (const id of [...layerIds].reverse()) {
+    if (polygonStack.includes(id) || registry.layers.some(layer => layer.id === id && isPolygonStackLayer(layer))) {
+      polygonStack = promotePolygonLayer(polygonStack, id)
+    }
+  }
+  raisePointLayers()
+  syncMapLegend()
+}
+
+function hidePolygonHoverReadout() {
+  if (polygonHoverReadout) polygonHoverReadout.hidden = true
+}
+
+function ensurePolygonHoverReadout(): HTMLElement | null {
+  const wrap = document.getElementById('map-wrap')
+  if (!wrap) return null
+  if (polygonHoverReadout?.isConnected) return polygonHoverReadout
+  const chip = document.createElement('div')
+  chip.id = 'polygon-hover-readout'
+  chip.className = 'polygon-hover-readout'
+  chip.hidden = true
+  chip.setAttribute('aria-hidden', 'true')
+  wrap.append(chip)
+  polygonHoverReadout = chip
+  return chip
+}
+
+function showPolygonHoverReadout(point: { x: number; y: number }, text: string) {
+  const chip = ensurePolygonHoverReadout()
+  if (!chip || !text) {
+    hidePolygonHoverReadout()
+    return
+  }
+  chip.hidden = false
+  chip.textContent = text
+  const wrap = document.getElementById('map-wrap')
+  const width = wrap?.clientWidth || 0
+  const height = wrap?.clientHeight || 0
+  const left = Math.min(Math.max(8, point.x + 14), Math.max(8, width - chip.offsetWidth - 8))
+  const top = Math.min(Math.max(8, point.y + 16), Math.max(8, height - chip.offsetHeight - 8))
+  chip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
+}
+
+function polygonHoverReadoutAt(hits: maplibregl.MapGeoJSONFeature[]): string {
+  const owners = uniquePolygonLayerIds(
+    hits.map(hit => hit.layer.id),
+    id => paintOf.get(id)?.id,
+    id => {
+      const layer = registry.layers.find(item => item.id === id)
+      return isPolygonStackLayer(layer)
+    },
+  )
+  const topId = topPolygonLayerId(owners, polygonStack)
+  if (!topId) return ''
+  const layer = registry.layers.find(item => item.id === topId)
+  const title = layer ? layerMenuTitle(layer) : topId
+  return formatPolygonHoverReadout(title, owners.length)
 }
 
 function pouLinkLayerIds(): string[] {
@@ -6417,10 +6662,20 @@ function pickFeature(point: { x: number; y: number }): maplibregl.MapGeoJSONFeat
     return map.getLayoutProperty(id, 'visibility') !== 'none'
   })
   const hits = layers.length ? map.queryRenderedFeatures([point.x, point.y], { layers }) : []
+  ensurePolygonStack()
+  const overlapIds = uniquePolygonLayerIds(
+    hits.filter(feature => feature.layer.type === 'fill').map(feature => feature.layer.id),
+    id => paintOf.get(id)?.id,
+    id => isPolygonStackLayer(registry.layers.find(layer => layer.id === id)),
+  )
+  const topPolygon = topPolygonLayerId(overlapIds, polygonStack)
+  const stackedHits = topPolygon
+    ? hits.filter(feature => paintOf.get(feature.layer.id)?.id === topPolygon || feature.layer.type !== 'fill')
+    : hits
   const polygons: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
   const parcels: Array<{ item: maplibregl.MapGeoJSONFeature; area: number }> = []
   const others: maplibregl.MapGeoJSONFeature[] = []
-  for (const feature of hits) {
+  for (const feature of stackedHits) {
     const layer = paintOf.get(feature.layer.id)
     if (!layer) continue
     if (isPouLayer(layer.id)) {
@@ -6628,13 +6883,18 @@ function writePolygonHover(next: HoverState) {
 
 function clearPolygonHover() {
   writePolygonHover(clearHoverState())
+  hidePolygonHoverReadout()
 }
 
 function hoverPolygonAt(point: { x: number; y: number }): boolean {
   const ids = visibleFillPaintIds()
   const hits = ids.length ? map.queryRenderedFeatures([point.x, point.y], { layers: ids }) : []
-  const picked = pickHoverPolygon(hits, paintFillColor)
+  ensurePolygonStack()
+  const picked = pickHoverPolygon(hits, paintFillColor, layerId => polygonStackRank(polygonStack, layerId))
   writePolygonHover(hoverStateAfterMove(polygonHover, picked))
+  const readout = polygonHoverReadoutAt(hits)
+  if (readout) showPolygonHoverReadout(point, readout)
+  else hidePolygonHoverReadout()
   return Boolean(picked)
 }
 
@@ -8583,6 +8843,7 @@ function buildMap() {
         const point = hoverPoint
         hoverPoint = null
         if (point && shouldRunHover({ moving: map.isMoving(), pointerInside })) applyHover(point)
+        else hidePolygonHoverReadout()
       })
     })
     map.on('mouseout', () => {
@@ -8598,6 +8859,8 @@ function buildMap() {
       hideLandPopupSoon()
       map.getCanvas().style.cursor = dropPinArmed ? 'crosshair' : ''
     })
+    map.on('dragstart', () => hidePolygonHoverReadout())
+    map.on('touchstart', () => hidePolygonHoverReadout())
   })
   map.on('click', async (event) => {
     lastMapPoint = { lat: event.lngLat.lat, lng: event.lngLat.lng }

@@ -359,20 +359,28 @@ export function hoverPolygonFromHit(hit: HoverHit, paintColor?: unknown): HoverP
   }
 }
 
-/** Smallest polygon under the pointer. Ties keep the later (top) hit. */
+/** Smallest polygon under the pointer. Ties keep the later (top) hit.
+ * When `layerRank` is set, a higher-ranked layer wins before area, so the
+ * top Key polygon is the hover target when fills overlap. */
 export function pickHoverPolygon(
   hits: readonly HoverHit[],
   paintColorFor?: (layerId: string) => unknown,
+  layerRank?: (layerId: string) => number,
 ): HoverPolygon | null {
   let best: HoverPolygon | null = null
   let bestArea = Number.POSITIVE_INFINITY
+  let bestRank = Number.NEGATIVE_INFINITY
   for (const hit of hits) {
     const polygon = hoverPolygonFromHit(hit, paintColorFor?.(hit.layer?.id || ''))
     if (!polygon) continue
     const area = geometryArea(polygon.geometry)
-    if (area < bestArea - 1e-12 || (Math.abs(area - bestArea) <= 1e-12)) {
+    const rank = layerRank ? layerRank(polygon.layerId) : 0
+    const betterRank = rank > bestRank
+    const sameRank = rank === bestRank
+    if (betterRank || (sameRank && (area < bestArea - 1e-12 || Math.abs(area - bestArea) <= 1e-12))) {
       best = polygon
       bestArea = area
+      bestRank = rank
     }
   }
   return best

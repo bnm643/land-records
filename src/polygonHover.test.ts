@@ -58,6 +58,14 @@ describe('universal polygon hover highlight', () => {
     expect(pickHoverPolygon([basin, pou])?.layerId).toBe('id-pou--0')
   })
 
+  it('picks the top stacked polygon when fills overlap near Bozeman', () => {
+    const picked = pickHoverPolygon([
+      hit('mt-grazing--0', LARGE, '309'),
+      hit('mt-parcels--0', SMALL, 'trout'),
+    ], undefined, layerId => layerId.startsWith('mt-grazing') ? 4 : 1)
+    expect(picked?.layerId).toBe('mt-grazing--0')
+  })
+
   it('picks the smallest polygon and writes a fill-plus-line collection', () => {
     const picked = pickHoverPolygon([
       hit('mt-grazing--0', LARGE, '309'),

@@ -1958,6 +1958,60 @@ body.public-viewer .map-legend-title {
   font-weight: 600;
   margin: 0 0 0.08rem;
 }
+body.public-viewer .map-legend-polygon-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  outline: none;
+}
+body.public-viewer .map-legend-polygon-header:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 3px;
+}
+body.public-viewer .map-legend-front {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+body.public-viewer .map-legend-section.is-polygon:hover .map-legend-front,
+body.public-viewer .map-legend-section.is-polygon:focus-within .map-legend-front {
+  opacity: 1;
+  pointer-events: auto;
+}
+body.public-viewer .map-legend-front:hover,
+body.public-viewer .map-legend-front:focus-visible {
+  color: var(--accent);
+}
+body.public-viewer .polygon-hover-readout {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: min(18rem, calc(100% - 1.5rem));
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.public-viewer .polygon-hover-readout[hidden] {
+  display: none;
+}
 body.public-viewer .map-legend-single {
   display: flex;
   align-items: flex-start;

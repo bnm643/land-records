@@ -56,6 +56,8 @@ export interface LegendSection {
   columns: number
   /** One key line. The heading would repeat the entry. */
   single: boolean
+  /** Registry layers that share this heading, including merged state copies. */
+  layerIds: string[]
 }
 
 const BOUNDARY_LABEL: Record<string, string> = {
@@ -204,6 +206,7 @@ export function mergeLegendSections(sections: readonly LegendSection[]): LegendS
         ...section,
         entries: [...section.entries],
         notes: [...section.notes],
+        layerIds: [...(section.layerIds || [section.id])],
       })
       continue
     }
@@ -219,6 +222,9 @@ export function mergeLegendSections(sections: readonly LegendSection[]): LegendS
     }
     existing.columns = Math.max(existing.columns, section.columns)
     existing.single = existing.entries.length === 1 && existing.notes.length === 0 && existing.columns === 1
+    for (const id of section.layerIds || [section.id]) {
+      if (!existing.layerIds.includes(id)) existing.layerIds.push(id)
+    }
   }
   return merged
 }
@@ -240,6 +246,7 @@ export function mapLegendSections(layers: readonly LegendLayer[], on: ReadonlySe
       notes,
       columns,
       single: entries.length === 1 && notes.length === 0 && columns === 1,
+      layerIds: [layer.id],
     })
   }
   return mergeLegendSections(sections)
