@@ -2729,9 +2729,9 @@ function bindPolygonKeySection(block: HTMLElement, header: HTMLElement, layerIds
     const front = document.createElement('button')
     front.type = 'button'
     front.className = 'map-legend-front'
-    front.textContent = '↑ Front'
-    front.title = 'Bring this polygon layer to the front'
-    front.setAttribute('aria-label', 'Bring this polygon layer to the front')
+    front.textContent = '↑ Top'
+    front.title = 'Move this polygon layer to the top'
+    front.setAttribute('aria-label', 'Move this polygon layer to the top')
     front.addEventListener('click', event => {
       event.preventDefault()
       event.stopPropagation()
