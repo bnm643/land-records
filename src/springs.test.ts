@@ -5,7 +5,7 @@ describe('springQueryUrl', () => {
   it('includes the NHDPlus HR MapServer 2 query and filter params', () => {
     const url = springQueryUrl(-110.5, 40.2, -110.2, 40.5)
     expect(url).toContain('NHDPlus_HR/MapServer/2/query?')
-    expect(url).toContain('NHDPlus_HR/MapServer/2/query?ftype=458&')
+    expect(url).toContain('NHDPlus_HR/MapServer/2/query?where=ftype%3D458&')
     expect(url).toContain('geometry=-110.5%2C40.2%2C-110.2%2C40.5&geometryType=esriGeometryEnvelope')
     expect(url).toContain('inSR=4326')
     expect(url).toContain('spatialRel=esriSpatialRelIntersects')

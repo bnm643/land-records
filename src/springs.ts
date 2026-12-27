@@ -6,7 +6,7 @@ export const SPRING_FTYPE = 458
 
 export function springQueryUrl(west: number, south: number, east: number, north: number): string {
   const params = new URLSearchParams({
-    ftype: '458',
+    where: "ftype=" + SPRING_FTYPE,
     geometry: `${west},${south},${east},${north}`,
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
@@ -31,6 +31,8 @@ export function springsFromEsri(payload: unknown): { features: HydroTileFeature[
     const y = Number(feature.geometry?.y)
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue
     const attrs = feature.attributes || {}
+    // Defensive: the bare ftype param was ignored by USGS, so drop wells, falls, and gages here too.
+    if (attrs.ftype != null && attrs.ftype !== '' && Number(attrs.ftype) !== SPRING_FTYPE) continue
     const identifier = String(attrs.permanent_identifier ?? '').trim()
     const properties: Record<string, unknown> = { ...attrs, kind: 'spring' }
     delete properties.permanent_identifier

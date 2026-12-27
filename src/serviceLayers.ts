@@ -274,13 +274,25 @@ export async function fetchSoilUnit(
   }
 }
 
+/**
+ * NHDPlus HR fields differ by layer. Flowlines (3) have streamorde and hwtype but no elevation;
+ * waterbodies (9) have areasqkm and elevation but no streamorde or hwtype. Asking for a field the
+ * layer lacks makes USGS answer HTTP 200 with {"error":{"code":400}}.
+ */
+export function hydroOutFields(layer: 3 | 9, tile: boolean): string {
+  const id = tile ? 'permanent_identifier,' : ''
+  return layer === 9
+    ? id + 'gnis_name,fcode,ftype,reachcode,areasqkm,elevation'
+    : id + 'gnis_name,fcode,ftype,streamorde,reachcode,hwtype,areasqkm'
+}
+
 export function hydroQueryUrl(layer: 3 | 9, west: number, south: number, east: number, north: number): string {
   const params = new URLSearchParams({
     geometry: `${west},${south},${east},${north}`,
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
-    outFields: 'gnis_name,fcode,ftype,streamorde,reachcode,hwtype,areasqkm,elevation',
+    outFields: hydroOutFields(layer, false),
     returnGeometry: 'true',
     outSR: '4326',
     f: 'json',
@@ -296,7 +308,7 @@ export function hydroTileQueryUrl(layer: 3 | 9, west: number, south: number, eas
     geometryType: 'esriGeometryEnvelope',
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
-    outFields: 'permanent_identifier,gnis_name,fcode,ftype,streamorde,reachcode,hwtype,areasqkm,elevation',
+    outFields: hydroOutFields(layer, true),
     returnGeometry: 'true',
     outSR: '4326',
     f: 'json',
