@@ -223,6 +223,14 @@ export function normalizeLiveProperties(layerId: string, raw: Record<string, unk
     props.cty = text(attrs.County)
     const href = text(attrs.Scanned_Well_File_URL)
     if (href.startsWith('https://')) props.doc = href
+  } else if (layerId === 'wv-oilgas') {
+    props.id = text(attrs.api) || text(attrs.permit)
+    props.o = text(attrs.respparty)
+    props.cty = text(attrs.county)
+    props.name = text(attrs.farmname)
+    props.use = text(attrs.welltype) || text(attrs.welluse)
+    props.dep = text(attrs.welldepth)
+    props.st = text(attrs.wellstatus)
   } else if (layerId === 'fl-springs') {
     props.id = text(attrs.SPRING_NAME)
     props.name = text(attrs.SPRING_NAME)

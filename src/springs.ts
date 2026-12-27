@@ -1,5 +1,5 @@
 import type { HydroTileFeature } from './serviceLayers'
-import { hydroTileFeatures, NHD_MAP } from './serviceLayers'
+import { esriExceeded, NHD_MAP } from './serviceLayers'
 
 export const SPRING_LAYER_ID = 2
 export const SPRING_FTYPE = 458
@@ -20,8 +20,28 @@ export function springQueryUrl(west: number, south: number, east: number, north:
   return `${NHD_MAP}/${SPRING_LAYER_ID}/query?${params.toString()}`
 }
 
+/** The shared hydro converter only keeps lines and polygons, so springs (points) are converted here. */
 export function springsFromEsri(payload: unknown): { features: HydroTileFeature[]; exceeded: boolean } {
-  return hydroTileFeatures(payload)
+  const raw = payload && typeof payload === 'object' && Array.isArray((payload as { features?: unknown }).features)
+    ? ((payload as { features: Array<{ attributes?: Record<string, unknown>; geometry?: { x?: unknown; y?: unknown } }> }).features)
+    : []
+  const features: HydroTileFeature[] = []
+  for (const feature of raw) {
+    const x = Number(feature.geometry?.x)
+    const y = Number(feature.geometry?.y)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+    const attrs = feature.attributes || {}
+    const identifier = String(attrs.permanent_identifier ?? '').trim()
+    const properties: Record<string, unknown> = { ...attrs, kind: 'spring' }
+    delete properties.permanent_identifier
+    features.push({
+      type: 'Feature',
+      ...(identifier ? { id: identifier } : {}),
+      properties,
+      geometry: { type: 'Point', coordinates: [x, y] },
+    })
+  }
+  return { features, exceeded: esriExceeded(payload) }
 }
 
 export function springDetailRows(props: Record<string, unknown>): Array<{ label: string; value: string }> {

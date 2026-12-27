@@ -465,7 +465,6 @@ import {
 import { streamDetailRows } from './streamClass'
 import { waterbodyDetailRows } from './waterbodyFacts'
 import {
-  SPRING_LAYER_ID,
   springDetailRows,
   springQueryUrl,
   springsFromEsri,
@@ -4574,8 +4573,8 @@ async function refreshPersistedWater() {
   if (persistedWaterOn('nhd-canals')) {
     jobs.push(fillWaterTiles('nhd-canals', zoom, signal, loadCanalTile))
   }
-  if (persistedWaterOn(String(SPRING_LAYER_ID))) {
-    jobs.push(fillWaterTiles(String(SPRING_LAYER_ID), zoom, signal, loadSpringTile))
+  if (persistedWaterOn('nhd-springs')) {
+    jobs.push(fillWaterTiles('nhd-springs', zoom, signal, loadSpringTile))
   }
   syncCanalNames(persistedWaterOn('nhd-canals'))
   if (persistedWaterOn(GAUGE_LAYER_ID)) jobs.push(fillGauges(signal))
@@ -8771,7 +8770,7 @@ function openDetails(
     host.append(line)
   }
   if (layer.sourceLayer === 'canals') appendRecordRows(host, canalDetailRows(props))
-  if (layer.id === String(SPRING_LAYER_ID)) appendRecordRows(host, springDetailRows(props))
+  if (layer.id === 'nhd-springs') appendRecordRows(host, springDetailRows(props))
   if (layer.id === 'nhd-streams') appendRecordRows(host, streamDetailRows(props))
   if (layer.id === 'nhd-waterbodies') appendRecordRows(host, waterbodyDetailRows(props))
   if (isWildlifeAccessSource(layer.sourceLayer) || isWildlifeAccessLayer(layer.id)) {

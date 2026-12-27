@@ -380,15 +380,6 @@ export const LIVE_SOURCES: LiveSource[] = [
     note: 'Illinois oil and gas wells publish the API number, farm name, company, status, and total depth.',
   },
   {
-    id: 'pa-oilgas',
-    state: 'PA',
-    kind: 'oilgas',
-    queryUrl: 'https://gis.dep.pa.gov/depgisprd/rest/services/OilGas/ConventionalDrilled18/MapServer/0',
-    outFields: 'WELL_API,OPERATOR,COUNTY,FARM_NAME,WELL_TYPE,PF_STATUS',
-    attribution: 'Pennsylvania Department of Environmental Protection',
-    note: 'Pennsylvania conventional oil and gas wells drilled since 2018 publish the API number, operator, county, farm name, type, and status.',
-  },
-  {
     id: 'wv-oilgas',
     state: 'WV',
     kind: 'oilgas',
@@ -1119,13 +1110,6 @@ export function livePointsToGeoJSON(source: LiveSource, payload: unknown): { typ
       props.dep = text(attrs.TOTAL_DEPTH)
       const href = text(attrs.DataSummary)
       if (href.startsWith('https://')) props.doc = href
-    } else if (source.id === 'pa-oilgas') {
-      props.id = text(attrs.WELL_API)
-      props.o = text(attrs.OPERATOR)
-      props.cty = text(attrs.COUNTY)
-      props.name = text(attrs.FARM_NAME)
-      props.use = text(attrs.WELL_TYPE)
-      props.st = text(attrs.PF_STATUS)
     } else if (source.id === 'wv-oilgas') {
       props.id = text(attrs.api) || text(attrs.permit)
       props.o = text(attrs.respparty)

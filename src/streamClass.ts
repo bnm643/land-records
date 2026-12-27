@@ -28,14 +28,24 @@ export function streamDetailRows(props: Record<string, unknown>): Array<{ label:
     rows.push({ label: 'Name', value: 'Unnamed stream' })
   }
 
-  if (ftype == null) {
-    rows.push({ label: 'Feature type', value: 'Stream' })
+  const fcode = finiteNumber(props.fcode)
+  const flow = fcode === 46006 ? 'Perennial' : fcode === 46003 ? 'Intermittent' : fcode === 46007 ? 'Ephemeral' : ''
+  if (ftype === 336) {
+    rows.push({ label: 'Feature type', value: 'Canal or ditch' })
+  } else if (flow) {
+    rows.push({ label: 'Feature type', value: `${flow} stream` })
   } else {
-    rows.push({ label: 'Feature type', value: ftype === 1 ? 'Stream' : ftype === 2 ? 'Slough' : String(ftype) })
+    rows.push({ label: 'Feature type', value: 'Stream or river' })
   }
 
-  const order = String(props.streamordeach ?? props.streamOrder ?? props.reachcode ?? '').trim()
-  if (order) rows.push({ label: 'Stream order / reach', value: order })
+  const headwater = props.hwtype == null || props.hwtype === '' ? Number.NaN : finiteNumber(props.hwtype)
+  if (headwater === 0) rows.push({ label: 'Headwater', value: 'Headwater reach' })
+  else if (headwater === 1) rows.push({ label: 'Headwater', value: 'Artificial headwater' })
+
+  const order = finiteNumber(props.streamorde ?? props.streamOrder)
+  if (Number.isFinite(order) && order > 0) rows.push({ label: 'Stream order', value: String(Math.trunc(order)) })
+  const reach = String(props.reachcode ?? '').trim()
+  if (reach) rows.push({ label: 'Reach code', value: reach })
 
   const areaKm = finiteNumber(props.areasqkm)
   if (Number.isFinite(areaKm) && areaKm > 0) {
