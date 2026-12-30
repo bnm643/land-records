@@ -838,9 +838,30 @@ export function validateDataset(dataset) {
   return errors
 }
 
+const STATE_CODES = { Oregon: 'OR', Nevada: 'NV', Utah: 'UT', Montana: 'MT', Wyoming: 'WY' }
+
+// Records for one state from the previously written dataset, used only when that
+// state's official source is unreachable. Returns [] when there is nothing to keep.
+export function previousStateRecords(state, file = OUT) {
+  try {
+    const prev = JSON.parse(fs.readFileSync(file, 'utf8'))
+    if (!Array.isArray(prev?.records)) return []
+    return prev.records.filter(r => r && r.state === state)
+  } catch {
+    return []
+  }
+}
+
+function describeError(err) {
+  const cause = err?.cause
+  const detail = cause?.code || cause?.message
+  return detail ? `${err.message} (${detail})` : String(err?.message || err)
+}
+
 async function main() {
   const generatedAt = new Date().toISOString()
   const parts = []
+  const carried = []
   for (const [name, fn] of [
     ['Oregon', collectOregon],
     ['Nevada', collectNevada],
@@ -848,11 +869,29 @@ async function main() {
     ['Montana', collectMontana],
     ['Wyoming', collectWyoming],
   ]) {
+    const code = STATE_CODES[name]
     process.stdout.write(`Collecting ${name}...\n`)
-    const recs = await fn()
+    let recs
+    let failure = null
+    try {
+      recs = await fn()
+      if (!Array.isArray(recs) || recs.length === 0) failure = `${name} returned no records`
+    } catch (err) {
+      failure = describeError(err)
+    }
+    if (failure) {
+      // One unreachable state must not discard fresh data for the others.
+      // Keep that state's last published official records; if there are none, fail the step.
+      const kept = previousStateRecords(code)
+      if (!kept.length) throw new Error(`${name} failed and no previous ${code} records exist: ${failure}`)
+      console.warn(`  WARN ${name} unavailable: ${failure}; keeping ${kept.length} previous ${code} records`)
+      carried.push(code)
+      recs = kept
+    }
     process.stdout.write(`  ${recs.length} records\n`)
     parts.push(...recs)
   }
+  if (carried.length === STATES.length) throw new Error('every western source failed; keeping previous dataset')
   parts.sort((a, b) => a.state.localeCompare(b.state) || a.id.localeCompare(b.id))
   const dataset = {
     version: 1,
@@ -874,6 +913,7 @@ async function main() {
   console.log('wrote', OUT)
   console.log('bytes', bytes)
   console.log('counts', counts)
+  if (carried.length) console.log('carriedForward', carried.join(','))
   if (bytes > MAX_BYTES) throw new Error(`dataset is ${bytes} bytes; limit is ${MAX_BYTES}`)
 }
 
